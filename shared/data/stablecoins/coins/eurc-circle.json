@@ -133,6 +133,11 @@
       "chain": "optimism",
       "address": "0xdcb612005417dc906ff72c87df732e5a90d49e11",
       "decimals": 6
+    },
+    {
+      "chain": "ink",
+      "address": "0x7956db5b0e49d12cf9f1216bbb8f60e2d719a63f",
+      "decimals": 6
     }
   ],
   "custodyModel": "institutional-top",

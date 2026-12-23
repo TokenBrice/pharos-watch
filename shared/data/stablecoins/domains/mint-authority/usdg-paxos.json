@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "USDG is issuer-minted by Paxos-operated infrastructure. The Ethereum token uses a UUPS ERC1967Proxy and delegates supply control to a SupplyControl contract. Its SupplyControl owner and token defaultAdmin are an Ethereum TimelockController with a verified 24h delay. Verified deployed source and complete role-event histories through Ethereum block 26098748 establish self-administration and sole proposer, executor, and canceller EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, with no open executor or external admin. That EOA also retains a separately verified immediate SUPPLY_CONTROLLER_MANAGER_ROLE, so the timelock does not bound ordinary issuance or controller-limit changes. Ink has a separate TimelockController and implementation; its native admin control is recorded separately, and the upgradeability object below is scoped only to Ethereum.",
+    "summary": "USDG is issuer-minted by Paxos-operated infrastructure on Ethereum, Arbitrum, Ink, X Layer, Robinhood Chain, Mantle and Solana. On each of the six EVM chains the UUPS token delegates supply control to a SupplyControl contract. The SupplyControl owner and token defaultAdmin is a separate self-administered TimelockController on each chain, with a 24h delay and Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b as proposer, executor and canceller. That EOA also holds SUPPLY_CONTROLLER_MANAGER_ROLE on every SupplyControl, so it can add supply controllers and change their limits immediately; the timelock does not bound issuance. On Solana the Token-2022 mint authority is a threshold-one multisig with no delay, and Paxos admin wallet 2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk can use it alone. Paxos LayerZero contracts and the Paxos PATH messenger also hold mint and burn rights, rate-limited by SupplyControl on the EVM chains, and are assessed under Bridge Risk. The upgradeability object below is scoped only to Ethereum.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -120,13 +120,13 @@
         "authorityType": "contract",
         "directMintAbility": "can-authorize",
         "timelockDelaySec": 86400,
-        "canRaiseCap": "unknown",
-        "modulesOrGuardsStatus": "unknown",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
         "bypassSurfaces": [
-          "Ink has its own UUPS implementation 0x1d335e8288fd65e5be3c69a25c9215b9d181be09 and default admin; the Ethereum-only upgradeability object does not attest this deployment. Current proposer/executor membership and other bypass paths are unresolved."
+          "Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b holds SUPPLY_CONTROLLER_MANAGER_ROLE on Ink SupplyControl 0x9a7164112029b81c07636ab7b59fa813e0883bbf and changes controllers and limits immediately; the 24h delay does not bound issuance. The same EOA is proposer, executor and canceller of this self-administered TimelockController, with no open executor. Ink has its own UUPS implementation 0x1d335e8288fd65e5be3c69a25c9215b9d181be09, so the Ethereum upgradeability object does not attest this deployment."
         ],
-        "observedAt": "2026-10-01",
-        "observedBlock": 57339289,
+        "observedAt": "2026-12-22",
+        "observedBlock": 64480140,
         "sources": [
           {
             "label": "Paxos USDG mainnet deployments",
@@ -141,7 +141,480 @@
             "url": "https://api-ink-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "At Ink block 57339289 on 2026-10-01, USDG supplyControl() returned 0x9a7164112029b81c07636ab7b59fa813e0883bbf. USDG defaultAdmin() and SupplyControl owner() returned this deployed contract, whose getMinDelay() returned 86400. The token EIP-1967 implementation slot returned 0x1d335e8288fd65e5be3c69a25c9215b9d181be09 and the correct admin slot was zero. These Ink addresses differ from the Ethereum upgradeability snapshot."
+        "evidence": "At Ink block 64480140 (2026-12-22), token defaultAdmin() and SupplyControl owner() returned this TimelockController; getMinDelay() returned 86400. EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b is proposer, executor and canceller, the contract administers itself, and there is no open executor. The token EIP-1967 implementation is 0x1d335e8288fd65e5be3c69a25c9215b9d181be09. At Ink block 57339289 on 2026-10-01, the same admin and delay were read and USDG supplyControl() returned 0x9a7164112029b81c07636ab7b59fa813e0883bbf. The correct EIP-1967 admin slot was zero. These Ink addresses differ from the Ethereum upgradeability snapshot."
+      },
+      {
+        "chain": "arbitrum",
+        "address": "0x6c9e821ade9efc1bcda763f9942dd7822d6e86b4",
+        "deploymentRefs": [
+          "arbitrum:0x004b506865409877c9fa29bfb1eba929984b9bbc"
+        ],
+        "label": "USDG Arbitrum SupplyControl owner / token defaultAdmin (TimelockController, 24h delay)",
+        "role": "minter-admin",
+        "authorityType": "contract",
+        "directMintAbility": "can-authorize",
+        "timelockDelaySec": 86400,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "bypassSurfaces": [
+          "Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b holds SUPPLY_CONTROLLER_MANAGER_ROLE on Arbitrum SupplyControl 0x359a1ee087abd3042151b93ec8ea462d6b27bcb6 and changes controllers and limits immediately; the 24h delay does not bound issuance."
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 535798622,
+        "sources": [
+          {
+            "label": "USDG Arbitrum TimelockController",
+            "url": "https://arbiscan.io/address/0x6c9e821ade9efc1bcda763f9942dd7822d6e86b4"
+          },
+          {
+            "label": "Paxos USDG mainnet deployments",
+            "url": "https://docs.paxos.com/guides/stablecoin/usdg/mainnet"
+          }
+        ],
+        "evidence": "At Arbitrum block 535798622 (2026-12-22), token defaultAdmin() and SupplyControl owner() returned this TimelockController; getMinDelay() returned 86400. EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b is proposer, executor and canceller, the contract administers itself, and there is no open executor."
+      },
+      {
+        "chain": "xlayer",
+        "address": "0x9a74bec7b416fc907db9ea9cb2b9619b89bee5d4",
+        "deploymentRefs": [
+          "xlayer:0x4ae46a509f6b1d9056937ba4500cb143933d2dc8"
+        ],
+        "label": "USDG X Layer SupplyControl owner / token defaultAdmin (TimelockController, 24h delay)",
+        "role": "minter-admin",
+        "authorityType": "contract",
+        "directMintAbility": "can-authorize",
+        "timelockDelaySec": 86400,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "bypassSurfaces": [
+          "Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b holds SUPPLY_CONTROLLER_MANAGER_ROLE on X Layer SupplyControl 0x046ca5a59d53448bf63e0bee1d552c84ad8beb70 and changes controllers and limits immediately; the 24h delay does not bound issuance."
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 79209516,
+        "sources": [
+          {
+            "label": "USDG X Layer TimelockController",
+            "url": "https://www.oklink.com/xlayer/address/0x9a74bec7b416fc907db9ea9cb2b9619b89bee5d4"
+          },
+          {
+            "label": "Paxos USDG mainnet deployments",
+            "url": "https://docs.paxos.com/guides/stablecoin/usdg/mainnet"
+          }
+        ],
+        "evidence": "At X Layer block 79209516 (2026-12-22), token defaultAdmin() and SupplyControl owner() returned this TimelockController; getMinDelay() returned 86400. EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b is proposer, executor and canceller, the contract administers itself, and there is no open executor."
+      },
+      {
+        "chain": "robinhood",
+        "address": "0xcfa0388f5ddf905fdc08c45c716c15dc10a14c6f",
+        "deploymentRefs": [
+          "robinhood:0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+        ],
+        "label": "USDG Robinhood Chain SupplyControl owner / token defaultAdmin (TimelockController, 24h delay)",
+        "role": "minter-admin",
+        "authorityType": "contract",
+        "directMintAbility": "can-authorize",
+        "timelockDelaySec": 86400,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "bypassSurfaces": [
+          "Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b holds SUPPLY_CONTROLLER_MANAGER_ROLE on Robinhood Chain SupplyControl 0xdf5fff9cb88b3cab50572fae73e2eb08599d25d4 and changes controllers and limits immediately; the 24h delay does not bound issuance."
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 144437078,
+        "sources": [
+          {
+            "label": "USDG Robinhood Chain TimelockController",
+            "url": "https://robinhoodchain.blockscout.com/address/0xcfa0388f5ddf905fdc08c45c716c15dc10a14c6f"
+          },
+          {
+            "label": "Paxos USDG mainnet deployments",
+            "url": "https://docs.paxos.com/guides/stablecoin/usdg/mainnet"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 144437078 (2026-12-22), token defaultAdmin() and SupplyControl owner() returned this TimelockController; getMinDelay() returned 86400. EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b is proposer, executor and canceller, the contract administers itself, and there is no open executor."
+      },
+      {
+        "chain": "mantle",
+        "address": "0xc23fdc608765fadb5a6caffd288226e1e6681f73",
+        "deploymentRefs": [
+          "mantle:0x063c1d1ef6e9099ce3e8e9ad5c6173d12c49c086"
+        ],
+        "label": "USDG Mantle SupplyControl owner / token defaultAdmin (TimelockController, 24h delay)",
+        "role": "minter-admin",
+        "authorityType": "contract",
+        "directMintAbility": "can-authorize",
+        "timelockDelaySec": 86400,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "bypassSurfaces": [
+          "Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b holds SUPPLY_CONTROLLER_MANAGER_ROLE on Mantle SupplyControl 0x9b6e43bac38c26b418331d93e8e7960c2b884e44 and changes controllers and limits immediately; the 24h delay does not bound issuance."
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 104924117,
+        "sources": [
+          {
+            "label": "USDG Mantle TimelockController",
+            "url": "https://mantlescan.xyz/address/0xc23fdc608765fadb5a6caffd288226e1e6681f73"
+          },
+          {
+            "label": "Paxos USDG mainnet deployments",
+            "url": "https://docs.paxos.com/guides/stablecoin/usdg/mainnet"
+          }
+        ],
+        "evidence": "At Mantle block 104924117 (2026-12-22), token defaultAdmin() and SupplyControl owner() returned this TimelockController; getMinDelay() returned 86400. EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b is proposer, executor and canceller, the contract administers itself, and there is no open executor."
+      },
+      {
+        "chain": "arbitrum",
+        "address": "0x359a1ee087abd3042151b93ec8ea462d6b27bcb6",
+        "deploymentRefs": [
+          "arbitrum:0x004b506865409877c9fa29bfb1eba929984b9bbc"
+        ],
+        "label": "USDG Arbitrum SupplyControl contract",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Issuer EOAs 0x2fb074fa59c9294c71246825c1c9a0c7782d41a4 (1,000,000,000 USDG), 0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7 (500,000,000 USDG) and 0x835e20da02d830d6074ca2341e2928f438121691 (10 USDG) have rolling limits that the controller-manager EOA can change immediately.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 535803782,
+        "sources": [
+          {
+            "label": "USDG Arbitrum SupplyControl",
+            "url": "https://arbiscan.io/address/0x359a1ee087abd3042151b93ec8ea462d6b27bcb6"
+          },
+          {
+            "label": "Paxos USDG mainnet deployments",
+            "url": "https://docs.paxos.com/guides/stablecoin/usdg/mainnet"
+          }
+        ],
+        "evidence": "At Arbitrum block 535803782 (2026-12-22), getSupplyControllerConfig returned rolling limits of 1,000,000,000 USDG, 500,000,000 USDG and 10 USDG for the three issuer EOAs. LayerZero and PATH controllers on the same contract are assessed under Bridge Risk."
+      },
+      {
+        "chain": "ink",
+        "address": "0x9a7164112029b81c07636ab7b59fa813e0883bbf",
+        "deploymentRefs": [
+          "ink:0xe343167631d89b6ffc58b88d6b7fb0228795491d"
+        ],
+        "label": "USDG Ink SupplyControl contract",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Issuer EOAs 0x2fb074fa59c9294c71246825c1c9a0c7782d41a4 (1,000,000,000 USDG), 0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7 (500,000,000 USDG) and 0x835e20da02d830d6074ca2341e2928f438121691 (10 USDG) have rolling limits that the controller-manager EOA can change immediately.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 64481480,
+        "sources": [
+          {
+            "label": "USDG Ink SupplyControl",
+            "url": "https://explorer.inkonchain.com/address/0x9a7164112029b81c07636ab7b59fa813e0883bbf"
+          },
+          {
+            "label": "Paxos USDG mainnet deployments",
+            "url": "https://docs.paxos.com/guides/stablecoin/usdg/mainnet"
+          }
+        ],
+        "evidence": "At Ink block 64481480 (2026-12-22), getSupplyControllerConfig returned rolling limits of 1,000,000,000 USDG, 500,000,000 USDG and 10 USDG for the three issuer EOAs. LayerZero and PATH controllers on the same contract are assessed under Bridge Risk."
+      },
+      {
+        "chain": "xlayer",
+        "address": "0x046ca5a59d53448bf63e0bee1d552c84ad8beb70",
+        "deploymentRefs": [
+          "xlayer:0x4ae46a509f6b1d9056937ba4500cb143933d2dc8"
+        ],
+        "label": "USDG X Layer SupplyControl contract",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Issuer EOAs 0x2fb074fa59c9294c71246825c1c9a0c7782d41a4 (1,000,000,000 USDG), 0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7 (500,000,000 USDG) and 0x835e20da02d830d6074ca2341e2928f438121691 (10 USDG) have rolling limits that the controller-manager EOA can change immediately.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 79210856,
+        "sources": [
+          {
+            "label": "USDG X Layer SupplyControl",
+            "url": "https://www.oklink.com/xlayer/address/0x046ca5a59d53448bf63e0bee1d552c84ad8beb70"
+          },
+          {
+            "label": "Paxos USDG mainnet deployments",
+            "url": "https://docs.paxos.com/guides/stablecoin/usdg/mainnet"
+          }
+        ],
+        "evidence": "At X Layer block 79210856 (2026-12-22), getSupplyControllerConfig returned rolling limits of 1,000,000,000 USDG, 500,000,000 USDG and 10 USDG for the three issuer EOAs. LayerZero and PATH controllers on the same contract are assessed under Bridge Risk."
+      },
+      {
+        "chain": "robinhood",
+        "address": "0xdf5fff9cb88b3cab50572fae73e2eb08599d25d4",
+        "deploymentRefs": [
+          "robinhood:0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+        ],
+        "label": "USDG Robinhood Chain SupplyControl contract",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Issuer EOAs 0x2fb074fa59c9294c71246825c1c9a0c7782d41a4 (1,000,000,000 USDG), 0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7 (500,000,000 USDG) and 0x835e20da02d830d6074ca2341e2928f438121691 (10 USDG) have rolling limits that the controller-manager EOA can change immediately.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 144449955,
+        "sources": [
+          {
+            "label": "USDG Robinhood Chain SupplyControl",
+            "url": "https://robinhoodchain.blockscout.com/address/0xdf5fff9cb88b3cab50572fae73e2eb08599d25d4"
+          },
+          {
+            "label": "Paxos USDG mainnet deployments",
+            "url": "https://docs.paxos.com/guides/stablecoin/usdg/mainnet"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 144449955 (2026-12-22), getSupplyControllerConfig returned rolling limits of 1,000,000,000 USDG, 500,000,000 USDG and 10 USDG for the three issuer EOAs. LayerZero and PATH controllers on the same contract are assessed under Bridge Risk."
+      },
+      {
+        "chain": "mantle",
+        "address": "0x9b6e43bac38c26b418331d93e8e7960c2b884e44",
+        "deploymentRefs": [
+          "mantle:0x063c1d1ef6e9099ce3e8e9ad5c6173d12c49c086"
+        ],
+        "label": "USDG Mantle SupplyControl contract",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Issuer EOAs 0x2fb074fa59c9294c71246825c1c9a0c7782d41a4 (1,000,000,000 USDG), 0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7 (500,000,000 USDG) and 0x835e20da02d830d6074ca2341e2928f438121691 (10 USDG) have rolling limits that the controller-manager EOA can change immediately.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 104924787,
+        "sources": [
+          {
+            "label": "USDG Mantle SupplyControl",
+            "url": "https://mantlescan.xyz/address/0x9b6e43bac38c26b418331d93e8e7960c2b884e44"
+          },
+          {
+            "label": "Paxos USDG mainnet deployments",
+            "url": "https://docs.paxos.com/guides/stablecoin/usdg/mainnet"
+          }
+        ],
+        "evidence": "At Mantle block 104924787 (2026-12-22), getSupplyControllerConfig returned rolling limits of 1,000,000,000 USDG, 500,000,000 USDG and 10 USDG for the three issuer EOAs. LayerZero and PATH controllers on the same contract are assessed under Bridge Risk."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "deploymentRefs": [
+          "ethereum:0xe343167631d89b6ffc58b88d6b7fb0228795491d"
+        ],
+        "label": "USDG Ethereum controller-manager EOA",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688929,
+        "sources": [
+          {
+            "label": "USDG Ethereum SupplyControl",
+            "url": "https://etherscan.io/address/0x9a7164112029b81c07636ab7b59fa813e0883bbf"
+          },
+          {
+            "label": "Paxos controller-manager EOA on Ethereum",
+            "url": "https://etherscan.io/address/0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+          }
+        ],
+        "evidence": "At Ethereum block 26688929 (2026-12-22), this code-less EOA held SUPPLY_CONTROLLER_MANAGER_ROLE on SupplyControl 0x9a7164112029b81c07636ab7b59fa813e0883bbf, which allows immediate controller and limit changes."
+      },
+      {
+        "chain": "arbitrum",
+        "address": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "deploymentRefs": [
+          "arbitrum:0x004b506865409877c9fa29bfb1eba929984b9bbc"
+        ],
+        "label": "USDG Arbitrum controller-manager EOA",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 535798622,
+        "sources": [
+          {
+            "label": "USDG Arbitrum SupplyControl",
+            "url": "https://arbiscan.io/address/0x359a1ee087abd3042151b93ec8ea462d6b27bcb6"
+          },
+          {
+            "label": "Paxos controller-manager EOA on Arbitrum",
+            "url": "https://arbiscan.io/address/0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+          }
+        ],
+        "evidence": "At Arbitrum block 535798622 (2026-12-22), this code-less EOA held SUPPLY_CONTROLLER_MANAGER_ROLE on SupplyControl 0x359a1ee087abd3042151b93ec8ea462d6b27bcb6, which allows immediate controller and limit changes."
+      },
+      {
+        "chain": "ink",
+        "address": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "deploymentRefs": [
+          "ink:0xe343167631d89b6ffc58b88d6b7fb0228795491d"
+        ],
+        "label": "USDG Ink controller-manager EOA",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 64480140,
+        "sources": [
+          {
+            "label": "USDG Ink SupplyControl",
+            "url": "https://explorer.inkonchain.com/address/0x9a7164112029b81c07636ab7b59fa813e0883bbf"
+          },
+          {
+            "label": "Paxos controller-manager EOA on Ink",
+            "url": "https://explorer.inkonchain.com/address/0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+          }
+        ],
+        "evidence": "At Ink block 64480140 (2026-12-22), this code-less EOA held SUPPLY_CONTROLLER_MANAGER_ROLE on SupplyControl 0x9a7164112029b81c07636ab7b59fa813e0883bbf, which allows immediate controller and limit changes."
+      },
+      {
+        "chain": "xlayer",
+        "address": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "deploymentRefs": [
+          "xlayer:0x4ae46a509f6b1d9056937ba4500cb143933d2dc8"
+        ],
+        "label": "USDG X Layer controller-manager EOA",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 79209516,
+        "sources": [
+          {
+            "label": "USDG X Layer SupplyControl",
+            "url": "https://www.oklink.com/xlayer/address/0x046ca5a59d53448bf63e0bee1d552c84ad8beb70"
+          },
+          {
+            "label": "Paxos controller-manager EOA on X Layer",
+            "url": "https://www.oklink.com/xlayer/address/0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+          }
+        ],
+        "evidence": "At X Layer block 79209516 (2026-12-22), this code-less EOA held SUPPLY_CONTROLLER_MANAGER_ROLE on SupplyControl 0x046ca5a59d53448bf63e0bee1d552c84ad8beb70, which allows immediate controller and limit changes."
+      },
+      {
+        "chain": "robinhood",
+        "address": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "deploymentRefs": [
+          "robinhood:0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+        ],
+        "label": "USDG Robinhood Chain controller-manager EOA",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 144437078,
+        "sources": [
+          {
+            "label": "USDG Robinhood Chain SupplyControl",
+            "url": "https://robinhoodchain.blockscout.com/address/0xdf5fff9cb88b3cab50572fae73e2eb08599d25d4"
+          },
+          {
+            "label": "Paxos controller-manager EOA on Robinhood Chain",
+            "url": "https://robinhoodchain.blockscout.com/address/0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 144437078 (2026-12-22), this code-less EOA held SUPPLY_CONTROLLER_MANAGER_ROLE on SupplyControl 0xdf5fff9cb88b3cab50572fae73e2eb08599d25d4, which allows immediate controller and limit changes."
+      },
+      {
+        "chain": "mantle",
+        "address": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "deploymentRefs": [
+          "mantle:0x063c1d1ef6e9099ce3e8e9ad5c6173d12c49c086"
+        ],
+        "label": "USDG Mantle controller-manager EOA",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 104924117,
+        "sources": [
+          {
+            "label": "USDG Mantle SupplyControl",
+            "url": "https://mantlescan.xyz/address/0x9b6e43bac38c26b418331d93e8e7960c2b884e44"
+          },
+          {
+            "label": "Paxos controller-manager EOA on Mantle",
+            "url": "https://mantlescan.xyz/address/0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+          }
+        ],
+        "evidence": "At Mantle block 104924117 (2026-12-22), this code-less EOA held SUPPLY_CONTROLLER_MANAGER_ROLE on SupplyControl 0x9b6e43bac38c26b418331d93e8e7960c2b884e44, which allows immediate controller and limit changes."
+      },
+      {
+        "chain": "solana",
+        "address": "8kC6WyMQvcKynL3oXxJdH1aH6sEpuL4KQHX2tY8nDkwy",
+        "deploymentRefs": [
+          "solana:2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH"
+        ],
+        "label": "USDG Solana Token-2022 1-of-6 mint multisig",
+        "role": "direct-minter",
+        "authorityType": "multisig",
+        "directMintAbility": "direct",
+        "threshold": 1,
+        "signerCount": 6,
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "No token-level supply cap. Any one signer can mint.",
+        "bypassSurfaces": [
+          "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk is an externally signable wallet that satisfies the threshold alone and can change the mint authority; it is also the upgrade authority of the PATH program."
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484772538,
+        "sources": [
+          {
+            "label": "USDG Solana mint",
+            "url": "https://solscan.io/token/2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH"
+          },
+          {
+            "label": "USDG Solana mint multisig",
+            "url": "https://solscan.io/account/8kC6WyMQvcKynL3oXxJdH1aH6sEpuL4KQHX2tY8nDkwy"
+          }
+        ],
+        "evidence": "At Solana slot 484772538 (2026-12-22), the USDG mint authority was this Token-2022 multisig with one required signer and six signers. Signers: Paxos admin wallet 2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk; minter-controller PDAs GdJywa1Mye4fA7ST5WuJw2eEsxbPPgNc7AsCT8D6Hngg, CzSG2jccXqr19Xcbr7E1yCPs4nbQj3ggsZtK7BGwe56L and 4x9udXzGKa3q8QrhaC3SpKWTrRuWfU9JLxG2jE2yvBxP; LayerZero OFT store 75sq4xbQ1snnWKmwZ9sDZjzaLxgiZedPcegXwCCQ2bnp; PATH messenger PDA E6ZSahbyZhgat4f2UCVvErurgJbC2LjKH9jPTcG1FKbv."
+      },
+      {
+        "chain": "solana",
+        "address": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+        "deploymentRefs": [
+          "solana:2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH"
+        ],
+        "label": "USDG Solana Paxos admin and direct mint signer",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484772538,
+        "sources": [
+          {
+            "label": "Paxos Solana admin wallet",
+            "url": "https://solscan.io/account/2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk"
+          }
+        ],
+        "evidence": "At Solana slot 484772538 (2026-12-22), this system-owned account with no data was one signer of the threshold-one USDG mint multisig 8kC6WyMQvcKynL3oXxJdH1aH6sEpuL4KQHX2tY8nDkwy, so it can mint alone."
       }
     ],
     "economicCapSemantics": "unbounded",

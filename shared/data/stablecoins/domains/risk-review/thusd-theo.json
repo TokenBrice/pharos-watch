@@ -73,7 +73,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "Ethereum-native thUSD reaches Stable and Arbitrum through direct LayerZero v2 OFTs. At Ethereum block 26088429 the adapter escrow was 50,106,767.997097 thUSD; independently observed Stable block 41274206 supply was 49,916,245.784914 and Arbitrum block 510263215 supply was 190,522.212183. All six directed lanes among these chains have the configured shared-address peer and 3 required plus 1-of-2 optional DVNs. Send confirmations are Ethereum 15, Arbitrum 20, Stable 5; receive confirmations match the source chain. Owners are timelocks (Ethereum 172800 seconds, remote chains 64800), but EndpointV2 delegates are chain-local operator Safes that can change DVN and library configuration without those timelocks. BSC block 124858674 and Mantle block 101309261 supply was zero.",
+    "summary": "Ethereum-native thUSD reaches Stable and Arbitrum through direct LayerZero v2 OFTs. At Ethereum block 26088429 the adapter escrow was 50,106,767.997097 thUSD; independently observed Stable block 41274206 supply was 49,916,245.784914 and Arbitrum block 510263215 supply was 190,522.212183. All six directed lanes among these chains have the configured shared-address peer and 3 required plus 1-of-2 optional DVNs. Send confirmations are Ethereum 15, Arbitrum 20, Stable 5; receive confirmations match the source chain. Owners are timelocks (Ethereum 172800 seconds, remote chains 64800), but EndpointV2 delegates are chain-local operator Safes that can change DVN and library configuration without those timelocks. BSC block 140927941 and Mantle block 104927499 supply was zero (2026-12-23); both OFTs are peered with the Ethereum adapter and owned by 172800-second timelocks.",
     "reviewedAt": "2026-09-30",
     "reviewer": "Pharos risk review",
     "confidence": "verified",
@@ -223,6 +223,72 @@
             "url": "https://arb1.arbitrum.io/rpc"
           }
         ]
+      },
+      {
+        "id": "bsc:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
+        "destinationChain": "bsc",
+        "contractAddress": "0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
+        "protocol": "LayerZero OFT",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At BNB Chain block 140927941 the ThUSDOFT listed by Theo returned totalSupply() = 0 and owner() = 0x2bb4b7e6e83fa6b77d0143dad631843cb73dca02 with getMinDelay() = 172800 seconds. Its Ethereum peer is the shared OFT address, and the Ethereum adapter names it as peer in return. EndpointV2 delegates(OFT) is 0x94877640dd9e6f1e3cb56bf7b5665b7152601295, not the owner timelock. The Ethereum receive configuration for this lane has 3 required plus 1-of-2 optional DVNs and 20 confirmations. Any thUSD on this chain would be locked in the Ethereum adapter, not separate native supply.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-23",
+        "observedBlock": 140927941,
+        "sourceChain": "ethereum",
+        "controllerChain": "bsc",
+        "controllerAddress": "0x2bb4b7e6e83fa6b77d0143dad631843cb73dca02",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "contract:bsc:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065"
+        ],
+        "sources": [
+          {
+            "label": "Theo deployed addresses (thUSD OFT on BNB Chain)",
+            "url": "https://docs.theo.xyz/developers/deployed-addresses.md"
+          },
+          {
+            "label": "BNB Chain pinned bridge reads at block 140927941",
+            "url": "https://bsc-rpc.publicnode.com"
+          }
+        ]
+      },
+      {
+        "id": "mantle:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
+        "destinationChain": "mantle",
+        "contractAddress": "0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
+        "protocol": "LayerZero OFT",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At Mantle block 104927499 the ThUSDOFT listed by Theo returned totalSupply() = 0 and owner() = 0x2bb4b7e6e83fa6b77d0143dad631843cb73dca02 with getMinDelay() = 172800 seconds. Its Ethereum peer is the shared OFT address, and the Ethereum adapter names it as peer in return. EndpointV2 delegates(OFT) is 0x94877640dd9e6f1e3cb56bf7b5665b7152601295, not the owner timelock. The Ethereum receive configuration for this lane has 3 required plus 1-of-2 optional DVNs and 2 confirmations. Any thUSD on this chain would be locked in the Ethereum adapter, not separate native supply.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-23",
+        "observedBlock": 104927499,
+        "sourceChain": "ethereum",
+        "controllerChain": "mantle",
+        "controllerAddress": "0x2bb4b7e6e83fa6b77d0143dad631843cb73dca02",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "contract:mantle:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065"
+        ],
+        "sources": [
+          {
+            "label": "Theo deployed addresses (thUSD OFT on Mantle)",
+            "url": "https://docs.theo.xyz/developers/deployed-addresses.md"
+          },
+          {
+            "label": "Mantle pinned bridge reads at block 104927499",
+            "url": "https://rpc.mantle.xyz"
+          }
+        ]
       }
     ],
     "controls": [
@@ -230,7 +296,9 @@
         "id": "thusd-oft-adapter-escrow",
         "routeRefs": [
           "stable:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
-          "arbitrum:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065"
+          "arbitrum:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
+          "bsc:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
+          "mantle:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065"
         ],
         "capabilities": [
           "escrow",
@@ -260,7 +328,9 @@
         "id": "thusd-oft-lane-admin",
         "routeRefs": [
           "stable:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
-          "arbitrum:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065"
+          "arbitrum:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
+          "bsc:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
+          "mantle:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065"
         ],
         "capabilities": [
           "admin",
@@ -450,6 +520,108 @@
           }
         ],
         "evidence": "At Stable block 41274206 delegates(OFT) was this address. At block 41274454 it was a 3-of-5 Safe with the same owner set as Arbitrum, empty module list with sentinel terminator and zero guard slot. At block 41274527 an eth_call to setConfig with empty parameters succeeded from this delegate and reverted from an unrelated address. Its configuration authority bypasses the separate 64800-second owner timelock; local ERC-20 transfer logic is not mutable."
+      },
+      {
+        "id": "thusd-oft-bsc-peer-admin",
+        "routeRefs": [
+          "bsc:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065"
+        ],
+        "capabilities": [
+          "admin",
+          "peer-config"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0x2bb4b7e6e83fa6b77d0143dad631843cb73dca02",
+        "label": "BNB Chain thUSD OFT peer administration timelock",
+        "authorityType": "timelock",
+        "timelockDelaySec": 172800,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-23",
+        "observedBlock": 140927941,
+        "sources": [
+          {
+            "label": "BNB Chain owner, delay, delegate and Safe reads at block 140927941",
+            "url": "https://bsc-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At BNB Chain block 140927941 owner() returned this timelock and getMinDelay() was 172800 seconds. EndpointV2's separate operator Safe delegate can configure libraries and DVNs without this owner delay."
+      },
+      {
+        "id": "thusd-oft-bsc-config-delegate",
+        "routeRefs": [
+          "bsc:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065"
+        ],
+        "capabilities": [
+          "admin"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0x94877640dd9e6f1e3cb56bf7b5665b7152601295",
+        "label": "BNB Chain EndpointV2 configuration delegate",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 4,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "unknown",
+        "observedAt": "2026-12-23",
+        "observedBlock": 140927941,
+        "sources": [
+          {
+            "label": "BNB Chain owner, delay, delegate and Safe reads at block 140927941",
+            "url": "https://bsc-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At BNB Chain block 140927941 delegates(OFT) was this chain-local 3-of-4 Safe with an empty module list; its guard was not read. Endpoint configuration authority bypasses the separate 172800-second owner timelock."
+      },
+      {
+        "id": "thusd-oft-mantle-peer-admin",
+        "routeRefs": [
+          "mantle:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065"
+        ],
+        "capabilities": [
+          "admin",
+          "peer-config"
+        ],
+        "controllerChain": "mantle",
+        "controllerAddress": "0x2bb4b7e6e83fa6b77d0143dad631843cb73dca02",
+        "label": "Mantle thUSD OFT peer administration timelock",
+        "authorityType": "timelock",
+        "timelockDelaySec": 172800,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-23",
+        "observedBlock": 104927499,
+        "sources": [
+          {
+            "label": "Mantle owner, delay, delegate and Safe reads at block 104927499",
+            "url": "https://rpc.mantle.xyz"
+          }
+        ],
+        "evidence": "At Mantle block 104927499 owner() returned this timelock and getMinDelay() was 172800 seconds. EndpointV2's separate operator Safe delegate can configure libraries and DVNs without this owner delay."
+      },
+      {
+        "id": "thusd-oft-mantle-config-delegate",
+        "routeRefs": [
+          "mantle:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065"
+        ],
+        "capabilities": [
+          "admin"
+        ],
+        "controllerChain": "mantle",
+        "controllerAddress": "0x94877640dd9e6f1e3cb56bf7b5665b7152601295",
+        "label": "Mantle EndpointV2 configuration delegate",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 4,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "unknown",
+        "observedAt": "2026-12-23",
+        "observedBlock": 104927499,
+        "sources": [
+          {
+            "label": "Mantle owner, delay, delegate and Safe reads at block 104927499",
+            "url": "https://rpc.mantle.xyz"
+          }
+        ],
+        "evidence": "At Mantle block 104927499 delegates(OFT) was this chain-local 3-of-4 Safe with an empty module list; its guard was not read. Endpoint configuration authority bypasses the separate 172800-second owner timelock."
       }
     ]
   }

@@ -121,9 +121,9 @@
   "notices": [
     {
       "type": "warning",
-      "title": "30-day exit cooldown and preferred-equity risk",
-      "message": "Unstaking apyUSD requires a 30-day cooldown during which shares earn no yield. Because apyUSD wraps apxUSD with no separate cash buffer, holders inherit apxUSD's preferred-equity NAV swings and secondary-market discounts.",
-      "asOf": "2026-11-26",
+      "title": "3-day minimum exit wait and preferred-equity risk",
+      "message": "Unstaking apyUSD issues an unlock receipt that can be claimed after 3 days; the early-claim fee declines to zero at 20 days, and an Apyx multisig can change that schedule without a delay. The unlocking apxUSD earns no yield. Because apyUSD wraps apxUSD with no separate cash buffer, holders inherit apxUSD's preferred-equity NAV swings and secondary-market discounts.",
+      "asOf": "2026-12-22",
       "sources": [
         {
           "label": "Apyx: documentation",
@@ -132,6 +132,10 @@
         {
           "label": "Yearn: apxUSD risk report",
           "url": "https://github.com/yearn/risk-score/blob/master/reports/report/apyx-apxusd.md"
+        },
+        {
+          "label": "Apyx: unlocking",
+          "url": "https://docs.apyx.fi/technical-overview/unlocking"
         }
       ]
     }

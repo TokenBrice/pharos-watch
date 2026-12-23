@@ -57,7 +57,25 @@
     ]
   },
   "collateral": "Locally held sUSDS shares on Ethereum, Arbitrum, Base, Optimism and Unichain, plus residual USDC and Ethereum USDS dust. L2 sUSDS is a canonical bridge representation of Sky savings shares; ultimate Sky backing and bridge risks remain upstream.",
-  "pegMechanism": "Deposit USDC to obtain sUSDS and mint an equal number of sUSDC shares. Ethereum uses the Sky PSM and sUSDS; L2 vaults use PSM3 with a trusted cross-chain savings-rate provider. Ordinary USDC exits depend on the respective PSM's liquidity and, on Ethereum, tin/tout fees. exit() burns sUSDC for the matching local sUSDS shares without using PSM liquidity.",
+  "pegMechanism": "Deposit USDC to obtain sUSDS and mint an equal number of sUSDC shares. Ethereum uses the Sky PSM and sUSDS; L2 vaults use PSM3 with a trusted cross-chain savings-rate provider. Ordinary USDC exits depend on the respective PSM's liquidity and, on Ethereum, tin/tout fees. Spark deprecated the Optimism and Unichain vaults on November 23, 2026: deposits are disabled and direct USDC withdrawals are no longer available there. exit() burns sUSDC for the matching local sUSDS shares without using PSM liquidity.",
+  "notices": [
+    {
+      "type": "warning",
+      "title": "Optimism and Unichain vaults are withdrawal-only",
+      "message": "Spark deprecated its Optimism and Unichain sUSDC vaults on November 23, 2026. Deposits are disabled and direct USDC withdrawals are no longer available there. Holders can redeem sUSDC 1:1 into sUSDS and bridge it to Ethereum through the native OP Stack bridge, which takes about 7 days. Ethereum, Arbitrum and Base are not affected.",
+      "asOf": "2026-12-22",
+      "chains": [
+        "optimism",
+        "unichain"
+      ],
+      "sources": [
+        {
+          "label": "Spark: Optimism and Unichain withdrawal guide",
+          "url": "https://docs.spark.finance/products/spark-savings/guides/op-unichain-withdrawal"
+        }
+      ]
+    }
+  ],
   "detailProvider": "coingecko",
   "contracts": [
     {

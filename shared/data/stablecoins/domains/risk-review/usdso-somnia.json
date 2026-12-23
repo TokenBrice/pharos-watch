@@ -185,7 +185,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "Twenty-one reviewed native USDso deployments mint against their local frxUSD custodians. Their exact mapped CrossChainRouters redeem USDso to frxUSD, transfer the parent through Frax RemoteHopV2/LayerZero, then deposit into the destination custodian to mint USDso. Chain-local Safes govern router beacons and router administration separately from native issuance. Separately, at pinned Somnia block 484386300 (2026-12-06T22:13:57Z), 2,171,099.57 USDso (80.20% of 2,707,231.01 Somnia USDso supply) is locked in unverified Transparent Proxy 0xcEa80aEb6ed4Ed526d71f34EfED047904C0e387a (impl 0x5ff90cadbd28ce1538ff7f9c273bb44aeb57c2bb, admin 0xa29c51f5602e51fe406ff0d3446f56d82619e2d9, owner 0xe4cb7f061cecf00fbce093c8e450b4882fb6e6d1), tracked by DefiLlama as a Hyperlane warp-route synthetic to unregistered chain 'Somnia Tokyo' (chainId 50321). Complete peer, validator/ISM, role-history, limit, Somnia Tokyo warp-route verification, in-flight-liability and loss-scope inventories remain unresolved.",
+    "summary": "Twenty-one reviewed native USDso deployments mint against their local frxUSD custodians. Their exact mapped CrossChainRouters redeem USDso to frxUSD, transfer the parent through Frax RemoteHopV2/LayerZero, then deposit into the destination custodian to mint USDso. Chain-local Safes govern router beacons and router administration separately from native issuance. Separately, at pinned Somnia block 484386300 (2026-12-06T22:13:57Z), 2,171,099.57 USDso (80.22% of 2,706,569.15 Somnia USDso supply) is locked in unverified Transparent Proxy 0xcEa80aEb6ed4Ed526d71f34EfED047904C0e387a (impl 0x5ff90cadbd28ce1538ff7f9c273bb44aeb57c2bb, admin 0xa29c51f5602e51fe406ff0d3446f56d82619e2d9, owner 0xe4cb7f061cecf00fbce093c8e450b4882fb6e6d1), tracked by DefiLlama as a Hyperlane warp-route synthetic to unregistered chain 'Somnia Tokyo' (chainId 50321). Both chains use the same router address, and the balance locked on Somnia equals the Somnia Tokyo supply at the reviewed pins. Inbound messages need two of three validators and an unpaused ISM, while one externally owned account, 0xe4cb7f061cecf00fbce093c8e450b4882fb6e6d1, owns both routers, their proxy admins and the pause switch. Router source remains unverified, and role-history, limit, in-flight-liability and loss-scope inventories remain unresolved.",
     "reviewedAt": "2026-10-15",
     "reviewer": "FixR2_UsdsoSomnia primary-source deployment review; Wave 2B Somnia Tokyo lockbox observation 2026-12-06",
     "confidence": "probable",
@@ -218,7 +218,7 @@
         "bridgeTypes": [
           "lockAndMint"
         ],
-        "note": "Pinned Somnia block 484386300 (2026-12-06T22:13:57Z, hash 0x6a7c65df2892223671c6e70743406125fc37669ae0224213cb8339e44373053f) confirms 2,171,099.573565 USDso (80.20% of Somnia supply) locked in unverified Transparent Proxy 0xcEa80aEb6ed4Ed526d71f34EfED047904C0e387a; destination chain 'Somnia Tokyo' (chainId 50321) is not registered in Pharos chain identity and remains unresolved."
+        "note": "Pinned Somnia block 484386300 (2026-12-06T22:13:57Z, hash 0x6a7c65df2892223671c6e70743406125fc37669ae0224213cb8339e44373053f) confirms 2,171,099.573565 USDso (80.22% of Somnia supply) locked in unverified Transparent Proxy 0xcEa80aEb6ed4Ed526d71f34EfED047904C0e387a; destination chain 'Somnia Tokyo' (chainId 50321) is not registered in Pharos chain identity."
       }
     ],
     "sources": [
@@ -1742,6 +1742,37 @@
           }
         ],
         "evidence": "At somnia block 439069606, this exact Safe owns router beacon 0x5b4823dff96efe68f0a56736cc30f5e33e537527 and hasRole(DEFAULT_ADMIN_ROLE,Safe)=true on router 0x82a91b22c894b56af69be52da09000e0568fd31d. Runtime-matched source permits the default administrator to replace RemoteHopV2 and grant RELAYER_ROLE, which can set non-deterministic destination-router mappings; beacon ownership permits replacing router code. These are transfer-rail capabilities, not the native token minter-authorization capability recorded in Mint Authority. The per-chain Safe threshold/owner set and extension observations are pinned independently. Complete role histories, endpoint/validator/peer configuration, transfer execution and immutable limits are not certified."
+      },
+      {
+        "id": "usdso-somnia-tokyo-warp-route-administrator",
+        "routeRefs": [
+          "somnia:0x00000022da000002656c64d9ea6011ea952d008a"
+        ],
+        "providerKey": "hyperlane",
+        "capabilities": [
+          "upgrade",
+          "admin",
+          "pause"
+        ],
+        "controllerChain": "somnia",
+        "controllerAddress": "0xe4cb7f061cecf00fbce093c8e450b4882fb6e6d1",
+        "label": "USDso Somnia Tokyo warp route administrator",
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 498219486,
+        "sources": [
+          {
+            "label": "Somnia RPC",
+            "url": "https://api.infra.mainnet.somnia.network"
+          },
+          {
+            "label": "Somnia bridge documentation",
+            "url": "https://docs.somnia.network/blockchain/bridge.md"
+          }
+        ],
+        "evidence": "This address has no code on Somnia or Somnia Tokyo. It owns router 0xcEa80aEb6ed4Ed526d71f34EfED047904C0e387a and its ProxyAdmin 0xa29c51f5602e51fe406ff0d3446f56d82619e2d9 on both chains, and the pausable ISM 0xC6cAF9a567Bf088E03dC995922753FE2043F02F3. It can replace the router code that holds the locked USDso. It does not control native USDso issuance."
       },
       {
         "id": "usdso-ethereum-router-administrator",

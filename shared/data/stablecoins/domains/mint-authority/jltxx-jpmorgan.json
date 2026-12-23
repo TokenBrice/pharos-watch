@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "JLTXX issues natively on Ethereum (FactTokenDiamond) and Solana (SPL Token-2022). On Ethereum, single-owner LightAccounts hold TOKENIZATION_AGENT minting and diamond-owner upgrade rights with zero delay. On Solana, a single keypair holds mint, freeze, permanent-delegate, pause, and transfer-hook authorities with no cryptographic quorum, supply cap, or local timelock. Beneficial key custody and independent fund-to-token reconciliation remain undisclosed.",
+    "summary": "JLTXX issues natively on Ethereum (FactTokenDiamond) and Solana (SPL Token-2022). On Ethereum, single-owner LightAccounts hold TOKENIZATION_AGENT minting and diamond-owner upgrade rights with zero delay. On Solana, an upgradeable issuer program holds the mint, freeze, permanent-delegate, permissioned-burn and transfer-hook authorities through a program-derived address: one role key can mint through it, and one upgrade key can replace the program without a timelock. No cryptographic quorum or supply cap is established. Beneficial key custody and independent fund-to-token reconciliation remain undisclosed.",
     "headline": "Single-owner accounts can mint or replace issuance logic immediately; no on-chain collateral ceiling or independent signing quorum is established.",
     "upgradeability": {
       "model": "diamond",
@@ -85,24 +85,86 @@
         "sources": [{ "label": "Verified LightAccount signer and immediate execution semantics", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8e8e658e22b12ada97b402ff0b044d6a325013c7" }, { "label": "Pinned owner/code/implementation reads at finalized Ethereum block 26505066, 2026-11-27T07:31:35Z", "url": "https://ethereum-rpc.publicnode.com" }]
       },
       {
-        "label": "JLTXX Solana Token-2022 mint authority",
+        "label": "JLTXX Solana mint authority (program-derived address)",
         "chain": "solana",
         "address": "32E9ipXM6YoC7n12auPtXL4Z1STBposTmVuvt3btMdmT",
         "deploymentRefs": ["solana:J4cTuCH6frt4AnEmKfMS2k8hsUf7K94PV62sjUJno8Cz"],
         "role": "direct-minter",
-        "authorityType": "eoa",
+        "authorityType": "contract",
         "directMintAbility": "direct",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
         "timelockDelaySec": 0,
-        "failureDomainKeys": ["jpmorgan-morgan-money-fact-token-control", "eoa:solana:32E9ipXM6YoC7n12auPtXL4Z1STBposTmVuvt3btMdmT"],
-        "observedAt": "2026-11-27",
-        "observedBlock": 474454152,
-        "evidence": "At finalized Solana slot 474454152 (2026-11-27T06:44:28Z), Token-2022 mint J4cTuCH6frt4AnEmKfMS2k8hsUf7K94PV62sjUJno8Cz (program owner TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb, 2 decimals, supply 67779997075 raw units = 677,799,970.75 shares) returned mintAuthority and freezeAuthority 32E9ipXM6YoC7n12auPtXL4Z1STBposTmVuvt3btMdmT. At finalized slot 474454558, getAccountInfo for 32E9ipXM6YoC7n12auPtXL4Z1STBposTmVuvt3btMdmT returned null (uninitialized keypair/EOA, not a Token-2022 multisig account). At slot 474455032 (2026-11-27T06:47:39Z), the same authority also holds PermanentDelegate, Pausable, and TransferHook (program HAfaMsQFvoDYNSBdHUhkEHLWxcTnmWCXE6nk2aMufVmD) extensions, with DefaultAccountState Frozen. No on-chain supply cap, signing threshold, or timelock is enforced; beneficial key custody is unknown.",
+        "failureDomainKeys": ["jpmorgan-morgan-money-fact-token-control", "program:solana:9rdASsDUnrw2EsDARtfqjabqcjfXYFKu45kZ31wF74dg"],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484766865,
+        "evidence": "At finalized Solana slot 484766865, Token-2022 mint J4cTuCH6frt4AnEmKfMS2k8hsUf7K94PV62sjUJno8Cz names 32E9ipXM6YoC7n12auPtXL4Z1STBposTmVuvt3btMdmT as mint, freeze, permanent-delegate, permissioned-burn and transfer-hook authority (hook program HAfaMsQFvoDYNSBdHUhkEHLWxcTnmWCXE6nk2aMufVmD), with DefaultAccountState Frozen. The address is off the ed25519 curve, so it is a program-derived address and not a keypair. Upgradeable program 9rdASsDUnrw2EsDARtfqjabqcjfXYFKu45kZ31wF74dg signs for it: in the mint transaction at slot 484562895 the program was called by role key CxJDvwu27emYdJx7bJJnGqfdYdUR82sNzuhjm3t2tF2i alone. No supply cap, signing quorum or timelock was established; beneficial key custody is unknown.",
         "sources": [
           { "label": "JLTXX Solana Token-2022 mint on Solscan", "url": "https://solscan.io/token/J4cTuCH6frt4AnEmKfMS2k8hsUf7K94PV62sjUJno8Cz" },
           { "label": "SEC Form 497 Solana availability supplement", "url": "https://www.sec.gov/Archives/edgar/data/1659326/000119312526410014/d172947d497.htm" },
-          { "label": "Pinned finalized Solana RPC reads at slots 474454152-474455032, 2026-11-27", "url": "https://solana-rpc.publicnode.com" }
+          { "label": "Solana mainnet JSON-RPC", "url": "https://api.mainnet-beta.solana.com" }
+        ]
+      },
+      {
+        "label": "JLTXX Solana mint role key",
+        "chain": "solana",
+        "address": "CxJDvwu27emYdJx7bJJnGqfdYdUR82sNzuhjm3t2tF2i",
+        "deploymentRefs": [
+          "solana:J4cTuCH6frt4AnEmKfMS2k8hsUf7K94PV62sjUJno8Cz"
+        ],
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 0,
+        "failureDomainKeys": [
+          "jpmorgan-morgan-money-fact-token-control",
+          "eoa:solana:CxJDvwu27emYdJx7bJJnGqfdYdUR82sNzuhjm3t2tF2i"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484766930,
+        "evidence": "On-curve key and the only instruction signer on the observed Mint (slot 484562895) and ApproveBurn (slot 484526878) calls to program 9rdASsDUnrw2EsDARtfqjabqcjfXYFKu45kZ31wF74dg; the fee payer is a separate key. Program account EdE9ccPTU8UkrhAVg6pjEa9sVJgq9JaWfs2fYA3b4qPZ lists it in one-member role entries. The program has no published interface, so role names and any role administrator are not established.",
+        "sources": [
+          {
+            "label": "Solana mainnet JSON-RPC",
+            "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "JLTXX Solana Token-2022 mint on Solscan",
+            "url": "https://solscan.io/token/J4cTuCH6frt4AnEmKfMS2k8hsUf7K94PV62sjUJno8Cz"
+          }
+        ]
+      },
+      {
+        "label": "JLTXX Solana program upgrade authority",
+        "chain": "solana",
+        "address": "9oz8N2bZfzamZ7AGLB6t8XjgQd6hDmQQWtowLFNTHR8H",
+        "deploymentRefs": [
+          "solana:J4cTuCH6frt4AnEmKfMS2k8hsUf7K94PV62sjUJno8Cz"
+        ],
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 0,
+        "failureDomainKeys": [
+          "jpmorgan-morgan-money-fact-token-control",
+          "eoa:solana:9oz8N2bZfzamZ7AGLB6t8XjgQd6hDmQQWtowLFNTHR8H"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484766925,
+        "evidence": "On-curve address recorded as upgrade authority in the program data of 9rdASsDUnrw2EsDARtfqjabqcjfXYFKu45kZ31wF74dg (signs for the mint authority, deployed slot 450727009) and of transfer-hook program HAfaMsQFvoDYNSBdHUhkEHLWxcTnmWCXE6nk2aMufVmD (deployed slot 450724173). It can replace either program with no loader delay. Whether the key is held in MPC or HSM is not visible on chain.",
+        "sources": [
+          {
+            "label": "Solana mainnet JSON-RPC",
+            "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "JLTXX Solana Token-2022 mint on Solscan",
+            "url": "https://solscan.io/token/J4cTuCH6frt4AnEmKfMS2k8hsUf7K94PV62sjUJno8Cz"
+          }
         ]
       }
     ],
@@ -123,7 +185,7 @@
         { "label": "Re-pinned TOKEN_ADMIN, TOKENIZATION_AGENT and upgradeability reads at finalized Ethereum block 26505066 (2026-11-27T07:31:35Z)", "url": "https://ethereum-rpc.publicnode.com" },
         { "label": "Pinned finalized Solana RPC reads at slots 474454152-474455032, 2026-11-27", "url": "https://solana-rpc.publicnode.com" }
       ],
-      "evidence": "Ethereum: re-pinned finalized block 26505066 (0xc111387c7ca5aabdad9d2dbf43679bd7b919dd4a39ff72e619c974cf2fc9c93d; 2026-11-27T07:31:35Z) confirms TOKEN_ADMIN/diamond owner 0x5ae5d4ada523985dbab22cf046599979897c8418 (LightAccount owner EOA 0xbb30949145942aa7a5bdcd358160a8d6ced119cc), TOKENIZATION_AGENT 0x9f5252058521e7458195a0350a0dc361c225857a (LightAccount owner EOA 0x40e06b1daae4a4910a66617ee4197026019b6c6c), and unchanged DiamondCutFacet/MintableFacet routing; ACCOUNT_ADMIN 0x20aab6c346ac47f6b7f8c5d76f1f85d7367197d8 (LightAccount owner 0x09d3a27bc30cf916ccfaa80a878b3e46098b8147) and BURNER 0xfb448891b3c1628b0e6b7b0c92b9e0013e28b5a9 rest on the October 15, 2026 historical role-event census at block 26197393 (0xecbf2725b507c952ede92d3161c1eed163f3e2adf32cc70b0e541f381ad82cbb; 2026-10-15T10:43:47Z); finalized block 26504747 (0x848fea9685f636b5468bba43d88122d1e634d8fedc87e9aea5786eea672139b6; 2026-11-27T06:27:35Z) measured 29,525,341.49 shares (2 decimals). Solana: SEC Form 497 supplement (2026-10-01) confirms Ethereum and Solana are the two available blockchains; finalized slots 474454152-474455032 (2026-11-27T06:44:28Z-06:47:39Z) bind Token-2022 mint J4cTuCH6frt4AnEmKfMS2k8hsUf7K94PV62sjUJno8Cz (2 decimals, 677,799,970.75 shares) to single-keypair mint/freeze/permanent-delegate/pausable/transfer-hook authority 32E9ipXM6YoC7n12auPtXL4Z1STBposTmVuvt3btMdmT. Uncapped native-mint and immediate Ethereum logic-replacement paths retain unbounded-adverse. The off-chain Investor Register governs share ownership and updates token balances at least daily on business days, supporting internal-ledger reconciliation only.",
+      "evidence": "Ethereum: re-pinned finalized block 26505066 (0xc111387c7ca5aabdad9d2dbf43679bd7b919dd4a39ff72e619c974cf2fc9c93d; 2026-11-27T07:31:35Z) confirms TOKEN_ADMIN/diamond owner 0x5ae5d4ada523985dbab22cf046599979897c8418 (LightAccount owner EOA 0xbb30949145942aa7a5bdcd358160a8d6ced119cc), TOKENIZATION_AGENT 0x9f5252058521e7458195a0350a0dc361c225857a (LightAccount owner EOA 0x40e06b1daae4a4910a66617ee4197026019b6c6c), and unchanged DiamondCutFacet/MintableFacet routing; ACCOUNT_ADMIN 0x20aab6c346ac47f6b7f8c5d76f1f85d7367197d8 (LightAccount owner 0x09d3a27bc30cf916ccfaa80a878b3e46098b8147) and BURNER 0xfb448891b3c1628b0e6b7b0c92b9e0013e28b5a9 rest on the October 15, 2026 historical role-event census at block 26197393 (0xecbf2725b507c952ede92d3161c1eed163f3e2adf32cc70b0e541f381ad82cbb; 2026-10-15T10:43:47Z); finalized block 26504747 (0x848fea9685f636b5468bba43d88122d1e634d8fedc87e9aea5786eea672139b6; 2026-11-27T06:27:35Z) measured 29,525,341.49 shares (2 decimals). Solana: SEC Form 497 supplement (2026-10-01) confirms Ethereum and Solana are the two available blockchains; finalized slots 474454152-474455032 (2026-11-27T06:44:28Z-06:47:39Z) bind Token-2022 mint J4cTuCH6frt4AnEmKfMS2k8hsUf7K94PV62sjUJno8Cz (2 decimals, 677,799,970.75 shares) to mint/freeze/permanent-delegate/permissioned-burn/transfer-hook authority 32E9ipXM6YoC7n12auPtXL4Z1STBposTmVuvt3btMdmT, a program-derived address of issuer program 9rdASsDUnrw2EsDARtfqjabqcjfXYFKu45kZ31wF74dg. Uncapped native-mint and immediate Ethereum logic-replacement paths retain unbounded-adverse. The off-chain Investor Register governs share ownership and updates token balances at least daily on business days, supporting internal-ledger reconciliation only.",
       "reviewedAt": "2026-11-27",
       "reviewer": "Batch64 primary-source and pinned-RPC review; 2026-11-27 Solana Token-2022 pin"
     }

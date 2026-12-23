@@ -326,6 +326,83 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2625",
     marketWide: false,
   },
+  // === 2026-12-22 native roster review (Pricing v7.67) ===
+  // EURC adds Circle's native Ink stock (about +4.3% in units). yoUSD leaves CoinGecko's Base-only
+  // supply for all three native vaults (about 4.3x in units). USAT keeps its total and moves the
+  // OFT-locked stock from Ethereum to Avalanche and Celo. sUSDai, PAXG, WTGXX and MXNe add newly
+  // listed native chains; USDSC and USDX replace incomplete provider counts; USDat keeps its
+  // total and moves CCIP-locked stock to the remote chains. Provisional at the planned 02:40 UTC
+  // activation slot: re-date each to the supply observation clock of its first published packet.
+  {
+    stablecoinId: "eurc-circle",
+    changedAt: Date.parse("2026-12-23T02:40:00Z") / 1000,
+    chainIds: ["ink"],
+    evidenceUrl: "https://developers.circle.com/stablecoins/eurc-contract-addresses",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "yousd-yield-optimizer",
+    changedAt: Date.parse("2026-12-23T02:40:00Z") / 1000,
+    chainIds: ["base", "ethereum", "arbitrum"],
+    evidenceUrl: "https://docs.yo.xyz/protocol/contract-addresses",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "usat-tether",
+    changedAt: Date.parse("2026-12-23T02:40:00Z") / 1000,
+    chainIds: ["ethereum", "avalanche", "celo"],
+    evidenceUrl: "https://usat.io/supported-protocols",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "susdai-usd-ai",
+    changedAt: Date.parse("2026-12-23T02:40:00Z") / 1000,
+    chainIds: ["xlayer", "ink"],
+    evidenceUrl: "https://app.usd.ai/",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "paxg-paxos",
+    changedAt: Date.parse("2026-12-23T02:40:00Z") / 1000,
+    chainIds: ["robinhood"],
+    evidenceUrl: "https://docs.paxos.com/guides/path/supported-networks.md",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "wtgxx-wisdomtree",
+    changedAt: Date.parse("2026-12-23T02:40:00Z") / 1000,
+    chainIds: ["tempo"],
+    evidenceUrl: "https://dataspanapi.wisdomtree.com/pdr/documents/WEBSITE_FUND_DETAILS/WDT/US/EN-US/WTGXX_3/",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "usdat-saturn",
+    changedAt: Date.parse("2026-12-23T02:40:00Z") / 1000,
+    chainIds: ["ethereum", "monad", "bsc", "xlayer"],
+    evidenceUrl: "https://saturncredit.gitbook.io/saturn-docs/operations-and-governance/key-addresses.md",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "usdsc-startale",
+    changedAt: Date.parse("2026-12-23T02:40:00Z") / 1000,
+    chainIds: ["soneium", "ethereum"],
+    evidenceUrl: "https://app.startale.com/",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "mxne-real-mxn",
+    changedAt: Date.parse("2026-12-23T02:40:00Z") / 1000,
+    chainIds: ["celo", "polygon"],
+    evidenceUrl: "https://docs.brale.xyz/coverage/token-contracts",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "usdx-hex-trust",
+    changedAt: Date.parse("2026-12-23T02:40:00Z") / 1000,
+    chainIds: ["ethereum", "flare", "songbird"],
+    evidenceUrl: "https://api.htdigitalassets.com/alm-stablecoin-db/metrics/allchains_usdx_supply",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

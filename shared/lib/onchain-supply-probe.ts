@@ -448,6 +448,8 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // stellarAssetCode), and Solana Token-2022. No lock/mint bridge exists.
   // Pinned 2026-11-27 total: 675,440,887.67 WTGXX (ETH 657.93M, ARB 14.06M,
   // Stellar 1.82M, AVAX 0.91M, SOL 0.57M, BASE 0.15M, PLUME 1.08, OP 1.00).
+  // Reviewed 2026-12-23: WisdomTree's FAQ also names Tempo, a native TIP-20 (6 dec) with
+  // 1,500,007 WTGXX at block 55173732.
   "wtgxx-wisdomtree": {
     preferMcap: true,
     requireStateClock: true,
@@ -456,6 +458,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "optimism", allowZeroSupply: true },
       supplyProbeChain("plume", { allowZeroSupply: true }),
       ...plainDeployments("stellar", "solana"),
+      supplyProbeChain("tempo"),
     ],
   },
   // Reviewed 2026-11-27: OpenEden TBILL independent issuer-native deployments
@@ -728,7 +731,8 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
   },
   // Reviewed 2026-10-25: Ethereum syrupUSDG includes CCIP LockRelease custody;
-  // remote BurnMint stocks reallocate it. Ink and Solana currently read zero.
+  // remote BurnMint stocks reallocate it. Ink and Solana currently read zero, and
+  // X Layer holds 100 base units (block 79216030, 2026-12-23).
   // https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md
   "syrupusdg-maple": {
     aggregateContracts: [
@@ -737,6 +741,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "arbitrum" },
       supplyProbeChain("ink", { allowZeroSupply: true }),
       { chain: "solana", allowZeroSupply: true },
+      supplyProbeChain("xlayer", { allowZeroSupply: true }),
     ],
     canonicalSupplyChain: "ethereum",
   },
@@ -748,12 +753,16 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // 131353359 17,591,741.689879412; Pharos block 25777655 7,632,518.700929452
   // (25,176.388 unattributed). CoinGecko sums Ethereum and Monad (+36.65%), so
   // prefer the conserved Ethereum stock; every leg answered hash-pinned reads.
+  // Reviewed 2026-12-23: Tori also lists Arbitrum (10.387977 at block 535821317) and Solana (6 at
+  // slot 484794820), backed by the same lockbox. Dust legs may read zero.
   "strusd-tori": {
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
       { chain: "ethereum" },
       ...defaultDeployments("monad", "pharos"),
+      { chain: "arbitrum", allowZeroSupply: true },
+      { chain: "solana", allowZeroSupply: true },
     ],
     canonicalSupplyChain: "ethereum",
     // D11, re-pinned 2026-11-04: pool.getLockBox()/getToken() bind this custody.
@@ -789,12 +798,17 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   },
   // Brale burns on the source register and mints on the destination; no escrow.
   // https://docs.brale.xyz/guides/stablecoin-to-stablecoin-swap
+  // Celo block 86084398 read 367,784.381681 MXNe and Polygon block 99519754 read 3,507.246202.
   "mxne-real-mxn": {
     aggregateContracts: [
       { chain: "base", allowZeroSupply: true },
+      { chain: "celo", allowZeroSupply: true },
+      { chain: "polygon", allowZeroSupply: true },
       { chain: "solana", allowZeroSupply: true },
       { chain: "stellar", allowZeroSupply: true },
     ],
+    // Reviewed 2026-12-23: Brale also lists native Celo (367,784.381681 at block 86084398) and
+    // Polygon (3,507.246202 at block 99519754). https://docs.brale.xyz/coverage/token-contracts
     // Reviewed 2026-11-04 (owner-approved restatement): the complete native
     // Base + Solana + Stellar registers read 8,786,145.85 MXNe while the
     // CoinGecko cap implied ~1.43M; the 2026-10-19 risk review already calls
@@ -1092,13 +1106,17 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("klaytn"),
     ],
   },
-  // sUSDai uses direct burn/mint across all six deployments; the reviewed
+  // sUSDai uses direct burn/mint across every deployment; the reviewed
   // preference includes additive Solana (6 decimals) and Arc stock omitted by CG.
+  // Reviewed 2026-12-23: USD.AI's app also serves X Layer and Ink, burn/mint peers of the Arbitrum
+  // OAdapter. X Layer 811,643.645065 (79215725), Ink 25,009.58345 (64486350). https://app.usd.ai/
   "susdai-usd-ai": {
     aggregateContracts: [
       ...plainDeployments("arbitrum", "ethereum", "base"),
       supplyProbeChain("plasma"),
       ...plainDeployments("solana", "arc"),
+      supplyProbeChain("xlayer"),
+      supplyProbeChain("ink"),
     ],
     preferMcap: true,
   },
@@ -1165,14 +1183,16 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // 50,106,870.733574, adapter escrow within rounding of the live reads), so
   // Ethereum totalSupply() 133,670,676.056526 is the conserved global total and
   // is reallocated below. CoinGecko lists theo-usd with a price but zero market
-  // cap, so this aggregate is the market-cap admission path. BSC and Mantle
-  // OFTs are deployed at the same address but hold zero supply and have no
-  // documented live lane, so they are not tracked deployments.
+  // cap, so this aggregate is the market-cap admission path. Theo's address page
+  // also lists the same OFT on BSC and Mantle, peered with the Ethereum adapter;
+  // both read zero on 2026-12-23 (BSC 140927386, Mantle 104927375).
   "thusd-theo": {
     aggregateContracts: [
       { chain: "ethereum" },
       supplyProbeChain("stable"),
       { chain: "arbitrum" },
+      { chain: "bsc", allowZeroSupply: true },
+      supplyProbeChain("mantle", { allowZeroSupply: true }),
     ],
     canonicalSupplyChain: "ethereum",
   },
@@ -1239,7 +1259,8 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // 98,551,586; the three routes absent from CoinGecko were live but immaterial
   // (Ink 0.000110, Robinhood 0.009000, Tempo 886.105125). Pin reviewed public
   // RPCs for chains outside buildChainRpcs(); any unreadable leg fails closed.
-  // Arc joins the same reviewed BurnMint representation partition (2026-10-01).
+  // Arc joins the same reviewed BurnMint representation partition (2026-10-01),
+  // and X Layer on 2026-12-23: 623,050.676382 syrupUSDC at block 79216030.
   "syrupusdc-maple": {
     aggregateContracts: [
       ...plainDeployments("ethereum", "base", "arbitrum", "solana"),
@@ -1248,6 +1269,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("robinhood", { allowZeroSupply: true }),
       supplyProbeChain("tempo", { allowZeroSupply: true }),
       { chain: "arc" },
+      supplyProbeChain("xlayer"),
     ],
     canonicalSupplyChain: "ethereum",
   },
@@ -1276,19 +1298,21 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     ],
     canonicalSupplyChain: "arbitrum",
   },
-  // PAXG is issuer-native on Ethereum, Solana and Base. The Ethereum LayerZero
+  // PAXG is issuer-native on Ethereum, Solana, Base and Robinhood Chain. The Ethereum LayerZero
   // OFTWrapper 0xd09ede557ef195983c9544a5724046fbd6e8a3c6 is a burn/mint
   // SupplyController (approvalRequired false; balanceOf 0), so Ethereum
-  // totalSupply does not escrow the Solana or Base float and the legs sum.
+  // totalSupply does not escrow the other chains' float and the legs sum.
   // KPMG's 2026-09-30 PAXG examination reconciles 235 Base PAXG among redeemable
   // tokens (liabilities Ethereum 432,506 / Solana 2,560 / Base 235 / Robinhood 5),
   // and the Base proxy is reviewed as Paxos issuer-native issuance rather than a
   // bridge representation. Explorer reads on 2026-11-01: Ethereum
   // 442,885.899659 + Solana 3,215.284434, with Base the ~235 oz remainder.
+  // Robinhood Chain joined on 2026-12-23: 10.000802 PAXG at block 144498115, minted by its own
+  // Paxos SupplyControl. https://docs.paxos.com/guides/path/supported-networks.md
   // Do not add CANONICAL_SUPPLY_CHAINS.
   "paxg-paxos": {
     requireStateClock: true,
-    aggregateContracts: [{ chain: "ethereum" }, { chain: "solana" }, { chain: "base" }],
+    aggregateContracts: [{ chain: "ethereum" }, { chain: "solana" }, { chain: "base" }, supplyProbeChain("robinhood")],
   },
   // DGLD is independently gold-backed on Ethereum, Base and Solana after the
   // 2026-06-30 bridge close. Re-verified 2026-11-25: Ethereum 1,603.687 (block
@@ -1604,7 +1628,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     ],
   },
   // === #2169 D5: EURC reviewed on-chain circulating supply checkpoints ===
-  // Circle issuer-native across nine chains; five lock/mint bridge representations (Polygon,
+  // Circle issuer-native across ten chains; five lock/mint bridge representations (Polygon,
   // Sonic, Tempo, Cardano, Optimism) remain conserved in Ethereum totalSupply(). On Solana,
   // Circle holds unreleased pre-mint inventory in three published SPL token accounts
   // (circlefin/centre-ecosystem eurc/solana/minters.json) that must be subtracted atomically
@@ -1612,7 +1636,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // 48,557,235.90 + Avalanche 3,661,692.96 + World Chain 417,589.73 + Stellar 4,571,572.20 +
   // Solana 69,162,684.27 (115,017,211.83 gross - 45,854,527.56 pre-mint) + Cronos 274,243.04 +
   // Plasma 231,394.28 + Arc 10,418,885.19 = 459,761,121.36 EURC (-0.000055% vs Circle API
-  // 459,761,376.36).
+  // 459,761,376.36). Ink added 2026-12-22: FiatToken direct mints by authorized Circle minters,
+  // no lock or bridge; 20,201,621.82 EURC at Ink block 64476216. The ten chains then match the
+  // Circle API total of 490,375,864.26.
   "eurc-circle": {
     preferMcap: true,
     requireStateClock: true,
@@ -1631,6 +1657,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("cronos"),
       { chain: "plasma" },
       supplyProbeChain("arc"),
+      supplyProbeChain("ink"),
     ],
     excludedRepresentations: [
       { chain: "polygon", address: "0x8a037dbca8134ffc72c362e394e35e0cad618f85", canonicalChain: "ethereum" },
@@ -1639,6 +1666,84 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "cardano", address: "25c5de5f5b286073c593edfd77b48abc7a48e5a4f3d4cd9d428ff93545555243", canonicalChain: "ethereum" },
       { chain: "optimism", address: "0xdcb612005417dc906ff72c87df732e5a90d49e11", canonicalChain: "ethereum" },
     ],
+  },
+  // Reviewed 2026-12-22: USAT's Ethereum OFT adapter locks every remote token. Ethereum block
+  // 26688604 stock 214,767,534.5 and adapter lock 37,898,785.755779 equal Avalanche
+  // 37,560,288.629173 (103833258) plus Celo 338,497.126606 (86073869) to the unit, so the
+  // total is conserved and only the chain split moves off DefiLlama's Ethereum-only row.
+  // https://usat.io/supported-protocols
+  "usat-tether": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [...plainDeployments("ethereum", "avalanche", "celo")],
+    canonicalSupplyChain: "ethereum",
+    escrowResidual: {
+      escrowAddress: "0x18171f318a49051301c3422b6042fca2d8be43df",
+      unattributedChainLabel: "USAT unattributed OFT escrow",
+    },
+  },
+  // Reviewed 2026-12-22: yoUSD shares are independent liabilities of three local ERC-4626
+  // vaults. Each mints only on a local USDC deposit and redeems only on its own chain; no
+  // bridge or lock path exists. CoinGecko indexes Base alone. Base 3,062,196.801737 (73921025),
+  // Ethereum 10,016,196.984477 (26688599), Arbitrum 113,990.448048 (535783413):
+  // 13,192,384.234262 yoUSD. https://docs.yo.xyz/protocol/contract-addresses
+  "yousd-yield-optimizer": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [...plainDeployments("base", "ethereum", "arbitrum")],
+  },
+  // Reviewed 2026-12-23: USDat's Ethereum CCIP LockBox backs every remote token. Ethereum block
+  // 26689445 stock 73,779,443.919389; the LockBox held 57,529,349.268022 (26689456), equal to
+  // Monad 20,279,868.084513 (133154245), BSC 1,137,750.169686 (140926728) and X Layer
+  // 36,111,731.013823 (79215733) to the unit. The total is conserved; DefiLlama has no X Layer row.
+  // https://saturncredit.gitbook.io/saturn-docs/operations-and-governance/key-addresses.md
+  "usdat-saturn": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum" },
+      supplyProbeChain("monad"),
+      { chain: "bsc" },
+      supplyProbeChain("xlayer"),
+    ],
+    canonicalSupplyChain: "ethereum",
+    escrowResidual: {
+      escrowAddress: "0x294c10d55e6b7580ab88dff5a873572e8db6dedc",
+      unattributedChainLabel: "USDat unattributed CCIP escrow",
+    },
+  },
+  // Reviewed 2026-12-23: USDSC wraps the $M held on its own chain, and moving it burns one wrapper
+  // and mints the other, so the two supplies sum. Soneium 4,566,432.880924 (32425007) and Ethereum
+  // 63,733.972765 (26689445); DefiLlama and CoinGecko report Soneium only. https://app.startale.com/
+  "usdsc-startale": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [supplyProbeChain("soneium"), { chain: "ethereum", allowZeroSupply: true }],
+  },
+  // Reviewed 2026-12-23: Hex Trust issues USDX natively on three chains with no escrow between them.
+  // Ethereum 666,255.778994 (26689456), Flare 10,459,295.588549 (77454049) and Songbird 827,319.11
+  // (140931813) match the issuer's all-chain figure of 11,952,870.48. DefiLlama 263 still reads the
+  // replaced Ethereum contract 0x7a486f809c952a6f8dec8cb0ff68173f2b8ed56c.
+  // https://api.htdigitalassets.com/alm-stablecoin-db/metrics/allchains_usdx_supply
+  "usdx-hex-trust": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum" },
+      supplyProbeChain("flare", { fallbackRpcUrl: "https://rpc.ankr.com/flare" }),
+      { chain: "songbird", rpcUrl: "https://songbird-api.flare.network/ext/C/rpc", fallbackRpcUrl: "https://rpc.au.cc/songbird" },
+    ],
+  },
+  // Reviewed 2026-12-23: both Midas funds mint natively per chain, and CoinGecko's cap already equals
+  // the sum, so these rosters add the chain split and a native fallback without a preference.
+  // mF-ONE: Ethereum 57,892,869.556476, Robinhood Chain 0.063348 (144495503). mGLOBAL: Ethereum
+  // 49,133,828.856806, Avalanche 5 (103844924).
+  // https://github.com/midas-apps/contracts/blob/main/config/constants/addresses.ts
+  "mf-one-midas": {
+    aggregateContracts: [{ chain: "ethereum" }, supplyProbeChain("robinhood", { allowZeroSupply: true })],
+  },
+  "mglobal-midas-fasanara": {
+    aggregateContracts: [{ chain: "ethereum" }, { chain: "avalanche", allowZeroSupply: true }],
   },
   // === #2306: wM (wm-m0) 17-chain reviewed native on-chain supply plan (Option A2, owner decision A5 2026-11-25) ===
   // M0 Portal V2, Portal Lite (Plume), Portal V1, and Solana Portal V2 atomically unwrap (burn)

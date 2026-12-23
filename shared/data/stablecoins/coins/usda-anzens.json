@@ -2,7 +2,7 @@
   "id": "usda-anzens",
   "name": "Anzens USDA",
   "symbol": "USDA",
-  "oneLiner": "USDA is Anzens' Cardano dollar stablecoin, with issuer redemption and historically examined cash and short-duration government-fund reserves.",
+  "oneLiner": "USDA is Anzens' Cardano dollar stablecoin, with issuer redemption and monthly examined cash and short-duration government-fund reserves.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized"

@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "Gold lease book (physical gold leased to institutional borrowers)",
-      "pct": 30.55325190962573,
+      "pct": 32.072964,
       "risk": "medium",
       "assetClass": "other",
       "issuerOrObligor": "Theo credit desk gold leases to bullion banks, refiners, fabricators and miners; hedged with short CME COMEX gold futures",
@@ -20,7 +20,7 @@
     },
     {
       "name": "Silver lease book (physical silver leased to institutional and industrial borrowers)",
-      "pct": 19.591963050395933,
+      "pct": 19.209002,
       "risk": "medium",
       "assetClass": "other",
       "issuerOrObligor": "Theo credit desk silver leases to institutional borrowers including refiners, fabricators and industrial users",
@@ -36,7 +36,7 @@
     },
     {
       "name": "Futures account (CME gold futures margin at an FCM)",
-      "pct": 7.727689005565655,
+      "pct": 15.40914,
       "risk": "medium",
       "assetClass": "other",
       "issuerOrObligor": "Unnamed US-regulated Fortune-500 FCM; CME gold futures margin in CFTC-segregated customer funds, cash portion held in T-bills",
@@ -51,7 +51,7 @@
     },
     {
       "name": "Tokenized Treasury basket (thBILL)",
-      "pct": 41.5498927727556,
+      "pct": 33.255774,
       "risk": "low",
       "coinId": "thbill-theo",
       "depType": "collateral",
@@ -71,7 +71,7 @@
     },
     {
       "name": "USDC redemption liquidity",
-      "pct": 0.27961093311106294,
+      "pct": 0.052504,
       "risk": "very-low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -81,7 +81,7 @@
     },
     {
       "name": "USDT redemption liquidity",
-      "pct": 0.2975923285460291,
+      "pct": 0.000616,
       "risk": "very-low",
       "coinId": "usdt-tether",
       "depType": "collateral",
@@ -91,21 +91,21 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-12-04",
+    "reviewedAt": "2026-12-22",
     "reviewer": "Pharos issue #2449 composition renewal 2026-12-04 (reserve-research)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Theo transparency metals-backing API, valuation_date 2026-12-04 at 14:00:00Z, published 2026-12-04T14:15:01.932885Z, revision 1, methodology 1.2, open_break_count 0; observed 2026-12-04T21:27:21Z",
+        "label": "Theo transparency metals-backing API, valuation_date 2026-12-22 at 14:00:00Z, published 14:15:02Z, revision 1, methodology 1.2, open_break_count 0",
         "url": "https://theo-api.theo.xyz/v1/public/transparency/metals-backing"
       },
       {
-        "label": "Theo public thUSD historical API, latest row timestamp 1796418014 (2026-12-04T21:00:14Z); observed 2026-12-04T21:27:21Z",
+        "label": "Theo public thUSD historical API, row timestamp 1797976814 (2026-12-22T22:00:14Z)",
         "url": "https://theo-api.theo.xyz/v1/public/thusd/historical/30"
       },
       {
-        "label": "Ethereum block 26559395 (hash 0x2cd2e7742e511ce79a66846e73209a11e459873d3ec7557aa10ee42333ae10e9, 2026-12-04T21:10:47Z): Cash Wallet balanceOf on thBILL, USDC and USDT; read 2026-12-04",
-        "url": "https://etherscan.io/block/26559395"
+        "label": "Ethereum block 26688966: Cash Wallet balanceOf on thBILL, USDC and USDT",
+        "url": "https://etherscan.io/block/26688966"
       },
       {
         "label": "Theo: How thUSD generates yield (gold lease and futures-margin mechanics, accessed 2026-10-29)",
@@ -120,31 +120,31 @@
         "url": "https://theo-api.theo.xyz/v1/public/transparency/metals-backing"
       }
     ],
-    "rationale": "The December 4 metals-backing publication (valuation at 14:00:00Z, published 14:15:01Z, revision 1, methodology 1.2, zero open breaks, quality estimated) itemizes USD 42,976,123.438216 of gold lease (11,590.843389 oz, estimated), USD 27,558,003.48 of silver lease (610,400 oz, complete) and USD 10,869,746.944701 of futures account (estimated), totaling USD 81,403,873.862917; the secured-credit and metals-cash lines are published as complete at zero, so this review drops both slices. The thUSD historical API's latest row, timestamped 2026-12-04T21:00:14Z, reports USD 393,300 USDC, USD 418,592.583326 USDT and 55,910,908.149576 thBILL valued by the issuer at USD 58,443,969.43174542, totaling USD 59,255,862.015071414 against a reported supply of 137,008,128.393255 thUSD. At Ethereum block 26559395 (2026-12-04T21:10:47Z) the disclosed Cash Wallet holds exactly 55,910,908.149576 thBILL, 393,300 USDC and 418,592.583326 USDT, matching the row's token quantities; the thBILL dollar value remains the issuer's own valuation. Following the dashboard pairing used in the October 30 review, total reserves are USD 140,659,735.877988414 and every weight is 100 times its published amount divided by that total, with no percentage rounding. The two clocks are not simultaneous: the metals valuation is a 14:00:00Z estimate and the historical row is 21:00:14Z, seven hours later, and no aligned hourly metals row is published. The historical row's token quantities and values are unchanged from the 19:00:14Z row read during triage the same day. Between November 24 and 27 Theo moved backing from the metals book into thBILL (thBILL rose from about USD 9.2M to USD 58.4M) and the metals book fell from about USD 126.5M to about USD 81.2M (USD 81.4M on December 4); the series has been stable since. The metals valuation is an issuer estimate for gold and futures margin, and neither source is an independent assurance. Internal lease-book allocation between MG999 and other lessees and the split of the futures account between T-bill collateral and cash margin remain undisclosed, so those lines are unlinked exogenous exposures rather than dependencies.",
-    "compositionBasis": "Theo transparency APIs read on December 4, 2026, pairing the published 14:00:00Z metals-backing valuation with the 21:00:14Z thUSD historical composition row, following the dashboard pairing used in the October 30 review; full-reserve percentages computed from those published USD amounts, with token quantities matched by a pinned Ethereum read",
-    "compositionAsOf": "2026-12-04",
+    "rationale": "The December 22 metals-backing publication (valuation at 14:00:00Z, published 14:15:02Z, revision 1, methodology 1.2, zero open breaks, quality estimated) itemizes USD 41,690,429.389005 of gold lease, USD 24,969,052.92 of silver lease, USD 20,081,102.584118 of futures account and USD -51,346.47 of metals cash, totaling USD 86,689,238.423123. The negative metals-cash line is netted into the futures account. The thUSD historical row timestamped 2026-12-22T22:00:14Z reports USD 68,247.88 USDC, 801.583326 USDT and 41,030,153.559576 thBILL valued by the issuer at USD 43,227,918.70. At Ethereum block 26688966 the disclosed Cash Wallet holds exactly those token quantities; the thBILL dollar value remains the issuer's own valuation. Total reserves are USD 129,986,206.59 against a supply of 125,680,128.393255 thUSD, and every weight is 100 times its published amount divided by that total. The two clocks are not simultaneous. The metals valuation is an issuer estimate for gold and futures margin, and neither source is an independent assurance. Internal lease-book allocation between MG999 and other lessees and the split of the futures account between T-bill collateral and cash margin remain undisclosed, so those lines are unlinked exogenous exposures rather than dependencies.",
+    "compositionBasis": "Theo transparency APIs read on December 22, 2026, pairing the published 14:00:00Z metals-backing valuation with the 22:00:14Z thUSD historical composition row, following the dashboard pairing used in the October 30 review; full-reserve percentages computed from those published USD amounts, with token quantities matched by a pinned Ethereum read",
+    "compositionAsOf": "2026-12-22",
     "scope": "full-composition",
-    "knownUnknownExposure": "The split of the futures account between T-bill collateral and cash margin and the allocation of the gold and silver lease books between MG999 and other lessees are not published; each is reported only as an aggregate. The metals-backing gold and futures values are issuer estimates rather than completed valuations, and the thBILL dollar value is the issuer's own mark. The metals valuation and the stablecoin/thBILL row carry different clocks (14:00:00Z and 21:00:14Z). The reserve-side split of staked versus unstaked backing is likewise not published.",
+    "knownUnknownExposure": "The split of the futures account between T-bill collateral and cash margin and the allocation of the gold and silver lease books between MG999 and other lessees are not published; each is reported only as an aggregate. The metals-backing gold and futures values are issuer estimates rather than completed valuations, and the thBILL dollar value is the issuer's own mark. The metals valuation and the stablecoin/thBILL row carry different clocks (14:00:00Z and 22:00:14Z). The reserve-side split of staked versus unstaked backing is likewise not published.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "Gold lease book (physical gold leased to institutional borrowers)",
-        "pct": 30.55325190962573,
+        "pct": 32.072964,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Leased physical gold is an off-chain metal-lease claim on institutional borrowers, not a tracked stablecoin or tokenized-fund dependency with a linkable coin identity."
       },
       {
         "reserveIndex": 1,
         "reserveName": "Silver lease book (physical silver leased to institutional and industrial borrowers)",
-        "pct": 19.591963050395933,
+        "pct": 19.209002,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Leased physical silver is an off-chain metal-lease claim on institutional and industrial borrowers, not a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 2,
         "reserveName": "Futures account (CME gold futures margin at an FCM)",
-        "pct": 7.727689005565655,
+        "pct": 15.40914,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Exchange-traded futures margin at an unnamed FCM is an off-chain broker claim, not a tracked stablecoin or tokenized-fund dependency."
       }

@@ -93,6 +93,11 @@
       "chain": "base",
       "address": "0xe904aea5e1b110c9174728fa2effc8aed19e98ef",
       "decimals": 18
+    },
+    {
+      "chain": "robinhood",
+      "address": "0x121bbe58fe4684057fb66d2dd535a19e16b4f66f",
+      "decimals": 18
     }
   ],
   "custodyModel": "institutional-top",

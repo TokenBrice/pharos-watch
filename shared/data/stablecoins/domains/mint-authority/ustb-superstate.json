@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "USTB has independently evidenced native issuance surfaces on Ethereum and Solana. The Ethereum issuer EOA controls the token proxy's direct mint path and ProxyAdmin, while the Solana Token-2022 mint has a live issuer mint authority held by a System Program-owned account. Plume is conservatively treated as an Ethereum-issued bridge representation: its owner-only mint/bulkMint and upgrade paths are reviewed as bridge-representation controls under bridgeRouteRisk because the evidence does not prove independent local Plume liabilities.",
+    "summary": "USTB has independently evidenced native issuance surfaces on Ethereum and Solana. The Ethereum issuer EOA controls the token proxy's direct mint path without delay and proposes and executes proxy upgrades through a 48-hour timelock that owns the ProxyAdmin, while the Solana Token-2022 mint has a live issuer mint authority held by a System Program-owned account. Plume is conservatively treated as an Ethereum-issued bridge representation: its owner-only mint/bulkMint and upgrade paths are reviewed as bridge-representation controls under bridgeRouteRisk because the evidence does not prove independent local Plume liabilities.",
     "controls": [
       {
         "chain": "ethereum",
@@ -18,8 +18,8 @@
         "directMintAbility": "direct",
         "canRaiseCap": "unknown",
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095796,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688947,
         "sources": [
           {
             "label": "Superstate USTB docs",
@@ -30,7 +30,7 @@
             "url": "https://etherscan.io/address/0x43415eb6ff9db7e26a15b704e7a3edce97d31c4e"
           }
         ],
-        "evidence": "At Ethereum block 26095796, owner() = 0xad309bb6f13074128b4f23ef9ea2fe8552afca83. The EIP-1967 implementation is now 0xb3ac55dd09aa70e9bfbb12f45cd38a1f1597588c, replacing the previously observed 0x1f50a1ee0ec8275d0c83b7bb08896b4b47d6e8c4. The admin remains 0xb9d285dcad879513dc9c1a3b2e0cccb21c3c2146, whose owner() returns the same issuer EOA."
+        "evidence": "At Ethereum block 26688947, owner() = 0xad309bb6f13074128b4f23ef9ea2fe8552afca83, the EIP-1967 implementation is 0xb3ac55dd09aa70e9bfbb12f45cd38a1f1597588c and the admin is 0xb9d285dcad879513dc9c1a3b2e0cccb21c3c2146, whose owner() has been TimelockController 0x96B09Fe97909222876705663fF138f371BCf6E67 (172800-second delay) since block 26594075."
       },
       {
         "chain": "ethereum",
@@ -38,21 +38,44 @@
         "deploymentRefs": [
           "ethereum:0x43415eb6ff9db7e26a15b704e7a3edce97d31c4e"
         ],
-        "label": "USTB token owner / ProxyAdmin owner",
+        "label": "USTB token owner / timelock proposer",
         "role": "minter-admin",
         "authorityType": "eoa",
         "directMintAbility": "can-authorize",
         "canRaiseCap": "unknown",
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095796,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688947,
         "sources": [
           {
             "label": "Etherscan USTB owner",
             "url": "https://etherscan.io/address/0xad309BB6f13074128b4F23EF9EA2fe8552AfCA83"
           }
         ],
-        "evidence": "At Ethereum block 26095796, eth_getCode returned 0x for this owner address. Token owner() and ProxyAdmin owner() both return this address. These reads do not establish MPC, HSM, signer independence, or key-custody attestation."
+        "evidence": "At Ethereum block 26688947, eth_getCode returned 0x for this owner address. Token owner() returns this address, which gives it instant mint and configuration powers. ProxyAdmin owner() is the 48-hour timelock 0x96B09Fe97909222876705663fF138f371BCf6E67, where this address is proposer, executor and canceller. These reads do not establish MPC, HSM, signer independence, or key-custody attestation."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x96B09Fe97909222876705663fF138f371BCf6E67",
+        "deploymentRefs": [
+          "ethereum:0x43415eb6ff9db7e26a15b704e7a3edce97d31c4e"
+        ],
+        "label": "USTB ProxyAdmin timelock",
+        "role": "proxy-admin",
+        "authorityType": "timelock",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 172800,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688947,
+        "sources": [
+          {
+            "label": "USTB ProxyAdmin TimelockController source",
+            "url": "https://sourcify.dev/#/lookup/0x96B09Fe97909222876705663fF138f371BCf6E67"
+          }
+        ],
+        "evidence": "Owns ProxyAdmin 0xb9d285dcad879513dc9c1a3b2e0cccb21c3c2146 since block 26594075. getMinDelay() returns 172800 seconds. Issuer EOA 0xad309BB6f13074128b4F23EF9EA2fe8552AfCA83 is the sole proposer, executor and canceller, and the timelock administers its own roles. The delay covers proxy upgrades only, not the token owner's mint."
       },
       {
         "chain": "solana",
@@ -137,7 +160,7 @@
           "url": "https://docs.superstate.com/investors/tokenized-funds/available-funds/invesco-ustb.md"
         }
       ],
-      "evidence": "USTB has independently evidenced native issuance surfaces on Ethereum and Solana. Ethereum is an upgradeable token proxy whose issuer EOA owns both token and ProxyAdmin; Solana Token-2022 has live mintAuthority EfkJFKtVcpo8sgQGWLoaYcutxNdmqed81wdCcpn7egdz in finalized slot 439721950, with the authority account owned by the System Program. The Plume proxy is separately deployed and exposes owner-only mint/bulkMint, ProxyAdmin 0xa5df717b304a50838c72cd310c8df636b1aecfa3, and the same issuer EOA owner at block 87678057, but the evidence does not establish independent local liabilities rather than bridge destination issuance. Its bridge-mint, pause, peer-configuration, admin, and upgrade powers are therefore scored under bridgeRouteRisk. The two native issuance surfaces support the retained unbounded, periodic, attestation-only posture. FreezeAuthority, permanent delegate, and default-frozen state remain outside Mint Authority. Source-scoped correction, verified 2026-10-20; original review start 2026-08-17 and all authority pins retained. The security disclosure positively establishes overlapping ownership records at the calculation agent, internally and on-chain, and the balances API documents token, book-entry and protocol-share records by investor.",
+      "evidence": "USTB has independently evidenced native issuance surfaces on Ethereum and Solana. Ethereum is an upgradeable token proxy whose issuer EOA owns the token, while the ProxyAdmin is owned by a 48-hour timelock that the same EOA proposes to and executes (since 2026-12-09); Solana Token-2022 has live mintAuthority EfkJFKtVcpo8sgQGWLoaYcutxNdmqed81wdCcpn7egdz in finalized slot 439721950, with the authority account owned by the System Program. The Plume proxy is separately deployed and exposes owner-only mint/bulkMint, ProxyAdmin 0xa5df717b304a50838c72cd310c8df636b1aecfa3, and the same issuer EOA owner at block 87678057, but the evidence does not establish independent local liabilities rather than bridge destination issuance. Its bridge-mint, pause, peer-configuration, admin, and upgrade powers are therefore scored under bridgeRouteRisk. The two native issuance surfaces support the retained unbounded, periodic, attestation-only posture. FreezeAuthority, permanent delegate, and default-frozen state remain outside Mint Authority. Source-scoped correction, verified 2026-10-20; original review start 2026-08-17 and all authority pins retained. The security disclosure positively establishes overlapping ownership records at the calculation agent, internally and on-chain, and the balances API documents token, book-entry and protocol-share records by investor.",
       "reviewer": "Codex mint/bridge boundary migration; Claude Phase 0c continuation; Kimi P2 control cohort dc-5 (lead usd1-world-liberty-financial); Sol economic-posture batch 2026-08-15; C30 process-only correction 2026-10-20",
       "reviewedAt": "2026-08-17"
     },
@@ -156,9 +179,10 @@
         "0xb9d285dcad879513dc9c1a3b2e0cccb21c3c2146"
       ],
       "canChangeMintLogic": true,
-      "controlRef": "USTB token owner / ProxyAdmin owner",
-      "observedAt": "2026-10-01",
-      "observedBlock": 26095796,
+      "delaySec": 172800,
+      "controlRef": "USTB ProxyAdmin timelock",
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688947,
       "sources": [
         {
           "label": "USTB Ethereum token proxy (EIP-1967 slots)",

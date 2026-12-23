@@ -386,7 +386,7 @@
         ],
         "authorityType": "contract",
         "routeChecks": {
-          "lockboxOrEscrow": "LayerZero/xERC20 bridge rail mints the Arbitrum representation against the lockbox-backed route.",
+          "lockboxOrEscrow": "LayerZero/xERC20 bridge rail mints the Arbitrum representation against the lockbox-backed route. All LayerZero peers of this OApp were removed on 2026-09-04, so it is not a live transfer rail; it keeps its 1,000,000 alUSD mint and burn limits.",
           "rateLimits": "xBridges() showed 1,000,000 alUSD for the LayerZero OApp, plus legacy 500,000 and 100,000 alUSD bridge caps on 2026-07-20.",
           "pausersAdminsUpgraders": "The OApp bridge is controlled by the Arbitrum Safe; bridge-owner and token ProxyAdmin powers are recorded separately."
         },
@@ -434,8 +434,8 @@
         "signerCount": 7,
         "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
-          "lockboxOrEscrow": "Safe-owned LayerZero bridge is the active transfer rail for the lockbox-backed Arbitrum representation.",
-          "rateLimits": "Safe can change the LayerZero and legacy bridge xBridges() limits; current observed caps are 1M, 500k, and 100k alUSD.",
+          "lockboxOrEscrow": "The Safe owns the bridges that serve the Arbitrum representation. LayerZero OApp 0xd64ab29cc101e421ee3f4b0eaa721925395ddc05 has had no peers since 2026-09-04, and the current rail is OFTBridgeV3 0x77b86c97249c557712493aec04d96da45fa2ef1b. As owner, the Safe can set peers on both.",
+          "rateLimits": "Safe can change the LayerZero and legacy bridge xBridges() limits; current observed caps are 1M, 500k, and 100k alUSD. OFTBridgeV3 0x77b86c97249c557712493aec04d96da45fa2ef1b also has 1,000,000 alUSD mint and burn limits.",
           "pausersAdminsUpgraders": "Safe owns the LayerZero OApp and the Arbitrum token ProxyAdmin 0xa44f69aeac480e23c0abfa9a55d99c9f098beac6."
         },
         "capDescription": "Safe administration can raise bridge limits and replace the bridge or token implementation; Safe API state showed no enabled modules and zero guard values.",
@@ -453,6 +453,41 @@
           }
         ],
         "evidence": "The Arbitrum bridge owner Safe 0x7e108711771dfdb10743f016d46d75a9379ca043 is 3-of-7 with no enabled modules and zero guard/module-guard values in the Safe API observation. It owns the LayerZero bridge and the token ProxyAdmin, so its bridge rate-limit, mint/burn rail, and token-upgrade powers remain adverse Bridge Risk evidence."
+      },
+      {
+        "id": "alusd-arbitrum-oft-bridge-v3-minter",
+        "label": "Arbitrum OFTBridgeV3 alUSD bridge minter",
+        "routeRefs": [
+          "arbitrum:0xcb8fa9a76b8e203d8c3797bf438d8fb81ea3326a"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "rate-limit"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x77b86c97249c557712493aec04d96da45fa2ef1b",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:arbitrum:0x77b86c97249c557712493aec04d96da45fa2ef1b",
+          "safe:arbitrum:0x7e108711771dfdb10743f016d46d75a9379ca043"
+        ],
+        "authorityType": "contract",
+        "routeChecks": {
+          "rateLimits": "The token gives this bridge 1,000,000 alUSD mint and burn limits. Its only peer is the Optimism OFTBridgeV3, whose 1 wei burn limit on Optimism blocks transfers from Optimism to Arbitrum.",
+          "pausersAdminsUpgraders": "The 3-of-7 Safe 0x7e108711771dfdb10743f016d46d75a9379ca043 owns this bridge and can set its peers; its token and limit powers are recorded in the bridge owner Safe control."
+        },
+        "capDescription": "Bridge minting is limited to 1,000,000 alUSD per rate-limit window and is separate from native CDP issuance.",
+        "canRaiseCap": false,
+        "observedAt": "2026-12-22",
+        "observedBlock": 535802847,
+        "sources": [
+          {
+            "label": "Arbitrum OFTBridgeV3 on the explorer",
+            "url": "https://arbiscan.io/address/0x77b86c97249c557712493aec04d96da45fa2ef1b"
+          }
+        ],
+        "evidence": "At Arbitrum block 535802847 the token whitelists OFTBridgeV3 0x77b86c97249c557712493aec04d96da45fa2ef1b with mint and burn limits of 1000000000000000000000000. Its owner is the 3-of-7 Safe 0x7e108711771dfdb10743f016d46d75a9379ca043 and its only peer is Optimism 0xaf968e7fa267fc35bce963fd577e34d56753de29. It was already whitelisted with the same limits at block 486003683 on 2026-07-21."
       },
       {
         "id": "alusd-optimism-layerzero-bridge-minter",
@@ -473,7 +508,7 @@
         ],
         "authorityType": "contract",
         "routeChecks": {
-          "lockboxOrEscrow": "LayerZero/xERC20 bridge rail mints the Optimism representation against the lockbox-backed route.",
+          "lockboxOrEscrow": "LayerZero/xERC20 bridge rail mints the Optimism representation against the lockbox-backed route. All LayerZero peers of this OApp were removed on 2026-09-04 (Optimism block 156465252), so it is not a live transfer rail; it keeps its 1,000,000 alUSD mint and burn limits.",
           "rateLimits": "xBridges() showed a 1,000,000 alUSD mint/burn cap for the LayerZero OApp on 2026-07-20.",
           "pausersAdminsUpgraders": "The OApp bridge is controlled by the Optimism Safe; bridge-owner and token ProxyAdmin powers are recorded separately."
         },
@@ -495,7 +530,7 @@
             "url": "https://optimism-rpc.publicnode.com"
           }
         ],
-        "evidence": "On 2026-07-20, Optimism xalUSD xBridges() showed exactly one whitelisted minter, LayerZero OApp 0xd64ab29cc101e421ee3f4b0eaa721925395ddc05, with a 1M mint/burn cap. At Optimism block 156135144 on 2026-08-28, eth_getCode returned 11,213 bytes for the OApp and owner() returned the separately reviewed 3-of-7 Safe 0xc224bf25dcc99236f00843c7d8c4194abe8aa94a, resolving this control's authority type as contract rather than the generic bridge placeholder."
+        "evidence": "On 2026-07-20, Optimism xalUSD xBridges() showed LayerZero OApp 0xd64ab29cc101e421ee3f4b0eaa721925395ddc05 whitelisted with a 1M mint/burn cap. At Optimism block 156135144 on 2026-08-28, eth_getCode returned 11,213 bytes for the OApp and owner() returned the separately reviewed 3-of-7 Safe 0xc224bf25dcc99236f00843c7d8c4194abe8aa94a, resolving this control's authority type as contract rather than the generic bridge placeholder."
       },
       {
         "id": "alusd-optimism-bridge-owner-safe",
@@ -521,8 +556,8 @@
         "signerCount": 7,
         "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
-          "lockboxOrEscrow": "Safe-owned LayerZero bridge is the active transfer rail for the lockbox-backed Optimism representation.",
-          "rateLimits": "Safe can change the LayerZero xBridges() limit; the observed cap was 1M alUSD mint/burn.",
+          "lockboxOrEscrow": "The Safe owns the bridges that serve the Optimism representation. LayerZero OApp 0xd64ab29cc101e421ee3f4b0eaa721925395ddc05 has had no peers since 2026-09-04, and the current rail is OFTBridgeV3 0xaf968e7fa267fc35bce963fd577e34d56753de29. As owner, the Safe can set peers on both.",
+          "rateLimits": "Safe can change the LayerZero xBridges() limit; the observed cap was 1M alUSD mint/burn. OFTBridgeV3 0xaf968e7fa267fc35bce963fd577e34d56753de29 has a 1,000,000 alUSD mint limit and a 1 wei burn limit.",
           "pausersAdminsUpgraders": "Safe owns the LayerZero OApp and the Optimism token ProxyAdmin 0xa44f69aeac480e23c0abfa9a55d99c9f098beac6."
         },
         "capDescription": "Safe administration can raise the bridge limit and replace the bridge or token implementation; Safe API state showed no enabled modules and zero guard values.",
@@ -540,6 +575,41 @@
           }
         ],
         "evidence": "The Optimism bridge owner Safe 0xc224bf25dcc99236f00843c7d8c4194abe8aa94a is 3-of-7 with no enabled modules and zero guard/module-guard values in the Safe API observation. It owns the LayerZero bridge and the token ProxyAdmin, so its bridge rate-limit, mint/burn rail, and token-upgrade powers remain adverse Bridge Risk evidence."
+      },
+      {
+        "id": "alusd-optimism-oft-bridge-v3-minter",
+        "label": "Optimism OFTBridgeV3 alUSD bridge minter",
+        "routeRefs": [
+          "optimism:0xcb8fa9a76b8e203d8c3797bf438d8fb81ea3326a"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "rate-limit"
+        ],
+        "controllerChain": "optimism",
+        "controllerAddress": "0xaf968e7fa267fc35bce963fd577e34d56753de29",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:optimism:0xaf968e7fa267fc35bce963fd577e34d56753de29",
+          "safe:optimism:0xc224bf25dcc99236f00843c7d8c4194abe8aa94a"
+        ],
+        "authorityType": "contract",
+        "routeChecks": {
+          "rateLimits": "The token gives this bridge a 1,000,000 alUSD mint limit and a 1 wei burn limit, so it can deliver transfers to Optimism but cannot send them out.",
+          "pausersAdminsUpgraders": "The 3-of-7 Safe 0xc224bf25dcc99236f00843c7d8c4194abe8aa94a owns this bridge and can set its peers; its token and limit powers are recorded in the bridge owner Safe control."
+        },
+        "capDescription": "Bridge minting is limited to 1,000,000 alUSD per rate-limit window and is separate from native CDP issuance.",
+        "canRaiseCap": false,
+        "observedAt": "2026-12-22",
+        "observedBlock": 161190431,
+        "sources": [
+          {
+            "label": "Optimism OFTBridgeV3 on the explorer",
+            "url": "https://optimistic.etherscan.io/address/0xaf968e7fa267fc35bce963fd577e34d56753de29"
+          }
+        ],
+        "evidence": "At Optimism block 161190431 the token whitelists OFTBridgeV3 0xaf968e7fa267fc35bce963fd577e34d56753de29 with mintingMaxLimitOf 1000000000000000000000000 and burningMaxLimitOf 1. Its owner is the 3-of-7 Safe 0xc224bf25dcc99236f00843c7d8c4194abe8aa94a and its peers are Arbitrum, Metis and Linea. It was already whitelisted with the same mint limit at block 154496611 on 2026-07-20."
       },
       {
         "id": "alusd-fantom-legacy-bridge-eoa",

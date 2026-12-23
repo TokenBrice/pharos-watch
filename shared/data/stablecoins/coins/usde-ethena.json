@@ -216,6 +216,11 @@
       "chain": "tempo",
       "address": "0x20c0000000000000000000002f52d5cc21a3207b",
       "decimals": 6
+    },
+    {
+      "chain": "stellar",
+      "address": "USDE-GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47",
+      "decimals": 7
     }
   ],
   "collateralQuality": "exotic",

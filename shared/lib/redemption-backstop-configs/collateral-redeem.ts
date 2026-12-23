@@ -542,12 +542,15 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         routeId: "redemption:hyusd-hylo:collateral-redeem",
         channel: "Hylo exchange collateral redemption",
         suspendedAt: "2026-12-11",
-        reviewedAt: "2026-12-12",
+        reviewedAt: "2026-12-22",
         reviewer: "Pharos Hylo incident review",
-        reason: "Hylo activated its emergency pause after the hyloSOL pricing exploit. The protocol pause remained set at finalized Solana slot 480695318. Secondary trading is separate.",
+        reason: "Hylo activated its emergency pause on December 11, 2026 after the hyloSOL pricing exploit. The protocol pause was lifted on December 15 and the collateral pools were open by December 21. When checked on December 22 (finalized Solana slot 484777889), no pool could quote a hyUSD redemption: all five volatile pools were above the 150% collateral ratio at which redemption stops, and the USDC pool was empty. Secondary trading is separate.",
         sources: [{
           url: "https://x.com/hylo_so/status/2131576253475946896",
           quote: "At 22:29 UTC, Hylo’s emergency pause mechanism was activated.",
+        }, {
+          url: "https://x.com/hylo_so/status/2133279388745572723",
+          quote: "Minting and redemptions have resumed for both markets",
         }],
       },
       outputAssetType: "mixed-collateral",

@@ -165,8 +165,8 @@
         ],
         "liquidationMechanism": "When a Vault becomes unsafe under its ilk's safety-adjusted Spot value, Dog.bark confiscates the position, assigns its debt to Vow, and promptly starts that ilk's Clipper Dutch auction; auction price decreases over time and can be reset under per-ilk parameters.",
         "liquidationDelaySec": 0,
-        "backstop": "Collateral-auction proceeds cancel the seized debt; residual system debt is recorded in Vow, can first be netted against protocol surplus, and can become eligible for the documented governance-token debt-auction mechanism after the debt-queue delay.",
-        "shutdownOrBadDebtBehavior": "Uncovered liquidation debt remains in Vow's debt queue and can mature into debt-auction-eligible bad debt. Sky's archived End documentation describes system caging and collateral settlement but marks End deprecated, so this profile does not treat emergency shutdown as a currently active guarantee.",
+        "backstop": "Collateral-auction proceeds cancel the seized debt; residual system debt is recorded in Vow and can be netted against protocol surplus. Debt auctions are disabled on chain (Vow.sump set to the maximum value since May 2025), so any SKY mint to recapitalize requires a governance action.",
+        "shutdownOrBadDebtBehavior": "Uncovered liquidation debt remains in Vow's debt queue; debt auctions are disabled, so it needs protocol surplus or a governance action to be covered. Sky's archived End documentation describes system caging and collateral settlement but marks End deprecated, so this profile does not treat emergency shutdown as a currently active guarantee.",
         "failureDomainKeys": [
           "sky-oracle-signers",
           "sky-governance",
@@ -1111,7 +1111,7 @@
         "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
-        "reviewNote": "starknet_call symbol() on 0x05574eb6... returns DAI and totalSupply is live; the companion legacy Dai v0 token (0x00da1142...) remains minor. L1 bridge 0xCA14057f85F2662257fd2637FdEc558626bCe554 holds the collateral. Validation 2026-10-01 at Starknet block 15718832, hash 0x26dd4cf0e409a1af5db89683d8b75dc9b50f7b128f9e23ab68ff52928a2fa4: class hash is 0xb45dbc3714180381c5680e41931172d67194d77d504413465390e0bef194ec, symbol decodes to DAI and decimals is 18. The official token registry maps this exact deployment to the recorded L2 bridge. These identity reads do not establish a current mint authorization grant or refresh collateral balances.",
+        "reviewNote": "starknet_call symbol() on 0x05574eb6... returns DAI and totalSupply is live; the companion legacy Dai v0 token (0x00da1142...) is a separate Maker-bridge deployment with a larger supply. L1 bridge 0xCA14057f85F2662257fd2637FdEc558626bCe554 holds the collateral. Validation 2026-10-01 at Starknet block 15718832, hash 0x26dd4cf0e409a1af5db89683d8b75dc9b50f7b128f9e23ab68ff52928a2fa4: class hash is 0xb45dbc3714180381c5680e41931172d67194d77d504413465390e0bef194ec, symbol decodes to DAI and decimals is 18. The official token registry maps this exact deployment to the recorded L2 bridge. These identity reads do not establish a current mint authorization grant or refresh collateral balances.",
         "sources": [
           {
             "label": "Starknet bridged tokens registry (starknet-io/starknet-addresses)",
@@ -1120,6 +1120,40 @@
           {
             "label": "Voyager StarkGate DAI token",
             "url": "https://voyager.online/contract/0x05574eb6b8789a91466f902c380d978e472db68170ff82a5b650b95a58ddf4ad"
+          }
+        ]
+      },
+      {
+        "id": "starknet:0x00da114221cb83fa859dbdb4c44beeaa0bb37c7537ad5ae66fe5e0efd20e6eb3",
+        "sourceChain": "ethereum",
+        "destinationChain": "starknet",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x00da114221cb83fa859dbdb4c44beeaa0bb37c7537ad5ae66fe5e0efd20e6eb3",
+        "protocol": "MakerDAO Starknet DAI Bridge (Dai v0)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "external-lock-mint",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "controllerChain": "starknet",
+        "controllerAddress": "0x075ac198e734e289a6892baa8dd14b21095f13bf8401900f5349d5569c3f6e60",
+        "failureDomainKeys": [
+          "protocol:starknet-dai-bridge",
+          "contract:starknet:0x075ac198e734e289a6892baa8dd14b21095f13bf8401900f5349d5569c3f6e60"
+        ],
+        "reviewDisposition": "reviewed",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 19923769,
+        "reviewNote": "Legacy Maker bridge token. At Starknet block 19923769 totalSupply was 335,982 DAI, against 356,714 DAI in the L1 escrow 0x0437465dfb5B79726e35F08559B0cBea55bb585C at Ethereum block 26688430. The L1 bridge 0x9F96fE0633eE838D0298E8b8980E6716bE81388d reads isOpen() = 0, so new deposits are closed.",
+        "sources": [
+          {
+            "label": "Starknet bridged tokens registry (starknet-io/starknet-addresses)",
+            "url": "https://github.com/starknet-io/starknet-addresses/blob/master/bridged_tokens/mainnet.json"
+          },
+          {
+            "label": "MakerDAO Starknet DAI bridge source",
+            "url": "https://github.com/makerdao/starknet-dai-bridge"
           }
         ]
       },

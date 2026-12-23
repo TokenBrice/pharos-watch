@@ -1390,7 +1390,7 @@ describe("sUSDe diagnostic escrow observation", () => {
 
   it("compares the complete basket without inferring pending on equality", async () => {
     const r = await setup().run(), peers = r.ethereum!.peers;
-    expect(r.deployments).toHaveLength(27);
+    expect(r.deployments).toHaveLength(33);
     expect(peers.map(p => p.chain)).toEqual(expect.arrayContaining(r.deployments.filter(d => d.chain !== "ethereum").map(d => d.chain)));
     expect(new Set(peers.map(p => p.eid)).size).toBe(peers.length);
     expect(r.deployments.filter(d => d.inStockProbe)).toHaveLength(24);
@@ -1398,7 +1398,7 @@ describe("sUSDe diagnostic escrow observation", () => {
     expect(r).toMatchObject({
       ethereum: { blockHash: HASH, escrowRaw: String(25n * unit + 1n), outsideAdapterRaw: String(75n * unit - 1n) },
       probeReceiptStockRaw: String(22n * unit), probeStockDifferenceRaw: delta, ton: { rawSupply: "800000000000" },
-      blockers: expect.arrayContaining(["unpeered-catalog-deployment:metis", "uncatalogued-peer:stellar", "uncatalogued-peer:tron"]),
+      blockers: expect.arrayContaining(["unpeered-catalog-deployment:metis"]),
       aptos: { hubNamesOft: true, reciprocal: true, rawSupply: "319538008259", binding: { peer, blockHash: HASH } },
     });
     expect(chainObservation.fetchMoveFungibleAssetSupply).toHaveBeenCalledWith(oft, expect.anything(), expect.any(String), undefined,
@@ -1413,6 +1413,15 @@ describe("sUSDe diagnostic escrow observation", () => {
     });
   });
 
+  it("blocks a live hub peer that the catalogue does not list", async () => {
+    const f = setup(), meta = ACTIVE_META_BY_ID.get("susde-ethena")!;
+    const lookup = vi.spyOn(ACTIVE_META_BY_ID, "get")
+      .mockReturnValue({ ...meta, contracts: meta.contracts!.filter(d => d.chain !== "stellar") });
+    const result = await f.run();
+    lookup.mockRestore();
+    expect(result.blockers).toContain("uncatalogued-peer:stellar");
+  });
+
   it("retains independent stock on peer or census failure", async () => {
     const f = setup();
     f.signals.table = HASH;
@@ -1421,7 +1430,7 @@ describe("sUSDe diagnostic escrow observation", () => {
       Object.assign(row, { rawTokenUnits: null, status: "rejected" });
     }
     expect(await f.run()).toMatchObject({
-      census: { expected: 27, observed: 25, extraRows: 0 }, probeStockDifferenceRaw: delta, pendingRaw: null,
+      census: { expected: 33, observed: 31, extraRows: 0 }, probeStockDifferenceRaw: delta, pendingRaw: null,
       ton: { masterchainSeqno: 100 }, aptos: { ledgerVersion: "500", reciprocal: null },
       blockers: expect.arrayContaining(["census-rejected:ton", "census-rejected:aptos", "tsusde-escrow-backing-split-unknown",
         "oft-pending-unobserved", "aptos-oft-binding-unverified", "base-pin-or-identity-unverified"]),

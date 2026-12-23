@@ -14,7 +14,7 @@
   "variantKind": "savings-passthrough",
   "pegReferenceId": "usde-ethena",
   "collateral": "USDe deposited into Ethena's ERC-4626 staking contract; the wrapper remains fully backed by USDe while additional USDe rewards accrue inside the vault",
-  "pegMechanism": "Stake USDe to receive sUSDe; the exchange rate versus USDe rises as rewards vest inside the staking contract. Requesting unstaking burns the shares and moves USDe to the silo; withdrawal follows the configurable cooldown, observed at 86,400 seconds (1 day) at Ethereum block 26095796 on 2026-10-01 and unchanged at block 26227619 on 2026-10-19.",
+  "pegMechanism": "Stake USDe to receive sUSDe; the exchange rate versus USDe rises as rewards vest inside the staking contract. The unstaking cooldown has been zero since 26 November 2026, so sUSDe redeems straight back into USDe in one transaction. The admin can restore a cooldown of up to 90 days; unstaking then burns the shares, moves USDe to a silo and releases it after the wait.",
   "detailProvider": "coingecko",
   "geckoId": "ethena-staked-usde",
   "links": [
@@ -169,6 +169,36 @@
     {
       "chain": "monad",
       "address": "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
+      "decimals": 18
+    },
+    {
+      "chain": "ink",
+      "address": "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
+      "decimals": 18
+    },
+    {
+      "chain": "stellar",
+      "address": "SUSDE-GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47",
+      "decimals": 7
+    },
+    {
+      "chain": "tempo",
+      "address": "0x20c000000000000000000000bd95bfb69fbe6ce3",
+      "decimals": 6
+    },
+    {
+      "chain": "megaeth",
+      "address": "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
+      "decimals": 18
+    },
+    {
+      "chain": "robinhood",
+      "address": "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
+      "decimals": 18
+    },
+    {
+      "chain": "tron",
+      "address": "TRJXXjh9Tj7rnarawCL4xcmKBz25WUq9j6",
       "decimals": 18
     }
   ],

@@ -14,6 +14,30 @@
     "reconstructed": false
   },
   {
+    "version": "7.67",
+    "title": "Complete the native supply rosters of sixteen multi-chain coins",
+    "date": "2026-12-23",
+    "effectiveAt": 1797993600,
+    "summary": "Reviewed native supply plans now cover every issuer-listed deployment of sixteen coins. Published totals change for EURC, yoUSD, sUSDai, PAXG, WTGXX, USDSC, MXNe and USDX. USAT, USDat and syrupUSDC keep their totals and show bridged stock on the chain that holds it.",
+    "impact": [
+      "`eurc-circle` adds Ink as a tenth issuer-native chain: 20,201,621.82 EURC at Ink block 64476216, about 4.3% more units. The complete roster then matches Circle's API total of 490,375,864.26 EURC.",
+      "`yousd-yield-optimizer` publishes the sum of its independent Base, Ethereum and Arbitrum vault shares, 13,192,384.23 yoUSD at the 2026-12-22 pins, against CoinGecko's Base-only 3,062,196.80. Published supply rises from about $3.3M to about $14.2M. Shares still redeem only on the chain where they are held.",
+      "`usat-tether` keeps its Ethereum-issued total of 214,767,534.5 USAT. The 37,898,785.76 USAT locked in its LayerZero adapter now appears as Avalanche and Celo supply instead of Ethereum supply.",
+      "`susdai-usd-ai` adds burn-and-mint X Layer and Ink stock: 368,719,578.06 to 369,556,231.29 sUSDai.",
+      "`paxg-paxos` adds native Robinhood Chain stock of 10.000802 PAXG, for 434,511.72 PAXG in total.",
+      "`wtgxx-wisdomtree` adds native Tempo stock of 1,500,007 WTGXX: 703,998,842.81 to 705,498,849.81.",
+      "`usdsc-startale` counts Soneium and Ethereum, which each hold their own M: 4,566,398.16 to 4,630,166.85 USDSC.",
+      "`usdx-hex-trust` sums its native Ethereum, Flare and Songbird registers, matching the issuer's figure: 11,436,614.70 to 11,952,870.48 USDX. DefiLlama still reads the replaced Ethereum contract.",
+      "`mxne-real-mxn` adds native Celo and Polygon stock: 9,937,910.85 to 10,309,202.47 MXNe.",
+      "`usdat-saturn` keeps its Ethereum total of about 73.78M USDat and moves the 57,529,349.27 locked in its CCIP LockBox to Monad, BNB Chain and X Layer.",
+      "`syrupusdc-maple` keeps its Ethereum total and moves 623,050.68 syrupUSDC to X Layer. `syrupusdg-maple` (X Layer), `thusd-theo` (BNB Chain, Mantle) and `strusd-tori` (Arbitrum, Solana) add listed deployments that hold dust or nothing.",
+      "`mf-one-midas` and `mglobal-midas-fasanara` gain two-chain native rosters for their chain split; their CoinGecko totals are unchanged.",
+      "The EURC, yoUSD, USAT, USDat, USDSC and USDX plans set `preferMcap: true` and `requireStateClock: true`. Every changed total, and the USAT and USDat splits, have an asset-scoped `SUPPLY_PERIMETER_CHANGES` cutover; none is market-wide. A failed or unpinned read restores or withholds the native packet and never falls back to the replaced upstream cap."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.66",
     "title": "Enroll yvUSD in authoritative ERC-4626 NAV pricing",
     "date": "2026-12-21",

@@ -2,7 +2,7 @@
   "id": "yousd-yield-optimizer",
   "name": "Yield Optimizer USD",
   "symbol": "yoUSD",
-  "oneLiner": "yoUSD is an ERC-4626 yield-aggregator on Base that rebalances USDC across 50+ whitelisted DeFi protocols, with NAV appreciating from accrued strategy yield.",
+  "oneLiner": "yoUSD is an ERC-4626 yield-aggregator on Base, Ethereum and Arbitrum that rebalances USDC across whitelisted DeFi positions, with NAV rising on accrued yield.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent",
@@ -13,7 +13,7 @@
   "variantOf": "usdc-circle",
   "variantKind": "strategy-vault",
   "collateral": "USDC deposits algorithmically allocated across a short list of whitelisted DeFi positions, mainly Morpho USDC markets on Base backed by cbBTC and WETH; Exponential.fi ratings rank allocations; pools and contracts allowlisted onchain per vault; 5 smart contract audits by Offbeat Security, Hunter Security, Spearbit/Cantina, Aether Labs, and Paladin with no critical or high findings; 4-of-6 admin Safe controls protocol whitelisting; backed by Paradigm, Haun Ventures, and Coinbase Ventures",
-  "pegMechanism": "ERC-4626 vault on Base; USDC deposited via yoGateway, rebalanced cross-chain to whitelisted DeFi pools; NAV appreciates with accrued yield (e.g. ~$1.069 at launch anniversary); instant redemptions up to liquidity buffer, larger withdrawals up to 24h as cross-chain positions unwind",
+  "pegMechanism": "ERC-4626 vaults on Base, Ethereum and Arbitrum; USDC deposited directly or via yoGateway, rebalanced cross-chain to whitelisted DeFi pools; NAV appreciates with accrued yield; instant redemptions up to the liquidity buffer on that chain, larger withdrawals up to 24h as cross-chain positions unwind",
   "detailProvider": "coingecko",
   "geckoId": "yield-optimizer-usd",
   "links": [

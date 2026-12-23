@@ -9,7 +9,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "Mint Authority covers native CETES issuance on Solana and Stellar. On Base, Polygon, Monad, and Avalanche, LayerZero V2 OFTs burn representations on the source chain and mint them on the destination chain. On all four EVM chains, Safe 0x14b928243340033db1abad1adab4727c11d027d7 (v1.4.1, 3-of-5) owns the OFT and its ProxyAdmin. The Base, Polygon, and Monad ProxyAdmins can upgrade their OFTs without a timelock. Monad implementation source, Solana-side LayerZero program permissions, and DVN/ULN configuration remain unverified.",
+    "summary": "Mint Authority covers native CETES issuance on Solana and Stellar. On Base, Polygon, Monad, and Avalanche, LayerZero V2 OFTs burn representations on the source chain and mint them on the destination chain. On all four EVM chains, Safe 0x14b928243340033db1abad1adab4727c11d027d7 (v1.4.1, 3-of-5) owns the OFT and its ProxyAdmin. The Base, Polygon, and Monad ProxyAdmins can upgrade their OFTs without a timelock. The Solana LayerZero OFT program is upgradeable by the 3-of-5 Squads V4 vault FAGLBF88Ye88FVWYac9xPekhuKZZipuKC9WMfLMsbz8 with no time lock. Monad implementation source and DVN/ULN configuration remain unverified.",
     "reviewedAt": "2026-11-28",
     "reviewer": "Pharos Bridge Risk re-review (#2450, Base, Polygon, and Monad) after the 2026-11-27 Avalanche and Stellar review",
     "confidence": "verified",
@@ -97,8 +97,8 @@
         "controllerChain": "solana",
         "controllerAddress": "A6nFyQb2ywFZe23yEC4JQtLLe9aLXtt7EUAD8MFftHYP",
         "failureDomainKeys": [
-          "eoa:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
-          "eoa:solana:CB8DiXX5DUEqvc1xA4PAhYMNUVaqW5BGatantgqEHJ4A"
+          "contract:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
+          "contract:solana:CB8DiXX5DUEqvc1xA4PAhYMNUVaqW5BGatantgqEHJ4A"
         ],
         "observedAt": "2026-08-16",
         "observedBlock": 439725250,
@@ -133,7 +133,7 @@
         "failureDomainKeys": [
           "protocol:layerzero",
           "safe:base:0x14b928243340033db1abad1adab4727c11d027d7",
-          "eoa:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
+          "contract:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
           "contract:base:0x834df4c1d8f51be24322e39e4766697be015512f",
           "contract:base:0x322922f0e1675a8e7be2a38b0636a7c184082ca8"
         ],
@@ -178,7 +178,7 @@
         "failureDomainKeys": [
           "protocol:layerzero",
           "safe:polygon:0x14b928243340033db1abad1adab4727c11d027d7",
-          "eoa:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
+          "contract:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
           "contract:polygon:0x834df4c1d8f51be24322e39e4766697be015512f",
           "contract:polygon:0x322922f0e1675a8e7be2a38b0636a7c184082ca8"
         ],
@@ -223,7 +223,7 @@
         "failureDomainKeys": [
           "protocol:layerzero",
           "safe:monad:0x14b928243340033db1abad1adab4727c11d027d7",
-          "eoa:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
+          "contract:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
           "contract:monad:0x834df4c1d8f51be24322e39e4766697be015512f",
           "contract:monad:0x322922f0e1675a8e7be2a38b0636a7c184082ca8"
         ],
@@ -257,7 +257,7 @@
         "controllerChain": "stellar",
         "controllerAddress": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
         "failureDomainKeys": [
-          "eoa:stellar:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC"
+          "multisig:stellar:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC"
         ],
         "observedAt": "2026-11-27",
         "observedBlock": 65695159,
@@ -292,7 +292,7 @@
         "failureDomainKeys": [
           "protocol:layerzero",
           "safe:avalanche:0x14b928243340033db1abad1adab4727c11d027d7",
-          "eoa:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
+          "contract:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
           "contract:avalanche:0xa51e029a76c58e102360836193481d41363a8352",
           "contract:avalanche:0x90a495ebc2ce2620da2e5bec7ed4060389219cee"
         ],
@@ -330,7 +330,7 @@
         ],
         "failureDomainKeys": [
           "protocol:layerzero",
-          "eoa:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
+          "contract:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
           "contract:base:0x834df4c1d8f51be24322e39e4766697be015512f",
           "contract:polygon:0x834df4c1d8f51be24322e39e4766697be015512f",
           "contract:monad:0x834df4c1d8f51be24322e39e4766697be015512f",
@@ -379,7 +379,7 @@
         "failureDomainKeys": [
           "protocol:layerzero",
           "safe:base:0x14b928243340033db1abad1adab4727c11d027d7",
-          "eoa:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
+          "contract:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
           "contract:base:0x834df4c1d8f51be24322e39e4766697be015512f"
         ],
         "authorityType": "safe",
@@ -444,7 +444,7 @@
         "failureDomainKeys": [
           "protocol:layerzero",
           "safe:polygon:0x14b928243340033db1abad1adab4727c11d027d7",
-          "eoa:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
+          "contract:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
           "contract:polygon:0x834df4c1d8f51be24322e39e4766697be015512f"
         ],
         "authorityType": "safe",
@@ -509,7 +509,7 @@
         "failureDomainKeys": [
           "protocol:layerzero",
           "safe:monad:0x14b928243340033db1abad1adab4727c11d027d7",
-          "eoa:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
+          "contract:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
           "contract:monad:0x834df4c1d8f51be24322e39e4766697be015512f"
         ],
         "authorityType": "safe",
@@ -643,7 +643,7 @@
         "failureDomainKeys": [
           "protocol:layerzero",
           "safe:avalanche:0x14b928243340033db1abad1adab4727c11d027d7",
-          "eoa:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
+          "contract:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
           "contract:avalanche:0xa51e029a76c58e102360836193481d41363a8352"
         ],
         "authorityType": "safe",
