@@ -969,7 +969,8 @@ function evaluateReserveOperationalDiagnostics(input: DataQualityEvaluationInput
       "warning",
       `sync-redemption-backstops run at ${new Date(redemption.startedAt * 1000).toISOString()} could not measure `
         + `${redemption.exitProviderExhausted} vault exit(s) because every RPC provider it tried failed. `
-        + "The previous reading expires before the next run; exitExecutionProviderFailures in the run metadata names each provider and reason.",
+        + "A vault's last good reading, if there is one, stays in its score for at most 13 hours from when it was taken; "
+        + "exitExecutionProviderFailures in the run metadata names each provider and reason.",
       {
         metric: "redemptionExitProviderExhausted",
         value: redemption.exitProviderExhausted,

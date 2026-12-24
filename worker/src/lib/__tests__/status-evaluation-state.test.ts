@@ -49,6 +49,7 @@ import {
   STABLECOIN_PRICE_GAP_REVIEWS,
 } from "../stablecoin-publication-coverage";
 import { DEPEG_BLIND_EVENT_REVIEWS } from "../canary-checks-depeg";
+import methodologyPolicy from "@shared/data/safety-score-v9/methodology-policy-candidate-v1.json";
 
 /** Data-quality evaluation over the default input with `overrides` applied. */
 const evaluateDataQuality = (overrides: Parameters<typeof makeDataQualityEvaluationInput>[0]) => evaluateDataQualityStatus(makeDataQualityEvaluationInput(overrides));
@@ -787,7 +788,8 @@ describe("status cause text", () => {
       metadata: { unresolvedMissingCapacity: 0, missingCapacityOkThreshold: 1, exitExecutionProviderExhausted } }])! });
     expect(status).toBe("healthy");
     expect(causes).toHaveLength(count);
-    if (count) expect(causes[0]).toMatchObject({ code: "redemption_exit_provider_failures", severity: "warning", value: 2, threshold: 1 });
+    if (count) expect(causes[0]).toMatchObject({ code: "redemption_exit_provider_failures", severity: "warning", value: 2, threshold: 1,
+      message: expect.stringContaining(`at most ${methodologyPolicy.semantic.exit.executionModels["erc4626-instant"].heldReadingMaxAgeSec / 3600} hours`) });
   });
 
   it("emits a distinct warning cause for DDR repair debt", () => {

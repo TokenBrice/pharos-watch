@@ -7,6 +7,15 @@
  *   1. Whole-profile bridge expiry (`reviewedAt = "2020-01-01"` across all
  *      assets with `bridgeRouteRisk`): asserts 0 score rises, 0 preCap rises,
  *      0 monotonicity violations, and 0 new quarantines.
+ *      Losing every negative incident clearance instead (#2739): asserts 0
+ *      rises and 0 violations outside `CLEARANCE_LOSS_HELD_ASSETS`. Assets that
+ *      quarantine fail closed, because their economic partition needs the
+ *      cleared controls, are listed.
+ *      Lapse of each kind of backing review for age alone (#2785): mechanism
+ *      overlays, then archetype reviews and reserve classifications on top, and
+ *      reserve compositions alone. Runs once, offline without live reserves so
+ *      the reviewed compositions are in use: asserts 0 rises, 0 new
+ *      quarantines and 0 violations.
  *   2. Whole-profile bridge retirement (`retired` tombstone across all assets
  *      with `bridgeRouteRisk`): asserts 0 score rises, 0 preCap rises,
  *      0 monotonicity violations, and 0 new quarantines.
@@ -56,6 +65,8 @@ import {
   writeCliHelpIfRequested,
 } from "../../scripts/lib/cli-args.mjs";
 import { buildSafetyScoreV9Candidate } from "../src/lib/safety-score-v9/candidate";
+import { getSafetyScoreV9NegativeIncidentReviews } from "../src/lib/safety-score-v9/extension-incidents";
+import { MECHANISM_REVIEW_OVERLAYS, type MechanismReviewOverlay } from "../src/lib/safety-score-v9/extension-mechanism";
 import {
   computeNativeDexLiquidityPayloadFingerprint,
   normalizeNativeV9Input,
@@ -82,6 +93,14 @@ Options:
   --json             Emit machine-readable JSON summary
   -h, --help         Show this help`;
 
+/**
+ * Synthetic-share rises left after the loss of every incident clearance (#2739).
+ * AUDF: its bridge control covers the whole token, and pricing the shared-bridge
+ * share of such controls also lowers USDG and steakUSDG, which needs an owner
+ * decision. EURe and XAUm: the bridge factor of Control itself.
+ */
+const CLEARANCE_LOSS_HELD_ASSETS: ReadonlySet<string> = new Set(["audf-forte", "eure-monerium", "xaum-matrixdock"]);
+
 interface SweepOutcome {
   name: string;
   mutatedAssets: number;
@@ -91,6 +110,10 @@ interface SweepOutcome {
   preCapRises: string[];
   inheritableRises: string[];
   newQuarantines: string[];
+  /** Quarantines this evidence loss must cause: the asset loses its rating instead of rising. */
+  failClosedQuarantines?: string[];
+  /** Rises that wait for an owner decision. They are printed and do not fail the sweep. */
+  heldRises?: string[];
   violations: MonotonicityViolation[];
   advisory?: boolean;
 }
@@ -861,6 +884,8 @@ async function main(): Promise<void> {
       if (s.preCapRises.length > 0) process.stderr.write(`  preCapRises: ${s.preCapRises.slice(0, 15).join(", ")}\n`);
       if (s.inheritableRises.length > 0) process.stderr.write(`  inheritableRises: ${s.inheritableRises.slice(0, 15).join(", ")}\n`);
       if (s.newQuarantines.length > 0) process.stderr.write(`  newQuarantines: ${s.newQuarantines.join(", ")}\n`);
+      if (s.failClosedQuarantines?.length) process.stdout.write(`  failClosedQuarantines: ${s.failClosedQuarantines.join(", ")}\n`);
+      if (s.heldRises?.length) process.stdout.write(`  heldRises: ${s.heldRises.join(", ")}\n`);
       for (const v of s.violations.slice(0, 15)) {
         process.stderr.write(`  violation ${v.assetId}: ${v.scoreBefore}->${v.scoreAfter} [${v.witnesses.map((w) => w.code).join(",")}]\n`);
       }
@@ -883,6 +908,7 @@ async function runSweeps(
     fixedInput: Readonly<SafetyScoreV9CompilerInput>,
     metaById?: Map<string, StablecoinMeta>,
     useCaptureEnrichment = true,
+    reviews: Omit<NonNullable<Parameters<typeof buildSafetyScoreV9Candidate>[0]["registry"]>, "metaById"> = {},
   ) => {
     const transferMaterialityGeneration = !useCaptureEnrichment
       ? null
@@ -901,11 +927,11 @@ async function runSweeps(
       transferMaterialityGeneration,
       laneIncidentCertificates: useCaptureEnrichment ? captureInput.laneIncidentCertificates : undefined,
       laneEmitterDescriptors: useCaptureEnrichment ? captureInput.laneEmitterDescriptors : undefined,
-      ...(metaById ? { registry: { metaById } } : {}),
+      registry: { ...reviews, ...(metaById ? { metaById } : {}) },
     });
   };
-  const runCandidate = (metaById?: Map<string, StablecoinMeta>) =>
-    runCandidateOnInput(captureInput.fixedInput, metaById, true);
+  const runCandidate = (metaById?: Map<string, StablecoinMeta>, reviews?: Parameters<typeof runCandidateOnInput>[3]) =>
+    runCandidateOnInput(captureInput.fixedInput, metaById, true, reviews);
 
   const baseline = await runCandidate();
   runNegativeSelfTest(baseline);
@@ -926,6 +952,87 @@ async function runSweeps(
       await runCandidate(expired.metaById),
     ),
   );
+
+  // Sweep 1b: loss of every negative incident clearance, with all other bridge evidence unchanged.
+  const { clockSec: sweepClockSec, activeAssetIds } = captureInput.fixedInput;
+  const withoutClearance = await runCandidate(undefined, {
+    readNegativeIncidentReviews: () => ({ reviews: [], unreadableProviders: new Map() }),
+  });
+  const clearanceLoss = summarizeSweep(
+    "incident-clearance-loss",
+    activeAssetIds.filter((id) => getSafetyScoreV9NegativeIncidentReviews(id, sweepClockSec).reviews.length > 0).length,
+    baseline,
+    withoutClearance,
+  );
+  if (clearanceLoss.mutatedAssets === 0) throw new Error("Incident-clearance sweep found no current clearance");
+  const partitionQuarantines = new Set(withoutClearance.quarantines
+    .filter((row) => row.message.includes("economic-partition-missing")).map((row) => row.assetId));
+  clearanceLoss.failClosedQuarantines = clearanceLoss.newQuarantines.filter((id) => partitionQuarantines.has(id));
+  clearanceLoss.newQuarantines = clearanceLoss.newQuarantines.filter((id) => !partitionQuarantines.has(id));
+  const held = (row: string) => CLEARANCE_LOSS_HELD_ASSETS.has(row.split(":")[0]!);
+  clearanceLoss.heldRises = clearanceLoss.scoreRises.filter(held);
+  for (const key of ["scoreRises", "preCapRises", "inheritableRises"] as const) {
+    clearanceLoss[key] = clearanceLoss[key].filter((row) => !held(row));
+  }
+  clearanceLoss.violations = clearanceLoss.violations.filter((row) => !CLEARANCE_LOSS_HELD_ASSETS.has(row.assetId));
+  sweeps.push(clearanceLoss);
+
+  // Sweep 1c: each kind of backing review lapses for age alone (#2785).
+  if (distribution === "skewed") {
+    const { baseInputGenerationId: _generationId, ...capturedInput } = captureInput.fixedInput;
+    const input = captureInput.transferMaterialityGeneration !== null ? captureInput.fixedInput
+      : normalizeSafetyScoreV9CompilerInput({ ...capturedInput, liveReserveMap: {}, liveReserveProvenanceMap: {} });
+    const inDate = await runCandidateOnInput(input);
+    const lapsedDate = "2020-01-01";
+    const daysAgo = (days: number) => new Date((sweepClockSec - days * 86_400) * 1_000).toISOString().slice(0, 10);
+    const lapseReviews = (withClassifications: boolean) => cloneMetaMap((_id, meta) => {
+      const archetype = meta.mechanismArchetypeReview, reserves = withClassifications ? meta.reserveReview : undefined;
+      return archetype || reserves ? {
+        ...meta,
+        ...(archetype && { mechanismArchetypeReview: { ...archetype, reviewedAt: lapsedDate } }),
+        ...(reserves && { reserveReview: { ...reserves, reviewedAt: lapsedDate } }),
+      } : null;
+    });
+    const reviewedBooks = new Set(inDate.compiledFacts.assets
+      .filter((asset) => asset.reserveExposures.length > 0 && !input.liveReserveMap[asset.assetId]?.length)
+      .map((asset) => asset.assetId));
+    const lapsedCompositions = cloneMetaMap((assetId, meta) => {
+      const review = meta.reserveReview, report = meta.proofOfReserves?.latestReport;
+      if (!review?.compositionAsOf || !reviewedBooks.has(assetId)) return null;
+      const reported = report?.periodEnd === review.compositionAsOf;
+      // Stay inside the separate age budget of the assurance report itself.
+      const age = reported ? 45 : 140;
+      if (daysAgo(age) >= review.compositionAsOf) return null;
+      return {
+        ...meta,
+        reserveReview: { ...review, compositionAsOf: daysAgo(age), reviewedAt: daysAgo(age - 1) },
+        ...(reported ? { proofOfReserves: { ...meta.proofOfReserves!, latestReport: {
+          ...report, periodEnd: daysAgo(age), publishedAt: daysAgo(age - 1),
+        } } } : {}),
+      };
+    });
+    const mechanismOverlays = { get(assetId: string): MechanismReviewOverlay | undefined {
+      const overlay = MECHANISM_REVIEW_OVERLAYS.get(assetId);
+      return overlay && { ...overlay, reviewedAt: lapsedDate, components: Object.fromEntries(
+        Object.entries(overlay.components).map(([key, component]) => [key, component.review
+          ? { ...component, review: { ...component.review, reviewedAt: lapsedDate } } : component]),
+      ) as MechanismReviewOverlay["components"] };
+    } };
+    // The first three lapse on top of one another: a review that lapses beside
+    // an already lapsed one must not raise the coin either.
+    let previous = inDate;
+    for (const [name, before, { metaById, mutatedCount }, reviews] of [
+      ["mechanism-review-lapse", "previous", cloneMetaMap((assetId, meta) => MECHANISM_REVIEW_OVERLAYS.get(assetId) ? meta : null), { mechanismOverlays }],
+      ["archetype-review-lapse", "previous", lapseReviews(false), { mechanismOverlays }],
+      ["reserve-classification-lapse", "previous", lapseReviews(true), { mechanismOverlays }],
+      ["reserve-composition-lapse", "in-date", lapsedCompositions, {}],
+    ] as const) {
+      if (mutatedCount === 0) throw new Error(`${name} sweep found nothing to lapse`);
+      const lapsed = await runCandidateOnInput(input, metaById, true, reviews);
+      sweeps.push(summarizeSweep(name, mutatedCount, before === "previous" ? previous : inDate, lapsed));
+      previous = lapsed;
+    }
+  }
 
   // Sweep 2: Whole-profile bridge retirement tombstone across all assets with bridgeRouteRisk
   const retiredDate = new Date(captureInput.fixedInput.clockSec * 1_000).toISOString().slice(0, 10);

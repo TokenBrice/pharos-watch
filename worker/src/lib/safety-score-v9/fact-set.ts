@@ -207,6 +207,28 @@ function buildAssetFacts(
   return normalizeCompiledFailureDomains(compiledAsset);
 }
 
+/** Compile an in-date reading apart from the published one. One that cannot compile quarantines the coin: its ceiling is unknown. */
+function compileInDateBacking(
+  context: AssetBuildContext, inDateBacking: NonNullable<AssetBuildContext["asset"]["inDateBackings"]>[number],
+): NonNullable<V9AssetFactsV3["inDateBackings"]>[number] {
+  const {
+    inDateBackings: _readings, expiredReviewedReserveComposition: _expired, mechanismReviewGapDisposition: _disposition,
+    mechanismReviewedUnavailable: _unavailable, reserveBoundFacts: _bounds, ...asset
+  } = context.asset;
+  const inDate = createAssetBuildContext(
+    context.fixedInput, context.extension, { ...asset, ...inDateBacking }, context.researchPayloadSha256,
+  );
+  const compiled = V9EffectiveDependenciesV3Schema.parse(buildDependencies(inDate));
+  const reserves = buildReserves(inDate);
+  const dependencies = V9EffectiveDependenciesV3Schema.parse(
+    reconcileCollateralDependencyMappings(inDate, compiled, reserves.reserveExposures),
+  );
+  const mechanismRiskReview = buildMechanismReview(inDate);
+  return normalizeCompiledFailureDomains({
+    archetype: inDateBacking.archetype, mechanismRiskReview, dependencies, ...reserves, gaps: [...inDate.gaps.values()],
+  });
+}
+
 function dependencySupport(
   context: AssetBuildContext,
   dependencies: V9EffectiveDependenciesV3,
@@ -525,6 +547,9 @@ function compileAssetOutcome(
     facts = buildAssetFacts(context, dependencies, reserves);
     const gap = economicProviderProjectionGap(fixedInput, facts, metaById.get(asset.assetId));
     if (gap) throw new Error(`economic-partition-missing: ${gap}`);
+    if (asset.inDateBackings) {
+      facts = { ...facts, inDateBackings: asset.inDateBackings.map((reading) => compileInDateBacking(context, reading)) };
+    }
   } catch (error) {
     return quarantinedAssetOutcome(
       context,

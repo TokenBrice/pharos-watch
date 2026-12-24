@@ -35,7 +35,7 @@ export class Erc4626CanonicalAttemptError extends Error {
 }
 
 /** The provider gave no usable answer, so another one may. A contract answer (revert, drift, inconsistency) is never this error. */
-class Erc4626ProviderReadError extends Error {
+export class Erc4626ProviderReadError extends Error {
   constructor(reason: string, public readonly providerReason: string) {
     super(reason);
   }
@@ -64,7 +64,8 @@ export interface ExitProviderFailure {
 /**
  * Runs the whole observation on one provider, so every read shares its view of the
  * pinned block, and repeats it from the start on the next one only when the provider
- * failed. The caller's signal and deadline bound all attempts together.
+ * failed. The caller's signal and deadline bound all attempts together. It ends in an
+ * `Erc4626ProviderReadError` only when no attempt saw the vault answer badly.
  */
 export async function observeErc4626InstantExit(args: Parameters<typeof observeOnOneProvider>[0] & {
   onProviderFailure?: (failure: ExitProviderFailure) => void;
@@ -76,15 +77,18 @@ export async function observeErc4626InstantExit(args: Parameters<typeof observeO
     // Not every operator serves the pinned gas quote an external-share receipt needs.
     ...(producer.externalShareToken ? [{ method: "eth_estimateGas", params: [] }] : []),
   ], args.rpcOptions).slice(0, MAX_PROVIDER_ATTEMPTS);
+  let adverseAnswer = false;
   for (let attempt = 0; ; attempt++) {
     const url = urls[attempt];
     try {
-      return await observeOnOneProvider({ ...args, rpcOptions: { ...args.rpcOptions, onlyRpcUrl: url } });
+      return await observeOnOneProvider({
+        ...args, rpcOptions: { ...args.rpcOptions, onlyRpcUrl: url }, onAdverseAnswer: () => { adverseAnswer = true; },
+      });
     } catch (error) {
       if (!(error instanceof Erc4626ProviderReadError) || signal?.aborted) throw error;
       const exhausted = attempt + 1 >= urls.length || (deadlineMs !== undefined && Date.now() >= deadlineMs);
       args.onProviderFailure?.({ provider: url ? new URL(url).hostname : "none", reason: error.providerReason, exhausted });
-      if (exhausted) throw error;
+      if (exhausted) throw adverseAnswer ? new Error(error.message) : error;
     }
   }
 }
@@ -102,6 +106,8 @@ async function observeOnOneProvider(args: {
   rpcOptions?: EvmRpcOptions;
   blockNumber?: number;
   refreshInputFromOutput?: boolean;
+  /** The vault is paused, reverts or cannot pay the request in full, even if a later read of this attempt fails. */
+  onAdverseAnswer?: () => void;
 }) {
   if (args.review.producer.kind !== "erc4626-instant") throw new Error("erc4626-model-mismatch");
   const config = args.review.producer;
@@ -196,6 +202,7 @@ async function observeOnOneProvider(args: {
   if (identity.slice(4, 4 + config.unrestrictedGateSelectors.length).some((value) => uint(value) !== 0n)) throw new Error("erc4626-holder-gate-active");
   const totalSupply = uint(identity[3]!);
   const paused = config.pausedSelector ? uint(identity[identity.length - 1]!) !== 0n : false;
+  if (paused) args.onAdverseAnswer?.();
   let nativeReference: ExitExecutionCertificate["inputReference"] | undefined;
   if (externalShares) {
     const shareIdentity = await batch([{ to: vault, data: externalShares.identitySelector }]);
@@ -352,6 +359,7 @@ async function observeOnOneProvider(args: {
     const maxRedeem = uint(bounds[0]!); const maxWithdraw = uint(bounds[1]!); const grossRequest = uint(bounds[2]!);
     if (config.maxFunctions === "reviewed-non-binding-zero" && (maxRedeem !== 0n || maxWithdraw !== 0n)) throw new Error("erc4626-reviewed-max-behavior-changed");
     if (config.maxFunctions === "binding" && maxRedeem > simulated) throw new Error("erc4626-max-redeem-inconsistent");
+    if (config.maxFunctions === "binding" && maxRedeem < simulated) args.onAdverseAnswer?.();
     if (paused) {
       points.push(empty("erc4626-paused", "exact-lower-bound")); continue;
     }
@@ -407,6 +415,7 @@ async function observeOnOneProvider(args: {
       revertData: results[2]!.success ? null : results[2]!.returnData,
       reason: "erc4626-realized-output-inconsistent",
     };
+    if (!results[2]!.success || canonicalAttempt.receivedRawOutput === "0") args.onAdverseAnswer?.();
     if (!results[2]!.success) {
       if (canonicalAttempt.shareBalanceBefore !== simulated.toString() ||
           canonicalAttempt.shareBalanceAfter !== canonicalAttempt.shareBalanceBefore ||
