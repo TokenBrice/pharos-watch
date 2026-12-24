@@ -29,10 +29,10 @@
     "reviewedAt": "2026-10-19"
   },
   "bridgeRouteRisk": {
-    "tier": "issuer-native-burn-mint",
+    "tier": "external-validated-network",
     "summary": "cUSD has native issuance on Ethereum through Cap's collateralized vault. Tempo and MegaETH are LayerZero V2 copies of cUSD locked in one Ethereum lockbox; Tempo's was recorded as native until 2026-12-24. MegaETH is a LayerZero OFT V2 burn-and-mint representation whose owner-controlled OFT and Ethereum-side OFT lockbox are assessed here with their 1-day timelocks, Cap Safe governance, peer wiring, lockbox accounting, and unresolved DVN, executor, and route-limit details; these bridge capabilities are not Mint Authority.",
-    "reviewedAt": "2026-08-16",
-    "reviewer": "Codex FIX2-02 cUSD Cap bridge-route migration",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Codex FIX2-02 cUSD Cap bridge-route migration; registry drift review 2026-12-24 (#2823)",
     "confidence": "verified",
     "protocols": [
       {
