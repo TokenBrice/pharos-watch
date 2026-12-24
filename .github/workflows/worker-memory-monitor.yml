@@ -124,6 +124,16 @@ jobs:
           title: Worker capacity headroom
           outcome: ${{ steps.capacity.outputs.outcome }}
           body-file: ${{ runner.temp }}/worker-capacity-issue.md
+      - name: Read the open DEX liquidity drop issue
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" |
+            jq -r '[.[][] | select(.pull_request == null and .user.login == "github-actions[bot]" and ((.body // "") | startswith("<!-- pharos-incident:dex-liquidity-drift -->"))) | .body][0] // ""' > "$RUNNER_TEMP/dex-drift-open.tmp"
+          mv "$RUNNER_TEMP/dex-drift-open.tmp" "$RUNNER_TEMP/dex-drift-open.md"
       - name: DEX liquidity drops without a review
         id: dex-drift
         if: ${{ always() }}
@@ -134,7 +144,7 @@ jobs:
         run: |
           set -euo pipefail
           body="$RUNNER_TEMP/dex-drift-issue.md"
-          status="$(node --import tsx scripts/ci/check-dex-drift-owner.ts --out "$body")"
+          status="$(node --import tsx scripts/ci/check-dex-drift-owner.ts --open-issue "$RUNNER_TEMP/dex-drift-open.md" --out "$body")"
           cat "$body" >> "$GITHUB_STEP_SUMMARY"
           case "$status" in
             standing) echo "outcome=failure" >> "$GITHUB_OUTPUT" ;;

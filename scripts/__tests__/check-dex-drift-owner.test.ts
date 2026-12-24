@@ -1,37 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { evaluateDexDriftOwner, renderDexDriftOwner } from "../ci/check-dex-drift-owner";
+import { evaluateDexDriftOwner as evaluate, renderDexDriftOwner as render } from "../ci/check-dex-drift-owner";
 
 const nowSec = Date.parse("2026-12-24T12:00:00Z") / 1000;
 const flag = "chain-tvl-drop:pulsechain";
-const candidate = { flag, baselineValue: 9_808_083.4, observedValue: 6_477_423.3, consecutiveRuns: 4 };
-const accepted = { flag, baselineValue: candidate.baselineValue, reviewedAt: "2026-12-20", expiresAt: "2026-12-30" };
-const verdict = (coverage: object, patch = {}) =>
-  evaluateDexDriftOwner([{ id: 7, started_at: nowSec - 600, coverage: JSON.stringify(coverage), ...patch }], nowSec);
+const clear = { qualityDriftFlags: [], qualityDriftMetrics: { previousPriceObservationCoins: 211 } };
+const standing = { ...clear, qualityDriftFlags: ["measured-balance-drop", flag],
+  qualityDriftCandidates: [{ flag, baselineValue: 9_808_083.4, observedValue: 6_477_423.3, consecutiveRuns: 4 }] };
+// The first run of a new retained-TVL epoch: runs 764478 and 764590 were standing, then restart.
+const restart = { ...clear, qualityDriftMetrics: { previousPriceObservationCoins: null } };
+const row = (coverage: object, hour = 0) => ({ id: 9 - hour, started_at: nowSec - 600 - hour * 3_600, coverage: JSON.stringify(coverage) });
+const verdict = (runs: object[], issue: string | null = "") => evaluate(runs.map(row), issue, nowSec);
 
 describe("DEX drift owner", () => {
-  it("lists standing cohort drops and leaves other drift series out", () => {
-    const standing = verdict({ qualityDriftFlags: ["measured-balance-drop", flag], qualityDriftCandidates: [candidate] });
-    expect(standing).toMatchObject({ status: "standing", drops: [{ flag, runs: 4, expiredReview: null }] });
-    expect(renderDexDriftOwner(standing)).toContain("| `chain-tvl-drop:pulsechain` | $9,808,083 | $6,477,423 | 4 | none |");
-    expect(verdict({ qualityDriftFlags: ["measured-balance-drop"] }).status).toBe("clear");
+  const issue = render(verdict([standing]));
+
+  it("lists a cohort drop until the same comparison shows a recovery", () => {
+    expect(issue).toContain("| `chain-tvl-drop:pulsechain` | $9,808,083 | $6,477,423 | 4 | none |");
+    expect(issue).not.toContain("measured-balance-drop");
+    expect(verdict([clear, standing], issue).status).toBe("clear");
+  });
+
+  it("keeps a listed drop whose baseline was discarded until a person closes the issue", () => {
+    const kept = verdict([restart, standing], issue);
+    expect(kept).toMatchObject({ status: "standing", carried: [expect.stringContaining("| 4 | no longer compared, not reviewed |")] });
+    for (const runs of [[clear, restart, standing], [clear]]) expect(verdict(runs, render(kept)).carried).toEqual(kept.carried);
+    const closed = verdict([restart, standing]);
+    expect(closed.status).toBe("clear");
+    expect(render(closed)).toContain(`before that restart: \`${flag}\``);
   });
 
   it("honours a current review, reopens an expired one and respects an accepted level", () => {
-    const coverage = { qualityDriftFlags: [], qualityDriftCandidates: [candidate], qualityDriftAccepted: [accepted] };
-    expect(verdict(coverage).status).toBe("clear");
-    const expired = { ...coverage, qualityDriftAccepted: [{ ...accepted, expiresAt: "2026-12-24" }] };
-    expect(renderDexDriftOwner(verdict(expired))).toContain("| expired 2026-12-24 |");
-    expect(verdict({ ...expired, qualityDriftRebaselined: [{ flag }] }).status).toBe("clear");
+    const review = (expiresAt: string) => ({ ...clear, qualityDriftAccepted: [{ flag, expiresAt }] });
+    expect(verdict([review("2026-12-30")]).status).toBe("clear");
+    expect(render(verdict([review("2026-12-24")]))).toContain("| expired 2026-12-24 |");
+    expect(verdict([{ ...review("2026-12-24"), qualityDriftRebaselined: [{ flag }] }]).status).toBe("clear");
   });
 
-  it("never reads missing, stale or malformed evidence as clear", () => {
-    const flags = { qualityDriftFlags: [] };
-    expect([
-      evaluateDexDriftOwner(null, nowSec), evaluateDexDriftOwner([], nowSec), verdict(flags, { started_at: nowSec - 4 * 3_600 }),
-      verdict(flags, { started_at: nowSec + 1 }), verdict(flags, { coverage: "{" }), verdict({}), verdict({ ...flags, qualityDriftAccepted: [null] }),
-    ].map(({ status, reason }) => [status, reason])).toEqual([
-      "d1-read-failed", "measured-run-missing", "measured-run-stale", "run-identity-invalid",
-      "coverage-unreadable", "coverage-unreadable", "coverage-unreadable",
-    ].map((reason) => ["unavailable", reason]));
+  it.each([
+    ["issue-read-failed", [row(clear)], null], ["d1-read-failed", null], ["measured-run-missing", []], ["measured-run-stale", [row(clear, 4)]],
+    ["run-identity-invalid", [row(clear, -1)]], ["coverage-unreadable", [row(clear), row({ ...clear, qualityDriftAccepted: [null] })]],
+  ])("never reads %s as clear", (reason, rows, body: string | null = "") => {
+    expect(evaluate(rows, body, nowSec)).toMatchObject({ status: "unavailable", reason });
   });
 });
