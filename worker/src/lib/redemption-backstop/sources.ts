@@ -422,9 +422,9 @@ export async function buildRedemptionBackstopEntry(
       }
     : undefined;
   // Every observer pays a dollar coin and is valued at that coin's price. The exit lane charges
-  // the payout discount itself, so its curve needs the amount before that price.
+  // the payout discount itself, so its curve needs the amount before that price, up to all issued coins.
   const grossObservedCapacityUsd = observerModel && executableObserverValuation && capacity.scoringCapacityUsd != null
-    ? capacity.scoringCapacityUsd / executableObserverValuation.priceUsd : null;
+    ? Math.min(capacity.scoringCapacityUsd / executableObserverValuation.priceUsd, supplyUsd ?? Infinity) : null;
   const exitRouteObservation = liveMetadata.v9SfrxusdCrosschainRouteState
     ? buildSfrxusdCrosschainV9ExitRouteObservation({
         state: liveMetadata.v9SfrxusdCrosschainRouteState,
