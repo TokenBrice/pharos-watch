@@ -975,8 +975,8 @@ export async function fetchCuratedAggregateOnChainMcap(
   let canonicalResult: ContractOnChainMcapResult | null = null;
   let representationMcap = 0;
   let representationExcludedSupply = 0;
-  let burnedOnCanonicalMcap = 0;
-  let burnedOnCanonicalSupply = 0;
+  let addedMcap = 0;
+  let addedSupply = 0;
   const representationLegs: ContractOnChainMcapResult[] = [];
   // Read a bounded batch of legs before opening the next one; bodies drain
   // inside each reader. The first leg stays alone so an unreadable roster
@@ -1023,9 +1023,9 @@ export async function fetchCuratedAggregateOnChainMcap(
       if (canonicalSupplyChain) {
         if (result.chain === canonicalSupplyChain) {
           canonicalResult = result;
-        } else if (batch[index]!.config.burnedOnCanonical) {
-          burnedOnCanonicalMcap += result.mcap;
-          burnedOnCanonicalSupply += result.nativeSupply ?? Number.NaN;
+        } else if (batch[index]!.config.addsToCanonical) {
+          addedMcap += result.mcap;
+          addedSupply += result.nativeSupply ?? Number.NaN;
         } else {
           representationMcap += result.mcap;
           representationExcludedSupply += result.excludedSupply ?? 0;
@@ -1155,8 +1155,8 @@ export async function fetchCuratedAggregateOnChainMcap(
         chainId: canonicalResult.chain,
       };
     }
-    totalMcap += burnedOnCanonicalMcap;
-    totalNativeSupply += burnedOnCanonicalSupply;
+    totalMcap += addedMcap;
+    totalNativeSupply += addedSupply;
   }
 
   if (

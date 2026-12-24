@@ -29,8 +29,8 @@ export interface CuratedOnchainSupplyContractConfig {
   excludedTokenAccounts?: readonly string[];
   /** A Token-2022 mint whose scaled-UI multiplier, read in the same account snapshot, turns raw units into tokens. */
   scaledUi?: true;
-  /** Tokens here were burned on the plan's `canonicalSupplyChain`, so they come on top of its supply instead of out of it. */
-  burnedOnCanonical?: true;
+  /** Tokens issued here, or minted after a burn on the plan's `canonicalSupplyChain`: they come on top of its supply instead of out of it. */
+  addsToCanonical?: true;
   /** Issuer or protocol wallets identified by public evidence, subtracted from this EVM leg at its own pinned block, or from an XPR leg right after its supply. */
   excludedHolders?: readonly string[];
   /** Their deposits in an EVM contract that keeps its own books, read as `selector(holder)` in token units at the same block. */
@@ -808,7 +808,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // 0x8468587af422ad440f58a57e955eca6a970b5375. The pairs give depositors no shares, and only Agora's roles can empty
   // them. 0x4a4593c5d963473a95f0762bd6df4571542af651 has 5,933,912.55 AUSD on four chains and no known owner; Agora
   // counts it as circulating, and so does this plan. Sui (105,995.65 circulating) needs a holder exclusion its reader
-  // does not have, Injective (55,762.62) has no reader, and AUSD0 on Plasma (1.5) is a third-party copy.
+  // does not have, and Injective (55,762.62) has no reader. AUSD0 on Plasma (1.5) is a third-party copy, locked in
+  // 0x38b8b7ca28e672018a299b20565aca8cf200c844 on Ethereum, so its row comes out of the Ethereum row and the total
+  // stays. Keep it measured: one copy without a share leaves AUSD's whole LayerZero exposure unpriced.
   // https://api.agora.finance/v0/metrics
   // https://github.com/agora-finance/stable-swap-examples
   "ausd-agora": {
@@ -816,23 +818,26 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     requireStateClock: true,
     aggregateContracts: [
       { chain: "ethereum", excludedHolders: [AGORA_RESERVE_WALLET, "0xa19d9d64ece53a3a85e2c30725d31d09bec157a9"] },
-      supplyProbeChain("monad", { excludedHolders: [AGORA_RESERVE_WALLET, "0xf33286e3222d1c829daceac48c0ec651f6452470"] }),
-      { chain: "immutable-zkevm", rpcUrl: "https://rpc.immutable.com", fallbackRpcUrl: "https://immutable-zkevm.drpc.org" },
-      supplyProbeChain("mantle"),
-      { chain: "polygon", excludedHolders: [AGORA_RESERVE_WALLET, "0x1e0d1a788de8446aa17aa2f59927bf0b4d11c243"] },
-      { chain: "avalanche", excludedHolders: [AGORA_RESERVE_WALLET, "0x12a0d0f4ea75a01c69ed6bfd20aa7d1ef1550458"] },
-      { chain: "solana", excludedTokenAccounts: ["8TPqC5mkCQBz21aM2jEyW5nHAwEYsfos4hmGrisPzzrt"] },
-      supplyProbeChain("katana", { excludedHolders: [AGORA_RESERVE_WALLET] }),
-      { chain: "base" },
-      { chain: "arbitrum", excludedHolders: [AGORA_RESERVE_WALLET] },
-      { chain: "bsc" },
-      supplyProbeChain("plume", { allowZeroSupply: true }),
-      supplyProbeChain("fraxtal", { allowZeroSupply: true }),
+      ...[
+        supplyProbeChain("monad", { excludedHolders: [AGORA_RESERVE_WALLET, "0xf33286e3222d1c829daceac48c0ec651f6452470"] }),
+        { chain: "immutable-zkevm", rpcUrl: "https://rpc.immutable.com", fallbackRpcUrl: "https://immutable-zkevm.drpc.org" },
+        supplyProbeChain("mantle"),
+        { chain: "polygon", excludedHolders: [AGORA_RESERVE_WALLET, "0x1e0d1a788de8446aa17aa2f59927bf0b4d11c243"] },
+        { chain: "avalanche", excludedHolders: [AGORA_RESERVE_WALLET, "0x12a0d0f4ea75a01c69ed6bfd20aa7d1ef1550458"] },
+        { chain: "solana", excludedTokenAccounts: ["8TPqC5mkCQBz21aM2jEyW5nHAwEYsfos4hmGrisPzzrt"] },
+        supplyProbeChain("katana", { excludedHolders: [AGORA_RESERVE_WALLET] }),
+        { chain: "base" },
+        { chain: "arbitrum", excludedHolders: [AGORA_RESERVE_WALLET] },
+        { chain: "bsc" },
+        supplyProbeChain("plume", { allowZeroSupply: true }),
+        supplyProbeChain("fraxtal", { allowZeroSupply: true }),
+      ].map((leg) => ({ ...leg, addsToCanonical: true as const })),
+      supplyProbeChain("plasma", { allowZeroSupply: true }),
     ],
+    canonicalSupplyChain: "ethereum",
     unreadableDeployments: [
       { chain: "sui", address: "0x2053d08c1e2bd02791056171aab0fd12bd7cd7efad2ab8f6b9c8902f14df2ff2::ausd::AUSD" },
       { chain: "injective", address: "factory/inj1n636d9gzrqggdk66n2f97th0x8yuhfrtx520e7/ausd" },
-      { chain: "plasma", address: "0x00000000efe302beaa2b3e6e1b18d08d69a9012a" },
     ],
   },
   // Reviewed 2026-12-24 (DEC-20261224-1, #2813): 14,211,413.21 of 18,967,740.33 MUSD belong to Mezo itself.
@@ -1167,8 +1172,8 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "ethereum", address: "0x86856814e74456893cfc8946bedcbb472b5fa856" },
       { chain: "base", address: "0x86856814e74456893cfc8946bedcbb472b5fa856" },
       { chain: "arbitrum", allowZeroSupply: true },
-      { chain: "ethereum", address: "0x084b8b9819573a5ebc92b834e06608e0f41f383b", burnedOnCanonical: true, allowZeroSupply: true },
-      { chain: "base", address: "0x084b8b9819573a5ebc92b834e06608e0f41f383b", burnedOnCanonical: true, allowZeroSupply: true },
+      { chain: "ethereum", address: "0x084b8b9819573a5ebc92b834e06608e0f41f383b", addsToCanonical: true, allowZeroSupply: true },
+      { chain: "base", address: "0x084b8b9819573a5ebc92b834e06608e0f41f383b", addsToCanonical: true, allowZeroSupply: true },
     ],
     canonicalSupplyChain: "icp",
   },

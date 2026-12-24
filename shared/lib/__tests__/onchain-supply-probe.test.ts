@@ -192,6 +192,12 @@ describe("curated on-chain supply paths", () => {
       .toBe("0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2");
   });
 
+  it("takes only AUSD0 on Plasma out of AUSD's Ethereum row", () => {
+    const selected = selectCuratedAggregateOnchainSupplyProbeContracts(TRACKED_META_BY_ID.get("ausd-agora")!)!;
+    expect(selected.filter(({ config }) => !config.addsToCanonical).map(({ config }) => config.chain)).toEqual(["ethereum", "plasma"]);
+    expect(CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS["ausd-agora"]).toBe("ethereum");
+  });
+
   it("prefers USG's keeper-adjusted issuer-native stock over a CoinGecko market cap", () => {
     const meta = TRACKED_META_BY_ID.get("usg-tangent")!;
     expect(prefersOnChainSupplyMcap(meta)).toBe(true);
