@@ -54,32 +54,32 @@
       {
         "name": "Banco Bilbao Vizcaya Argentaria, S.A.",
         "role": "custodian",
-        "sharePct": 90.9632,
+        "sharePct": 89.6865,
         "jurisdiction": "Mexico"
       },
       {
         "name": "Casa de Bolsa BASE",
         "role": "custodian",
-        "sharePct": 5.7292,
+        "sharePct": 8.038,
         "jurisdiction": "Mexico"
       },
       {
         "name": "Grupo Financiero Actinver, S.A. de C.V.",
         "role": "custodian",
-        "sharePct": 3.3076,
+        "sharePct": 2.2754,
         "jurisdiction": "Mexico"
       }
     ],
     "segregation": "segregated",
     "bankruptcyRemoteness": "unknown",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-11-27",
-    "reviewer": "Pharos PR-1B reserve verification",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "BHR México reasonable-assurance report - November 25, 2026",
-        "url": "https://api.etherfuse.com/statement/attestation/9fa9cef5-3077-435d-9bcf-9f3990256ab3.pdf"
+        "label": "BHR México reasonable-assurance report - December 22, 2026",
+        "url": "https://api.etherfuse.com/statement/attestation/f31235a0-1d2e-4a2c-8f57-0b3773ee59b6.pdf"
       },
       {
         "label": "Etherfuse CETES Stablebond disclosure",
