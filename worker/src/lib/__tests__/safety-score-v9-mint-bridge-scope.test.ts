@@ -1857,19 +1857,24 @@ describe("native external-validation transfer tiers", () => {
     ["an expired limit", { kind: "mint-limit", capacityTokens: 1, refillTokensPerSec: 0, observedAt: "2026-07-01" }, 100],
     ["a signer that does not issue this coin", { kind: "issuer-signature", signer: "paxos" }, 100],
     ["an escrow", { kind: "escrow", heldTokens: 2e6 }, 20],
-  ] as const)("counts one shared bridge on two native chains by %s", (_case, record, sharePct) => {
+    ["no record on controls past their review date", undefined, 100, "stale"],
+    ["a limit on controls past their review date", { kind: "mint-limit", capacityTokens: 2e6, refillTokensPerSec: 0 }, 20, "stale"],
+    ["no record on a stale control beside a current pauser", undefined, 100, "beside"],
+  ] as const)("counts one shared bridge on two native chains by %s", (_case, record, sharePct, age?: "stale" | "beside") => {
     const metadata = transferMeta();
     const routes = [ETHEREUM_ROUTE, BASE_ROUTE];
     Object.assign(metadata.bridgeRouteRisk!, {
       nativeExternalTransferReviews: undefined,
       routes: routes.map((id) => route(id, { observedAt: "2026-10-01" })),
-      controls: routes.map((routeRef, index) => bridgeControl({
-        id: `rail-${index}`, routeRefs: [routeRef], capabilities: [record?.kind === "escrow" ? "escrow" : "bridge-mint"],
+      controls: routes.flatMap((routeRef, index) => [...(age === "beside" ? [bridgeControl({
+        id: `pauser-${index}`, routeRefs: [routeRef], capabilities: ["pause"], failureDomainKeys: ["safe:pauser"], observedAt: "2026-10-01",
+      })] : []), bridgeControl({
+        id: `rail-${index}`, routeRefs: [routeRef], ...(age && { observedAt: "2025-10-01" }), capabilities: [record?.kind === "escrow" ? "escrow" : "bridge-mint"],
         failureDomainKeys: [["protocol:layerzero-oft", "protocol:layerzero-endpoint-v2"][index]!],
         ...(record && { outsiderReach: [{
           routeRef, observedAt: "2026-10-01", observedBlock: 1, evidence: "Fixture reading.", sources: [SOURCE], ...record,
         }] }),
-      })),
+      })]),
     });
     const { asset, compiled } = compileFixture(metadata, { clockSec });
     expect(asset.economicControlReview.bridge.status.applicability.state).toBe("not-applicable");
