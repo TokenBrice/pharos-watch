@@ -18,7 +18,6 @@ import { observeMonetrixFundedQueue } from "./monetrix-funded-queue-observer";
 import { observeSaturnV2Queue } from "./saturn-v2-queue-observer";
 import { observeMaiPsmQueue } from "./mai-psm-queue-observer";
 import { observeHermeticaUsdh } from "./hermetica-usdh-observer";
-import { createStacksReadClient } from "./stacks-read-client";
 import { observeMidasMfOneInstant } from "./midas-mfone-instant-observer";
 import { observeOnreOnyc } from "./onre-onyc-observer";
 import { observeApyusdUnlockReceipt } from "./apyusd-unlock-receipt-observer";
@@ -50,7 +49,6 @@ export function getStableObservationBlockNumber(
 }
 
 function createDefaultClient(chain: string): ExecutableRedemptionReadClient {
-  if (chain === "stacks") return createStacksReadClient();
   return {
     blockNumber: async (options) =>
       getStableObservationBlockNumber(await fetchEvmBlockNumber(chain, options)),

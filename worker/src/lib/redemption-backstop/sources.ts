@@ -3,6 +3,7 @@ import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getExecutableRedemptionObserver, observeExecutableRedemptionRoute } from "../redemption-backstop-capacity/observers/executable-redemption-observers";
+import { createStacksReadClient } from "../redemption-backstop-capacity/observers/stacks-read-client";
 import { resolveCoinContractAddress } from "../reserve-observation/evm";
 import type { ExitProviderFailure } from "../exit-execution/erc4626-instant";
 import { observeReviewedExitExecutionRoutes } from "../exit-execution/runtime";
@@ -219,7 +220,11 @@ export async function buildRedemptionBackstopEntry(
   const directObservation = descriptor && contractAddress
     ? options.executableRedemptionObservation ?? await observeExecutableRedemptionRoute(
         stablecoinId, contractAddress, options.signal ?? new AbortController().signal,
-        options.adapterContext, { rpcOptions: options.rpcOptions, nowSec: now }, descriptor.observerId,
+        options.adapterContext, {
+          rpcOptions: options.rpcOptions, nowSec: now,
+          // Bound here, not in the observer module: reserve adapters import that module and may only reach vetted transports.
+          ...(descriptor.chain === "stacks" ? { client: createStacksReadClient() } : {}),
+        }, descriptor.observerId,
       )
     : null;
   if (observerModel && !directObservation) throw new Error(`${stablecoinId} executable observer unavailable`);
