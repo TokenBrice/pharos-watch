@@ -48,16 +48,16 @@ function needsHeldBalances(pool: CgPool, parsed: ParsedPool): boolean {
     [parsed.poolAddress, parsed.baseTokenAddress, parsed.quoteTokenAddress].every((address) => EVM_CONTRACT.test(address));
 }
 
-/** Base and quote amounts in each pool contract. A failed read is absent, and so is a double zero, which some RPCs serve wrongly. */
+/** Base and quote amounts in each pool contract, or null without an answer. A failed leg is absent, and so is a double zero, which some RPCs serve wrongly. */
 async function readHeldBalances(
   chain: string,
   pools: readonly ParsedPool[],
   chainRpcs: Map<string, ChainRpcConfig>,
-  signal?: AbortSignal,
-): Promise<ReadonlyMap<string, readonly [number, number]>> {
+  signal: AbortSignal | undefined,
+  deadlineMs: number,
+): Promise<ReadonlyMap<string, readonly [number, number]> | null> {
   const held = new Map<string, readonly [number, number]>();
-  if (pools.length === 0) return held;
-  const results = mapStagedMulticallResults(await fetchEvmMulticall3Aggregate3AtBlock(
+  const answer = await fetchEvmMulticall3Aggregate3AtBlock(
     chain,
     pools.flatMap(({ poolAddress, baseTokenAddress, quoteTokenAddress }) =>
       [baseTokenAddress, quoteTokenAddress].flatMap((target, side) => [
@@ -67,8 +67,10 @@ async function readHeldBalances(
           callData: encodeFunctionData({ abi: ERC20_ABI, functionName: "decimals" }) },
       ])),
     "latest",
-    { chainRpcs, signal, maxRetries: 0, timeoutMs: POOL_BALANCE_TIMEOUT_MS, deadlineMs: Date.now() + 2 * POOL_BALANCE_TIMEOUT_MS },
-  ) ?? []);
+    { chainRpcs, signal, maxRetries: 0, timeoutMs: POOL_BALANCE_TIMEOUT_MS, deadlineMs: Math.min(deadlineMs, Date.now() + 2 * POOL_BALANCE_TIMEOUT_MS) },
+  );
+  if (!answer) return null;
+  const results = mapStagedMulticallResults(answer);
   for (const { poolAddress } of pools) {
     const [base, quote] = [0, 1].map((side) => {
       const raw = decodeStagedMulticallResult<bigint>(results.get(`${poolAddress}-${side}-held`), ERC20_ABI, "balanceOf");
@@ -86,13 +88,13 @@ async function readHeldBalances(
  * or its balances on chain could not be read, so the retained row must stay as it is.
  */
 export type CgPoolValues = ReadonlyMap<string, number | null>;
-export type CgPoolValuer = (chain: string, pools: readonly CgPool[], signal?: AbortSignal) => Promise<CgPoolValues>;
+export type CgPoolValuer = (chain: string, pools: readonly CgPool[], signal?: AbortSignal, deadlineMs?: number) => Promise<CgPoolValues>;
 
 export function cgTokenBalance(value: unknown): number {
   return typeof value === "string" && value.trim() ? Number(value) : Number.NaN;
 }
 
-/** One valuer per discovery run: every token is priced at most once. */
+/** One valuer per discovery run: every token is priced at most once, and a chain that did not answer is not asked again. */
 export function createCgPoolValuer(
   db: D1Database,
   loadTrackedPrices: () => Promise<DexValuationPrices | undefined>,
@@ -100,26 +102,29 @@ export function createCgPoolValuer(
   chainRpcs?: Map<string, ChainRpcConfig>,
 ): CgPoolValuer {
   const prices = new Map<string, number | null>();
-  return async (chain, pools, signal) => {
+  const silentChains = new Set<string>();
+  return async (chain, pools, signal, deadlineMs = Infinity) => {
     const values = new Map<string, number | null>();
     const legsByPool = new Map<string, { tvlUsd: number; publishedUsd: number; legs: PoolValueLeg[]; keys: string[] }>();
     const large = pools.flatMap((pool) => {
       const parsed = parseCgPool(pool, chain);
-      return parsed && needsCgPoolValue(chain, parsed) ? [{ pool, parsed }] : [];
-    });
-    const quiet = chainRpcs?.has(chain) ? large.filter(({ pool, parsed }) => needsHeldBalances(pool, parsed)) : [];
-    const held = await readHeldBalances(chain, quiet.map(({ parsed }) => parsed), chainRpcs!, signal);
-    for (const { pool, parsed } of large) {
-      const heldSides = held.get(parsed.poolAddress);
-      if (!heldSides && quiet.some((row) => row.parsed === parsed)) {
-        values.set(parsed.poolAddress, null);
-        continue;
-      }
+      if (!parsed || !needsCgPoolValue(chain, parsed)) return [];
       const sides = [
         [parsed.baseTokenAddress, cgTokenBalance(pool.attributes.base_token_balance)],
         [parsed.quoteTokenAddress, cgTokenBalance(pool.attributes.quote_token_balance)],
       ] as const;
-      if (!sides.every(([, amount]) => Number.isFinite(amount) && amount >= 0)) continue;
+      return sides.every(([, amount]) => Number.isFinite(amount) && amount >= 0) ? [{ pool, parsed, sides }] : [];
+    });
+    const quiet = chainRpcs?.has(chain) ? large.filter(({ pool, parsed }) => needsHeldBalances(pool, parsed)) : [];
+    const held = quiet.length === 0 || silentChains.has(chain) ? null
+      : await readHeldBalances(chain, quiet.map(({ parsed }) => parsed), chainRpcs!, signal, deadlineMs);
+    if (quiet.length > 0 && !held) silentChains.add(chain);
+    for (const { parsed, sides } of large) {
+      const heldSides = held?.get(parsed.poolAddress);
+      if (!heldSides && quiet.some((row) => row.parsed === parsed)) {
+        values.set(parsed.poolAddress, null);
+        continue;
+      }
       const trackedPrices = await loadTrackedPrices();
       const legs = sides.map(([address, amount], side) => ({
         chain, address, amount: Math.min(amount, heldSides?.[side] ?? Infinity),

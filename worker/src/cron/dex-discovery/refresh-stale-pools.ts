@@ -566,7 +566,7 @@ export async function refreshStaleRegistryPools({
           const classified = classifyRefreshBatch(
             batch,
             result.pools,
-            await valuePools?.(batch.candidates[0]!.chain, result.pools, signal),
+            await valuePools?.(batch.candidates[0]!.chain, result.pools, signal, passDeadlineMs),
             result.schemaDegraded ? "transport" : "notReturned",
             deployments,
             nowSec,

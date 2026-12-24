@@ -61,7 +61,7 @@ function needsIndependentValue(publishedUsd: number, legs: readonly PoolValueLeg
 /** Tokens to price before `capPoolValueUsd` can judge the pool; empty when its tracked side already does. */
 export function independentPriceKeys(publishedUsd: number, legs: readonly PoolValueLeg[]): string[] {
   return needsIndependentValue(publishedUsd, legs)
-    ? legs.filter((leg) => leg.trackedPriceUsd == null).map(independentPriceKey)
+    ? legs.filter((leg) => leg.trackedPriceUsd == null && leg.amount > 0).map(independentPriceKey)
     : [];
 }
 
