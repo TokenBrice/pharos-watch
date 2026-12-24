@@ -144,7 +144,7 @@ Broker sell quotes include spread. With a flat underlying FX rate and USDm at $1
 
 The DL coins API (`coins.llama.fi/prices/current/coingecko:{id}`) is excluded from primary consensus because it re-exports CoinGecko and cannot establish independent agreement. Exact contract-address queries remain eligible only for fallback enrichment.
 
-`DL_CONTRACT_QUOTE_EXCLUSIONS` in `worker/src/lib/defillama-contract-quote-exclusions.ts` blocks exact-contract lookups when DefiLlama maps a deployment to the wrong instrument quotes a token that cannot trade (Initia iUSD) or counts yield owed to the issuer (RISE USDR). Missing-price enrichment and short-lived refresh skip excluded addresses and reject returned quotes. Historical mint/burn price repair skips the exact-contract chart (`repair:defillama-contract-chart-event-day`) but can still use CoinGecko and DefiLlama `coingecko:` charts. `reviewBy` is a recheck date. An entry stays active until removed, once the quote matches the instrument.
+`DL_CONTRACT_QUOTE_EXCLUSIONS` in `worker/src/lib/defillama-contract-quote-exclusions.ts` blocks exact-contract lookups when DefiLlama maps a deployment to the wrong instrument, quotes a token that cannot trade (Initia iUSD) or counts yield owed to the issuer (RISE USDR). Missing-price enrichment and short-lived refresh skip excluded addresses and reject returned quotes. Historical mint/burn price repair skips the exact-contract chart (`repair:defillama-contract-chart-event-day`) but can still use CoinGecko and DefiLlama `coingecko:` charts. `reviewBy` is a recheck date. Entries stay active until removed. Remove one once the quote matches the instrument.
 
 ## Consensus Rules
 
