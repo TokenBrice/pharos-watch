@@ -236,13 +236,13 @@ describe("hypothetical V9 contagion reruns", () => {
     );
   });
 
-  it("propagates a backing shock through an excluded unknown-priced serial wrapper parent", () => {
+  it.each([true, false])("propagates a backing shock through an excluded serial wrapper parent (reviewed: %s)", (reviewed) => {
     const { input } = fixture(), { core, g } = wrapperChainFixture(true);
     const gap = createV9FactGapV3({ gapId: "gap:gb", reasonCode: "missing-reserve-composition", ownerDomain: "backing", policyRuleId: "backing.reserves", observationState: "missing", responsibility: "unresearched", path: { kind: "local-component", componentKey: "reserve-envelope" }, message: "x" });
     g.gaps.push(gap); certifyCauseAGap(g, gap);
     g.reserveStatus = { ...g.reserveStatus, observationState: "missing", evidenceRefIds: [], gapIds: [gap.gapId] };
     g.reserveExposures = [];
-    g.mechanismRiskReview = { status: g.reserveStatus, review: null };
+    if (!reviewed) g.mechanismRiskReview = { status: g.reserveStatus, review: null };
     const row = evaluateV9ContagionScenario({ ...input, rawCompileInput: core }, { id: "s", shocks: [{ kind: "score-limit", assetId: "gamma", dimension: "backing", limit: 20 }] }).rows.find((r) => r.coinId === "beta")!;
     expect(row).toMatchObject({ failure: null, scenarioPillars: { backing: { score: 20 } } });
     expect(row.changedDimensions).toContain("backing");
