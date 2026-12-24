@@ -136,9 +136,10 @@
       "decision": "Count the shortfall of MUSD (Mezo), about 773,000 of the 4.80 million held outside the protocol: 47 D to 44 D. MYRC wallet 0xce9370cfd7ebc429280d00c226b04593ba512377 counts as Blox's own, so the supply goes from about 6.37 to 2.27 million. Accept XAUm 51 to 54 C- and AUDX 57 to 58 C. The xDAI history is repaired after the release and before the switch to the native coin, which moves xDAI 59 to 58, sDAI (Gnosis) 56 to 55 and BREAD 54 to 53.",
       "bindsTo": [
         "docs/process/supply-snapshot-appendix.md",
+        "shared/data/safety-score-v9/mechanism-review-overlays/meusd-mezo.json",
         "shared/lib/onchain-supply-probe.ts"
       ],
-      "origin": "#2813, #2814, #2823"
+      "origin": "#2785, #2813, #2814, #2823"
     },
     {
       "id": "DEC-20261224-5",
