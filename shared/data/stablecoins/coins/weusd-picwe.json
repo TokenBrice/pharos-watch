@@ -52,6 +52,11 @@
       "chain": "movement",
       "address": "0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6",
       "decimals": 6
+    },
+    {
+      "chain": "movement",
+      "address": "0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0",
+      "decimals": 6
     }
   ],
   "collateralQuality": "exotic",

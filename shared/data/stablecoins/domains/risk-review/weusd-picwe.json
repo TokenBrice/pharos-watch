@@ -307,6 +307,37 @@
             "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6/resources"
           }
         ]
+      },
+      {
+        "id": "movement:0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0",
+        "destinationChain": "movement",
+        "canonicalChain": "movement",
+        "contractAddress": "0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0",
+        "protocol": "PicWe legacy Movement mint and redeem",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Legacy WEUSD token of the older PicWe package 0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d. It is minted and redeemed on Movement and its package has no cross-chain module, so no bridge control applies. At Movement ledger version 246146507 (block 110113458, 2026-12-24T12:08:53Z) it had 465,086.702603 WEUSD outstanding, against 841.516499 for the token of the newer package 0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6. DefiLlama's Movement figure reads only this legacy token.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 110113458,
+        "sources": [
+          {
+            "label": "Movement legacy WEUSD supply at ledger version 246146507 (official node)",
+            "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0/resource/0x1::fungible_asset::ConcurrentSupply?ledger_version=246146507"
+          },
+          {
+            "label": "Same read on a second operator (Sentio)",
+            "url": "https://rpc.sentio.xyz/movement/v1/accounts/0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0/resource/0x1::fungible_asset::ConcurrentSupply?ledger_version=246146507"
+          },
+          {
+            "label": "Movement legacy PicWe package registry at ledger version 246146507",
+            "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d/resource/0x1::code::PackageRegistry?ledger_version=246146507"
+          }
+        ]
       }
     ],
     "controls": [

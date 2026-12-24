@@ -5,7 +5,7 @@ import { evaluateV9EconomicControl } from "@shared/lib/safety-score-v9/control";
 import { gradeEconomicControlAuthority } from "@shared/lib/safety-score-v9/control-mint-grade";
 import { isV9GovernedIssuanceQualified, isV9VetoGuardedIssuanceQualified, isV9OperationallyGovernedIssuanceQualified } from "@shared/lib/safety-score-v9/control-primitives";
 import type { V9EconomicControlReviewV2 } from "@shared/types/safety-score-v9-facts";
-import { reviewedScope, weightedQuorum, SCOPE_CLOCK, SCOPE_CONTROLLER } from "@shared/lib/__tests__/safety-score-v9-control-scope.test-support";
+import { reviewedScope, suiWeightedQuorum, weightedQuorum, SCOPE_CLOCK, SCOPE_CONTROLLER } from "@shared/lib/__tests__/safety-score-v9-control-scope.test-support";
 import { effectiveAuthoritySignatureRequirement } from "@shared/lib/safety-score-v9/control-scope";
 import type { V9WeightedQuorum } from "@shared/types/safety-score-v9-control-scope";
 import { makeAccessGraph } from "@shared/lib/__tests__/safety-score-v9-access-lookthrough.test-support";
@@ -525,11 +525,12 @@ describe("v10.08 weighted topology and reviewer-scoped control questions", () =>
   });
 
   it.each([
-    [[3, 1, 1], 3, 1],
-    [[3, 2, 1], 4, 2],
-    [[3, 2, 1], 6, 3],
-  ] as const)("admits fresh weighted topology %j at quorum %i as %i signatures", (weights, quorum, minimum) => {
-    const asset = compileControls([weightedControl(weightedQuorum([...weights], quorum))]);
+    ["3 of [3,1,1]", weightedQuorum([3, 1, 1], 3), 1],
+    ["4 of [3,2,1]", weightedQuorum([3, 2, 1], 4), 2],
+    ["6 of [3,2,1]", weightedQuorum([3, 2, 1], 6), 3],
+    ["Sui 6 of [2,2,2,1,1,1]", suiWeightedQuorum(), 3],
+  ] as const)("admits fresh weighted topology %s", (_label, weighted, minimum) => {
+    const asset = compileControls([weightedControl(weighted)]);
     const control = asset.controls[0]!;
     expect(control.status.observationState).toBe("known");
     expect(control.factorStatuses?.multisigTopology).toBeUndefined();
