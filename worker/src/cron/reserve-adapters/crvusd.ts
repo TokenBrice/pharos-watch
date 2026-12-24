@@ -95,7 +95,18 @@ interface LlammaMarketExposure {
   bandCount: number;
 }
 
-type CrvUsdCollateralSource = "direct" | "yieldBasis";
+/** Curve DAO crvUSD minted into the sreUSD LlamaLend market, split by what the market did with it. */
+interface LendOperatorExposure {
+  mintedCrvUsd: number;
+  lentCrvUsd: number;
+  /** Unborrowed crvUSD in the market. It is the coin itself, so it never enters the collateral mix. */
+  idleCrvUsd: number;
+  collateralUsd: number;
+  /** Factory mint that the reviewed market does not explain, such as a newly added market. */
+  unattributedCrvUsd: number;
+}
+
+type CrvUsdCollateralSource = "direct" | "yieldBasis" | "lendOperator";
 
 interface CrvUsdCollateralBucketInput {
   source: CrvUsdCollateralSource;
@@ -113,6 +124,7 @@ interface CrvUsdCollateralBucketSummary {
   directCollateralUsd: number;
   yieldBasisCollateralUsd: number;
   yieldBasisCollateralPct: number;
+  lendOperatorCollateralUsd: number;
   unknownExposurePct: number;
 }
 
@@ -135,6 +147,22 @@ const CRVUSD_MAX_LLAMMA_BANDS_PER_MARKET = 2_048;
 const CRVUSD_MAX_YIELD_BASIS_MARKETS = 256;
 const YIELD_BASIS_FACTORY = "0x370a449febb9411c95bf897021377fe0b7d100c0";
 const YIELD_BASIS_TIMEOUT_MS = 6_000;
+const CRVUSD_TOKEN = "0xf939e0a03fb07f59a73314e73794be0e57ac1b4e";
+const LEND_MINTER_FACTORY = "0xd99391df68cdb38a89828a6d51f3976e3e76afff";
+// Resupply sreUSD market: the only market the minter factory has funded. Its
+// controller, AMM and collateral token are immutable for the vault.
+const SREUSD_LEND_VAULT = "0xc32b0cf36e06c790a568667a17de80cba95a5aad";
+const SREUSD_LEND_CONTROLLER = "0x4f79fe450a2baf833e8f50340bd230f5a3ecafe9";
+const SREUSD_LEND_AMM = "0x437722a015eefb96a6a2a882f3b27caf3c2bc41c";
+const SREUSD_TOKEN = "0x557ab1e003951a73c12d16f0fea8490e39c33c35";
+const LEND_OPERATOR_ABI = parseAbi([
+  "function markets(address) view returns (address)",
+  "function debt_ceiling_residual(address) view returns (uint256)",
+  "function balanceOf(address) view returns (uint256)",
+  "function totalSupply() view returns (uint256)",
+  "function mintedAmount() view returns (uint256)",
+  "function total_debt() view returns (uint256)",
+]);
 const CURVE_CONTROLLER_FACTORY_ABI = parseAbi([
   "function n_collaterals() view returns (uint256)",
   "function collaterals(uint256) view returns (address)",
@@ -175,6 +203,11 @@ function classifySymbol(symbol: string): { name: string; risk: ReserveSlice["ris
   if (upper === "ETH" || upper === "WETH") {
     return { name: "ETH", risk: CANONICAL_ETH_RESERVE_RISK };
   }
+  // reUSD is itself mostly backed by crvUSD lending markets, so this collateral
+  // stays an unlinked high-risk position instead of a dependency edge.
+  if (upper === "SREUSD") {
+    return { name: "sreUSD (Resupply savings, Curve lending market)", risk: "high" };
+  }
   return null;
 }
 
@@ -188,6 +221,7 @@ function crvUsdBucketSourceKey(name: string): string {
     tBTC: "tbtc",
     ETH: "eth",
     "wstETH / sfrxETH / weETH": "eth-lst",
+    "sreUSD (Resupply savings, Curve lending market)": "sreusd",
     "Other / unmapped collateral markets": "unknown",
   }[name];
   return key ? `crvusd:${key}` : "crvusd:unknown";
@@ -203,6 +237,7 @@ function summarizeCrvUsdCollateralBuckets(
   let yieldBasisActiveMarkets = 0;
   let directCollateralUsd = 0;
   let yieldBasisCollateralUsd = 0;
+  let lendOperatorCollateralUsd = 0;
 
   for (const entry of entries) {
     const { symbol, usd } = entry;
@@ -214,6 +249,8 @@ function summarizeCrvUsdCollateralBuckets(
     if (entry.source === "direct") {
       directActiveMarkets++;
       directCollateralUsd += usd;
+    } else if (entry.source === "lendOperator") {
+      lendOperatorCollateralUsd += usd;
     } else {
       yieldBasisActiveMarkets++;
       yieldBasisCollateralUsd += usd;
@@ -264,12 +301,31 @@ function summarizeCrvUsdCollateralBuckets(
     directCollateralUsd,
     yieldBasisCollateralUsd,
     yieldBasisCollateralPct: (yieldBasisCollateralUsd / totalWithUnknown) * 100,
+    lendOperatorCollateralUsd,
     unknownExposurePct: (unknownUsd / totalWithUnknown) * 100,
   };
 }
 
+function lendOperatorEntries(lendOperator: LendOperatorExposure): CrvUsdCollateralBucketInput[] {
+  return [
+    {
+      source: "lendOperator",
+      symbol: "sreUSD",
+      usd: lendOperator.collateralUsd,
+      unknownWarning: (symbol) => `Unmapped crvUSD lend operator collateral: ${symbol}`,
+    },
+    {
+      source: "lendOperator",
+      symbol: "unreviewed lend operator market",
+      usd: lendOperator.unattributedCrvUsd,
+      unknownWarning: () => "crvUSD minted by the Curve lend operator factory outside the reviewed sreUSD market",
+    },
+  ];
+}
+
 function buildCrvUsdResult(
   summary: CrvUsdCollateralBucketSummary,
+  lendOperator: LendOperatorExposure,
   counts: CrvUsdMarketCounts,
   extraWarnings: readonly LiveReserveWarning[],
   metadata: LiveReserveSnapshotMetadata,
@@ -288,6 +344,10 @@ function buildCrvUsdResult(
       directCollateralUsd: summary.directCollateralUsd,
       yieldBasisCollateralUsd: summary.yieldBasisCollateralUsd,
       yieldBasisCollateralPct: summary.yieldBasisCollateralPct,
+      lendOperatorCollateralUsd: summary.lendOperatorCollateralUsd,
+      lendOperatorMintedCrvUsd: lendOperator.mintedCrvUsd,
+      lendOperatorLentCrvUsd: lendOperator.lentCrvUsd,
+      lendOperatorIdleCrvUsd: lendOperator.idleCrvUsd,
       unknownExposurePct: summary.unknownExposurePct,
       ...metadata,
     },
@@ -655,6 +715,68 @@ async function fetchLlammaMarketExposures(signal: AbortSignal, ctx: AdapterConte
   });
 }
 
+/**
+ * The Curve DAO also mints crvUSD through CurveLendMinterFactory operators. The
+ * operator deposits it into a LlamaLend vault, where part is lent against sreUSD
+ * and the rest waits in the controller. Only the lent part has collateral.
+ */
+async function fetchLendOperatorExposure(
+  signal: AbortSignal,
+  ctx: AdapterContext | undefined,
+  warnings: LiveReserveWarning[],
+): Promise<LendOperatorExposure> {
+  type LendRead = [label: string, contract: string, functionName: "markets" | "debt_ceiling_residual" | "balanceOf" | "totalSupply" | "mintedAmount" | "total_debt", arg?: string];
+  const read = async (reads: readonly LendRead[]) => {
+    const results = await fetchCrvUsdMulticallResults(
+      reads.map(([label, contract, functionName, arg]) => ({
+        label,
+        contract,
+        data: encodeFunctionData({ abi: LEND_OPERATOR_ABI as Abi, functionName, args: arg ? [arg] : [] }),
+      })),
+      "lend operator",
+      signal,
+      ctx,
+    );
+    return (label: string) => BigInt(requireCrvUsdMulticallResult(results, label, "lend operator"));
+  };
+
+  const factory = await read([
+    ["operator", LEND_MINTER_FACTORY, "markets", SREUSD_LEND_VAULT],
+    ["factoryMinted", CURVE_CONTROLLER_FACTORY, "debt_ceiling_residual", LEND_MINTER_FACTORY],
+    ["factoryBalance", CRVUSD_TOKEN, "balanceOf", LEND_MINTER_FACTORY],
+  ]);
+  const operator = `0x${factory("operator").toString(16).padStart(40, "0")}`;
+  if (factory("operator") === 0n) throw new Error("crvUSD lend operator is not registered for the sreUSD market");
+
+  const [market, { prices, warnings: priceWarnings }] = await Promise.all([
+    read([
+      ["minted", operator, "mintedAmount"],
+      ["shares", SREUSD_LEND_VAULT, "balanceOf", operator],
+      ["vaultShares", SREUSD_LEND_VAULT, "totalSupply"],
+      ["debt", SREUSD_LEND_CONTROLLER, "total_debt"],
+      ["cash", CRVUSD_TOKEN, "balanceOf", SREUSD_LEND_CONTROLLER],
+      ["collateral", SREUSD_TOKEN, "balanceOf", SREUSD_LEND_AMM],
+    ]),
+    fetchDefiLlamaPrices([{ key: SREUSD_TOKEN, chain: ETHEREUM_CHAIN, address: SREUSD_TOKEN }], signal, ctx),
+  ]);
+  warnings.push(...priceWarnings);
+  const price = prices.get(SREUSD_TOKEN);
+  if (price == null) throw new Error("crvUSD lend operator missing DefiLlama price for sreUSD");
+  const unattributed = factory("factoryMinted") - factory("factoryBalance") - market("minted");
+  if (unattributed < 0n || market("vaultShares") === 0n) {
+    throw new Error("crvUSD lend operator accounting is inconsistent with the factory mint");
+  }
+  // Other lenders share the vault, so each leg counts only the operator's share.
+  const operatorPart = (amount: bigint) => amount * market("shares") / market("vaultShares");
+  return {
+    mintedCrvUsd: valueUsdFromBigIntPrice(market("minted"), 18, 1),
+    lentCrvUsd: valueUsdFromBigIntPrice(operatorPart(market("debt")), 18, 1),
+    idleCrvUsd: valueUsdFromBigIntPrice(operatorPart(market("cash")), 18, 1),
+    collateralUsd: valueUsdFromBigIntPrice(operatorPart(market("collateral")), 18, price),
+    unattributedCrvUsd: valueUsdFromBigIntPrice(unattributed, 18, 1),
+  };
+}
+
 async function fetchYieldBasisMarketPositions(
   signal: AbortSignal,
   ctx?: AdapterContext,
@@ -874,6 +996,7 @@ async function fetchYieldBasisOutcome(
 export function adaptCrvUsd(
   payload: CurveMarketsPayload,
   yieldBasis: YieldBasisReadOutcome,
+  lendOperator: LendOperatorExposure,
   extraWarnings: LiveReserveWarning[] = [],
 ): AdapterResult {
   const markets = payload?.chains?.ethereum?.data;
@@ -917,11 +1040,13 @@ export function adaptCrvUsd(
       usd: market.usd,
       unknownWarning: (symbol: string) => `Unmapped crvUSD Yield Basis collateral market: ${symbol}`,
     })),
+    ...lendOperatorEntries(lendOperator),
   ]);
   if (!summary) return { slices: [], warnings: extraWarnings };
 
   return buildCrvUsdResult(
     summary,
+    lendOperator,
     {
       directMarketCount: markets.length,
       yieldBasisMarketCount: yieldBasisMarkets.length,
@@ -937,6 +1062,7 @@ export function adaptCrvUsd(
 export function adaptCrvUsdOnchain(
   llammaMarkets: readonly LlammaMarketExposure[],
   yieldBasis: YieldBasisReadOutcome,
+  lendOperator: LendOperatorExposure,
   extraWarnings: LiveReserveWarning[] = [],
 ): AdapterResult {
   if (!yieldBasis.complete) return {
@@ -965,11 +1091,13 @@ export function adaptCrvUsdOnchain(
       usd: market.usd,
       unknownWarning: (symbol: string) => `Unmapped crvUSD Yield Basis collateral market: ${symbol}`,
     })),
+    ...lendOperatorEntries(lendOperator),
   ]);
   if (!summary) return { slices: [], warnings: [] };
 
   return buildCrvUsdResult(
     summary,
+    lendOperator,
     {
       directMarketCount: llammaMarkets.length,
       yieldBasisMarketCount: yieldBasisMarkets.length,
@@ -982,6 +1110,7 @@ export function adaptCrvUsdOnchain(
         proofKind: "curve-llamma-direct-onchain",
         directSource: "Curve ControllerFactory + LLAMMA band balances",
         yieldBasisSource: "Yield Basis factory + LT preview emergency withdrawal",
+        lendOperatorSource: "CurveLendOperator mint, vault share, controller debt and AMM collateral",
       }),
     },
   );
@@ -996,18 +1125,21 @@ export const fetchCrvUsdReserves: AdapterFn = async (_coin, config, signal, ctx)
   if (config.inputs.primary.kind === "onchain-evm") {
     requireOnchainInput(config.inputs.primary, "crvusd");
     const warnings: LiveReserveWarning[] = [];
-    const [llammaMarkets, yieldBasis] = await Promise.all([
+    const [llammaMarkets, yieldBasis, lendOperator] = await Promise.all([
       fetchLlammaMarketExposures(signal, ctx, warnings),
       fetchYieldBasisOutcome(signal, ctx),
+      fetchLendOperatorExposure(signal, ctx, warnings),
     ]);
-    const result = adaptCrvUsdOnchain(llammaMarkets, yieldBasis, warnings);
+    const result = adaptCrvUsdOnchain(llammaMarkets, yieldBasis, lendOperator, warnings);
     return { ...result, metadata: { ...result.metadata, observedBlock: plan.observedBlock } };
   }
 
   const input = requireJsonInput(config.inputs.primary, "crvusd");
-  const [rawPayload, yieldBasis] = await Promise.all([
+  const warnings: LiveReserveWarning[] = [];
+  const [rawPayload, yieldBasis, lendOperator] = await Promise.all([
     fetchJsonWithRetry<unknown>(input.url, signal, 12_000, ctx),
     fetchYieldBasisOutcome(signal, ctx),
+    fetchLendOperatorExposure(signal, ctx, warnings),
   ]);
   const parsedPayload = CurveMarketsPayloadSchema.safeParse(rawPayload);
   if (!parsedPayload.success) {
@@ -1016,6 +1148,6 @@ export const fetchCrvUsdReserves: AdapterFn = async (_coin, config, signal, ctx)
       `crvusd Curve markets payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
     );
   }
-  const result = adaptCrvUsd(parsedPayload.data, yieldBasis);
+  const result = adaptCrvUsd(parsedPayload.data, yieldBasis, lendOperator, warnings);
   return { ...result, metadata: { ...result.metadata, observedBlock: plan.observedBlock } };
 };
