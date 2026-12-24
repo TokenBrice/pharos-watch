@@ -49,11 +49,14 @@ const emptyCacheD1 = () => mockTelegramD1([], { fallbackTables: [{ match: "FROM 
 
 async function expectSnoozeAck(db: D1Database, data: string, callbackId: string, ack: string) {
   mockAdminMember();
-  await handleCallbackQuery(db, "fake-token", makeCallbackQuery(data, {
+  await press(db, data, {
     id: callbackId, from: { id: 7 }, message: { chat: { id: -42, type: "supergroup" }, message_id: 1 },
-  }));
+  });
   expect(lastAckBody().text).toBe(ack);
 }
+
+const press = (db: Parameters<typeof handleCallbackQuery>[0], ...query: Parameters<typeof makeCallbackQuery>) =>
+  handleCallbackQuery(db, "fake-token", makeCallbackQuery(...query));
 
 describe("handleCallbackQuery", () => {
   describe("settings dispatch", () => {
@@ -98,7 +101,7 @@ describe("handleCallbackQuery", () => {
       const db = mockTelegramD1([], {
         fallbackTables: [{ match: "FROM telegram_subscribers WHERE chat_id = ?", rows: [], first: null }],
       });
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery("settings:home", { id: "cb-settings", from: { id: 1 } }));
+      await press(db, "settings:home", { id: "cb-settings", from: { id: 1 } });
 
       const edits = fetchSpy.mock.calls.filter((c) => String(c[0]).includes("editMessageText"));
       expect(edits.length).toBe(1);
@@ -127,7 +130,7 @@ describe("handleCallbackQuery", () => {
       ], {
         fallbackTables: [{ match: "FROM telegram_subscribers WHERE chat_id = ?", rows: [], first: null }],
       });
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery("settings:home:1", { id: "cb-settings-page", from: { id: 1 } }));
+      await press(db, "settings:home:1", { id: "cb-settings-page", from: { id: 1 } });
 
       const edits = fetchSpy.mock.calls.filter((c) => String(c[0]).includes("editMessageText"));
       expect(edits.length).toBe(1);
@@ -145,7 +148,7 @@ describe("handleCallbackQuery", () => {
         FROM telegram_subscriptions WHERE chat_id = '42' AND stablecoin_id = 'usdc-circle'`);
       for (const existing of [false, true]) {
         if (existing) sqlite.exec("UPDATE telegram_subscriptions SET alert_dews = 0, dews_min_band = 'DANGER', alert_safety = 1");
-        await handleCallbackQuery(db, "fake-token", makeCallbackQuery("settings:c:usdc-circle:db:A", { id: "cb-coin" }));
+        await press(db, "settings:c:usdc-circle:db:A", { id: "cb-coin" });
         expect(row.get()).toEqual({ alert_dews: 1, dews_min_band: "ALERT", alert_safety: existing ? 1 : 0 });
       }
     });
@@ -156,9 +159,9 @@ describe("handleCallbackQuery", () => {
         const db = emptyCacheD1();
         mockPlainMember();
 
-        await handleCallbackQuery(db, "fake-token", makeCallbackQuery(data, {
+        await press(db, data, {
           id: "cb-settings-group", from: { id: 7, username: "member" }, message: { chat: { id: -42, type: "supergroup" }, message_id: 999 },
-        }));
+        });
 
         const history = db.getHistory();
         expect(history.some((h) => /INSERT INTO telegram_(?:subscribers|preset_subscriptions)|DELETE FROM/.test(h.sql))).toBe(false);
@@ -172,9 +175,9 @@ describe("handleCallbackQuery", () => {
         const db = mockTelegramD1([], {
           fallbackTables: [{ match: "FROM telegram_subscribers WHERE chat_id = ?", rows: [], first: null }],
         });
-        await handleCallbackQuery(db, "fake-token", makeCallbackQuery(data, {
+        await press(db, data, {
           id: "cb-settings-read", from: { id: 7, username: "member" }, message: { chat: { id: -42, type: "supergroup" }, message_id: 999 },
-        }));
+        });
         expect(fetchSpy.mock.calls.some((c) => String(c[0]).includes("getChatMember"))).toBe(false);
         expect(fetchSpy.mock.calls.some((c) => String(c[0]).includes("editMessageText"))).toBe(true);
       },
@@ -188,7 +191,7 @@ describe("handleCallbackQuery", () => {
       "settings:pf:usd-top25:d:0",
     ])("malformed settings callback %s does not write", async (data) => {
       const db = mockTelegramD1([]);
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery(data, { id: "cb-settings-bad" }));
+      await press(db, data, { id: "cb-settings-bad" });
 
       expect(db.getHistory().some((h) => /INSERT INTO telegram_subscribers/.test(h.sql))).toBe(false);
       const ack = fetchSpy.mock.calls.find((c) => String(c[0]).includes("answerCallbackQuery"));
@@ -205,7 +208,7 @@ describe("handleCallbackQuery", () => {
         sqlite.exec(`INSERT INTO telegram_subscribers (chat_id, created_at, last_active_at) VALUES ('42', 1, 1);
           INSERT INTO telegram_subscriptions (chat_id, stablecoin_id, alert_snooze_until_ts)
           VALUES ('42', 'usdt-tether', 123)`);
-        await handleCallbackQuery(db, "fake-token", makeCallbackQuery("coinsnooze:usdc-circle:4h", { id: "cb-coinsnooze", message: { chat: { id: 42 }, message_id: 999 } }));
+        await press(db, "coinsnooze:usdc-circle:4h", { id: "cb-coinsnooze", message: { chat: { id: 42 }, message_id: 999 } });
         expect(sqlite.prepare(`SELECT stablecoin_id, alert_snooze_until_ts FROM telegram_subscriptions
           WHERE chat_id = '42' ORDER BY stablecoin_id`).all()).toEqual([
           { stablecoin_id: "usdc-circle", alert_snooze_until_ts: 1_771_848_000 },
@@ -222,7 +225,7 @@ describe("handleCallbackQuery", () => {
       { label: "an unknown duration token", data: "coinsnooze:usdc-circle:12h", id: "cb-coinsnooze-bad-dur" },
     ])("coinsnooze rejects $label without touching D1", async ({ data, id }) => {
       const db = mockTelegramD1([]);
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery(data, { id, from: { id: 1 }, message: { chat: { id: 42 }, message_id: 999 } }));
+      await press(db, data, { id, from: { id: 1 }, message: { chat: { id: 42 }, message_id: 999 } });
 
       expect(db.getHistory().some((h) => /INSERT INTO telegram_subscriptions/.test(h.sql))).toBe(false);
       expect(lastAckBody().text).toBe("Action not recognized.");
@@ -232,7 +235,7 @@ describe("handleCallbackQuery", () => {
   describe("retired and unknown callbacks", () => {
     it.each(["recap:on", "recap:off", "recap:h:9"])("rejects retired %s callbacks without preference access", async (data) => {
       const db = mockTelegramD1();
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery(data));
+      await press(db, data);
       expect(lastAckBody().text).toBe("Action not recognized.");
       expect(db.getHistory().every((entry) => !/telegram_(?:subscribers|recap_)/.test(entry.sql))).toBe(true);
       expect(fetchSpy.mock.calls.some(([url]) => String(url).endsWith("/sendMessage"))).toBe(false);
@@ -240,7 +243,7 @@ describe("handleCallbackQuery", () => {
     it("snooze:1h stamps alert_snooze_until_ts ~1h in the future in a single INSERT", async () => {
       const before = Math.floor(Date.now() / 1000);
       const db = mockTelegramD1([]);
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery("snooze:1h", { from: { username: "alice" }, message: { chat: { id: 42 }, message_id: 999 } }));
+      await press(db, "snooze:1h", { from: { username: "alice" }, message: { chat: { id: 42 }, message_id: 999 } });
 
       const history = db.getHistory();
       const upsert = history.find(
@@ -260,7 +263,7 @@ describe("handleCallbackQuery", () => {
     it("does not overwrite group subscriber username with the callback actor username", async () => {
       const db = emptyCacheD1();
       mockAdminMember();
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery("snooze:1h", { id: "cb1-group", from: { id: 7, username: "tapping_user" }, message: { chat: { id: -42, type: "supergroup" }, message_id: 999 } }));
+      await press(db, "snooze:1h", { id: "cb1-group", from: { id: 7, username: "tapping_user" }, message: { chat: { id: -42, type: "supergroup" }, message_id: 999 } });
 
       const upsert = db.getHistory().find((h) => /INSERT INTO telegram_subscribers/.test(h.sql));
       expect(upsert).toBeDefined();
@@ -269,7 +272,7 @@ describe("handleCallbackQuery", () => {
 
     it.each([undefined, { username: "mallory" }])("unknown callback gracefully acknowledges actor %j and records only one usage event", async (from) => {
       const db = mockTelegramD1([]);
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery("garbage:whatever", { id: "cb2", from, message: { chat: { id: 42 }, message_id: 999 } }));
+      await press(db, "garbage:whatever", { id: "cb2", from, message: { chat: { id: 42 }, message_id: 999 } });
 
       const history = db.getHistory();
       expect(history).toHaveLength(1);
@@ -286,7 +289,7 @@ describe("handleCallbackQuery", () => {
 
     it("silently acks a callback with no chat id", async () => {
       const db = mockTelegramD1([]);
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery("snooze:1h", { id: "cb3", from: undefined, message: {} }));
+      await press(db, "snooze:1h", { id: "cb3", from: undefined, message: {} });
 
       const history = db.getHistory();
       expect(history).toHaveLength(0);
@@ -297,7 +300,7 @@ describe("handleCallbackQuery", () => {
       const db = emptyCacheD1();
       mockPlainMember();
 
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery("depegstep:usdc-circle:250", { id: "cb-depegstep-group", from: { id: 7, username: "member" }, message: { chat: { id: -42, type: "supergroup" }, message_id: 1 } }));
+      await press(db, "depegstep:usdc-circle:250", { id: "cb-depegstep-group", from: { id: 7, username: "member" }, message: { chat: { id: -42, type: "supergroup" }, message_id: 1 } });
 
       const history = db.getHistory();
       expect(history.some((h) => /INSERT INTO telegram_subscriptions/.test(h.sql))).toBe(false);
@@ -309,7 +312,7 @@ describe("handleCallbackQuery", () => {
       const db = emptyCacheD1();
       mockPlainMember();
 
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery("setup:top25", { id: "cb-setup-group", from: { id: 7, username: "member" }, message: { chat: { id: -42, type: "supergroup" }, message_id: 1 } }));
+      await press(db, "setup:top25", { id: "cb-setup-group", from: { id: 7, username: "member" }, message: { chat: { id: -42, type: "supergroup" }, message_id: 1 } });
 
       expect(db.getHistory().some((h) => /INSERT|UPDATE|DELETE/.test(h.sql) && !h.sql.includes("telegram_usage_daily"))).toBe(false);
       const ack = fetchSpy.mock.calls.find((c) => String(c[0]).includes("answerCallbackQuery"));
@@ -344,7 +347,7 @@ describe("handleCallbackQuery", () => {
         { match: "INSERT INTO telegram_subscribers", rows: [] },
         { match: "INSERT INTO telegram_subscriptions", rows: [] },
       ]);
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery(data, { id: callbackId, message: { chat: { id: 42, type: "private" }, message_id: 1 } }));
+      await press(db, data, { id: callbackId, message: { chat: { id: 42, type: "private" }, message_id: 1 } });
 
       const history = db.getHistory();
       const subscriptionUpsert = history.find(
@@ -379,7 +382,7 @@ describe("handleCallbackQuery", () => {
   describe("discoverability", () => {
     it.each(["why", "coverage"])("retired %s:<id> buttons send the status card without writes", async (action) => {
       const db = mockTelegramD1([]);
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery(`${action}:usdc-circle`, { id: `cb-${action}`, from: { id: 999, username: "alice" }, message: { chat: { id: 42, type: "private" }, message_id: 1 } }));
+      await press(db, `${action}:usdc-circle`, { id: `cb-${action}`, from: { id: 999, username: "alice" }, message: { chat: { id: 42, type: "private" }, message_id: 1 } });
 
       const body = firstSentMessageBody();
       expect(body.text).toContain("<b>USDC</b>");
@@ -407,7 +410,7 @@ describe("handleCallbackQuery", () => {
 
     it("status cards in group chats keep Follow + Settings and drop Mini App buttons", async () => {
       const db = mockTelegramD1([]);
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery("status:usdc-circle", { id: "cb-status-group", from: { id: 999, username: "alice" }, message: { chat: { id: -42, type: "group" }, message_id: 1 } }));
+      await press(db, "status:usdc-circle", { id: "cb-status-group", from: { id: 999, username: "alice" }, message: { chat: { id: -42, type: "group" }, message_id: 1 } });
       const buttons = (firstSentMessageBody().reply_markup?.inline_keyboard ?? []).flat();
       expect(buttons).toEqual([
         expect.objectContaining({ text: "Follow USDC", callback_data: "quicksub:usdc-circle" }),
@@ -418,7 +421,7 @@ describe("handleCallbackQuery", () => {
     it("quicksub:<id> in a group refuses non-admin without writing to D1", async () => {
       const db = emptyCacheD1();
       mockTelegramMembership(fetchSpy, "member", { id: 7, is_bot: false, first_name: "m" });
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery("quicksub:usdc-circle", { id: "cb-qs-group", from: { id: 7, username: "tapping_user" }, message: { chat: { id: -42, type: "supergroup" }, message_id: 1 } }));
+      await press(db, "quicksub:usdc-circle", { id: "cb-qs-group", from: { id: 7, username: "tapping_user" }, message: { chat: { id: -42, type: "supergroup" }, message_id: 1 } });
 
       const history = db.getHistory();
       expect(history.some((h) => /INSERT INTO telegram_subscribers/.test(h.sql))).toBe(false);
@@ -434,7 +437,7 @@ describe("handleCallbackQuery", () => {
         fallbackTables: [{ match: "FROM cache WHERE key = ?", rows: [], first: null }],
       });
       mockAdminMember();
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery("quicksub:usdc-circle", { id: "cb-qs-admin", from: { id: 7, username: "admin_user" }, message: { chat: { id: -42, type: "supergroup" }, message_id: 1 } }));
+      await press(db, "quicksub:usdc-circle", { id: "cb-qs-admin", from: { id: 7, username: "admin_user" }, message: { chat: { id: -42, type: "supergroup" }, message_id: 1 } });
 
       const history = db.getHistory();
       const subscriberUpsert = history.find((h) => /INSERT INTO telegram_subscribers/.test(h.sql));
@@ -445,7 +448,7 @@ describe("handleCallbackQuery", () => {
 
     it("unknown stablecoin id in why/coverage/quicksub callbacks falls through to a graceful ack", async () => {
       const db = mockTelegramD1([]);
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery("quicksub:not-a-real-coin", { id: "cb-bad", from: { id: 999, username: "alice" }, message: { chat: { id: 42, type: "private" }, message_id: 1 } }));
+      await press(db, "quicksub:not-a-real-coin", { id: "cb-bad", from: { id: 999, username: "alice" }, message: { chat: { id: 42, type: "private" }, message_id: 1 } });
 
       expect(db.getHistory().some((h) => /\bINSERT\b/i.test(h.sql))).toBe(false);
       expect(firstAckBody().text).toBe("Action not recognized.");
@@ -453,7 +456,7 @@ describe("handleCallbackQuery", () => {
 
     it("status:<id> sends the current status card and acks", async () => {
       const db = mockTelegramD1([]);
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery("status:usdc-circle", { id: "cb-status-ok", from: { id: 999, username: "alice" }, message: { chat: { id: 42, type: "private" }, message_id: 1 } }));
+      await press(db, "status:usdc-circle", { id: "cb-status-ok", from: { id: 999, username: "alice" }, message: { chat: { id: 42, type: "private" }, message_id: 1 } });
 
       const sendBody = lastSentMessageBody();
       expect(sendBody.text).toContain("USDC");
@@ -477,11 +480,11 @@ describe("handleCallbackQuery", () => {
           : [],
       );
       vi.mocked(sendAuditedTelegramReply).mockRejectedValueOnce(new Error("api fail"));
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery(`${action}:usdc-circle`, {
+      await press(db, `${action}:usdc-circle`, {
         id: `cb-${action}-fail`,
         from: { id: 999, username: "alice" },
         message: { chat: { id: 42, type: "private" }, message_id: 1 }
-      })).catch(() => undefined);
+      }).catch(() => undefined);
 
       expect(firstAckBody().text).toBe(acknowledgement);
     });

@@ -121,7 +121,7 @@ function useSingleDeploymentSparkSupplyFixture(): string {
   const contracts = source.contracts?.filter((contract) => contract.chain === "ethereum") ?? [];
   if (contracts.length !== 1) throw new Error(`Expected one Ethereum contract in Spark supply fallback fixture, got ${contracts.length}`);
   const fixture = { ...source, id: fixtureId, contracts } as PsiEligibleCoin;
-  psiEligibleMocks.stablecoins.splice(0, psiEligibleMocks.stablecoins.length, fixture);
+  setEligible(fixture);
   psiEligibleMocks.metaById.clear();
   psiEligibleMocks.metaById.set(fixtureId, fixture);
   return fixtureId;
@@ -132,7 +132,7 @@ function useMissingDecimalsHistoricalSupplyFixture(): string {
   if (!source) throw new Error("Missing autoUSD source metadata for decimals fixture");
   const contracts = source.contracts?.filter((contract) => contract.chain === "ethereum") ?? [];
   const fixture = { ...source, contracts: contracts.map(({ chain, address }) => ({ chain, address })) } as unknown as PsiEligibleCoin;
-  psiEligibleMocks.stablecoins.splice(0, psiEligibleMocks.stablecoins.length, fixture);
+  setEligible(fixture);
   psiEligibleMocks.metaById.clear();
   psiEligibleMocks.metaById.set(source.id, fixture);
   return source.id;
@@ -158,10 +158,13 @@ async function runFixtureBackfill(db: MockD1Database, fixtureId: string) {
   return inserts;
 }
 
+const stubFetch = (answer: typeof fetch) => vi.spyOn(globalThis, "fetch").mockImplementation(answer);
+const setEligible = (...coins: typeof psiEligibleMocks.stablecoins) => psiEligibleMocks.stablecoins.splice(0, psiEligibleMocks.stablecoins.length, ...coins);
+
 describe("handleBackfillSupplyHistory", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    psiEligibleMocks.stablecoins.splice(0, psiEligibleMocks.stablecoins.length, ...psiEligibleMocks.defaultStablecoins);
+    setEligible(...psiEligibleMocks.defaultStablecoins);
     psiEligibleMocks.metaById.clear();
     for (const [id, meta] of psiEligibleMocks.defaultMetaEntries) psiEligibleMocks.metaById.set(id, meta);
     evmRpcMocks.resolveClosestBlockAtOrBeforeTimestamp.mockReset();
@@ -207,7 +210,7 @@ describe("handleBackfillSupplyHistory", () => {
   });
 
   function mockSupplyTokens(tokens: object[]) {
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ tokens }));
+    stubFetch(async () => Response.json({ tokens }));
   }
 
   const priceSeries = (prices: PricePoint[], granularity: "daily" | "hourly" = "daily") =>
@@ -273,7 +276,7 @@ describe("handleBackfillSupplyHistory", () => {
     const missingDay = existingDay + 86_400;
     sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, price, price_observed_at, supply_provenance) VALUES (?, ?, ?, ?, ?, ?)")
       .run("usdt-tether", existingDay, 422_000, 1, existingDay + 600, JSON.stringify({ source: "cron" }));
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({
+    stubFetch(async () => Response.json({
       tokens: [{ date: existingDay, totalCirculatingUSD: { peggedUSD: 229_000 } }, { date: missingDay, totalCirculatingUSD: { peggedUSD: 430_000 } }],
     }));
     const path = "/api/backfill-supply-history?stablecoin=usdt-tether&startDay=2026-10-28&endDay=2026-10-29";
@@ -313,7 +316,7 @@ describe("handleBackfillSupplyHistory", () => {
     const day = Date.UTC(2026, 9, 28) / 1000;
     sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, price, price_observed_at, supply_provenance) VALUES (?, ?, ?, ?, ?, ?)")
       .run("usdt-tether", day, 422_000, 1, day + 600, JSON.stringify({ source: "cron" }));
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ tokens: [{ date: day, totalCirculatingUSD: { peggedUSD: 229_000 } }] }));
+    stubFetch(async () => Response.json({ tokens: [{ date: day, totalCirculatingUSD: { peggedUSD: 229_000 } }] }));
     const res = await backfill(db, "stablecoin=usdt-tether&startDay=2026-10-28&endDay=2026-10-28&overwrite=true");
     const body = await readJsonResponse<{ rowsInserted: number; rowsSkippedExisting?: number }>(res, 200);
     expect(body.rowsInserted).toBe(1);
@@ -325,7 +328,7 @@ describe("handleBackfillSupplyHistory", () => {
   it("pins the coin scope in the continuation cursor and rejects legacy or conflicting cursors", async () => {
     const { db, sqlite } = fixtures.open();
     const day = Date.UTC(2026, 9, 28) / 1000;
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ tokens: [
+    stubFetch(async () => Response.json({ tokens: [
       { date: day, totalCirculatingUSD: { peggedUSD: 229_000 } },
       { date: day + 86_400, totalCirculatingUSD: { peggedUSD: 230_000 } },
     ] }));
@@ -359,7 +362,7 @@ describe("handleBackfillSupplyHistory", () => {
     const { db, sqlite } = fixtures.open();
     const day = Date.UTC(2026, 3, 9) / 1000;
     if (seedPrior) sqlite.prepare(I_BAL).run("usdt-tether", day, 100_000_000, 0.99);
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ tokens: [{ date: day, circulating: { peggedUSD: 0 } }] }));
+    stubFetch(async () => Response.json({ tokens: [{ date: day, circulating: { peggedUSD: 0 } }] }));
     const res = await backfill(db, "stablecoin=usdt-tether&startDay=2026-04-09&endDay=2026-04-09&overwrite=true");
     expect((await readJsonResponse<{ rowsInserted: number }>(res, 200)).rowsInserted).toBe(1);
     expect(sqlite.prepare(Q_BAL).get("usdt-tether", day))
@@ -401,7 +404,7 @@ describe("handleBackfillSupplyHistory", () => {
     const { db, sqlite } = fixtures.open();
     const day = Date.UTC(2026, 3, 9) / 1000;
     sqlite.prepare(I_BAL).run("usdt-tether", day, 100_000_000, 0.99);
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ tokens: [{ date: day, circulating: { peggedUSD: 0 } }] }));
+    stubFetch(async () => Response.json({ tokens: [{ date: day, circulating: { peggedUSD: 0 } }] }));
     const body = await readJsonResponse<{ rowsInserted: number; rowsSkippedExisting?: number }>(await backfill(db, "stablecoin=usdt-tether&startDay=2026-04-09&endDay=2026-04-09"), 200);
     expect(body).toMatchObject({ rowsInserted: 0, rowsSkippedExisting: 1 });
     expect(sqlite.prepare(Q_BAL).get("usdt-tether", day))
@@ -411,7 +414,7 @@ describe("handleBackfillSupplyHistory", () => {
   it.each([false, true])("persists native non-USD zero without valuation even alongside an unpriceable positive (%s)", async (mixed) => {
     const { db, sqlite } = fixtures.open();
     const day = Date.UTC(2026, 3, 9) / 1000;
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({
+    stubFetch(async () => Response.json({
       tokens: [{ date: day, circulating: { peggedEUR: 0 } }, ...(mixed ? [{ date: day + 86_400, circulating: { peggedEUR: 100 } }] : [])],
     }));
     const body = await readJsonResponse<{ rowsInserted: number; skippedDays?: number }>(await backfill(db, "stablecoin=euro3-3a-dao&startDay=2026-04-09&endDay=2026-04-10"), 200);
@@ -426,7 +429,7 @@ describe("handleBackfillSupplyHistory", () => {
       const { db, sqlite } = fixtures.open();
       const day = Date.UTC(2026, 3, 9) / 1000;
       sqlite.prepare(I_BAL).run("usdt-tether", day, 100, 0.99);
-      vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ tokens: [{ date: day, circulating }] }));
+      stubFetch(async () => Response.json({ tokens: [{ date: day, circulating }] }));
       expect((await readJsonResponse<{ rowsInserted: number }>(await backfill(db, "stablecoin=usdt-tether&startDay=2026-04-09&endDay=2026-04-09"), 200)).rowsInserted).toBe(0);
       expect(sqlite.prepare(Q_BAL).get("usdt-tether", day))
         .toEqual({ circulating_usd: 100, price: 0.99 });
@@ -438,7 +441,7 @@ describe("handleBackfillSupplyHistory", () => {
     const day = Date.UTC(2026, 3, 9) / 1000;
     sqlite.prepare(I_BAL).run("usdt-tether", day, 100, 0.99);
     sqlite.exec("CREATE TRIGGER fail_supply_write AFTER INSERT ON supply_history BEGIN SELECT RAISE(ABORT, 'injected supply write failure'); END");
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ tokens: [{ date: day, circulating: { peggedUSD: 0 } }] }));
+    stubFetch(async () => Response.json({ tokens: [{ date: day, circulating: { peggedUSD: 0 } }] }));
     await expect(backfill(db, "stablecoin=usdt-tether&startDay=2026-04-09&endDay=2026-04-09&overwrite=true")).rejects.toThrow("injected supply write failure");
     expect(sqlite.prepare(Q_BAL).get("usdt-tether", day))
       .toEqual({ circulating_usd: 100, price: 0.99 });
@@ -471,7 +474,7 @@ describe("handleBackfillSupplyHistory", () => {
   it.each([undefined, 1])("preserves cursor windows unless explicitly overridden to %s days", async (override) => {
     const day1 = Date.UTC(2026, 0, 1) / 1000;
     const days = Array.from({ length: 5 }, (_, index) => day1 + index * 86_400);
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({
+    stubFetch(async () => Response.json({
       tokens: days.map((date) => ({ date, totalCirculatingUSD: { peggedUSD: 100_000_000 } })),
     }));
     const db = writeDb();
@@ -569,7 +572,7 @@ describe("handleBackfillSupplyHistory", () => {
     const source = psiEligibleMocks.metaById.get("susdt-spark")!;
     const meta = { ...source, id, symbol: "KAU", geckoId: "kinesis-gold", detailProvider: "commodity" as const,
       flags: { ...source.flags, pegCurrency: "GOLD" as const } };
-    psiEligibleMocks.stablecoins.splice(0, psiEligibleMocks.stablecoins.length, meta);
+    setEligible(meta);
     psiEligibleMocks.metaById.set(id, meta);
     const start = Date.parse("2026-04-09T00:00:00Z") / 1000;
     const end = start + 86_400;
@@ -578,7 +581,7 @@ describe("handleBackfillSupplyHistory", () => {
       cache.blockTimestampByNumber.set(500, timestamp);
       return 500;
     });
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    stubFetch(async (input, init) => {
       const url = String(input);
       if (url.includes("market_chart")) return Response.json({
         prices: [[start * 1000, 80], [end * 1000, 80]], market_caps: [[start * 1000, 5e8], [end * 1000, 5e8]],
@@ -603,7 +606,7 @@ describe("handleBackfillSupplyHistory", () => {
     const blockNumber = 22_500_000;
     evmRpcMocks.resolveClosestBlockAtOrBeforeTimestamp.mockImplementation(async (_chain, timestamp) =>
       timestamp < ts2 / 1000 ? blockNumber : blockNumber + 1);
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    stubFetch(async (input, init) => {
       const url = reqUrl(input);
       if (url.includes("/coins/spark-savings-usdt/market_chart")) return Response.json({ market_caps: [[ts1, 0], [ts2, 0]], prices: [[ts1, 1.0002], [ts2, 1.0011]] });
       if (url.includes("/coins/spark-savings-usdt?")) return Response.json({ market_data: { circulating_supply: 0 } });
@@ -630,7 +633,7 @@ describe("handleBackfillSupplyHistory", () => {
     const ts2 = 1_775_779_200_000;
     const blockNumber = 22_500_001;
     evmRpcMocks.resolveClosestBlockAtOrBeforeTimestamp.mockResolvedValue(blockNumber);
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    stubFetch(async (input, init) => {
       const url = reqUrl(input);
       if (url.includes("/coins/spark-savings-usdt/market_chart")) return Response.json({ market_caps: [[ts1, 1_234_567], [ts2, 0]], prices: [[ts1, 1.0002], [ts2, 1.0011]] });
       if (url.includes("/coins/spark-savings-usdt?")) return Response.json({ market_data: { circulating_supply: 0 } });
@@ -657,10 +660,10 @@ describe("handleBackfillSupplyHistory", () => {
   ] as const)("totalSupply fallback %s", async (_, id, chains, arb: { firstBlock?: number; code?: string }, usd) => {
     const source = psiEligibleMocks.metaById.get(id)!;
     const fixture = { ...source, contracts: chains.map((chain) => ({ ...source.contracts![0], chain, decimals: chain === "xlayer" ? 18 : 6 })) } as PsiEligibleCoin;
-    psiEligibleMocks.stablecoins.splice(0, psiEligibleMocks.stablecoins.length, fixture);
+    setEligible(fixture);
     const ts = Date.parse("2026-04-09");
     evmRpcMocks.resolveClosestBlockAtOrBeforeTimestamp.mockResolvedValue(77);
-    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const spy = stubFetch(async (input, init) => {
       const url = reqUrl(input);
       if (url.includes("/market_chart")) return Response.json({ market_caps: [[ts, 0]], prices: [[ts, 1]] });
       if (url.includes("/coins/")) return Response.json({});
@@ -690,7 +693,7 @@ describe("handleBackfillSupplyHistory", () => {
   ] as const)("pairs exact CoinGecko timestamps for %s", async (_name, caps, prices, cap, price, observedHour) => {
     const fixtureId = useSingleDeploymentSparkSupplyFixture();
     const ts = Date.parse("2026-04-09T00:00:00Z");
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    stubFetch(async (input) => {
       const url = String(input);
       if (url.includes("/market_chart")) return Response.json({
         market_caps: caps.map(([hour, value]) => [ts + hour * 3_600_000 + 123, value]),
@@ -713,7 +716,7 @@ describe("handleBackfillSupplyHistory", () => {
     const day = Date.parse("2026-04-09") / 1000;
     const at = day + 30;
     const quoteDays = [0, 1, 2, 3].map((d) => at + d * 86_400);
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => String(input).includes("/market_chart")
+    stubFetch(async (input) => String(input).includes("/market_chart")
       ? Response.json({ market_caps: quoteDays.map((t) => [t * 1000, 98e6]), prices: quoteDays.map((t) => [t * 1000, 0.98]) })
       : Response.json({ market_data: { circulating_supply: 1e8 } }));
     const path = `stablecoin=${id}&price-clock-only=true`;
@@ -745,7 +748,7 @@ describe("handleBackfillSupplyHistory", () => {
     const db = writeDb();
     const actual = await vi.importActual<typeof import("@shared/lib/stablecoins/registry")>("@shared/lib/stablecoins/registry");
     const baseDollar = actual.TRACKED_META_BY_ID.get("bd-basedollar")!;
-    psiEligibleMocks.stablecoins.splice(0, psiEligibleMocks.stablecoins.length, baseDollar);
+    setEligible(baseDollar);
     psiEligibleMocks.metaById.set(baseDollar.id, baseDollar);
     expect(baseDollar).toMatchObject({
       detailProvider: "defillama",
@@ -759,7 +762,7 @@ describe("handleBackfillSupplyHistory", () => {
     const day2 = Math.floor(Date.UTC(2026, 7, 5) / 1000);
     const totalSupplyByCall = [2_500n * 10n ** 18n, 2_750n * 10n ** 18n];
     evmRpcMocks.resolveClosestBlockAtOrBeforeTimestamp.mockResolvedValue(49_507_741);
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const fetchSpy = stubFetch(async (input, init) => {
       const url = reqUrl(input);
       if (!url.includes("fake-base-rpc")) throw new Error(`Unexpected fetch: ${url}`);
       const body = JSON.parse(String(init?.body ?? "{}")) as { method?: string; params?: Array<{ data?: string } | string> };
@@ -784,7 +787,7 @@ describe("handleBackfillSupplyHistory", () => {
   it("skips unpriced historical totalSupply days across a batch", async () => {
     const historicalTotalSupplyCoins = psiEligibleMocks.defaultStablecoins.filter((coin) => ["autousd-auto-finance", "eearn-ember"].includes(coin.id));
     expect(historicalTotalSupplyCoins.map((coin) => coin.id)).toEqual(["autousd-auto-finance", "eearn-ember"]);
-    psiEligibleMocks.stablecoins.splice(0, psiEligibleMocks.stablecoins.length, ...historicalTotalSupplyCoins);
+    setEligible(...historicalTotalSupplyCoins);
     const db = writeDb();
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Unpriced days must not fetch"));
     const res = await backfill(db, "batch=0&batchSize=2&startDay=2026-06-09&endDay=2026-06-09", { coingeckoApiKey: null, chainRpcs: ethereumSupplyRpc() });
@@ -805,7 +808,7 @@ describe("handleBackfillSupplyHistory", () => {
     const source = psiEligibleMocks.metaById.get("usg-tangent")!;
     const pricedFixture = { ...source, geckoId: "fixture-usg" };
     psiEligibleMocks.metaById.set(source.id, pricedFixture);
-    psiEligibleMocks.stablecoins.splice(0, psiEligibleMocks.stablecoins.length, pricedFixture);
+    setEligible(pricedFixture);
     vi.mocked(fetchMarketBackfillPriceSeries).mockResolvedValueOnce(priceSeries(price == null ? [] : [{ timestamp: day, price }]));
     evmRpcMocks.resolveClosestBlockAtOrBeforeTimestamp.mockResolvedValue(blockNumber);
     const amounts = {
@@ -813,7 +816,7 @@ describe("handleBackfillSupplyHistory", () => {
       [encodeBalanceOfCallData("0xf89615f75c8161dc185c03020240905f6b66bad9").toLowerCase()]: 19_686_793n * 10n ** 18n,
       [encodeBalanceOfCallData("0x8a7f16508d1e8b48bdf36023f378cc04d9506d4e").toLowerCase()]: 19_780_590n * 10n ** 18n,
     };
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) => supplyRpcResponse(init, blockNumber, amounts));
+    const fetchSpy = stubFetch(async (_input, init) => supplyRpcResponse(init, blockNumber, amounts));
     const body = await readJsonResponse<{ rowsInserted: number; skippedDays?: number; errors?: string[] }>(await backfill(db, "stablecoin=usg-tangent&startDay=2026-05-09&endDay=2026-05-09", { coingeckoApiKey: null, chainRpcs: ethereumSupplyRpc() }), 200);
     const inserts = insertsOf(db);
     if (price == null) {
@@ -833,7 +836,7 @@ describe("handleBackfillSupplyHistory", () => {
 
   it("returns a clear error when CG market caps are all zero and on-chain fallback is unavailable", async () => {
     const ts1 = 1_775_692_800_000;
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    stubFetch(async (input) => {
       const url = reqUrl(input);
       if (url.includes("/coins/spark-savings-usdt/market_chart")) return Response.json({ market_caps: [[ts1, 0]], prices: [[ts1, 1.0]] });
       if (url.includes("/coins/spark-savings-usdt?")) return Response.json({ market_data: { circulating_supply: 0 } });
@@ -866,7 +869,7 @@ describe("handleBackfillSupplyHistory", () => {
     const day = Date.UTC(2026, 3, 9) / 1000;
     sqlite.prepare(I_BAL)
       .run("xaut-tether", day, 77, 2_000);
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    stubFetch(async (input) => {
       const url = String(input);
       if (url.includes("/market_chart")) return Response.json({ market_caps: [], prices: [] });
       if (url.includes("/coins/tether-gold?")) return Response.json({ market_data: { circulating_supply: 0 } });
@@ -893,11 +896,11 @@ describe("handleBackfillSupplyHistory", () => {
     const source = psiEligibleMocks.metaById.get("xaut-tether")!;
     const fixture = { ...source, flags: { ...source.flags, pegCurrency }, protocolSlug };
     psiEligibleMocks.metaById.set(fixture.id, fixture);
-    psiEligibleMocks.stablecoins.splice(0, psiEligibleMocks.stablecoins.length, fixture);
+    setEligible(fixture);
     const { db, sqlite } = fixtures.open();
     const day = Date.UTC(2026, 3, 9) / 1000;
     sqlite.prepare(I_BAL).run(fixture.id, day, 77, 2_000);
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    stubFetch(async (input) => {
       if (String(input).includes("/market_chart")) return Response.json({ market_caps: [], prices: [] });
       if (String(input).includes("/coins/tether-gold?")) return Response.json({ market_data: { circulating_supply: 0 } });
       throw new Error(`Unexpected fallback fetch: ${input}`);
@@ -912,7 +915,7 @@ describe("handleBackfillSupplyHistory", () => {
     const { db, sqlite } = fixtures.open();
     const day1 = Math.floor(Date.UTC(2026, 3, 9) / 1000);
     const day2 = day1 + 86_400;
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    stubFetch(async (input) => {
       const url = reqUrl(input);
       if (url.includes("/coins/tether-gold/market_chart")) return Response.json({ market_caps: [], prices: [] });
       if (url.includes("/coins/tether-gold?")) return Response.json({ market_data: { circulating_supply: 0 } });
@@ -935,7 +938,7 @@ describe("handleBackfillSupplyHistory", () => {
 
   it("consumes the parallel price response before returning a protocol fallback error", async () => {
     const priceResponse = Response.json({ coins: {} });
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    stubFetch(async (input) => {
       const url = reqUrl(input);
       if (url.includes("/coins/tether-gold/market_chart")) return Response.json({ market_caps: [], prices: [] });
       if (url.includes("/coins/tether-gold?")) return Response.json({ market_data: { circulating_supply: 0 } });
@@ -953,7 +956,7 @@ describe("handleBackfillSupplyHistory", () => {
     const actual = await vi.importActual<typeof import("@shared/lib/stablecoins/registry")>("@shared/lib/stablecoins/registry");
     const jltxx = actual.TRACKED_META_BY_ID.get("jltxx-jpmorgan")!;
     const tbill = actual.TRACKED_META_BY_ID.get("tbill-openeden")!;
-    psiEligibleMocks.stablecoins.splice(0, psiEligibleMocks.stablecoins.length, jltxx, tbill);
+    setEligible(jltxx, tbill);
     psiEligibleMocks.metaById.set(jltxx.id, jltxx);
     psiEligibleMocks.metaById.set(tbill.id, tbill);
     vi.useFakeTimers();
@@ -963,7 +966,7 @@ describe("handleBackfillSupplyHistory", () => {
       const day26 = Date.UTC(2026, 10, 26, 12, 0, 0);
       const day27 = Date.UTC(2026, 10, 27, 12, 0, 0);
       let recoveredDay26 = false;
-      vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      stubFetch(async (input) => {
         const u = reqUrl(input);
         if (u.includes("/stablecoin/257")) return Response.json({ tokens: [{ date: day26 / 1000, totalCirculatingUSD: { peggedUSD: 285_000 } }, { date: day27 / 1000, totalCirculatingUSD: { peggedUSD: 290_000 } }, { date: day27 / 1000 + 10_800, totalCirculatingUSD: { peggedUSD: 291_000 } }] });
         if (!u.includes("/market_chart")) return Response.json({ market_data: { circulating_supply: 1_234_567 } });

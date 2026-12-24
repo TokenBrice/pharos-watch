@@ -76,6 +76,8 @@ async function expectPrunedEvents(count: number) {
   expect((await pruneMintBurnRetention(db, NOW_SEC)).eventRows.deletedRows).toBe(count);
 }
 
+const prune = (db: D1Database, options: Parameters<typeof pruneMintBurnRetention>[3]) => pruneMintBurnRetention(db, NOW_SEC, undefined, options);
+
 describe("mint/burn retention", () => {
   beforeEach(() => { ({ sqlite, db } = setupDb()); });
   afterEach(() => sqlite.close());
@@ -250,7 +252,7 @@ describe("mint/burn retention", () => {
     at("dirty", old, "mint_burn_dirty_hours");
     insertEvent("unpriced", old + 1, { amountUsd: null, withHourly: false });
     at("usdc-circle", old);
-    const result = await pruneMintBurnRetention(db, NOW_SEC, undefined, { repairRunLimit: 0 });
+    const result = await prune(db, { repairRunLimit: 0 });
     expect(result.error).toBeNull();
     // The hourly drain re-inserts its receipt by trigger; the same pass clears it.
     expect(result.epochHourRows).toMatchObject({ deletedRows: 2, oldestEligibleAt: null, cappedAtLimit: false });
@@ -274,7 +276,7 @@ describe("mint/burn retention", () => {
         // Both callers selected the same key. The first settles it and releases
         // raw retention before the stale caller submits its rebuild transaction.
         expect(await drainMintBurnMaterializationDebt(db)).toBe(1);
-        const retention = await pruneMintBurnRetention(db, NOW_SEC, undefined, { eventBatchLimit: deleted, eventRunLimit: deleted });
+        const retention = await prune(db, { eventBatchLimit: deleted, eventRunLimit: deleted });
         expect(retention.error).toBeNull();
         expect(retention.eventRows.deletedRows).toBe(deleted);
       }
@@ -384,14 +386,14 @@ describe("mint/burn retention", () => {
     for (let index = 0; index < 5; index++) proofInsert.run(`proof-${index}`,
       JSON.stringify({ closingTimestamp: cutoff - 100 + index }), NOW_SEC);
     const limits = { eventBatchLimit: 2, eventRunLimit: 3, proofBatchLimit: 2, proofRunLimit: 3, hourlyBatchLimit: 2, hourlyRunLimit: 2 };
-    const first = await pruneMintBurnRetention(db, NOW_SEC, undefined, limits);
+    const first = await prune(db, limits);
     expect(first.eventRows.deletedRows).toBe(3);
     expect(first.proofRows).toMatchObject({ deletedRows: 3, cappedAtLimit: true });
     expect(first.eventRows.cappedAtLimit).toBe(true);
     expect(first.eventRows.oldestEligibleAt).not.toBeNull();
     expect(eventIds()).toHaveLength(2);
 
-    const second = await pruneMintBurnRetention(db, NOW_SEC, undefined, limits);
+    const second = await prune(db, limits);
     expect(second.eventRows.deletedRows).toBe(2);
     expect(second.proofRows).toMatchObject({ deletedRows: 2, cappedAtLimit: false });
     expect(second.eventRows.cappedAtLimit).toBe(false);
@@ -404,7 +406,7 @@ describe("mint/burn retention", () => {
     const oldHour = hourFor(oldTimestamp);
     for (let index = 0; index < 5; index += 1) insertEvent(`old-eligible-${index}`, oldTimestamp + index);
     const limits = { eventBatchLimit: 2, eventRunLimit: 3, hourlyBatchLimit: 2, hourlyRunLimit: 2 };
-    const first = await pruneMintBurnRetention(db, NOW_SEC, undefined, limits);
+    const first = await prune(db, limits);
     expect(first.eventRows.deletedRows).toBe(3);
     expect(first.eventRows.cappedAtLimit).toBe(true);
     expect(first.hourlyRows.deletedRows).toBe(0);
@@ -412,7 +414,7 @@ describe("mint/burn retention", () => {
     expect(eventIds()).toHaveLength(2);
     expect(hourlyCount(oldHour)).toEqual({ count: 1 });
 
-    const second = await pruneMintBurnRetention(db, NOW_SEC, undefined, limits);
+    const second = await prune(db, limits);
     expect(second.eventRows.deletedRows).toBe(2);
     expect(second.eventRows.cappedAtLimit).toBe(false);
     expect(second.hourlyRows.deletedRows).toBe(1);
@@ -425,7 +427,7 @@ describe("mint/burn retention", () => {
     const oldTimestamp = NOW_SEC - MINT_BURN_HOURLY_RETENTION_SEC - HOUR_SEC;
     insertEvent("stranded-terminal", oldTimestamp, { withHourly: false });
 
-    const result = await pruneMintBurnRetention(db, NOW_SEC, undefined, {
+    const result = await prune(db, {
       repairCandidateEventLimit: 2, repairRunLimit: 1, eventBatchLimit: 2, eventRunLimit: 2, hourlyBatchLimit: 2, hourlyRunLimit: 2,
     });
     expect(result.aggregationRepair).toMatchObject({ ...settledRun, repairedRows: 1 });
@@ -504,7 +506,7 @@ describe("mint/burn retention", () => {
     sqlite.prepare("UPDATE mint_burn_events SET block_number = 100 WHERE id = 'first-prefix'").run();
     await recalcAffectedHours(db, affected);
     await upsertMintBurnSyncState(db, key, 100, "monotonic-max", proof);
-    const firstPrune = await pruneMintBurnRetention(db, NOW_SEC, undefined, options);
+    const firstPrune = await prune(db, options);
     expect(firstPrune.error).toBeNull();
     expect(firstPrune.eventRows.deletedRows).toBe(0);
     expect(eventIds()).toEqual(["first-prefix"]);
@@ -517,7 +519,7 @@ describe("mint/burn retention", () => {
     });
     expect(mintBurnScanCoverageAdmits([config], await readMintBurnScanCoverage(db, [config], hour, hour + HOUR_SEC),
       hour, hour + HOUR_SEC)).toBe(true);
-    expect((await pruneMintBurnRetention(db, NOW_SEC, undefined, options)).eventRows.deletedRows).toBe(2);
+    expect((await prune(db, options)).eventRows.deletedRows).toBe(2);
     expect(eventIds()).toEqual([]);
     expect(hourlyTotals(hour)).toEqual({ mint_count: 2, mint_volume_usd: 30 });
   });
@@ -529,7 +531,7 @@ describe("mint/burn retention", () => {
     const hour = hourFor(NOW_SEC - 90 * 24 * HOUR_SEC);
     insertEvent("pending-unmaterialized", hour + 10, { withHourly: false });
     insertEvent("pending-materialized", hour + HOUR_SEC + 10);
-    const result = await pruneMintBurnRetention(db, NOW_SEC, undefined, {
+    const result = await prune(db, {
       enabledConfigs: disabled === "config-disabled" ? [config] : [],
       pendingAdmissionKeys: new Set([mintBurnConfigKey(config)]),
     });
@@ -559,7 +561,7 @@ describe("mint/burn retention", () => {
       toTimestamp: hour + 2 * HOUR_SEC + 1800, finalizedBlock: config.startBlock + 1000, acceptedAt: NOW_SEC,
     });
 
-    const result = await pruneMintBurnRetention(db, NOW_SEC, undefined, {
+    const result = await prune(db, {
       enabledConfigs: mode === "operator-disabled" ? [] : [config], pendingAdmissionKeys: new Set([key]),
     });
     expect(result.error).toBeNull();
@@ -583,7 +585,7 @@ describe("mint/burn retention", () => {
     });
     if (kind === "cursor-mismatch") await upsertMintBurnSyncState(db, key, 201, "monotonic-max");
 
-    const result = await pruneMintBurnRetention(db, NOW_SEC, undefined, { enabledConfigs: [config], pendingAdmissionKeys: new Set([key]) });
+    const result = await prune(db, { enabledConfigs: [config], pendingAdmissionKeys: new Set([key]) });
     expect(result.error).toBeNull();
     expect(result.aggregationRepair.repairedRows).toBe(0);
     expect(result.eventRows.deletedRows).toBe(0);
@@ -597,7 +599,7 @@ describe("mint/burn retention", () => {
     const timestamp = NOW_SEC - MINT_BURN_EVENT_RETENTION_SEC - HOUR_SEC;
     insertEvent("secondary-held", timestamp);
     sqlite.prepare("INSERT INTO mint_burn_sync_state (config_key, last_block) VALUES (?, 0)").run(mintBurnConfigKey(secondary));
-    const result = await pruneMintBurnRetention(db, NOW_SEC, undefined, { enabledConfigs: [primary, secondary] });
+    const result = await prune(db, { enabledConfigs: [primary, secondary] });
     expect(eventIds()).toEqual(enabled ? ["secondary-held"] : []);
     expect(result.eventRows.deletedRows).toBe(enabled ? 0 : 1);
     expect(primary).toMatchObject({ stablecoinId: "usdc-circle", chain: { chainId: "ethereum" } });
@@ -611,7 +613,7 @@ describe("mint/burn retention", () => {
     const config = USDC_ETHEREUM_CONFIG;
     sqlite.prepare("DELETE FROM mint_burn_sync_state WHERE config_key = ?").run(mintBurnConfigKey(config));
     insertEvent("missing-frontier", NOW_SEC - MINT_BURN_EVENT_RETENTION_SEC - HOUR_SEC);
-    const result = await pruneMintBurnRetention(db, NOW_SEC, undefined, { enabledConfigs: [config] });
+    const result = await prune(db, { enabledConfigs: [config] });
     expect(result.eventRows.deletedRows).toBe(0);
     expect(result.frontierProtection.configs).toEqual([expect.objectContaining({
       configKey: mintBurnConfigKey(config), lastBlock: null, highestProtectedBlock: 1, lagBlocks: null,
@@ -627,7 +629,7 @@ describe("mint/burn retention", () => {
     sqlite.prepare("UPDATE mint_burn_hourly SET stablecoin_id = ?").run(inactive.stablecoinId);
     insertEvent("fresh-only", cutoff + HOUR_SEC);
     sqlite.prepare("UPDATE mint_burn_events SET block_number = 101 WHERE id = 'fresh-only'").run();
-    const result = await pruneMintBurnRetention(db, NOW_SEC, undefined, { enabledConfigs: [config, inactive] });
+    const result = await prune(db, { enabledConfigs: [config, inactive] });
     expect(eventIds()).toEqual(["fresh-only"]);
     expect(result.frontierProtection).toEqual({ configs: [], error: null });
   });
@@ -657,13 +659,13 @@ describe("mint/burn retention", () => {
     const limits = {
       repairCandidateEventLimit: 3, repairRunLimit: 2, eventBatchLimit: 3, eventRunLimit: 3, hourlyBatchLimit: 3, hourlyRunLimit: 3,
     };
-    const first = await pruneMintBurnRetention(db, NOW_SEC, undefined, limits);
+    const first = await prune(db, limits);
     expect(first.aggregationRepair.repairedRows).toBe(2);
     expect(first.aggregationRepair.cappedAtLimit).toBe(true);
     expect(first.aggregationRepair.oldestRepairableAt).not.toBeNull();
     expect(eventIds()).toEqual(["stranded-hour-2"]);
 
-    const second = await pruneMintBurnRetention(db, NOW_SEC, undefined, limits);
+    const second = await prune(db, limits);
     expect(second.aggregationRepair.repairedRows).toBe(1);
     expect(second.aggregationRepair.cappedAtLimit).toBe(false);
     expect(second.aggregationRepair.oldestRepairableAt).toBeNull();

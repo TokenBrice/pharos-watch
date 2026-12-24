@@ -36,10 +36,12 @@ function expectNoAnalytics() {
   expect(document.getElementById("pharos-google-analytics")).toBeNull();
 }
 
+const renderGa = () => render(<GoogleAnalytics measurementId="G-TEST" />);
+
 describe("GoogleAnalytics", () => {
   it.each(["/admin/", "/admin/crons/", "/admin-api/"])("does not bootstrap analytics on %s", (path) => {
     pathnameMock.mockReturnValue(path);
-    render(<GoogleAnalytics measurementId="G-TEST" />);
+    renderGa();
     expect(window.gtag).toBeUndefined();
     expect(window.dataLayer).toBeUndefined();
     expectNoAnalytics();
@@ -50,7 +52,7 @@ describe("GoogleAnalytics", () => {
     (hostname) => {
       pathnameMock.mockReturnValue("/");
       vi.spyOn(window, "location", "get").mockReturnValue({ hostname } as Location);
-      render(<GoogleAnalytics measurementId="G-TEST" />);
+      renderGa();
       expect(window.gtag).toBeUndefined();
       expect(window.dataLayer).toBeUndefined();
       expectNoAnalytics();
@@ -60,7 +62,7 @@ describe("GoogleAnalytics", () => {
   it("does not bootstrap Google Analytics in the embedded Telegram Mini App", async () => {
     pathnameMock.mockReturnValue("/pharoswatchbot/app/");
 
-    render(<GoogleAnalytics measurementId="G-TEST" />);
+    renderGa();
 
     act(() => vi.runAllTimers());
     expect(window.gtag).toBeUndefined();
@@ -71,7 +73,7 @@ describe("GoogleAnalytics", () => {
   it("queues native gtag arguments objects so gtag.js can emit collect hits", async () => {
     pathnameMock.mockReturnValue("/");
 
-    render(<GoogleAnalytics measurementId="G-TEST" />);
+    renderGa();
 
     expect(window.dataLayer).toHaveLength(6);
 
@@ -112,7 +114,7 @@ describe("GoogleAnalytics", () => {
     const idle = vi.fn(() => 1);
     vi.stubGlobal("requestIdleCallback", idle);
     pathnameMock.mockReturnValue("/");
-    render(<GoogleAnalytics measurementId="G-TEST" />);
+    renderGa();
 
     window.gtag?.("event", "fresh_data_ready", { page: "home" });
     expect(Array.from(window.dataLayer?.at(-1) ?? [])).toEqual([
@@ -131,7 +133,7 @@ describe("GoogleAnalytics", () => {
     vi.stubGlobal("requestIdleCallback", idle);
     vi.stubGlobal("cancelIdleCallback", cancelIdle);
     pathnameMock.mockReturnValue("/");
-    const view = render(<GoogleAnalytics measurementId="G-TEST" />);
+    const view = renderGa();
     expect(idle).toHaveBeenCalledExactlyOnceWith(expect.any(Function), { timeout: 2_000 });
     view.unmount();
     expect(cancelIdle).toHaveBeenCalledWith(7);
@@ -139,7 +141,7 @@ describe("GoogleAnalytics", () => {
 
   it("injects the script only once when the effect runs again", () => {
     pathnameMock.mockReturnValue("/");
-    const view = render(<GoogleAnalytics measurementId="G-TEST" />);
+    const view = renderGa();
     act(() => vi.runAllTimers());
     pathnameMock.mockReturnValue("/admin/");
     view.rerender(<GoogleAnalytics measurementId="G-TEST" />);
@@ -153,7 +155,7 @@ describe("GoogleAnalytics", () => {
     pathnameMock.mockReturnValue("/api/");
     window.history.replaceState(null, "", "/api/?verify=legacy-secret&utm_source=email");
 
-    render(<GoogleAnalytics measurementId="G-TEST" />);
+    renderGa();
 
     expect(window.dataLayer).toHaveLength(6);
     const pageViewEntry = Array.from(window.dataLayer?.at(5) ?? []);
@@ -174,7 +176,7 @@ describe("GoogleAnalytics", () => {
   ] as const)("cancels pending script injection from %s on %s", (readyState, transition) => {
     vi.spyOn(document, "readyState", "get").mockReturnValue(readyState);
     pathnameMock.mockReturnValue("/");
-    const view = render(<GoogleAnalytics measurementId="G-TEST" />);
+    const view = renderGa();
     expectNoAnalytics();
     if (transition === "unmount") view.unmount();
     else {
@@ -193,7 +195,7 @@ describe("GoogleAnalytics", () => {
     window.history.replaceState(null, "", "/portfolio/?p=usdc-circle:123.45&verify=tok#holdings");
     vi.spyOn(document, "referrer", "get").mockReturnValue("https://example.com/a/b?secret=1#frag");
 
-    const view = render(<GoogleAnalytics measurementId="G-TEST" />);
+    const view = renderGa();
     pathnameMock.mockReturnValue("/stablecoins/");
     view.rerender(<GoogleAnalytics measurementId="G-TEST" />);
 
@@ -221,7 +223,7 @@ describe("GoogleAnalytics", () => {
     (referrer) => {
       pathnameMock.mockReturnValue("/");
       vi.spyOn(document, "referrer", "get").mockReturnValue(referrer);
-      render(<GoogleAnalytics measurementId="G-TEST" />);
+      renderGa();
       const pageView = Array.from(window.dataLayer?.at(-1) ?? []);
       expect(pageView[2]).toEqual(expect.objectContaining({ page_referrer: "" }));
     },

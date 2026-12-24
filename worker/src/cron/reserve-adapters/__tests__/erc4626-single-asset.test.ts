@@ -62,6 +62,8 @@ import { MULTICALL3_ADDRESS } from "../../../lib/evm-rpc";
 const runSyrupWith = (liquidity: Parameters<typeof withRedemptionLiquidity>[0], ctx?: Parameters<typeof runTrackedVault>[2]) =>
   runTrackedVault("syrupusdc-maple", withRedemptionLiquidity(liquidity), ctx);
 
+const runMorphoV2 = (options: Parameters<typeof runSyrupWith>[1]) => runSyrupWith({ source: "morpho-vault-v2", chainId: 1 }, options);
+
 describe("fetchErc4626SingleAssetReserves", () => {
 
   it("drops the installed network so a later shared-cache file starts from the default fixture", () => {
@@ -653,7 +655,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
 
     // Near-expired attempt deadline skips optional diagnostics while preserving validated capacityRaw.
     const tightNet = installErc4626Network({ idleBalance: 0, liquidityAdapter: 1, json: morphoReadJson({ version: "v2", withdrawable: "30000000" }) });
-    const tight = await runSyrupWith({ source: "morpho-vault-v2", chainId: 1 }, { attemptDeadlineMs: Date.now() + 1_000 });
+    const tight = await runMorphoV2({ attemptDeadlineMs: Date.now() + 1_000 });
     expect(nonInfoWarnings(tight.warnings)).toEqual([]);
     expect(tight.metadata?.redemptionCapacityRaw).toBe("30000000");
     expect(tightNet.requests.some((r) => r.url.includes("/withdrawal-options") || r.url.includes("/tokens/"))).toBe(false);
@@ -697,7 +699,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
         overrides: { "https://api.morpho.org/v0/vaults-v2?limit=1000": { status: 429, headers: { "Retry-After": "3600" }, json: { error: "rate limited" } } },
       }),
     });
-    const first = await runSyrupWith({ source: "morpho-vault-v2", chainId: 1 }, { requestCache, db });
+    const first = await runMorphoV2({ requestCache, db });
     expect(net.requests.filter((r) => r.url.startsWith("https://api.morpho.org"))).toHaveLength(1);
     expect(nonInfoWarnings(first.warnings)).toEqual([expect.objectContaining({ code: "morpho-vault-v2-rate-limited", effect: "degraded" })]);
     const saved = JSON.parse(getRow(morphoRateLimitCacheKey("reserve-adapter"))!.value) as { backoffUntilSec: number; recordedAtSec: number; source: string };
@@ -714,7 +716,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
     expect(second.metadata).not.toHaveProperty("redemptionCapacityRaw");
 
     // Distinct requestCache simulating scheduled continuation still respects the shared Retry-After D1 cooldown.
-    const resumed = await runSyrupWith({ source: "morpho-vault-v2", chainId: 1 }, { requestCache: new Map(), db, nowSec: saved.recordedAtSec + 1800 });
+    const resumed = await runMorphoV2({ requestCache: new Map(), db, nowSec: saved.recordedAtSec + 1800 });
     expect(net.requests.filter((r) => r.url.startsWith("https://api.morpho.org"))).toHaveLength(1);
     expect(nonInfoWarnings(resumed.warnings)).toEqual([expect.objectContaining({ code: "morpho-vault-v2-cooldown-skipped", effect: "degraded" })]);
 
@@ -724,25 +726,25 @@ describe("fetchErc4626SingleAssetReserves", () => {
       liquidityAdapter: 1,
       json: morphoReadJson({ version: "v2", overrides: { "https://api.morpho.org/v0/vaults-v2?limit=1000": { data: [] } } }),
     });
-    await runSyrupWith({ source: "morpho-vault-v2", chainId: 1 }, { requestCache: errCache });
-    await runSyrupWith({ source: "morpho-vault-v2", chainId: 1 }, { requestCache: errCache });
+    await runMorphoV2({ requestCache: errCache });
+    await runMorphoV2({ requestCache: errCache });
     expect(errNet.requests.filter((r) => r.url.includes("/v0/vaults-v2?limit=1000"))).toHaveLength(1);
 
     const budgetCache = new Map<string, Promise<unknown>>();
     installErc4626Network({ liquidityAdapter: 1, json: morphoReadJson({ version: "v2", withdrawable: "30000000" }) });
-    const expired = await runSyrupWith({ source: "morpho-vault-v2", chainId: 1 }, { requestCache: budgetCache, attemptDeadlineMs: Date.now() - 1 });
+    const expired = await runMorphoV2({ requestCache: budgetCache, attemptDeadlineMs: Date.now() - 1 });
     expect(nonInfoWarnings(expired.warnings)).toEqual([expect.objectContaining({ code: "morpho-vault-v2-liquidity-unavailable" })]);
-    const recovered = await runSyrupWith({ source: "morpho-vault-v2", chainId: 1 }, { requestCache: budgetCache });
+    const recovered = await runMorphoV2({ requestCache: budgetCache });
     expect(nonInfoWarnings(recovered.warnings)).toEqual([]);
     expect(recovered.metadata?.redemptionCapacityRaw).toBe("30000000");
 
     // Transient unreadable block header is never retained in requestCache across retries.
     const blockCache = new Map<string, Promise<unknown>>();
     installErc4626Network({ liquidityAdapter: 1, blockTimestamp: null, json: morphoReadJson({ version: "v2", withdrawable: "30000000" }) });
-    const miss = await runSyrupWith({ source: "morpho-vault-v2", chainId: 1 }, { requestCache: blockCache });
+    const miss = await runMorphoV2({ requestCache: blockCache });
     expect(nonInfoWarnings(miss.warnings)).toEqual([expect.objectContaining({ code: "morpho-vault-v2-liquidity-unavailable" })]);
     installErc4626Network({ liquidityAdapter: 1, json: morphoReadJson({ version: "v2", withdrawable: "30000000" }) });
-    const healed = await runSyrupWith({ source: "morpho-vault-v2", chainId: 1 }, { requestCache: blockCache });
+    const healed = await runMorphoV2({ requestCache: blockCache });
     expect(nonInfoWarnings(healed.warnings)).toEqual([]);
     expect(healed.metadata?.redemptionCapacityRaw).toBe("30000000");
   });
@@ -750,8 +752,8 @@ describe("fetchErc4626SingleAssetReserves", () => {
   it("reuses cached Morpho directory, block timestamp, and token price across vaults sharing requestCache", async () => {
     const requestCache = new Map<string, Promise<unknown>>();
     const net = installErc4626Network({ liquidityAdapter: 1, json: morphoReadJson({ version: "v2", withdrawable: "30000000" }) });
-    await runSyrupWith({ source: "morpho-vault-v2", chainId: 1 }, { requestCache });
-    await runSyrupWith({ source: "morpho-vault-v2", chainId: 1 }, { requestCache });
+    await runMorphoV2({ requestCache });
+    await runMorphoV2({ requestCache });
     expect(net.requests.filter((r) => r.url.includes("/v0/vaults-v2?limit=1000"))).toHaveLength(1);
     expect(net.requests.filter((r) => r.url.includes("/v0/tokens/"))).toHaveLength(1);
     expect(net.fetchSpy.mock.calls.filter(([, init]) => String(init?.body ?? "").includes(`0x${(26_500_000).toString(16)}`))).toHaveLength(1);

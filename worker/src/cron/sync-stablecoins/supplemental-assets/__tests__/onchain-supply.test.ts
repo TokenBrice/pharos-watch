@@ -80,6 +80,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+const expectNoMcap = (...args: Parameters<typeof fetchCuratedAggregateOnChainMcap>) => expect(fetchCuratedAggregateOnChainMcap(...args)).resolves.toBeNull();
+
 describe("supply deployment failure reasons", () => {
   it.each([
     "jtrsy-anemoy", "susdai-usd-ai", "myrc-blox", "usyc-hashnote", "thbill-theo", "onyc-onre",
@@ -88,7 +90,7 @@ describe("supply deployment failure reasons", () => {
     expect(prefersOnChainSupplyMcap(meta)).toBe(true);
     probeTrackedTokenSupplyMock.mockResolvedValue(null);
     fetchErc20TotalSupplyMock.mockResolvedValue(null);
-    await expect(fetchCuratedAggregateOnChainMcap(meta, 1.04, buildChainRpcs())).resolves.toBeNull();
+    await expectNoMcap(meta, 1.04, buildChainRpcs());
   });
 
   it.each(["ustb-superstate", "gtusdcp-gauntlet"])("keeps %s outside preferred on-chain replacement", (id) => {
@@ -167,12 +169,12 @@ describe("joined EVM supply observations", () => {
     await expect(fetchCuratedAggregateOnChainMcap(meta, 3000)).resolves.toMatchObject({ mcap: 1200000, nativeSupply: 400, observedAt: at });
     expect(vi.mocked(evmRpc.fetchEvmUint256AtBlock).mock.calls.map(([chain]) => chain)).toEqual(["ethereum", "base", "robinhood"]);
     read.mockResolvedValue(null);
-    await expect(fetchCuratedAggregateOnChainMcap(meta, 3000)).resolves.toBeNull();
+    await expectNoMcap(meta, 3000);
   });
 
   it("withholds wrapper stock until the reviewed perimeter cutover", async () => {
     const meta = TRACKED_META_BY_ID.get("kau-kinesis")!;
-    await expect(fetchCuratedAggregateOnChainMcap(meta, 134.4771)).resolves.toBeNull();
+    await expectNoMcap(meta, 134.4771);
     expect(evmRpc.fetchEvmUint256AtBlock).not.toHaveBeenCalled();
   });
 
@@ -361,17 +363,17 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
 
     // Under-collateralization (-1 raw unit) must fail closed.
     fetchOnchainUint256Mock.mockResolvedValueOnce(562_714_444_845n);
-    await expect(fetchCuratedAggregateOnChainMcap(makeMovementMeta(), 1, chainRpcs)).resolves.toBeNull();
+    await expectNoMcap(makeMovementMeta(), 1, chainRpcs);
 
     // Excess above 500 bps (+501 bps) must fail closed.
     fetchOnchainUint256Mock.mockResolvedValueOnce(590_906_438_533n);
-    await expect(fetchCuratedAggregateOnChainMcap(makeMovementMeta(), 1, chainRpcs)).resolves.toBeNull();
+    await expectNoMcap(makeMovementMeta(), 1, chainRpcs);
   });
 
   it("fails Movement USDCx closed when its ledger observation is unavailable", async () => {
     fetchMoveFungibleAssetSupplyMock.mockResolvedValue(null);
 
-    await expect(fetchCuratedAggregateOnChainMcap(makeMovementMeta(), 1, movementChainRpcs())).resolves.toBeNull();
+    await expectNoMcap(makeMovementMeta(), 1, movementChainRpcs());
     expect(fetchOnchainUint256Mock).not.toHaveBeenCalled();
   });
   beforeEach(() => {
@@ -429,7 +431,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
       input?.chain === "ethereum" ? 100n * 10n ** 18n : 50n * 10n ** 18n,
     );
 
-    await expect(fetchCuratedAggregateOnChainMcap(makeSkyMeta(), 1)).resolves.toBeNull();
+    await expectNoMcap(makeSkyMeta(), 1);
   });
 
   /** CHFAU's Ethereum stock plus zero Polygon/Tempo legs; unlisted chains read as unavailable. */
@@ -452,7 +454,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
   it("fails CHFAU aggregate supply closed when a reviewed native deployment cannot be read", async () => {
     mockChfauErc20({ base: null });
 
-    await expect(fetchCuratedAggregateOnChainMcap(makeChfauMeta(), 1.12)).resolves.toBeNull();
+    await expectNoMcap(makeChfauMeta(), 1.12);
   });
 
   function mockSusdeLegs(): void {
@@ -552,7 +554,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
       number: 123, timestamp: Math.floor(Date.now() / 1000) - 30,
       hash: vi.mocked(evmRpc.fetchEvmBlockHeader).mock.calls.length >= 3 ? `0x${"2".repeat(64)}` : BLOCK_HASH,
     }));
-    await expect(fetchCuratedAggregateOnChainMcap(makeSusdeMeta(), 1)).resolves.toBeNull();
+    await expectNoMcap(makeSusdeMeta(), 1);
   });
 
   it("conserves savUSD canonical supply with unprobed CCIP destinations and rejects insufficient escrow", async () => {
@@ -577,19 +579,19 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     // A shortfall in either escrow fails closed even while the two together still cover every leg.
     for (const [pool, stellar] of [[80n, 400n], [300n, 119n]] as const) {
       escrow(pool, stellar);
-      await expect(fetchCuratedAggregateOnChainMcap(meta, 1)).resolves.toBeNull();
+      await expectNoMcap(meta, 1);
     }
   });
 
   it("fails sUSDe closed when the escrow balance cannot be read or is inconsistent", async () => {
     mockSusdeLegs();
     fetchOnchainUint256Mock.mockResolvedValue(null);
-    await expect(fetchCuratedAggregateOnChainMcap(makeSusdeMeta(), 1)).resolves.toBeNull();
+    await expectNoMcap(makeSusdeMeta(), 1);
 
     // Escrow smaller than the configured representations means the lock/mint
     // model no longer holds, so the aggregate must not publish a negative row.
     fetchOnchainUint256Mock.mockResolvedValue(100n * 10n ** 18n);
-    await expect(fetchCuratedAggregateOnChainMcap(makeSusdeMeta(), 1)).resolves.toBeNull();
+    await expectNoMcap(makeSusdeMeta(), 1);
   });
 
   it("reallocates GLDT's canonical ICP ledger supply across its Omnity EVM legs", async () => {
@@ -810,7 +812,7 @@ describe("curation-expanded complete supply rosters", () => {
     async ({ id, supplies, unreadable }) => {
       const meta = TRACKED_META_BY_ID.get(id)!;
       installSupplyReads(meta, supplies, unreadable);
-      await expect(fetchCuratedAggregateOnChainMcap(meta, 1.25, buildChainRpcs())).resolves.toBeNull();
+      await expectNoMcap(meta, 1.25, buildChainRpcs());
     },
   );
 
@@ -819,10 +821,10 @@ describe("curation-expanded complete supply rosters", () => {
     async ({ id, supplies, missing }) => {
       const meta = TRACKED_META_BY_ID.get(id)!;
       installSupplyReads(meta, supplies);
-      await expect(fetchCuratedAggregateOnChainMcap({
+      await expectNoMcap({
         ...meta,
         contracts: meta.contracts!.filter((contract) => contract.chain !== missing),
-      }, 1.25, buildChainRpcs())).resolves.toBeNull();
+      }, 1.25, buildChainRpcs());
     },
   );
 
@@ -832,7 +834,7 @@ describe("curation-expanded complete supply rosters", () => {
       const meta = TRACKED_META_BY_ID.get(id)!;
       installSupplyReads(meta, cases.find((entry) => entry.id === id)!.supplies);
       fetchOnchainUint256Mock.mockResolvedValue(escrow == null ? null : escrow * 10n ** 18n);
-      await expect(fetchCuratedAggregateOnChainMcap(meta, 1.25, buildChainRpcs())).resolves.toBeNull();
+      await expectNoMcap(meta, 1.25, buildChainRpcs());
     },
   );
 
@@ -851,7 +853,7 @@ describe("curation-expanded complete supply rosters", () => {
 
   it("withholds held aggregates and over-escrowed SkyLink partitions", async () => {
     const held = TRACKED_META_BY_ID.get("sbold-k3-capital")!;
-    await expect(fetchCuratedAggregateOnChainMcap(held, 1, buildChainRpcs())).resolves.toBeNull();
+    await expectNoMcap(held, 1, buildChainRpcs());
     expect(probeTrackedTokenSupplyMock).not.toHaveBeenCalled();
 
     probeTrackedTokenSupplyMock.mockImplementation(async (_meta, input) => {
@@ -860,7 +862,7 @@ describe("curation-expanded complete supply rosters", () => {
     });
     for (const balance of [400, 400, 400, 400]) fetchOnchainUint256Mock.mockResolvedValueOnce(BigInt(balance) * 10n ** 18n);
     const onFailure = vi.fn();
-    await expect(fetchCuratedAggregateOnChainMcap(makeSkyMeta(), 1, undefined, undefined, undefined, onFailure)).resolves.toBeNull();
+    await expectNoMcap(makeSkyMeta(), 1, undefined, undefined, undefined, onFailure);
     expect(onFailure).toHaveBeenCalledWith("partition-invalid");
   });
 
@@ -884,7 +886,7 @@ describe("curation-expanded complete supply rosters", () => {
     } else {
       fetchMoveFungibleAssetSupplyMock.mockRejectedValue(new Error("Aptos REST unavailable"));
     }
-    await expect(fetchCuratedAggregateOnChainMcap(meta, 1.25, buildChainRpcs())).resolves.toBeNull();
+    await expectNoMcap(meta, 1.25, buildChainRpcs());
   });
 });
 
@@ -940,12 +942,12 @@ describe("discovery native supply aggregates", () => {
   it.each(cases)("rejects $id if any native leg is unreadable", async ({ id, contracts, supplies }) => {
     for (const missingIndex of supplies.keys()) {
       installReads(contracts, supplies.map((supply, index) => index === missingIndex ? null : supply));
-      await expect(fetchCuratedAggregateOnChainMcap(makeMeta({ id, name: id, symbol: id, contracts }), 1.25)).resolves.toBeNull();
+      await expectNoMcap(makeMeta({ id, name: id, symbol: id, contracts }), 1.25);
       if (id === "pyusdx-moonpay") {
         // The first failed leg must be named, never silently published as a partial aggregate.
         const failedChain = contracts[missingIndex].chain;
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        await expect(fetchCuratedAggregateOnChainMcap(makeMeta({ id, name: id, symbol: id, contracts }), 1.25)).resolves.toBeNull();
+        await expectNoMcap(makeMeta({ id, name: id, symbol: id, contracts }), 1.25);
         expectWithheld(warn, { stablecoinId: id, chain: failedChain, reason: "total-supply-read-unavailable" });
         warn.mockRestore();
       }
@@ -971,19 +973,19 @@ describe("discovery native supply aggregates", () => {
     const { id, contracts, supplies } = cases[0];
     installReads(contracts, supplies);
     for (const missing of contracts) {
-      await expect(fetchCuratedAggregateOnChainMcap(makeMeta({
+      await expectNoMcap(makeMeta({
         id, name: id, symbol: id,
         contracts: contracts.filter((contract) => contract.chain !== missing.chain),
-      }), 1.25, buildChainRpcs())).resolves.toBeNull();
+      }), 1.25, buildChainRpcs());
     }
   });
 
   it.each([NaN, Infinity])("withholds PYUSDx rather than publishing a non-finite valuation (%s)", async (price) => {
     const { id, contracts, supplies } = cases[0];
     installReads(contracts, supplies);
-    await expect(fetchCuratedAggregateOnChainMcap(
+    await expectNoMcap(
       makeMeta({ id, name: id, symbol: id, contracts }), price, buildChainRpcs(),
-    )).resolves.toBeNull();
+    );
   });
 
   it("withholds the complete PYUSDx aggregate on a 0G RPC exception", async () => {
@@ -994,9 +996,9 @@ describe("discovery native supply aggregates", () => {
       if (input.chain === "0g") throw new Error("0G RPC unavailable");
       return nativeRead(input, ...args);
     });
-    await expect(fetchCuratedAggregateOnChainMcap(
+    await expectNoMcap(
       makeMeta({ id, name: id, symbol: id, contracts }), 1.25, buildChainRpcs(),
-    )).resolves.toBeNull();
+    );
   });
 
   it("enforces on-chain clocks across EURCV's 4-chain aggregate and prefixes its bare Stellar issuer", async () => {
@@ -1028,7 +1030,7 @@ describe("discovery native supply aggregates", () => {
     expect(result?.observedAt).toBe(Math.min(evmObs, xrplObs, stellarObs, solanaObs));
 
     solanaRead.mockResolvedValueOnce(null);
-    await expect(fetchCuratedAggregateOnChainMcap(meta, 1.1, buildChainRpcs())).resolves.toBeNull();
+    await expectNoMcap(meta, 1.1, buildChainRpcs());
   });
 
   it("reads EURC's 10 native chains with atomic Solana pre-mint exclusion, R6 clocks, and restore continuity", async () => {
@@ -1081,7 +1083,7 @@ describe("discovery native supply aggregates", () => {
       fetchSolanaAccountsMock.mockResolvedValueOnce({
         accounts: badAccounts, observedBlock: { chain: "solana", number: 472_979_264, timestamp: nowSec - 10 },
       });
-      await expect(fetchCuratedAggregateOnChainMcap(meta, 1.1, buildChainRpcs())).resolves.toBeNull();
+      await expectNoMcap(meta, 1.1, buildChainRpcs());
     }
 
     // Slot freshness is enforced for Solana excluded-account reads even without requireStateClock.
@@ -1095,7 +1097,7 @@ describe("discovery native supply aggregates", () => {
       fetchSolanaAccountsMock.mockResolvedValueOnce({
         accounts: validAccounts, observedBlock: { chain: "solana", number: 472_979_265, timestamp: staleOrFutureTs },
       });
-      await expect(fetchCuratedAggregateOnChainMcap(syntheticMeta, 1, buildChainRpcs())).resolves.toBeNull();
+      await expectNoMcap(syntheticMeta, 1, buildChainRpcs());
       expectWithheld(warn, { stablecoinId: "synthetic-solana-excluded", chain: "solana", reason: "supply-state-stale-or-future" });
       warn.mockRestore();
     }
@@ -1247,8 +1249,8 @@ describe("discovery native supply aggregates", () => {
     expect(restorePreferredNativeSupply(held, { ...held, circulating: { peggedUSD: 7e7 }, supplySource: "coingecko-fallback", supplyObservedAt: now - 60 }, now))
       .toMatchObject({ circulating: {}, supplySource: "onchain-supply-withheld" });
     sol.mockResolvedValueOnce(null);
-    await expect(fetchCuratedAggregateOnChainMcap(meta, 1, buildChainRpcs())).resolves.toBeNull();
+    await expectNoMcap(meta, 1, buildChainRpcs());
     vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementationOnce(async () => null);
-    await expect(fetchCuratedAggregateOnChainMcap(meta, 1, buildChainRpcs())).resolves.toBeNull();
+    await expectNoMcap(meta, 1, buildChainRpcs());
   });
 });

@@ -241,6 +241,8 @@ async function runDelayedPublication(opts: {
   }
 }
 
+const publish = (input: Omit<Extract<Parameters<typeof runSafetyScoreV9Publication>[0], { fixedInput: unknown }>, "db">) => runSafetyScoreV9Publication({ db: NOOP_DB, ...input });
+
 describe("Safety Score V9 publication runner", () => {
   beforeEach(() => {
     mocks.assess.mockReset().mockReturnValue({ decision: "publish", reasons: [], affectedAssetIds: [] });
@@ -490,7 +492,7 @@ describe("Safety Score V9 publication runner", () => {
   it("uses the retained baseline while publication health is held", async () => {
     const state = acceptedBaseline(makeWorkerSafetyScoreV9Publication({ publishedAtSec: fixedInput.clockSec - 100 }), true);
     mocks.loadBaseline.mockResolvedValue(state);
-    expect((await runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput })).status).toBe("published");
+    expect((await publish({ fixedInput })).status).toBe("published");
     expect(mocks.assess).toHaveBeenCalledWith(expect.objectContaining({ acceptedPublication: state.projection.baseline }));
   });
 
@@ -510,14 +512,14 @@ describe("Safety Score V9 publication runner", () => {
     expect(safeFailure(error, "publication-gate")).toEqual({
       code, message: `Accepted Safety Score v9 baseline projection unavailable: ${reason}`,
     });
-    expect(await runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput })).toMatchObject({ status: "failed", stage: "publication-gate", code });
+    expect(await publish({ fixedInput })).toMatchObject({ status: "failed", stage: "publication-gate", code });
     expect(mocks.build).not.toHaveBeenCalled();
     expect(mocks.persist).not.toHaveBeenCalled();
     expectFailedAttempt("publication-gate", { code });
   });
 
   it("publishes an accepted canonical candidate", async () => {
-    const result = await runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput, nowSec: 2_000_000_000 });
+    const result = await publish({ fixedInput, nowSec: 2_000_000_000 });
     expect(result.status).toBe("published");
     expect(mocks.persist).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       publication: expect.objectContaining({ model: "v9-critical-path" }),
@@ -619,7 +621,7 @@ describe("Safety Score V9 publication runner", () => {
     });
     mocks.loadBaseline.mockImplementation(async () => { order.push("accepted-loaded"); return acceptedBaseline(accepted); });
     mocks.build.mockImplementation(() => { order.push("candidate-compiled"); return makeBuildResult(); });
-    await runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput });
+    await publish({ fixedInput });
     expect(order).toEqual(["accepted-loaded", "candidate-compiled"]);
     expect(mocks.assess).toHaveBeenCalledWith(expect.objectContaining({
       acceptedPublication: expect.objectContaining({
@@ -639,7 +641,7 @@ describe("Safety Score V9 publication runner", () => {
       cards: [makeWorkerV9Card({ id: "xaut-tether", score: 50 })],
       baseInputGenerationId: fixedInput.baseInputGenerationId, publishedAtSec: fixedInput.clockSec,
     })));
-    await runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput });
+    await publish({ fixedInput });
     const held = { score: 50, grade: "C", gradeHold: { rawGrade: "C-", heldFromGenerationId: "report-cards:v9:accepted" } };
     expect(mocks.assess).toHaveBeenCalledWith(expect.objectContaining({ candidate: expect.objectContaining({ cards: [expect.objectContaining(held)] }) }));
     expect(mocks.persist).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ publication: expect.objectContaining({ cards: [expect.objectContaining(held)] }) }));
@@ -662,7 +664,7 @@ describe("Safety Score V9 publication runner", () => {
       publishedAtSec: emptyReserveInput.clockSec,
       sourceGenerations: { dex: emptyReserveInput.dexGenerationId },
     })));
-    await expect(runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput: emptyReserveInput })).resolves.toMatchObject({
+    await expect(publish({ fixedInput: emptyReserveInput })).resolves.toMatchObject({
       status: "held", reasons: [{ code: "live-reserves-coverage-below-floor" }],
     });
   });
@@ -712,7 +714,7 @@ describe("Safety Score V9 publication runner", () => {
       measuredExitExpiry: { assetIds: [assetId], witnessesByAssetId: { [assetId]: [witness] } },
     }));
 
-    expect(await runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput: expiredInput })).toMatchObject({
+    expect(await publish({ fixedInput: expiredInput })).toMatchObject({
       status: "published", outcome: "partial", affectedAssetIds: [assetId],
     });
     expect(mocks.build.mock.calls[0]![0].measuredExitExpiry).toMatchObject({
@@ -724,7 +726,7 @@ describe("Safety Score V9 publication runner", () => {
 
     mocks.persist.mockClear();
     mocks.build.mockReturnValue(makeBuildResult(candidateFor(expiredInput, { ...card, grade: "B", score: 72 })));
-    expect(await runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput: expiredInput })).toMatchObject({
+    expect(await publish({ fixedInput: expiredInput })).toMatchObject({
       status: "held", reasons: [{ code: "assessment-failed", detail: expect.stringContaining(`${assetId} is not quarantined`) }],
     });
     expect(mocks.persist.mock.calls[0]![1].publicationHealth).toMatchObject({
@@ -738,7 +740,7 @@ describe("Safety Score V9 publication runner", () => {
       quarantineAffectedAssetIds: ["alpha"],
     }));
     mocks.assess.mockReturnValue({ decision: "publish", reasons: [], affectedAssetIds: ["alpha"] });
-    expect(await runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput })).toMatchObject({
+    expect(await publish({ fixedInput })).toMatchObject({
       status: "published", outcome: "partial", affectedAssetIds: ["alpha"],
     });
     expect(mocks.persist).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
@@ -747,7 +749,7 @@ describe("Safety Score V9 publication runner", () => {
   });
 
   it("fails before mutation when the override clock is invalid", async () => {
-    expect(await runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput, nowSec: -1 })).toMatchObject({
+    expect(await publish({ fixedInput, nowSec: -1 })).toMatchObject({
       status: "failed", stage: "base-input", code: "safety-score-v9-publication-base-input-Error",
     });
     expect(mocks.build).not.toHaveBeenCalled();
@@ -794,7 +796,7 @@ describe("Safety Score V9 publication runner", () => {
       code: "safety-score-v9-publication-compile-Error", message: "compiler fixture failure",
     });
     mocks.build.mockImplementation(() => { throw new Error("compiler fixture failure"); });
-    expect(await runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput, nowSec: fixedInput.clockSec })).toMatchObject({
+    expect(await publish({ fixedInput, nowSec: fixedInput.clockSec })).toMatchObject({
       status: "failed", stage: "compile", message: "compiler fixture failure",
     });
     expectFailedAttempt("compile", { message: "compiler fixture failure" }, { publicationClockSec: fixedInput.clockSec });
@@ -806,7 +808,7 @@ describe("Safety Score V9 publication runner", () => {
     });
     mocks.loadBaseline.mockResolvedValue(acceptedBaseline(accepted));
     mocks.assess.mockImplementation(() => { throw new Error("assessment failed"); });
-    expect(await runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput })).toMatchObject({
+    expect(await publish({ fixedInput })).toMatchObject({
       status: "held", reasons: [expect.objectContaining({ code: "assessment-failed" })],
     });
     expect(mocks.persist).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
@@ -819,7 +821,7 @@ describe("Safety Score V9 publication runner", () => {
 
   it("records a failed attempt when publication writing fails", async () => {
     mocks.persist.mockRejectedValue(new Error("write failed"));
-    expect(await runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput })).toMatchObject({
+    expect(await publish({ fixedInput })).toMatchObject({
       status: "failed", stage: "publication-write", message: "write failed",
     });
     expectFailedAttempt("publication-write", { message: "write failed" });
@@ -840,7 +842,7 @@ describe("Safety Score V9 publication runner", () => {
   });
 
   it("does not mislabel a string caller cancellation as a publication timeout", async () => {
-    expect(await runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput, signal: AbortSignal.abort("caller cancelled") })).toMatchObject({
+    expect(await publish({ fixedInput, signal: AbortSignal.abort("caller cancelled") })).toMatchObject({
       status: "failed", stage: "base-input", abortCause: { source: "caller", name: "AbortError", message: "caller cancelled" },
     });
   });
@@ -936,7 +938,7 @@ describe("Safety Score V9 publication runner", () => {
   });
 
   it("refuses a slot below the usable floor before enrichment or compilation", async () => {
-    expect(await runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput, publicationDeadlineMs: Date.now() + 24_000 })).toMatchObject({
+    expect(await publish({ fixedInput, publicationDeadlineMs: Date.now() + 24_000 })).toMatchObject({
       status: "failed", stage: "base-input", abortCause: { source: "publication-deadline" },
       message: "Insufficient publication window after settlement reserve",
     });
@@ -951,7 +953,7 @@ describe("Safety Score V9 publication runner", () => {
     const timeout = vi.spyOn(AbortSignal, "timeout");
     try {
       mocks.build.mockImplementationOnce(() => { clock.mockReturnValue(start + 125_000); return makeBuildResult(); });
-      const result = await runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput, publicationDeadlineMs: start + 240_000 });
+      const result = await publish({ fixedInput, publicationDeadlineMs: start + 240_000 });
       expect(timeout).toHaveBeenNthCalledWith(1, 225_000);
       expect(result).toMatchObject({
         status: "published",
@@ -968,7 +970,7 @@ describe("Safety Score V9 publication runner", () => {
     const pipeline = mocks.build.getMockImplementation()!();
     mocks.build.mockImplementationOnce(() => { clock.mockReturnValue(start + 166_000); return pipeline; });
     try {
-      expect(await runSafetyScoreV9Publication({ db: NOOP_DB, fixedInput, publicationDeadlineMs: start + 180_000 })).toMatchObject({
+      expect(await publish({ fixedInput, publicationDeadlineMs: start + 180_000 })).toMatchObject({
         status: "failed", stage: "compile", code: "safety-score-v9-publication-compile-TimeoutError",
         phaseElapsedMs: { compile: 166_000, assess: null }, abortCause: { source: "publication-deadline", name: "TimeoutError" },
       });
