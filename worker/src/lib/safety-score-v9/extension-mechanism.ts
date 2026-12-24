@@ -267,7 +267,7 @@ export function expandOverlayReview(
   review.collateralizationMeasurement = measurement
     ? {
         ratio: measurement.ratio,
-        measuredAt: overlay.reviewedAt,
+        measuredAt: measurement.measuredAt ?? overlay.reviewedAt,
         measurementId: measurement.measurementId,
         sourceUrl: measurement.sourceUrl,
         status: {

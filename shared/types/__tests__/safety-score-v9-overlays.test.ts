@@ -3,7 +3,7 @@ import mechanismOverlays from "@shared/data/safety-score-v9/mechanism-review-ove
 import transferOverlays from "@shared/data/safety-score-v9/transfer-review-overlays-v1.json";
 import stablecoinsGenerated from "@shared/data/stablecoins/coins.generated.json";
 import type { StablecoinMeta } from "../stablecoin-meta-schemas";
-import { SafetyScoreV9MechanismReviewOverlayFileSchema } from "../safety-score-v9-mechanism-overlays";
+import { SafetyScoreV9MechanismReviewOverlayFileSchema, uncoveredCollateralizationRatios, type SafetyScoreV9MechanismReviewOverlay } from "../safety-score-v9-mechanism-overlays";
 import { SafetyScoreV9ReviewedTransferFileSchema } from "../safety-score-v9-transfer-overlays";
 import { V1005CompiledVotingControlSchema, V1005IssuanceProcessSchema } from "../safety-score-v9-facts";
 import { makeCompiledVotingControl, makeOperationalIssuanceProcess } from "../../lib/__tests__/safety-score-v9-fixtures.test-support";
@@ -158,6 +158,21 @@ describe("shared Safety Score V9 overlay boundaries", () => {
     if (!result.success) {
       expect(result.error.issues).toContainEqual(expect.objectContaining({ code: "custom", path: [path] }));
     }
+  });
+
+  it.each([
+    { name: "a missing haircut", ratio: 0.9, overlay: {}, uncovered: true },
+    { name: "a haircut that covers it", ratio: 0.9, overlay: { collateralizationMeasurement: { ratio: 0.904 } }, uncovered: false },
+    { name: "a haircut that has grown too small", ratio: 0.9, overlay: { collateralizationMeasurement: { ratio: 0.93 } }, uncovered: true },
+    { name: "a recorded reason", ratio: 0.9, overlay: { ratioBelowOneReason: { downToRatio: 0.9 } }, uncovered: false },
+    { name: "a reason that no longer covers it", ratio: 0.9, overlay: { ratioBelowOneReason: { downToRatio: 0.95 } }, uncovered: true },
+    { name: "rounding", ratio: 0.9951, overlay: {}, uncovered: false },
+  ])("treats a ratio below 1 with $name as uncovered=$uncovered", ({ ratio, overlay, uncovered }) => {
+    const row = (metrics: object) => ({ assetId: "alpha", metrics, ...overlay }) as SafetyScoreV9MechanismReviewOverlay;
+    expect(uncoveredCollateralizationRatios([row({ collateralizationRatio: ratio })]).map((gap) => gap.source))
+      .toEqual(uncovered ? ["recorded"] : []);
+    expect(uncoveredCollateralizationRatios([row({})], new Map([["alpha", ratio]])).map((gap) => gap.source))
+      .toEqual(uncovered ? ["live"] : []);
   });
 
   it("never shadows a complete canonical assurance report with unavailable curation", () => {

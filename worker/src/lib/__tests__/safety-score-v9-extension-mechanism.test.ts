@@ -274,6 +274,9 @@ describe("buildMechanismReview", () => {
         evidenceRefIds: ["extension-evidence:mechanism:collateralization:lvusd-leverup:monad:88937390"],
       },
     });
+    const datedReading = { ...overlay.collateralizationMeasurement!, measuredAt: "2026-07-19T06:00:00Z" };
+    expect(expandOverlayReview({ ...overlay, collateralizationMeasurement: datedReading }).collateralizationMeasurement?.measuredAt)
+      .toBe("2026-07-19T06:00:00Z");
     const input = {
       ...backingAsset([exposure({
         key: "usdc",

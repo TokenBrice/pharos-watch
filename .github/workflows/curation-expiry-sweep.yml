@@ -3,7 +3,7 @@ name: Curation Expiry Sweep
 # Weekly Safety Score V9 curation sweep: freeze the current production compiler
 # input, replay it at HEAD, and publish the curation worklist, evidence
 # pre-expiry queue, weekly renewal calendar, typed missing-data registry, and
-# ledger sentinel verdicts. Read-only against production (one D1 cache-row read)
+# ledger sentinel verdicts. Read-only against production (two D1 reads)
 # and read-only against the ledger: no product data is changed and nothing is
 # booked here (closures go through the applier PR).
 # Runbook: docs/process/safety-score-curation-expiry-sweep.md
@@ -56,6 +56,20 @@ jobs:
             --exact-cache-export agents/sweep/capture.raw.json \
             --output agents/sweep/capture.json --normalized-only --require-current
           echo "clock_sec=$(jq -r .clockSec agents/sweep/capture.json)" >> "$GITHUB_OUTPUT"
+      - name: Check live reserve ratios against recorded haircuts
+        id: ratios
+        if: ${{ !cancelled() && steps.capture.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_MONITOR_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          (cd worker && npx --no-install wrangler d1 execute stablecoin-db --remote --json \
+            --command "SELECT stablecoin_id, json_extract(metadata, '$.collateralizationRatio') AS ratio FROM reserve_composition WHERE json_extract(metadata, '$.collateralizationRatio') IS NOT NULL") \
+            > agents/sweep/live-ratios.json
+          npm run -s check:safety-score-v9-data -- --live-ratios agents/sweep/live-ratios.json 2>&1 | tee agents/sweep/live-ratios.md
       - name: Replay the frozen production input
         id: replay
         continue-on-error: true
@@ -371,6 +385,11 @@ jobs:
             else
               echo "Sentinel report unavailable."
             fi
+            echo '```'
+            echo
+            echo "## Reserve ratios below 1 without a haircut or a reason"
+            echo '```text'
+            if [ -f agents/sweep/live-ratios.md ]; then head -40 agents/sweep/live-ratios.md; else echo "Ratio check unavailable."; fi
             echo '```'
             echo
             echo "## Live-withheld counterfactual grade-drop report"
