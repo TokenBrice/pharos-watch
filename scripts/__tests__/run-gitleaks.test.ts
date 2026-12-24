@@ -6,7 +6,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
-  buildGitleaksMergeResolutionInput as buildMergeInput, buildGitleaksWorktreeInput as buildWorktreeInput,
+  buildGitleaksWorktreeInput as buildWorktreeInput, collectGitleaksMergeResolutions as collectMerges,
   collectGitleaksTrustedFiles, ensurePinnedGitleaks, gitleaksCandidateMatchesTrusted, GITLEAKS_VERSION,
   resolveGitleaksPin, runGitleaks, runGitleaksConfigSelfTest, runLocalTrustedGitleaks, snapshotGitleaksTrustedInputs,
 } from "../ci/run-gitleaks";
@@ -112,18 +112,18 @@ describe("run-gitleaks", () => {
   });
 
   it.each([[0, 0, 0], [1, 0, 1], [0, 1, 1]])("shares one policy self-test across range=%i and tree=%i scans", async (rangeStatus, treeStatus, status) => {
-    const resolution = Buffer.from("merge resolution bytes"), buildMerge = vi.fn(() => resolution);
+    const lines = ["merge resolution bytes"], collectMerge = vi.fn(() => [{ path: "a.ts", lines }]);
     const runBinary = stubBinary((args) => args[0] === "git" ? rangeStatus : treeStatus);
     await expect(runGitleaks({
       argv: ["--range", "--tree", "--policy-root=/trusted"], env: gitRange("frozen-base", "frozen-head"),
-      ensureBinary: fixtureBinary, platformKey: "linux-x64", runBinary, buildMergeResolutionInput: buildMerge, scanDecodedGzip,
+      ensureBinary: fixtureBinary, platformKey: "linux-x64", runBinary, collectMergeResolutions: collectMerge, scanDecodedGzip,
     })).resolves.toEqual({ status });
-    expect(runBinary.mock.calls.map(([, args]) => args[0])).toEqual(["dir", "dir", "dir", "dir", "git", "stdin"]);
-    const scans = runBinary.mock.calls.slice(4);
+    expect(runBinary.mock.calls.map(([, args]) => args[0])).toEqual(["dir", "dir", "dir", "dir", "git", "detect", "stdin"]);
+    const scans = runBinary.mock.calls.filter(([, args]) => ["git", "stdin"].includes(args[0]));
     for (const [, args] of scans) { expect(args).toContain("--config=/trusted/.gitleaks.toml"); expect(args).toContain("--gitleaks-ignore-path=/trusted/.gitleaksignore"); }
     expect(scans[0][1]).toContain("--log-opts=--no-merges frozen-base..frozen-head");
-    expect(scans[1][2]).toMatchObject({ input: resolution });
-    expect(buildMerge).toHaveBeenCalledWith({ baseRef: "frozen-base", headRef: "frozen-head" });
+    expect(scans[1][2]).toMatchObject({ input: Buffer.from(`${lines[0]}\n`) });
+    expect(collectMerge).toHaveBeenCalledWith({ baseRef: "frozen-base", headRef: "frozen-head" });
   });
 
   it("fails closed for nonzero scans, spawn errors, and signal termination", async () => {
@@ -134,14 +134,30 @@ describe("run-gitleaks", () => {
   });
 
   it("scans only the bytes a merge resolution introduced and fails closed on them", async () => {
-    const resolution = Buffer.from('api_key = "introduced-by-resolution"\n'), runBinary = stubBinary(1);
-    const buildWorktree = vi.fn(() => Buffer.from("unused\n")), buildMerge = vi.fn(() => resolution);
-    await expect(runGitleaks({ argv: ["--tree"], env: { NODE_ENV: "test" }, platformKey: "linux-x64", ensureBinary: fixtureBinary, runBinary, buildWorktreeInput: buildWorktree, buildMergeResolutionInput: buildMerge })).resolves.toEqual({ status: 1 });
+    const lines = ['api_key = "introduced-by-resolution"'], runBinary = stubBinary(1);
+    const buildWorktree = vi.fn(() => Buffer.from("unused\n")), collectMerge = vi.fn(() => [{ path: "a.ts", lines }]);
+    await expect(runGitleaks({ argv: ["--tree"], env: { NODE_ENV: "test" }, platformKey: "linux-x64", ensureBinary: fixtureBinary, runBinary, buildWorktreeInput: buildWorktree, collectMergeResolutions: collectMerge })).resolves.toEqual({ status: 1 });
     const scan = runBinary.mock.calls.at(-1)!;
     expect([scan[1][0], scan[1].some((a) => a.startsWith("--log-opts"))]).toEqual(["stdin", false]);
-    expect(scan[2]).toMatchObject({ input: resolution });
+    expect(scan[2]).toMatchObject({ input: Buffer.from(`${lines[0]}\n`) });
     expect(buildWorktree).not.toHaveBeenCalled();
-    expect(buildMerge).toHaveBeenCalledWith({ baseRef: "origin/main", headRef: "HEAD" });
+    expect(collectMerge).toHaveBeenCalledWith({ baseRef: "origin/main", headRef: "HEAD" });
+  });
+
+  it.each([["clean", 0], ["leak", 1]] as const)("scans merge results under their paths and unread files without one (%s)", async (scope, status) => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const runBinary = stubBinary((args) => {
+      if (args[0] !== "detect") return 0;
+      const root = flagVal(args, "--source="), canary = { File: join(root, "0/data/a.json"), StartLine: 3, RuleID: "aws-access-token" };
+      expect(readFileSync(canary.File, "utf8").split("\n").slice(0, 2)).toEqual(["one", "two"]);
+      writeFileSync(flagVal(args, "--report-path="), JSON.stringify([canary, ...(scope === "leak" ? [{ ...canary, StartLine: 2 }] : [])]));
+      return 1;
+    });
+    await expect(runGitleaks({
+      argv: ["--tree"], env: { NODE_ENV: "test" }, platformKey: "linux-x64", ensureBinary: fixtureBinary, runBinary, scanDecodedGzip,
+      collectMergeResolutions: () => [{ path: "data/a.json", lines: ["one", "two"] }, { path: "package-lock.json", lines: ["skipped"] }, { path: "../out", lines: ["odd"] }],
+    })).resolves.toEqual({ status });
+    expect(runBinary.mock.calls.at(-1)![2]).toMatchObject({ input: Buffer.from("skipped\nodd\n") });
   });
 
   it.each(["range", "other extension", "historical merge", "checkout merge", "worktree", "worktree symlink", "corrupt"])(
@@ -169,7 +185,7 @@ describe("run-gitleaks", () => {
         argv: [merge ? "--tree" : scope.startsWith("worktree") ? "--worktree" : "--range", "--policy-root=/trusted"],
         env: gitRange(base, scope === "checkout merge" ? base : git("rev-parse", "HEAD")),
         ensureBinary: fixtureBinary, runBinary, platformKey: "linux-x64",
-        buildMergeResolutionInput: () => Buffer.alloc(0), buildWorktreeInput: () => Buffer.alloc(0),
+        collectMergeResolutions: () => [], buildWorktreeInput: () => Buffer.alloc(0),
       });
       const decodeFailure = scope === "corrupt" || scope === "worktree symlink";
       if (decodeFailure) await expect(scan).rejects.toThrow(`Could not decode gzip fixture: ${fixture}`);
@@ -181,11 +197,12 @@ describe("run-gitleaks", () => {
   it("extracts combined-diff lines present in neither parent and nothing for a non-merge HEAD", () => {
     const combined = 'diff --cc config.ts\n--- a/config.ts\n+++ b/config.ts\n@@@ -1,2 -1,2 +1,3 @@@\n  shared line\n+ from parent two only\n +from parent one only\n++token = "resolution-only"';
     const execFile = vi.fn((_f: string, args: readonly string[]) => args.includes("--merges") ? "historical-merge\n" : args.includes("--parents") ? "merge parent1 parent2\n" : combined);
-    expect(buildMergeInput({ execFile }).toString()).toBe('token = "resolution-only"\ntoken = "resolution-only"\n');
+    const resolution = { path: "config.ts", lines: ['token = "resolution-only"'] };
+    expect(collectMerges({ execFile })).toEqual([resolution, resolution]);
     expect(execFile).toHaveBeenCalledWith("git", ["rev-list", "--merges", "origin/main..HEAD"], { encoding: "utf8" });
-    expect(execFile).toHaveBeenCalledWith("git", ["diff-tree", "--cc", "--no-color", "-r", "historical-merge"], { encoding: "utf8" });
+    expect(execFile).toHaveBeenCalledWith("git", ["diff-tree", "--cc", "--no-color", "-r", "historical-merge"], { encoding: "utf8", maxBuffer: Infinity });
     const single = vi.fn((_f: string, args: readonly string[]) => args.includes("--merges") ? "\n" : args.includes("--parents") ? "head parent1\n" : combined);
-    expect(buildMergeInput({ execFile: single }).toString()).toBe("\n");
+    expect(collectMerges({ execFile: single })).toEqual([]);
     expect(single).toHaveBeenCalledTimes(2);
   });
 
@@ -194,7 +211,7 @@ describe("run-gitleaks", () => {
     const unified = `diff --git a/config.ts b/config.ts\n--- a/config.ts\n+++ b/config.ts\n@@ -0,0 +1 @@\n+${src}\ndiff --git a/other.ts b/other.ts\n--- a/other.ts\n+++ b/other.ts`;
     expect(buildWorktreeInput({ execFile: (_f, args) => args[0] === "diff" ? unified : "" }).toString()).toBe(`${src}\n`);
     const combined = `diff --cc config.ts\n--- a/config.ts\n+++ b/config.ts\n@@@ -1 -1 +1 @@@\n++${src}`;
-    expect(buildMergeInput({ execFile: (_f, args) => args.includes("--parents") ? "head parent\n" : args.includes("--merges") ? "historical-merge\n" : combined }).toString()).toBe(`${src}\n`);
+    expect(collectMerges({ execFile: (_f, args) => args.includes("--parents") ? "head parent\n" : args.includes("--merges") ? "historical-merge\n" : combined })).toEqual([{ path: "config.ts", lines: [src] }]);
   });
 
   it("omits large deleted bodies without dropping added or untracked worktree bytes", () => withTmp("gitleaks-worktree-relocation-", (dir) => {
@@ -221,10 +238,11 @@ describe("run-gitleaks", () => {
     writeFileSync(join(dir, "config.txt"), "pr-side\n"); git("commit", "-qam", "pr side");
     try { execFileSync("git", ["merge", "--no-commit", "main"], { cwd: dir, encoding: "utf8", stdio: "ignore" }); } catch {}
     const cred = ['++counter; const api', '_key = "', "A1b2C3d4E5f6G7h8", 'I9j0K1l2M3n4O5p6"'].join("");
-    writeFileSync(join(dir, "config.txt"), `${cred}\n`); git("add", "."); git("commit", "-qm", "merge with resolution-only credential");
+    writeFileSync(join(dir, "config.txt"), `${"resolved\n".repeat(130_000)}${cred}\n`); git("add", "."); git("commit", "-qm", "merge with resolution-only credential");
     writeFileSync(join(dir, "trailer.txt"), "later commit\n"); git("add", "."); git("commit", "-qm", "later pr commit");
     const execFile = (file: string, args: string[], opts: { encoding: "utf8" }) => execFileSync(file, args, { ...opts, cwd: dir }) as string;
-    expect(buildMergeInput({ baseRef: base, execFile, headRef: git("rev-parse", "HEAD") }).toString()).toContain(cred);
+    const [resolution, ...others] = collectMerges({ baseRef: base, execFile, headRef: git("rev-parse", "HEAD") });
+    expect([resolution.path, resolution.lines.length, resolution.lines.at(-1), others]).toEqual(["config.txt", 130_001, cred, []]);
     expect(git("rev-list", "--parents", "-n", "1", "HEAD").split(/\s+/g)).toHaveLength(2);
   }));
 
@@ -323,10 +341,10 @@ describe("run-gitleaks", () => {
 
   it.each(["range", "full", "tree", "worktree"])("uses trusted policy/cache but cwd git input for %s", async (mode) => {
     const policyRoot = resolve("/trusted/policy"), ensureBinary = vi.fn(fixtureBinary), input = Buffer.from("cwd git bytes\n");
-    const buildMerge = vi.fn(() => input), buildWorktree = vi.fn(() => input), runBinary = stubBinary(0);
+    const collectMerge = vi.fn(() => []), buildWorktree = vi.fn(() => input), runBinary = stubBinary(0);
     await expect(runGitleaks({
       argv: [`--${mode === "full" ? "range" : mode}`, `--policy-root=${policyRoot}`], env: gitRange(mode === "full" ? "000000" : "base", "head"),
-      ensureBinary, runBinary, buildMergeResolutionInput: buildMerge, buildWorktreeInput: buildWorktree, scanDecodedGzip, platformKey: "linux-x64",
+      ensureBinary, runBinary, collectMergeResolutions: collectMerge, buildWorktreeInput: buildWorktree, scanDecodedGzip, platformKey: "linux-x64",
     })).resolves.toEqual({ status: 0 });
     expect(ensureBinary).toHaveBeenCalledWith({ cacheRoot: resolve(policyRoot, ".cache/gitleaks"), platformKey: "linux-x64" });
     for (const call of runBinary.mock.calls) expect(call[1]).toContain(`--config=${resolve(policyRoot, ".gitleaks.toml")}`);
@@ -334,7 +352,7 @@ describe("run-gitleaks", () => {
     expect(scan[1]).toContain(`--gitleaks-ignore-path=${resolve(policyRoot, ".gitleaksignore")}`);
     expect(scan[1]).not.toContain("--config=.gitleaks.toml");
     if (mode === "range") expect(scan[1]).toContain("--log-opts=--no-merges base..head");
-    if (mode === "tree") expect(buildMerge).toHaveBeenCalledWith({ baseRef: "base", headRef: "head" });
+    if (mode === "tree") expect(collectMerge).toHaveBeenCalledWith({ baseRef: "base", headRef: "head" });
     if (mode === "worktree") expect(buildWorktree).toHaveBeenCalledOnce();
   });
 

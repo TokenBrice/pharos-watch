@@ -466,6 +466,8 @@ export function buildGitleaksWorktreeInput({
   return Buffer.concat(chunks);
 }
 
+interface MergeResolution { path: string; lines: string[] }
+
 /**
  * Lines merge commits introduce relative to *both* parents — i.e. content that
  * came from the conflict resolution rather than from either side's
@@ -476,31 +478,75 @@ export function buildGitleaksWorktreeInput({
  * already present in the PR-head parent by the time the checked-out merge is
  * diffed, so HEAD alone cannot see it.
  */
-export function buildGitleaksMergeResolutionInput({
+export function collectGitleaksMergeResolutions({
   baseRef = "origin/main",
   execFile = execFileSync,
   headRef = "HEAD",
 }: {
   baseRef?: string;
-  execFile?: (file: string, args: string[], options: { encoding: "utf8" }) => string;
+  execFile?: (file: string, args: string[], options: { encoding: "utf8"; maxBuffer?: number }) => string;
   headRef?: string;
-} = {}): Buffer {
+} = {}): MergeResolution[] {
   const parents = execFile("git", ["rev-list", "--parents", "-n", "1", "HEAD"], { encoding: "utf8" }).trim().split(/\s+/g);
-  const resolutionLines: string[] = [];
-  if (parents.length >= 3) resolutionLines.push(...combinedDiffResolutionLines(execFile, "HEAD"));
   const merges = execFile("git", ["rev-list", "--merges", `${baseRef}..${headRef}`], { encoding: "utf8" });
-  for (const merge of merges.trim().split(/\n+/g).filter(Boolean)) {
-    resolutionLines.push(...combinedDiffResolutionLines(execFile, merge));
-  }
-  return Buffer.from(`${resolutionLines.join("\n")}\n`);
+  const commits = new Set([...(parents.length >= 3 ? [parents[0]] : []), ...merges.trim().split(/\n+/g).filter(Boolean)]);
+  return [...commits].flatMap((commit) => {
+    // No size limit: a generated registry alone can exceed Node's 1 MiB default, and an unread merge must throw.
+    const combined = execFile("git", ["diff-tree", "--cc", "--no-color", "-r", commit], { encoding: "utf8", maxBuffer: Infinity });
+    return combined.split(/^(?=diff )/m).flatMap((diff) => {
+      const lines = addedHunkLines(diff, true);
+      // Git quotes unusual paths. Such a path stays as printed, matches no allowance and is scanned without one.
+      return lines.length > 0 ? [{ path: /^diff --(?:cc|combined) (.*)$/m.exec(diff)?.[1] ?? "", lines }] : [];
+    });
+  });
 }
 
-function combinedDiffResolutionLines(
-  execFile: (file: string, args: string[], options: { encoding: "utf8" }) => string,
-  commit: string,
-): string[] {
-  const combined = execFile("git", ["diff-tree", "--cc", "--no-color", "-r", commit], { encoding: "utf8" });
-  return addedHunkLines(combined, true);
+/**
+ * Scans each resolution under its repository path, so the reviewed path allowances apply as in the range scan.
+ * A synthetic key on the last line proves that Gitleaks read the file to its end. Files without that proof (paths
+ * the default rules skip, or an unreadable report) are returned, and the caller scans them without a path.
+ */
+function scanNamedMergeResolutions(
+  binaryPath: string,
+  resolutions: readonly MergeResolution[],
+  policyRoot: string | undefined,
+  runBinary: GitleaksRunner,
+): { status: number; unproven: MergeResolution[] } {
+  if (resolutions.length === 0) return { status: 0, unproven: [] };
+  const scanRoot = realpathSync(mkdtempSync(join(tmpdir(), "pharos-gitleaks-merge-")));
+  try {
+    // One directory per resolution: two merges can resolve the same path.
+    const files = resolutions.map(({ path, lines }, index) => {
+      const file = resolve(scanRoot, "files", String(index), path);
+      if (relative(resolve(scanRoot, "files", String(index)), file) !== path || path === "") return null;
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, `${lines.join("\n")}\naws_access_key_id = "${["AKIA", "Q7M2V3N4P6R2S3T5"].join("")}"\n`);
+      return file;
+    });
+    const report = resolve(scanRoot, "report.json");
+    const result = runBinary(binaryPath, [
+      // The synthetic keys are findings too, so its own "leaks found" line would mislead.
+      "detect", "--no-git", "--no-banner", "--redact", "--log-level=error", "--exit-code", "1",
+      `--config=${resolve(policyRoot ?? process.cwd(), ".gitleaks.toml")}`, "--gitleaks-ignore-path=/dev/null",
+      "--report-format=json", `--report-path=${report}`, `--source=${resolve(scanRoot, "files")}`,
+    ], { stdio: "inherit" });
+    if (result.error || result.status !== 1 || !existsSync(report)) return { status: 0, unproven: [...resolutions] };
+    const findings: { File: string; StartLine: number; RuleID: string }[] = JSON.parse(readFileSync(report, "utf8")) ?? [];
+    let status = 0;
+    const proven = new Set<string>();
+    for (const { File, StartLine, RuleID } of findings) {
+      const index = files.indexOf(resolve(scanRoot, "files", File));
+      if (StartLine === (resolutions[index]?.lines.length ?? NaN) + 1) {
+        if (RuleID === "aws-access-token") proven.add(files[index]!);
+        continue;
+      }
+      status = 1;
+      console.error(`[gitleaks] merge resolution finding: ${resolutions[index]?.path ?? File} line ${StartLine} (${RuleID})`);
+    }
+    return { status, unproven: resolutions.filter((_, index) => !files[index] || !proven.has(files[index])) };
+  } finally {
+    rmSync(scanRoot, { recursive: true, force: true });
+  }
 }
 
 const GZIP_PATHS = [":(glob)**/*.gz"];
@@ -968,7 +1014,7 @@ export function runGitleaksConfigSelfTest(
 
 export async function runGitleaks({
   argv = process.argv.slice(2),
-  buildMergeResolutionInput = buildGitleaksMergeResolutionInput,
+  collectMergeResolutions = collectGitleaksMergeResolutions,
   buildWorktreeInput = buildGitleaksWorktreeInput,
   env = process.env,
   ensureBinary = ensurePinnedGitleaks,
@@ -979,7 +1025,7 @@ export async function runGitleaks({
   argv?: string[];
   env?: NodeJS.ProcessEnv;
   ensureBinary?: (options?: { cacheRoot?: string; platformKey?: string }) => Promise<string>;
-  buildMergeResolutionInput?: (refs: { baseRef: string; headRef: string }) => Buffer;
+  collectMergeResolutions?: (refs: { baseRef: string; headRef: string }) => MergeResolution[];
   buildWorktreeInput?: () => Buffer;
   platformKey?: string;
   runBinary?: GitleaksRunner;
@@ -1053,9 +1099,13 @@ export async function runGitleaks({
       if (stdinMode) args.splice(5, 2, ...policyArgs);
       else args.splice(args.length - 1, 0, ...policyArgs);
     }
+    const named = mode === "tree"
+      ? scanNamedMergeResolutions(binaryPath, collectMergeResolutions({ baseRef: options.baseRef, headRef: options.headRef }), options.policyRoot, runBinary)
+      : { status: 0, unproven: [] };
+    status ||= named.status;
     const result = runBinary(binaryPath, args, {
       ...(mode === "worktree" ? { input: buildWorktreeInput() } : {}),
-      ...(mode === "tree" ? { input: buildMergeResolutionInput({ baseRef: options.baseRef, headRef: options.headRef }) } : {}),
+      ...(mode === "tree" ? { input: Buffer.from(`${named.unproven.flatMap(({ lines }) => lines).join("\n")}\n`) } : {}),
       stdio: stdinMode ? ["pipe", "inherit", "inherit"] : "inherit",
     });
     status ||= result.error ? 1 : result.status ?? 1;
