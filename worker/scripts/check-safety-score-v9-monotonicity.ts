@@ -98,9 +98,9 @@ Options:
  * Synthetic-share rises left after the loss of every incident clearance (#2739).
  * AUDF: its bridge control covers the whole token, and pricing the shared-bridge
  * share of such controls also lowers USDG and steakUSDG, which needs an owner
- * decision. EURe and XAUm: the bridge factor of Control itself.
+ * decision.
  */
-const CLEARANCE_LOSS_HELD_ASSETS: ReadonlySet<string> = new Set(["audf-forte", "eure-monerium", "xaum-matrixdock"]);
+const CLEARANCE_LOSS_HELD_ASSETS: ReadonlySet<string> = new Set(["audf-forte"]);
 
 interface SweepOutcome {
   name: string;

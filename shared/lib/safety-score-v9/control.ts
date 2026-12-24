@@ -111,6 +111,8 @@ export function evaluateV9EconomicControl(args: EvaluateV9EconomicControlArgs): 
       ) &&
         unresolvedCohort.share !== null && unresolvedCohort.share < unresolvedFullCeilingShareThreshold &&
         unresolvedCohort.controlKeys.has(control.controlKey) &&
+        // The known tier of a reviewed bridge binds from the ordinary share, with or without its incident clearance.
+        !args.incidentOnlyBridgeControlKeys?.has(control.controlKey) &&
         facts.supply.selectedBridgeRoutes.some(
           (row) => row.deploymentRouteKey === control.deploymentKey && row.reviewState !== "unmatched",
         )

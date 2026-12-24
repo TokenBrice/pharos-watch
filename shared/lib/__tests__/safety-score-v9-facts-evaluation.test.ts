@@ -1013,11 +1013,11 @@ describe("Safety Score v9 fact evaluation", () => {
 
   it("keeps a known bridge weakness priced when only its incident clearance is missing", () => {
     type Control = V9AssetFactsV2["controls"][number];
-    const run = (gaps?: Partial<Control>, route: { lapsedReview?: true; upperBound?: true } = {}) => {
+    const run = (gaps?: Partial<Control>, route: { lapsedReview?: true; upperBound?: true } = {}, share = 0.4, tier: "external-lock-mint" | "external-validated-network" = "external-lock-mint") => {
       const input = coreFixture();
       const asset = input.assets[0]! as unknown as V9AssetFactsV2;
       asset.dependencies.edges = [];
-      const control: Control = { ...bridgeControl(asset, "elm", 0.4, "bridge:elm"), economicLossScope: "deployment" };
+      const control: Control = { ...bridgeControl(asset, "elm", share, "bridge:elm"), economicLossScope: "deployment" };
       if (gaps) {
         const gap = createV9FactGapV3({
           gapId: "alpha:gap:elm", reasonCode: "unresolved-control-identity", ownerDomain: "control", policyRuleId: "v9.control.review",
@@ -1031,18 +1031,21 @@ describe("Safety Score v9 fact evaluation", () => {
       asset.controls.push(control);
       asset.economicControlReview.bridge = {
         status: knownStatus("evidence:base", "control.bridge.review"),
-        routes: [{ controlKey: control.controlKey, tier: "external-lock-mint", ...(route.lapsedReview && { lapsedReview: true }) }],
+        routes: [{ controlKey: control.controlKey, tier, ...(route.lapsedReview && { lapsedReview: true }) }],
       };
       Object.assign(asset.supply, {
-        selectedBridgeRoutes: [{ ...bridgeSupplyRow(control.deploymentKey, 0.4), ...(route.upperBound && { evidenceKind: "upper-bound" }) }, bridgeSupplyRow("ethereum:native", 0.6)],
+        selectedBridgeRoutes: [{ ...bridgeSupplyRow(control.deploymentKey, share), ...(route.upperBound && { evidenceKind: "upper-bound" }) }, bridgeSupplyRow("ethereum:native", 1 - share)],
         selectedRouteSupplyShare: 1, unknownRouteSupplyShare: 0, unreviewedRouteSupplyShare: 0,
       });
       const { scoreInput, trace } = evalInputAsset(input);
-      return { score: trace.preCapScore!, basis: scoreInput.pillars.control.structuralSignals.find((s) => s.kind === "material-bridge")?.responsibility };
+      return { score: trace.preCapScore!, control: scoreInput.pillars.control.score, basis: scoreInput.pillars.control.structuralSignals.find((s) => s.kind === "material-bridge")?.responsibility };
     };
     const cleared = run();
     expect(cleared.basis).toBe("measured-adverse");
     expect(run({})).toEqual(cleared);
+    // Between the 10% and 15% share floors only a route with other gaps leaves the Control pillar.
+    const small = (gaps?: Partial<Control>) => run(gaps, {}, 0.12, "external-validated-network").control;
+    expect([small(), small({}), small({ claimImpairment: "unknown" })]).toEqual([65, 65, 75]);
     for (const [gaps, route] of [
       [{ capSemantics: { kind: "unknown", bound: null } }], [{ claimImpairment: "unknown" }], [{ scopedQuestionFresh: true }],
       [{ authority: { authorityKey: "elm", model: "unknown", threshold: null } }], [{}, { lapsedReview: true }], [{}, { upperBound: true }],

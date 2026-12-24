@@ -2224,6 +2224,8 @@ export function evaluateV9Asset({
   const control = evaluateV9EconomicControl({
     facts: asset,
     ...asset.economicControlReview,
+    incidentOnlyBridgeControlKeys: new Set(asset.controls
+      .filter((control) => isIncidentOnlyReviewedBridgeControl(asset, control)).map((control) => control.controlKey)),
     ...(() => {
       const ageDays = resolvedIncidentAgeDays(
         asset.economicControlReview.mint.latestResolvedIncidentAtSec,

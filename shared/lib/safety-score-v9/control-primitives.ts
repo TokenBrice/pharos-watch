@@ -80,6 +80,8 @@ export interface EvaluateV9EconomicControlArgs {
   mint: V9MintMechanismReview;
   oracle: V9OracleControlReview;
   bridge: V9BridgeControlReview;
+  /** Reviewed bridge controls that miss only the clearance of their incident history. */
+  incidentOnlyBridgeControlKeys?: ReadonlySet<string>;
   /**
    * Exact elapsed days since the mint review's most recent resolved incident.
    * Absent ages retain the initial cap on a recorded resolved control incident.
