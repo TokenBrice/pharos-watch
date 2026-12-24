@@ -150,7 +150,7 @@ describe("curated on-chain supply paths", () => {
     { id: "usd3-3jane", chains: ["ethereum", "base"], zero: ["base"], canonical: "ethereum" },
     { id: "witry-brix", chains: ["ethereum", "megaeth", "robinhood"], zero: ["robinhood"], canonical: "ethereum" },
     { id: "paxg-paxos", chains: ["ethereum", "solana", "base", "robinhood"], zero: [] },
-    { id: "ousd-open-standard", chains: ["tempo", "ethereum", "base", "solana"], zero: [] },
+    { id: "ousd-open-standard", chains: ["tempo", "ethereum", "base", "solana"], zero: [], decimals: [6, 6, 6, 6] },
     { id: "ftusd-flying-tulip", chains: ["ethereum", "sonic", "bsc"], zero: [] },
     { id: "pyusdx-moonpay", chains: ["ethereum", "arbitrum", "monad", "base", "0g"], zero: ["base", "0g"] },
     { id: "thbill-theo", chains: ["ethereum", "arbitrum", "base", "hyperevm", "stable"], zero: ["base"], canonical: "ethereum" },
@@ -164,13 +164,15 @@ describe("curated on-chain supply paths", () => {
     { id: "usdrf-realfi", chains: ["cardano", "ethereum"], zero: [] },
     { id: "xaum-matrixdock", chains: ["ethereum", "bsc", "sui", "plume", "solana", "stellar", "hyperevm", "arc"], zero: ["plume", "hyperevm"] },
     { id: "idrx-idrx", chains: ["polygon", "base", "bsc", "celo", "klaytn", "monad", "gnosis", "etherlink", "worldchain", "solana", "solana"], zero: ["etherlink"] },
-  ])("requires the complete reviewed NAV roster and accounting policy for $id", ({ id, chains, zero, canonical }) => {
+  ])("requires the complete reviewed NAV roster and accounting policy for $id", ({ id, chains, zero, canonical, decimals }) => {
     const meta = TRACKED_META_BY_ID.get(id)!;
     const selected = selectCuratedAggregateOnchainSupplyProbeContracts(meta);
     expect(selected?.map(({ config }) => config.chain)).toEqual(chains);
     expect(selected?.map(({ contract }) => contract).sort((a, b) => a.chain.localeCompare(b.chain)))
       .toEqual(meta.contracts!.filter(({ address }) => !CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS[id]?.some((row) => row.address === address))
         .sort((a, b) => a.chain.localeCompare(b.chain)));
+    // Supply divides by the registry's decimals, so a zero-list-supply repair needs its own expectation.
+    if (decimals) expect(selected?.map(({ contract }) => contract.decimals)).toEqual(decimals);
     expect(selected?.filter(({ config }) => config.allowZeroSupply).map(({ config }) => config.chain)).toEqual(zero);
     expect(CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS[id]).toBe(canonical);
     expect(hasRuntimeOnchainSupplyPath(meta)).toBe(true);

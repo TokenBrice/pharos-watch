@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { parse } from "yaml";
-import { overlaysInForce } from "../../../scripts/ci/check-safety-score-v9-data";
+import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { overlaysInForce } from "../check-live-reserve-ratios";
 
 type Step = { id?: string; name?: string; uses?: string; with?: Record<string, string | number>; run?: string; env?: Record<string, string>; if?: string; "continue-on-error"?: boolean; "timeout-minutes"?: number };
 const root = resolve(import.meta.dirname, "../../..");
@@ -83,17 +85,25 @@ describe("curation sweep executable workflow contract", () => {
 
   // Runs the real step and check; only the Wrangler read is a stub.
   it.each([
-    ["lists nothing for a clean set", [{ ratio: 1, ratio_type: "integer" }], 0, "Safety Score data OK"],
-    ["lists a low ratio without failing", [{ ratio: 0.5, ratio_type: "real" }], 0, "usdc-circle: live ratio 0.5"],
-    ["fails on empty rows", [], 1, "live-ratios-unavailable"],
-    ["fails on a boolean ratio", [{ ratio: 1, ratio_type: "true" }], 1, "live-ratios-unavailable"],
-  ])("live reserve ratios: %s", (_, rows, status, report) => {
+    ["lists nothing for a clean set", [1], 0, 0, "1 current ratios checked"],
+    ["lists a low ratio without failing", [0.5], 0, 0, "usdc-circle: live ratio 0.5"],
+    ["does not call a retained snapshot live", [1], 10, 0, "0 current ratios checked, 0 to review, 1 without admitted evidence\nWithout admitted evidence, so they prove nothing about today: usdc-circle 1 (stale; fetched"],
+    ["fails on empty rows", [], 0, 1, "live-ratios-unavailable"],
+    ["fails on a boolean ratio, even in a rejected snapshot", [true], 0, 1, "live-ratios-unavailable"],
+    ["fails on a row without columns", [undefined], 0, 1, "live-ratios-unavailable"],
+  ])("live reserve ratios: %s", (_, ratios, ageDays, status, report) => {
     const dir = tempDir();
     for (const path of ["agents/sweep", "worker"]) mkdirSync(join(dir, path), { recursive: true });
-    const results = rows.map((row) => ({ stablecoin_id: "usdc-circle", ...row }));
-    writeFileSync(join(dir, "npx"), `#!/bin/bash\necho '${JSON.stringify([{ success: true, results }])}'\n`, { mode: 0o755 });
-    writeFileSync(join(dir, "npm"),
-      '#!/bin/bash\nargs=("${@/#agents/$PWD/agents}"); cd "$ROOT"; export PATH="$REAL_PATH"; exec npm "${args[@]}"\n', { mode: 0o755 });
+    const config = WORKER_TRACKED_META_BY_ID.get("usdc-circle")!.liveReservesConfig!;
+    const at = Math.floor(Date.now() / 1_000) - ageDays * 86_400;
+    const results = ratios.map((collateralizationRatio) => collateralizationRatio === undefined ? {} : ({
+      stablecoin_id: "usdc-circle", source: config.adapter, config_fingerprint: computeLiveReserveConfigFingerprint(config),
+      fetched_at: at, last_success_at: at, attempt_id: "a", last_success_attempt_id: "a", slices: collateralizationRatio === true ? "[]" : '[{"name":"Cash","pct":100,"risk":"low"}]',
+      metadata: JSON.stringify({ freshnessMode: "verified", sourceTimestamp: at, collateralizationRatio }),
+    }));
+    writeFileSync(join(dir, "npx"), `#!/bin/bash
+[ "$2" = wrangler ] && { echo '${JSON.stringify([{ success: true, results }])}'; exit; }
+args=("\${@/#agents/$PWD/agents}"); cd "$ROOT"; export PATH="$REAL_PATH"; exec npx "\${args[@]}"\n`, { mode: 0o755 });
     const output = join(dir, "outputs");
     const result = spawnSync("bash", ["-c", stepRun("ratios")], {
       cwd: dir, encoding: "utf8",

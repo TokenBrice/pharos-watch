@@ -42,7 +42,7 @@
   "computedAssetTotal": "2587539431",
   "reportedLiabilityTotal": "2582046813",
   "extraction": {
-    "tool": "Poppler pdftotext -layout",
+    "tool": "Poppler pdftotext -layout with visual review of the page 4 signature date",
     "parserVersion": "26.12.0",
     "normalizedTextSha256": "58289a9b16c6d218a6dda2f89c7bf38db2f80a1caad5f1f67e5ab3375b2c602d",
     "pageCount": 14

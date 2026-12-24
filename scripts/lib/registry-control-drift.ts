@@ -171,14 +171,20 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
   const rpc = async (url: string, method: string, params: unknown[]): Promise<string | null> => {
     for (let attempt = 1; ; attempt++) {
       if (limit.aborted || ++requests > REQUEST_LIMIT) throw new Error("control-read-limit");
-      const body: unknown = await fetchImpl(url, {
+      const answer: unknown = await fetchImpl(url, {
         method: "POST", headers: { "Content-Type": "application/json", "User-Agent": "registry-drift-check/1" }, redirect: "error",
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.any([limit, AbortSignal.timeout(15_000)]),
-      }).then((response) => response.json()).catch(() => null);
+      }).then(async (response) => {
+        if (response.ok) return response.json();
+        await response.body?.cancel();
+        return null;
+      }).catch(() => null);
+      const { result, error } = isRecord(answer) ? answer : {};
       // A block is read only for its time.
-      const result = isRecord(body) && isRecord(body.result) ? body.result.timestamp : isRecord(body) && body.result;
-      if (typeof result === "string") return result;
-      if (isRecord(body) && isRecord(body.error) && /revert|execution error|opcode/i.test(String(body.error.message))) return null;
+      const value = isRecord(result) ? result.timestamp : result;
+      // An answer with both a result and an error proves neither.
+      if (typeof value === "string" && error == null) return value;
+      if (result == null && isRecord(error) && /revert|execution error|opcode/i.test(String(error.message))) return null;
       if (attempt === 3) throw new Error("control-read-failed");
       await delay(attempt * retryDelayMs);
     }
@@ -210,11 +216,18 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
   };
 }
 
+/** The digest binds an accepted row to this one difference, so a later change is reported again. */
+export const differenceKey = (subject: string, difference: string) => `${subject}#${createHash("sha256").update(difference).digest("hex").slice(0, 8)}`;
 const claimOf = (findingKey: string) => findingKey.split("#")[0]!;
+
+/** What the operator showed. Two values may both be in the record, so verdicts alone cannot confirm each other. */
+const observed = (fact: ControlFact, { safe, implementation, admin, adminOwner, owner }: ContractState) => JSON.stringify({
+  safe: safe && [safe.threshold, ...safe.owners.toSorted()], implementation, admin: [admin, adminOwner], "admin-owner": adminOwner, owner,
+}[fact] ?? null);
 
 /**
  * A match needs one operator, or two when the open issue lists the value. A difference or an unexpected empty value is
- * read again from a second one. Two different answers, or an empty value that no second operator confirms, count as not read.
+ * read again from a second one. Two different values, or an empty value that no second operator confirms, count as not read.
  */
 export async function compareControls(
   coins: readonly ControlledCoin[], earlier: readonly Finding[] = [], read: ControlReader = createControlReader(),
@@ -228,25 +241,25 @@ export async function compareControls(
   const unsettled = new Set<string>();
   let [compared, nothing, elsewhere] = [0, 0, 0];
   const judge = async (rows: readonly Claim[], operators: readonly string[]) => {
-    const answers = new Map(rows.map((row) => [row, [] as ReturnType<Claim["judge"]>[]]));
+    const answers = new Map(rows.map((row) => [row, [] as { verdict: ReturnType<Claim["judge"]>; value: string }[]]));
     const facts = new Set(rows.map((row) => row.fact));
     let answered = 0;
     for (const url of operators) {
       const state = await read(url, rows[0]!.address, facts).catch(() => null);
       if (!state) continue;
-      for (const [row, seen] of answers) seen.push(row.judge(state));
-      if (++answered === 2 || ![...answers].some(([{ key }, [first]]) => typeof first === "string" || inIssue.has(key))) break;
+      for (const [row, seen] of answers) seen.push({ verdict: row.judge(state), value: observed(row.fact, state) });
+      if (++answered === 2 || ![...answers].some(([{ key }, [first]]) => typeof first?.verdict === "string" || inIssue.has(key))) break;
     }
-    for (const [row, [first, second]] of answers) {
+    for (const [row, [answer, second]] of answers) {
+      const first = answer?.verdict;
       const empty = !first && first !== false;
-      if (empty || second !== first) unsettled.add(row.key);
-      if (first === undefined || (second === undefined ? first === "" : second !== first)) unread.set(row.key, row.chain);
+      if (empty || second?.value !== answer?.value) unsettled.add(row.key);
+      if (first === undefined || (second === undefined ? first === "" : second.value !== answer?.value)) unread.set(row.key, row.chain);
       else if (empty) nothing += 1;
       else if (first === false) elsewhere += 1;
       else {
         compared += 1;
-        // The digest binds an accepted row to this one difference, so a later change is reported again.
-        if (first !== true) findings.push({ key: `${row.key}#${createHash("sha256").update(first).digest("hex").slice(0, 8)}`, text: second === undefined ? `${first} (one operator)` : first });
+        if (first !== true) findings.push({ key: differenceKey(row.key, first), text: second === undefined ? `${first} (one operator)` : first });
       }
     }
   };

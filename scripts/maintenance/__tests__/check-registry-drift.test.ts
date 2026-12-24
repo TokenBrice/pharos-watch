@@ -8,6 +8,7 @@ import { compareControls, createControlReader, type ContractState, type Controll
 const NOW = Date.parse("2026-12-24");
 const keys = (result: { findings: { key: string }[] }) => result.findings.map((finding) => finding.key);
 const coin = (id: string, extra: Partial<RegistryCoin> = {}): RegistryCoin => ({ id, symbol: id.toUpperCase(), geckoId: id, ...extra });
+const addr = (digit: string) => `0x${digit.repeat(40)}`;
 const published = (rows: object[], status = "fresh") => readPublishedCoins({ _meta: { status },
   peggedAssets: rows.map((row) => ({ circulating: { peggedUSD: 0 }, supplySource: "onchain-total-supply", ...row })) });
 
@@ -23,7 +24,14 @@ describe("registry drift", () => {
       { id: "onyc", platforms: { ethereum: "0xad6cbfc79da040713bffb939f16927c15badc837" } }, { id: "gone", platforms: { ethereum: eth } },
     ], [["ethereum", 1], ["ink", 57073], ["xdc-network", 50], ["xrp", null, "XRP Ledger"], ["stellar", null]]
       .map(([id, chain_identifier, name = id]) => ({ id, chain_identifier, name })));
-    expect(keys(result)).toEqual(["eurc:ink", "onyc:ethereum"]);
+    expect(keys(result).map((key) => key.split("#")[0])).toEqual(["eurc:ink", "onyc:ethereum"]);
+  });
+
+  it("accepts the reviewed contract only, not another one on the same chain", async () => {
+    const brz = (avalanche: string) => runSection("deployments", async () => compareDeployments([coin("brz-transfero")],
+      [{ id: "brz-transfero", platforms: { avalanche } }], [{ id: "avalanche", chain_identifier: 43114 }]), NOW);
+    const [reviewed, other] = [await brz("0x491A4EB4f1fc3bff8e1d2fc856a6a46663ad556f"), await brz(addr("a"))];
+    expect([reviewed.accepted, reviewed.findings, other.accepted, other.findings.length]).toEqual([1, [], 0, 1]);
   });
 
   it("compares current on-chain supply and never reads CoinGecko's zero as a supply", () => {
@@ -70,13 +78,11 @@ describe("registry drift", () => {
     await expect(checkLinks([coin("a", { links })], async () => "dead", 0)).rejects.toThrow("no-link-answered");
   });
 
-  const addr = (digit: string) => `0x${digit.repeat(40)}`;
-
   it("reports a changed Safe, proxy or owner only after a real comparison", async () => {
-    const [token, admin, safe, impl, owners] = [addr("a"), addr("b"), addr("c"), addr("d"), [addr("1"), addr("2")]];
+    const [token, admin, safe, impl, impl2, owners] = [addr("a"), addr("b"), addr("c"), addr("d"), addr("6"), [addr("1"), addr("2")]];
     const coins: ControlledCoin[] = [{ id: "x", contracts: [{ chain: "ethereum", address: token }, { chain: "base", address: token }], mintAuthority: {
       controls: [{ chain: "ethereum", address: safe, deploymentRefs: [`ethereum:${token}`], authorityType: "safe", threshold: 2, signerCount: 2, safe: { owners } }],
-      upgradeability: { deploymentRefs: [`ethereum:${token}`], proxyAddresses: [token, addr("e")], implementationAddresses: [impl], adminAddresses: [admin, "0x77777777...77"] },
+      upgradeability: { deploymentRefs: [`ethereum:${token}`], proxyAddresses: [token, addr("e")], implementationAddresses: [impl, impl2], adminAddresses: [admin, "0x77777777...77"] },
     } }];
     const recorded: ContractState = { safe: { threshold: 2, owners }, implementation: impl, admin, adminOwner: safe, owner: safe };
     let earlier: { key: string; text: string }[] = [];
@@ -89,7 +95,7 @@ describe("registry drift", () => {
     };
     const [same, moved] = [{}, { implementation: addr("9") }];
     expect(await check(same, moved)).toEqual([5, true, false]);
-    expect(await check(moved, moved)).toEqual([5, `implementation is ${addr("9")}, recorded ${impl}`, false, false]);
+    expect(await check(moved, moved)).toEqual([5, `implementation is ${addr("9")}, recorded ${impl}, ${impl2}`, false, false]);
     expect(await check(moved, null)).toEqual([5, expect.stringMatching(/ \(one operator\)$/), true, false]);
     // Two answers that disagree, or a proxy form the check cannot read, settle nothing.
     const none = { implementation: null };
@@ -104,9 +110,13 @@ describe("registry drift", () => {
       expect(await check({ owner })).toEqual([5, `owner() is ${owner}, not named in the record (one operator)`, true, false]);
     }
     expect(await check(null)).toEqual([0, true, true]);
-    // A value the open issue lists needs two equal answers before its finding goes.
+    // A value the open issue lists needs two equal answers before its finding goes. Two recorded implementations are not equal.
     earlier = [{ key: `x:ethereum:${token}:implementation#0`, text: "" }];
-    expect([await check(same), await check(same, moved), await check(same, same)]).toEqual([[5, true, false], [4, true, false], [5, false, false]]);
+    expect([await check(same), await check(same, moved), await check(same, { implementation: impl2 })])
+      .toEqual([[5, true, false], [4, true, false], [4, true, false]]);
+    // The order of the signers does not matter.
+    earlier = [{ key: `x:ethereum:${safe}:safe#0`, text: "" }];
+    expect([await check(same), await check(same, { safe: { threshold: 2, owners: owners.toReversed() } })]).toEqual([[5, true, false], [5, false, false]]);
     // An owner that the record names elsewhere, in full or shortened, was read and settles its finding.
     earlier = [{ key: `x:ethereum:${token}:owner#0`, text: "" }];
     for (const owner of [owners[1], addr("7")]) expect(await check({ owner }, { owner })).toEqual([4, false, false]);
@@ -114,15 +124,18 @@ describe("registry drift", () => {
 
   it("reads old proxy slots and never takes a failed call for an empty one", async () => {
     const word = (address: string) => `0x${address.slice(2).padStart(64, "0")}`;
-    const read = (answer: (method: string, target: string) => object, blockAgeHours = 0) => createControlReader(async (_, init) => {
+    const read = (answer: (method: string, target: string) => object, blockAgeHours = 0, status = 200) => createControlReader(async (_, init) => {
       const { method, params } = JSON.parse(String(init!.body));
       if (method === "eth_getBlockByNumber") return Response.json({ result: { timestamp: `0x${Math.floor(Date.now() / 1000 - blockAgeHours * 3600).toString(16)}` } });
-      return Response.json(answer(method, method === "eth_call" ? params[0].data : params[1].slice(0, 6)));
+      return Response.json(answer(method, method === "eth_call" ? params[0].data : params[1].slice(0, 6)), { status });
     }, 60_000, 0)("https://rpc.test", addr("a"), new Set(["implementation", "owner"]));
     const old: Record<string, string> = { "0x7050": addr("d"), "0x10d6": addr("b") };
     expect(await read((method, target) => method === "eth_call" ? { error: { code: 3, message: "execution reverted" } } : { result: word(old[target] ?? "0x0") }))
       .toEqual({ implementation: addr("d"), admin: addr("b"), adminOwner: null, owner: null });
-    await expect(read(() => ({ error: { message: "rate limit" } }))).rejects.toThrow("control-read-failed");
+    const [result, error] = [word(addr("d")), { message: "rate limit" }];
+    for (const [answer, status] of [[{ error }, 200], [{ result }, 503], [{ result, error }, 200]] as const) {
+      await expect(read(() => answer, 0, status)).rejects.toThrow("control-read-failed");
+    }
     for (const hours of [2, -2]) await expect(read(() => ({ result: word("0x0") }), hours)).rejects.toThrow("control-read-stale");
   });
 

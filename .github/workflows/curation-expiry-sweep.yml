@@ -68,9 +68,9 @@ jobs:
         run: |
           set +e
           (cd worker && npx --no-install wrangler d1 execute stablecoin-db --remote --json \
-            --command "SELECT stablecoin_id, json_extract(metadata, '$.collateralizationRatio') AS ratio, json_type(metadata, '$.collateralizationRatio') AS ratio_type FROM reserve_composition WHERE json_extract(metadata, '$.collateralizationRatio') IS NOT NULL") \
+            --command "SELECT c.*, s.last_success_at, s.last_success_attempt_id FROM reserve_composition c LEFT JOIN reserve_sync_state s USING (stablecoin_id) WHERE json_extract(c.metadata, '$.collateralizationRatio') IS NOT NULL") \
             > agents/sweep/live-ratios.json || exit 1
-          npm run -s check:safety-score-v9-data -- --live-ratios agents/sweep/live-ratios.json 2>&1 | tee agents/sweep/live-ratios.md
+          npx --no-install tsx worker/scripts/check-live-reserve-ratios.ts --rows agents/sweep/live-ratios.json 2>&1 | tee agents/sweep/live-ratios.md
           codes=("${PIPESTATUS[@]}")
           status=${codes[0]}
           # Exit 3 lists coins to review, so the check itself worked. Any other failure, or a report that

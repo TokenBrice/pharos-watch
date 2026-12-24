@@ -13,6 +13,15 @@ export const PROFILE: CompilerProfile = {
   engagement: "Independent reasonable assurance under Singapore Standard on Assurance Engagements 3000",
   conclusion: "unmodified",
   unit: "USD",
+  // Poppler cannot map the second digit of the page 4 signature date, so only the exact reviewed artifact may supply it.
+  reviewedImageExtraction: {
+    reportSha256: "2da7ab6a8d56fd25416a57a875d951662c4be36d1087d897a5ad9b4484d96a92",
+    reportByteLength: 543428,
+    normalizedTextSha256: "58289a9b16c6d218a6dda2f89c7bf38db2f80a1caad5f1f67e5ab3375b2c602d",
+    pageCount: 14,
+    tool: "Poppler pdftotext -layout with visual review of the page 4 signature date",
+    text: "Singapore 23 December 2026",
+  },
   // The November 12 comparison column is not additive.
   assetRows: [
     { code: "cash", label: "Cash", pattern: /^\s*Cash\s+\$?[0-9][0-9,]*\s+\$?([0-9][0-9,]*)\s*$/m },
@@ -27,15 +36,17 @@ export const PROFILE: CompilerProfile = {
     { label: "KPMG LLP", pattern: /KPMG LLP/ },
     { label: "examined instant", pattern: /12 November 2026 and 30 November 2026 at 5:00 PM United\s+States Eastern Time/ },
     { label: "examined column order", pattern: /November 12, 2026\s+November 30, 2026/ },
-    // Page 4 reads 23 December 2026. Poppler cannot map the second digit.
-    { label: "signature date", pattern: /Singapore\s+2\S December 2026/ },
+    { label: "signature date", pattern: /Singapore\s+23 December 2026/ },
     { label: "no repurchase agreements", pattern: /^\s*Repurchase agreements, at fair value\s+-\s+-\s*$/m },
     { label: "assurance standard", pattern: /Singapore Standard on Assurance Engagements 3000/ },
     { label: "examined exhibits", pattern: /Exhibits A, B and C have been properly prepared and presented, in all material respects, in\s+accordance with the Criteria/ },
     { label: "unmodified conclusion", pattern: /In our opinion, the Management.s Assertion has been properly stated[\s\S]*?in all material respects/ },
     { label: "all tokens redeemable", pattern: /All USDG tokens are redeemable\. There are no temporary or permanent USDG nonredeemable tokens/ },
   ],
-  rejectedText: [{ label: "qualified/adverse/disclaimed opinion", pattern: MODIFIED_OPINION_PATTERN }],
+  rejectedText: [
+    { label: "qualified/adverse/disclaimed opinion", pattern: MODIFIED_OPINION_PATTERN },
+    { label: "another signature date", pattern: /Singapore\s+(?!23 December 2026)\d{1,2} [A-Z][a-z]+ 20\d\d/ },
+  ],
   reportedTotals: [
     { label: "Exhibit A redeemable tokens", expected: "2582046813", pattern: /USDG tokens as of November 30, 2026[\s\S]*?Total USDG redeemable tokens\s+d\.\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+([\d,]+)\s*$/m },
     { label: "Exhibit B redemption assets", expected: "2587539431", pattern: /^\s*Total Redemption Assets\s+\$[\d,]+\s+\$([\d,]+)\s*$/m },
