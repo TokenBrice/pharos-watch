@@ -4,6 +4,7 @@ import { encodeAddress, encodeUint256 } from "../../../lib/evm-selectors";
 import { adaptCapVaultState } from "../cap-vault";
 import { deriveEffectiveDependencySet } from "@shared/lib/dependency-derivation";
 import {
+  abiWords,
   adapterFixture,
   expectAdapterWarning,
   expectedSlice,
@@ -18,6 +19,9 @@ const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eB48";
 const WTGXX = "0x434558cb1ebe9950e8a66f1ef8a15a473dce7d8c";
 const WTGXX_ORACLE = "0xd13cb763c43b5c058e7ec40176962c5030f4eb49";
 const CAP_NOW = 1_776_154_391;
+const CAP_RESERVE_VAULT = "0x3ed6aa32c930253fc990de58ff882b9186cd0072";
+const CAP_AUSDC = "0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c";
+const CAP_RUSDY = "0xaf37c1167910ebc994e266949387d2c7c326b879";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -42,6 +46,8 @@ function capNetwork(options: {
   nullField?: "decimals" | "totalSupplies" | "totalBorrows" | "available";
   navAnswer?: bigint;
   navUpdatedAt?: number;
+  invested?: bigint;
+  reserveVault?: bigint;
 } = {}) {
   const assets = options.assets ?? [USDC];
   const byAddress = (record: Record<string, bigint>) => {
@@ -68,6 +74,15 @@ function capNetwork(options: {
       ? null
       : available(argumentAddress(call.data)) ?? (argumentAddress(call.data) === WTGXX.toLowerCase() ? 50n * 10n ** 18n : 50_000_000n),
     [`${CAP_VAULT}:0x2e48152c`]: options.paused === undefined ? false : options.paused,
+    // Fractional reserve reads: nothing is placed with a strategy by default.
+    [`${CAP_VAULT}:0x8bee2a8e`]: options.reserveVault ?? BigInt(CAP_RESERVE_VAULT),
+    [`${CAP_VAULT}:0xbaf11db8`]: options.invested ?? 0n,
+    [`${CAP_RESERVE_VAULT}:0x9aa7df94`]: 0n,
+    [`${CAP_RESERVE_VAULT}:0x39ebf823`]: abiWords(1n, 1n, (options.invested ?? 0n) / 2n, 0n),
+    [`${CAP_AUSDC}:0x70a08231`]: (options.invested ?? 0n) / 2n,
+    [`${CAP_AUSDC}:0x313ce567`]: 6n,
+    [`${CAP_RUSDY}:0x70a08231`]: (options.invested ?? 0n) / 2n * 10n ** 12n,
+    [`${CAP_RUSDY}:0x313ce567`]: 18n,
     [`${WTGXX_ORACLE}:0x313ce567`]: 8n,
     [`${WTGXX_ORACLE}:0xfeaf968c`]: encodeLatestRoundData({
       answer: options.navAnswer ?? 100_000_000n,
@@ -146,6 +161,44 @@ describe("adaptCapVaultState", () => {
       },
     });
     expect(result.warnings?.some((warning) => warning.code === "cap-asset-paused")).toBe(true);
+  });
+
+  const split = (overrides: Partial<NonNullable<Parameters<typeof adaptCapVaultState>[0]["assets"][number]["deployment"]>> = {}) =>
+    adaptCapVaultState({
+      contractAddress: CAP_VAULT,
+      supplyUsd: 100,
+      assets: [makeCapAsset({
+        coinId: "usdc-circle", depType: "collateral", totalBorrowed: 40, available: 60,
+        deployment: {
+          loans: { name: "Loans", risk: "high" }, invested: 58, uninvested: 0,
+          strategies: [
+            { address: WTGXX, holding: USDC, name: "Aave", risk: "medium", coinId: "usdc-circle", depType: "collateral", debt: 38, held: 38 },
+            { address: WTGXX_ORACLE, holding: WTGXX, name: "rUSDY", risk: "medium", coinId: "usdy-ondo-finance", depType: "collateral", debt: 20, held: 20.1 },
+          ],
+          ...overrides,
+        },
+      })],
+    });
+
+  it("splits a vault asset into idle units, loans and strategy positions without moving capacity", () => {
+    const result = split();
+    const key = `cap-vault:${USDC.toLowerCase()}`;
+    expect(result.slices).toEqual([
+      expectedSlice(`${key}:loans`, "Loans", 40, "high"),
+      expectedSlice(`${key}:${WTGXX}`, "Aave", 38, "medium", "usdc-circle", "collateral"),
+      expectedSlice(`${key}:${WTGXX_ORACLE}`, "rUSDY", 20, "medium", "usdy-ondo-finance", "collateral"),
+      expectedSlice(key, "Idle USDC", 2, "low", "usdc-circle", "collateral"),
+    ]);
+    expect(result.metadata).toMatchObject({ totalReserveUsd: 100, unknownExposurePct: 0, redemption: { capacityUsd: 60 } });
+  });
+
+  it("publishes units in unreviewed strategies as unknown and rejects contradicting books", () => {
+    const unmapped = split({ strategies: [] });
+    expect(unmapped.metadata).toMatchObject({ unknownExposurePct: expect.closeTo(58) });
+    expectAdapterWarning(unmapped, "cap-vault-unmapped-strategy");
+    expect(() => split({ invested: 50 })).toThrow("exceed the balance the vault invested");
+    const short = { address: WTGXX, holding: USDC, name: "Aave", risk: "medium" as const, debt: 58, held: 50 };
+    expect(() => split({ strategies: [short] })).toThrow("holds less than its recorded debt");
   });
 
   it("emits the on-chain redeem fee in redemption telemetry and passes validation", () => {
@@ -410,7 +463,7 @@ describe("fetchCapVaultReserves", () => {
   });
 
   it.each([true, false])("distinguishes an observed pause from measured zero available float (%s)", async (paused) => {
-    const { result } = await runCap(capNetwork({ paused, available: { [USDC]: 0n } }));
+    const { result } = await runCap(capNetwork({ paused, totalBorrows: { [USDC]: 50_000_000n }, available: { [USDC]: 0n } }));
     expect(result.metadata?.redemption).toMatchObject({
       capacityUsd: 0, routeStatus: paused ? "paused" : "degraded", routeStatusSource: "onchain",
     });
@@ -447,7 +500,7 @@ describe("fetchCapVaultReserves", () => {
       }), { nowSec: now });
 
     expect(result.slices).toEqual([
-      expectedSlice("cap-vault:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "USDC", 50, "low", "usdc-circle", "collateral"),
+      expectedSlice("cap-vault:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "Idle USDC", 50, "low", "usdc-circle", "collateral"),
       expectedSlice("cap-vault:0x434558cb1ebe9950e8a66f1ef8a15a473dce7d8c", "WTGXX", 50, "low", "wtgxx-wisdomtree", "collateral"),
     ]);
     expect(result.warnings?.some((warning) => warning.code === "unknown-vault-asset") ?? false).toBe(false);
@@ -470,6 +523,16 @@ describe("fetchCapVaultReserves", () => {
       },
     });
     expectValidAdapterOutput("cap-vault", result);
+  });
+
+  it("reads the USDC split at the pinned block and rejects another reserve vault", async () => {
+    const reads = { invested: 20_000_000n, totalBorrows: { [USDC]: 30_000_000n }, available: { [USDC]: 20_000_000n } };
+    const { result } = await runCap(capNetwork(reads));
+    expect(result.slices.map(({ name, pct }) => [name, pct])).toEqual([
+      ["Loans to registered Cap borrowers", 60], ["Aave V3 USDC supply", 20], ["Ondo rUSDY (rebasing USDY)", 20],
+    ]);
+    expectValidAdapterOutput("cap-vault", result);
+    await expect(runCap(capNetwork({ ...reads, reserveVault: 1n }))).rejects.toThrow("not the reviewed contract");
   });
 
   it.each(["0x313ce567", "0xfeaf968c"])("rejects the snapshot when WTGXX NAV read %s reverts", async (selector) => {
