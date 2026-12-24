@@ -335,6 +335,10 @@ describe("v10.48 age-only expired composition attribution", () => {
     expect(late).toBeLessThanOrEqual(prior!);
   });
 
+  it("keeps UTY's Backing at the very second a component review lapses", () => {
+    expect(compCeil(META.get("uty-xsy")!, iso("2027-07-20")).backing).not.toBeNull();
+  });
+
   it("v10.64 carries a withdrawn expired book's ceiling without renaming the fallback gap", () => {
     const book = CBOOKS.weak(), name = "Unclassified current backing";
     const withdrawn = (carry: boolean): RegMeta => ({ ...book, reserves: [{ name, pct: 100, risk: "high", assetClass: "other", liquidityHorizon: "unknown" }],

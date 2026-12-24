@@ -377,7 +377,11 @@ export function renewLapsedMechanismOverlay(overlay: MechanismReviewOverlay, clo
   const components = Object.fromEntries(Object.entries(overlay.components).map(([key, component]) => [key, component.review
     ? { ...component, review: renewLapsedReview(component.review, MECHANISM_OVERLAY_MAX_AGE_SEC, clockSec, sinceSec) } : component,
   ])) as MechanismReviewOverlay["components"];
-  return { ...renewLapsedReview(overlay, MECHANISM_OVERLAY_MAX_AGE_SEC, clockSec, sinceSec), components };
+  const renewed = renewLapsedReview(overlay, MECHANISM_OVERLAY_MAX_AGE_SEC, clockSec, sinceSec);
+  // A measurement without its own date was taken on the authored review date, which a renewal must not move.
+  const measurement = renewed === overlay ? undefined : overlay.collateralizationMeasurement;
+  return { ...renewed, components,
+    ...(measurement && { collateralizationMeasurement: { ...measurement, measuredAt: measurement.measuredAt ?? overlay.reviewedAt } }) };
 }
 
 /** A family label, inherited ticker, or reserve total cannot establish a holder claim. */
@@ -520,7 +524,8 @@ export function getSafetyScoreV9MechanismComponentEvidence(
       reviewedAt: component.review.reviewedAt,
       sources: component.review.sources,
       payload: component,
-      maxAgeSec: MECHANISM_OVERLAY_MAX_AGE_SEC,
+      // The component is stale at exactly the maximum age. Its reference ages from the whole second, so it must be stale then too.
+      maxAgeSec: MECHANISM_OVERLAY_MAX_AGE_SEC - (Number.isInteger(parseIsoDateOrUtcInstantSec(component.review.reviewedAt)) ? 1 : 0),
     }];
   });
 }
