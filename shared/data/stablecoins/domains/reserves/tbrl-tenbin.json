@@ -36,7 +36,7 @@
       "liquidityHorizon": "immediate"
     },
     {
-      "name": "Off-chain balance at Hidden Road Partners / Ripple Prime (cash, USDC and CME BRL futures margin; mix undisclosed)",
+      "name": "Off-chain balance at Hidden Road Partners / Ripple Prime (CME BRL futures margin account; asset mix undisclosed)",
       "pct": 25.4406,
       "risk": "high",
       "assetClass": "other",
@@ -97,7 +97,7 @@
     "nonLinkDispositions": [
       {
         "reserveIndex": 2,
-        "reserveName": "Off-chain balance at Hidden Road Partners / Ripple Prime (cash, USDC and CME BRL futures margin; mix undisclosed)",
+        "reserveName": "Off-chain balance at Hidden Road Partners / Ripple Prime (CME BRL futures margin account; asset mix undisclosed)",
         "pct": 25.4406,
         "disposition": "basket-needs-split",
         "rationale": "The prime-broker balance combines cash, USDC and unrealized futures results without a published breakdown."
