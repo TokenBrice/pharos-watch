@@ -33,7 +33,6 @@ export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
   sameCoin("437", "Tracked before launch as hkdap-anchorpoint."),
   sameCoin("458", "Tracked before launch as ddsc-aedc."),
   sameCoin("498", "Tracked as usdk-kast, with supply read on chain."),
-  openListingQuestion("497", "USD.infra", "CoinGecko and DefiLlama have a price."),
   openListingQuestion("451", "ARGt", "CoinGecko and DefiLlama have a price."),
   openListingQuestion("391", "USDST", "DefiLlama has a price, CoinGecko has none."),
   openListingQuestion("398", "Valtorum USD", "DefiLlama and CoinGecko have no price."),
