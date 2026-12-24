@@ -36,8 +36,8 @@ const WARS_BOUNDED_TERMS_GAP: RedemptionV9RouteReviewTerms = {
 const DOCUMENTED_BOUND_SOURCE_REFS: Partial<Record<string, RedemptionDocs>> = {
   "a7a5-old-vector": [
     sourceRef("A7A5 Official", "https://www.a7a5.io/", ["capacity"]),
-    sourceRef("A7A5 FAQ", "https://docs.a7a5.io/help/faq", ["route", "access"]),
-    sourceRef("A7A5 transparency", "https://docs.a7a5.io/legal/transparency", ["capacity"]),
+    sourceRef("A7A5 FAQ", "https://docs-en.a7a5.tech/introduction-to-a7a5/faq", ["route", "access"]),
+    sourceRef("A7A5 transparency", "https://docs-en.a7a5.tech/legal/transparency", ["capacity"]),
     sourceRef("A7A5 user agreement sections 3.6 and 5.2 on banking hours and payment-agent transfers", "https://www.a7a5.io/User%20agreement.pdf", ["settlement"]),
   ],
   "audx-aussie-dollar-token": [

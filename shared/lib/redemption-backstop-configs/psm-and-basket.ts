@@ -213,7 +213,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
         "route",
         "settlement",
       ]),
-      sourceRef("Mynt app", "https://app.mynt.xyz/", ["route", "capacity", "fees", "settlement"]),
+      sourceRef("Mynt reserve contract", "https://rootstock.blockscout.com/address/0x5f777270259e32f79589fe82269db6209f7b7582", ["route", "capacity", "fees", "settlement"]),
     ],
     notes: [
       "Mynt was designed to convert DLLR 1:1 into holder-selected DOC or ZUSD, not a proportional basket. Both conversions are stopped by the ZUSD halt; DOC is not a currently working alternative. Output identities are retained for diagnosis, without payout weights or executable capacity.",
@@ -379,11 +379,11 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     docs: [
       sourceRef(
         "Hubble Peg Stability Module",
-        "https://docs.hubbleprotocol.io/faq/usdh-peg-stability/peg-stability-module",
+        "https://web.archive.org/web/20260611231308/https://docs.hubbleprotocol.io/faq/usdh-peg-stability/peg-stability-module",
         ["route", "fees", "settlement"],
       ),
-      sourceRefRouteCapacity("Why use Hubble", "https://docs.hubbleprotocol.io/why-use-hubble"),
-      sourceRef("Hubble technical resources", "https://docs.hubbleprotocol.io/resources/technical-resources", [
+      sourceRefRouteCapacity("Why use Hubble", "https://web.archive.org/web/20260718165033/https://docs.hubbleprotocol.io/why-use-hubble"),
+      sourceRef("Hubble technical resources", "https://web.archive.org/web/20260810142514/https://docs.hubbleprotocol.io/resources/technical-resources", [
         "route",
       ]),
     ],
