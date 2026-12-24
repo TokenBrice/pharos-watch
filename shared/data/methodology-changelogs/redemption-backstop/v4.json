@@ -6,7 +6,7 @@
     "effectiveAt": 1798155000,
     "summary": "More redemption routes now show an amount read from the chain instead of an unknown amount or a fixed share of supply. Several fees and waiting times also follow the current contracts and terms. Weights and score ladders do not change.",
     "impact": [
-      "KRWQ, pUSD, USDnr, USDon, reUSD, MAI, USDh, ONyc and mF-ONE have a measured exit. A MAI redemption takes three days and costs 0.3%, at least $1. JupUSD uses the USDC in its program instead of a fixed 4% of supply.",
+      "KRWQ, pUSD, USDnr, USDon, reUSD, MAI, USDh, ONyc and mF-ONE have a measured exit. A MAI redemption takes three days and costs 0.3%, at least $1. JupUSD uses the USDC in its program instead of a fixed 4% of supply. The instant exit of reUSD counts at most what its contract pays in one transaction, $1M today.",
       "sYUSD is scored on its instant exit with a 0.50% fee instead of the seven-day exit. sUSDe counts as a direct redemption while its waiting time is zero; if a waiting time returns, the lower limit for queues applies again.",
       "iUSD (infiniFi) counts only cash that its redemption contract can withdraw. MUSD (Mezo) can only be redeemed against open loans, about 2,971 MUSD on December 24.",
       "EURm also counts its second pool on Celo and uses the higher of the two pool fees, 0.50%. GBPm now keeps its measured amount while the foreign exchange market is closed and pays when it opens again.",
