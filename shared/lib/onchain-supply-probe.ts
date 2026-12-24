@@ -745,18 +745,26 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "bsc", excludedHolders: ["0xaa57f36dd5ef2ac471863ec46277f976f272ec0c", "0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c"] },
     ],
   },
-  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): 14,172,031.98 of 18,967,740.33 MUSD belong to Mezo itself.
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): 14,211,413.21 of 18,967,740.33 MUSD belong to Mezo itself.
   // Its bootstrap-loan contract 0x391ecc7ffefc48cff41d0f2bb36e38b82180b993, which TroveManager and
-  // BorrowerOperations both name as pcv(), deposited them in the Stability Pool. The pool holds the tokens, so
-  // its own book gives the share. Mezo locks what Ethereum and Base mint (2,499,513 against 2,491,699), so its
-  // supply is the total. Two RPC operators agreed at Mezo block 14119049.
+  // BorrowerOperations both name as pcv(), deposited 14,172,031.98 in the Stability Pool. The pool holds the
+  // tokens, so its own book gives the share. The verified MUSDProtocolFees contract holds 39,381.00 of collected
+  // fees: Mezo's deployer created it and the bootstrap-loan contract sent all of them (2025-12-15). Mezo locks
+  // what Ethereum and Base mint (2,499,513 against 2,491,699), so its supply is the total. Two RPC operators
+  // agreed at Mezo block 14119554.
+  // Still counted: 3-of-4 Safe 0xf36593cd2e5eb2cc8ccbe5ad3b5bb2353cf98bc4 has 59,204.81 MUSD and 1,689,188.76
+  // sMUSD on Mezo, 1,223,606.47 on Ethereum (block 26702373) and 9,210.56 on Base (block 74754495). It shares
+  // one signer with Mezo's owner Safe, which does not say whose it is.
   // https://github.com/mezo-org/musd/blob/main/solidity/contracts/StabilityPool.sol
   "meusd-mezo": {
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
       supplyProbeChain("mezo", {
-        excludedHolders: ["0x391ecc7ffefc48cff41d0f2bb36e38b82180b993"],
+        excludedHolders: [
+          "0x391ecc7ffefc48cff41d0f2bb36e38b82180b993",
+          "0x03d9eb3be969ec3c2d5b1a3beee918619fba2499", // MUSDProtocolFees
+        ],
         excludedDeposits: [{
           contract: "0x73245eff485ab3aac1158b3c4d8f4b23797b0e32",
           selector: "0x8c4726eb", // getCompoundedMUSDDeposit(address)

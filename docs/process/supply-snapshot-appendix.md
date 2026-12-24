@@ -86,14 +86,14 @@ Nine coins take the full chain count under owner ruling DEC-20261224-1 ([#2813](
 | `thbill-theo` | $117.4M | $43.3M | 42,678,179.60 on Ethereum, which holds the tokens bridged to four chains. |
 | `onyc-onre` | $254.5M | $261.5M | 222,410,362.03 on Solana and Ethereum, two separate issues. |
 
-Eight coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint, DEC-20261224-4 for MYRC; read 2026-12-24, 14:21-17:31 UTC).
+Eight coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint, DEC-20261224-4 for MYRC; read 2026-12-24, 14:21-19:38 UTC).
 
 | Coin | Before | After | Left out, and what stays |
 | --- | ---: | ---: | --- |
 | `usdon-ondo` | $84.3M | $20.1M | Ondo's settlement Safes on Ethereum (27,697,300.75) and BNB Chain (29,026,447.86), and its Solana program vault (7,542,350.47). |
 | `money-defi-money` | $13.9M | $52,872 | 13,948,879.31 MONEY in 14 PegKeepers. |
 | `lisusd-lista` | $54.2M | $45.0M | 7,228,018.55 in the USDT PSM and 2,071,405.94 unlent in Lista Lending (BSC block 141236903). Lista's own vault supplies them. |
-| `meusd-mezo` | $18.7M | $4.74M | Mezo's bootstrap-loan contract deposited 14,172,031.98 in the Stability Pool, whose book gives its share (Mezo block 14119049). |
+| `meusd-mezo` | $18.7M | $4.70M | Mezo's bootstrap-loan contract deposited 14,172,031.98 in the Stability Pool, and its fee contract holds 39,381.00 (Mezo block 14119554). One unnamed Safe with 2,981,210.60 on three chains stays. |
 | `apxusd-apyx` | $252.8M | $201.1M | Apyx's Safe on Ethereum (47,044,357.34), Base (4,121,988.65), BNB Chain (1,421,656.77) and Monad (100), and its Solana vault (329,118.72). Pool positions stay. |
 | `ggbr-goldfish-gold` | $75.1M | $66.0M | The treasury (4,497,292.89) and the loss reserve (2,500,000). 18,001,683.90 GGBR stay. |
 | `idrx-idrx` | $1.00M | $1.11M | The issuer's minter Safe on six chains (13.63 billion). 20,563,863,278 stay, 77,853,244.27 of them on the retired Solana mint that IDRX still redeems. |
