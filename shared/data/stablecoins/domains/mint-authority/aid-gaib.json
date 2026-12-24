@@ -29,37 +29,94 @@
         "evidence": "At Ethereum block 25294761, hasRole(MINTER_ROLE, 0xE2E142…) = true; eth_getCode = 3162 bytes (contract). owner() on this contract returned 0xee0cd7c… (171-byte contract). At block 26689442 it still held MINTER_ROLE and was the only MINTER_ROLE holder on Ethereum; the former second holder 0x410c no longer has the role."
       },
       {
-        "chain": "ethereum",
-        "address": "0x0fc0d70481824e203b116cd15e27543b2a5ddddd",
+        "chain": "arbitrum",
+        "address": "0x04dfa27c7d1ade09ddfccfa233fb3c8490ca2b18",
         "deploymentRefs": [
-          "ethereum:0x18f52b3fb465118731d9e0d276d4eb3599d57596"
+          "arbitrum:0x18f52b3fb465118731d9e0d276d4eb3599d57596"
         ],
-        "label": "AID LayerZero mint/burn contract (BRIDGE_MINTER_ROLE)",
+        "label": "AID Arbitrum StablecoinMinter",
         "role": "direct-minter",
         "authorityType": "contract",
         "directMintAbility": "direct",
         "canRaiseCap": "unknown",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "bridgeMint has no numeric ceiling and is called by the OFT adapter 0x1Ba86bb13D635290Cc77DC8446Ca86afe9e41da1, whose owner and LayerZero delegate is a single EOA. The admin Safe owns the mint/burn contract and can replace its adapter.",
-        "observedAt": "2026-12-22",
-        "observedBlock": 26689442,
+        "capDescription": "mint() is open to any caller and issues 1 AID per USDC paid in. The contract has no numeric ceiling, pause or price check. Its owner can sweep the USDC it holds.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 536260169,
         "sources": [
           {
-            "label": "AID LayerZero mint/burn contract",
-            "url": "https://etherscan.io/address/0x0fc0d70481824e203b116cd15e27543b2a5ddddd#code"
+            "label": "AID Arbitrum StablecoinMinter verified source",
+            "url": "https://sourcify.dev/server/v2/contract/42161/0x04dfa27c7d1ade09ddfccfa233fb3c8490ca2b18?fields=sources"
           },
           {
-            "label": "AID Ethereum token",
-            "url": "https://etherscan.io/address/0x18f52b3fb465118731d9e0d276d4eb3599d57596#readContract"
+            "label": "AID Arbitrum token",
+            "url": "https://arbiscan.io/address/0x18f52b3fb465118731d9e0d276d4eb3599d57596"
           }
         ],
-        "evidence": "At Ethereum block 26689442, hasRole(BRIDGE_MINTER_ROLE, 0x0fc0d704…) = true, owner() returned the admin Safe 0x32793F6B11820Fa9C7039dFa640B751f491A027d, and the OFT adapter 0x1Ba86bb1… returned EOA 0x3885be006eba7a7f5d555b4f78f237536700d1b1 as both owner and LayerZero delegate."
+        "evidence": "At Arbitrum block 536260169 (2026-12-24T10:45:31Z), hasRole(MINTER_ROLE, 0x04dfa27c7d1ade09ddfccfa233fb3c8490ca2b18) = true on AID, matched on two RPC operators. Its owner is Safe 0xee0cd7c198bd3f3e79b3ce5442abbbb4ee9dc281 (2 of 3). A full history of role grants on Arbitrum was not read, so other MINTER_ROLE holders are not ruled out."
+      },
+      {
+        "chain": "base",
+        "address": "0x81c1fba2c7df54ac76de5ebe373e89bcad3b8632",
+        "deploymentRefs": [
+          "base:0x18f52b3fb465118731d9e0d276d4eb3599d57596"
+        ],
+        "label": "AID Base StablecoinMinter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "mint() is open to any caller and issues 1 AID per USDC paid in. The contract has no numeric ceiling, pause or price check. Its owner can sweep the USDC it holds.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 74593783,
+        "sources": [
+          {
+            "label": "AID Base StablecoinMinter verified source",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x81c1fba2c7df54ac76de5ebe373e89bcad3b8632?fields=sources"
+          },
+          {
+            "label": "AID Base token",
+            "url": "https://basescan.org/address/0x18f52b3fb465118731d9e0d276d4eb3599d57596"
+          }
+        ],
+        "evidence": "At Base block 74593783 (2026-12-24T10:45:32Z), hasRole(MINTER_ROLE, 0x81c1fba2c7df54ac76de5ebe373e89bcad3b8632) = true on AID, matched on two RPC operators. Its owner is Safe 0xee0cd7c198bd3f3e79b3ce5442abbbb4ee9dc281 (2 of 3). A full history of role grants on Base was not read, so other MINTER_ROLE holders are not ruled out."
+      },
+      {
+        "chain": "bsc",
+        "address": "0x66f9383271af3cb719b17ad07a2389185a3f580a",
+        "deploymentRefs": [
+          "bsc:0x18f52b3fb465118731d9e0d276d4eb3599d57596"
+        ],
+        "label": "AID BNB Chain StablecoinMinter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "mint() is open to any caller and issues 1 AID per USDT paid in. The contract has no numeric ceiling, pause or price check. Its owner can sweep the USDT it holds.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 141202946,
+        "sources": [
+          {
+            "label": "AID BNB Chain StablecoinMinter verified source",
+            "url": "https://sourcify.dev/server/v2/contract/56/0x66f9383271af3cb719b17ad07a2389185a3f580a?fields=sources"
+          },
+          {
+            "label": "AID BNB Chain token",
+            "url": "https://bscscan.com/address/0x18f52b3fb465118731d9e0d276d4eb3599d57596"
+          }
+        ],
+        "evidence": "At BNB Chain block 141202946 (2026-12-24T10:45:31Z), hasRole(MINTER_ROLE, 0x66f9383271af3cb719b17ad07a2389185a3f580a) = true on AID, matched on two RPC operators. Its owner is Safe 0xee0cd7c198bd3f3e79b3ce5442abbbb4ee9dc281 (2 of 3). A full history of role grants on BNB Chain was not read, so other MINTER_ROLE holders are not ruled out."
       },
       {
         "chain": "ethereum",
         "address": "0x32793F6B11820Fa9C7039dFa640B751f491A027d",
         "deploymentRefs": [
-          "ethereum:0x18f52b3fb465118731d9e0d276d4eb3599d57596"
+          "ethereum:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+          "arbitrum:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+          "base:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+          "bsc:0x18f52b3fb465118731d9e0d276d4eb3599d57596"
         ],
         "label": "AID default-admin Safe",
         "role": "minter-admin",
@@ -97,13 +154,16 @@
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2db74834f556e1f19ed397e5f935a983e4c2f38b"
           }
         ],
-        "evidence": "At Ethereum block 25294761, hasRole(DEFAULT_ADMIN_ROLE, 0x32793F…) = true on the canonical Ethereum deployment. Safe API: threshold 3, 5 owners, no enabled modules, zero guard, masterCopy 0x41675C…. The same Safe address on representation routes is Bridge Risk evidence and is not used to expand this native control. At block 26095946 this Safe still held DEFAULT_ADMIN_ROLE; the current verified AID implementation exposes adminMint(address,uint256) directly to that role."
+        "evidence": "At Ethereum block 25294761, hasRole(DEFAULT_ADMIN_ROLE, 0x32793F…) = true on the canonical Ethereum deployment. Safe API: threshold 3, 5 owners, no enabled modules, zero guard, masterCopy 0x41675C…. At block 26095946 this Safe still held DEFAULT_ADMIN_ROLE; the current verified AID implementation exposes adminMint(address,uint256) directly to that role. On 2026-12-24, at Arbitrum block 536260169, Base block 74593783 and BNB Chain block 141202946, the Safe at this address held DEFAULT_ADMIN_ROLE on AID with threshold 3, five owners, no modules and no guard. The token there uses implementation address 0x2db74834f556e1f19ed397e5f935a983e4c2f38b, with the same bytecode as on Ethereum."
       },
       {
         "chain": "ethereum",
         "address": "0x3885be006eba7a7f5d555b4f78f237536700d1b1",
         "deploymentRefs": [
-          "ethereum:0x18f52b3fb465118731d9e0d276d4eb3599d57596"
+          "ethereum:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+          "arbitrum:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+          "base:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+          "bsc:0x18f52b3fb465118731d9e0d276d4eb3599d57596"
         ],
         "label": "AID additional default-admin EOA",
         "role": "minter-admin",
@@ -123,7 +183,7 @@
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2db74834f556e1f19ed397e5f935a983e4c2f38b"
           }
         ],
-        "evidence": "At Ethereum block 25294761, hasRole(DEFAULT_ADMIN_ROLE, 0x3885be…) = true; eth_getCode returned no bytecode (EOA confirmed). This EOA also owns contract 0x410C19…, which held MINTER_ROLE until it was revoked at block 25768684. Its representation-route role parity is retained in Bridge Risk rather than compiled as native Ethereum authority. At block 26095946 this EOA still held DEFAULT_ADMIN_ROLE; the current verified AID implementation exposes adminMint(address,uint256) directly to that role."
+        "evidence": "At Ethereum block 25294761, hasRole(DEFAULT_ADMIN_ROLE, 0x3885be…) = true; eth_getCode returned no bytecode (EOA confirmed). This EOA also owns contract 0x410C19…, which held MINTER_ROLE until it was revoked at block 25768684. Its representation-route role parity is retained in Bridge Risk rather than compiled as native Ethereum authority. At block 26095946 this EOA still held DEFAULT_ADMIN_ROLE; the current verified AID implementation exposes adminMint(address,uint256) directly to that role. On 2026-12-24, at Arbitrum block 536260169, Base block 74593783 and BNB Chain block 141202946, this address held DEFAULT_ADMIN_ROLE on AID and had no code."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -160,14 +220,17 @@
           "url": "https://blog.gaib.ai/gaib-q1-2026-review/"
         }
       ],
-      "evidence": "Canonical Ethereum review at block 25294761: hasRole confirmed for both active MINTER_ROLE contract holders, the 3/5 DEFAULT_ADMIN Safe, and the DEFAULT_ADMIN EOA. The holders are contracts of 4099 and 3162 bytes; 0x410C19….owner() = EOA 0x3885be…; 0xE2E142….owner() = contract 0xee0cd7c…; and eth_getCode confirms no bytecode for 0x3885be…. The Safe has threshold 3, five owners, no modules, and no guard. The UUPS proxy's implementation 0x2db74834f556e1f19ed397e5f935a983e4c2f38b exposes proxiableUUID(), UPGRADE_INTERFACE_VERSION = '5.0.0', and upgradeToAndCall; role-gated DEFAULT_ADMIN_ROLE holders can replace mint-critical logic. These Ethereum controls alone support unbounded economic-cap semantics, unknown reconciliation, and no named prudential supervision. GAIB's transparency documentation and Q1 review do not provide a dated AID reserve-versus-circulating-supply reconciliation, so reconciliation remains unknown. Arbitrum, Base, and BSC role parity and bridge minting are reviewed only in bridgeRouteRisk. At Ethereum block 26689442 the 4099-byte contract 0x410C19… no longer held MINTER_ROLE (revoked at block 25768684), which leaves 0xE2E142… as the only MINTER_ROLE holder, and LayerZero mint/burn contract 0x0fc0d70481824e203b116cd15e27543b2a5ddddd held BRIDGE_MINTER_ROLE.",
-      "reviewer": "Claude Phase 0c continuation; Claude SOL-V mint-tier mop-up; Kimi P2 control cohort dc-5 (lead usd1-world-liberty-financial); Sol economic-posture batch 2026-08-15; Codex reconciliation wave 1 2026-08-15",
-      "reviewedAt": "2026-08-16"
+      "evidence": "Canonical Ethereum review at block 25294761: hasRole confirmed for both active MINTER_ROLE contract holders, the 3/5 DEFAULT_ADMIN Safe, and the DEFAULT_ADMIN EOA. The holders are contracts of 4099 and 3162 bytes; 0x410C19….owner() = EOA 0x3885be…; 0xE2E142….owner() = contract 0xee0cd7c…; and eth_getCode confirms no bytecode for 0x3885be…. The Safe has threshold 3, five owners, no modules, and no guard. The UUPS proxy's implementation 0x2db74834f556e1f19ed397e5f935a983e4c2f38b exposes proxiableUUID(), UPGRADE_INTERFACE_VERSION = '5.0.0', and upgradeToAndCall; role-gated DEFAULT_ADMIN_ROLE holders can replace mint-critical logic. These Ethereum controls alone support unbounded economic-cap semantics, unknown reconciliation, and no named prudential supervision. GAIB's transparency documentation and Q1 review do not provide a dated AID reserve-versus-circulating-supply reconciliation, so reconciliation remains unknown. At Ethereum block 26689442 the 4099-byte contract 0x410C19… no longer held MINTER_ROLE (revoked at block 25768684), which leaves 0xE2E142… as the only MINTER_ROLE holder, and LayerZero mint/burn contract 0x0fc0d70481824e203b116cd15e27543b2a5ddddd held BRIDGE_MINTER_ROLE. On 2026-12-24 the review was extended to Arbitrum, Base and BNB Chain: each has its own StablecoinMinter with MINTER_ROLE, and the same admin Safe and admin EOA hold DEFAULT_ADMIN_ROLE as on Ethereum. The LayerZero mint/burn contract and its adapter owner are now reviewed for all four chains under Bridge Risk.",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "reviewedAt": "2026-12-24"
     },
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
-        "ethereum:0x18f52b3fb465118731d9e0d276d4eb3599d57596"
+        "ethereum:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+        "arbitrum:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+        "base:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+        "bsc:0x18f52b3fb465118731d9e0d276d4eb3599d57596"
       ],
       "proxyAddresses": [
         "0x18f52b3fb465118731d9e0d276d4eb3599d57596"
@@ -187,6 +250,10 @@
         {
           "label": "AID implementation (proxiableUUID = EIP-1967 slot, UPGRADE_INTERFACE_VERSION 5.0.0)",
           "url": "https://etherscan.io/address/0x2db74834f556e1f19ed397e5f935a983e4c2f38b#code"
+        },
+        {
+          "label": "AID implementation on Arbitrum, verified source (same bytecode on Base and BNB Chain, 2026-12-24)",
+          "url": "https://sourcify.dev/server/v2/contract/42161/0x2db74834f556e1f19ed397e5f935a983e4c2f38b?fields=sources"
         }
       ]
     }

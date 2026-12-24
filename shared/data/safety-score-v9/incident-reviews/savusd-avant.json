@@ -371,6 +371,48 @@
         "source:f1916052f1ae8f05e918aca5",
         "source:73f9690ceac113c13c2788cb",
         "source:6fdddbfdecfaee6fe54859ad"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:37:17Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has four named controls, so a review of the whole route no longer matches. The lane also grew from 4.9 to 7,438,921.86 savUSD after that review. A new search naming the four controls replaces it."
+      }
+    },
+    {
+      "_order": 892,
+      "reviewId": "savusd-avant-stellar-lane-20261224",
+      "assetId": "savusd-avant",
+      "scope": {
+        "kind": "control",
+        "routeId": "stellar:savUSD-GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ",
+        "controlIds": [
+          "avalanche-stellar-adapter-owner",
+          "stellar-layerzero-oft",
+          "stellar-layerzero-validation-domain",
+          "stellar-savusd-owner-key"
+        ]
+      },
+      "reviewedAt": "2026-12-24T10:37:17Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1785520692,
+      "windowEndSec": 1798108365,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:94b66238d78eb1d0f3a93faa",
+        "source:c4fbe03f5d0611adc989e801",
+        "source:4de61080d4fce678c31311bc",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:a9f273a04ec829d68ea4644b",
+        "source:222198169928a1fba6a90706",
+        "source:f5187502e9fcb8ab3bfe336b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8698a50a935650057aeeb395",
+        "surface:0b4638ca7095795e2a28d507",
+        "surface:41147e061eb99b29301e4175",
+        "surface:fe3af76e016138e654b559c6",
+        "surface:604eb403f3d36aab2bafeab6",
+        "surface:efe410c7a5f776ca3a5867bc"
       ]
     }
   ],
@@ -957,6 +999,72 @@
         "location": "Avalanche block 91696567 and Stellar ledgers 63739016..65638674",
         "excerpt": "Avalanche Stellar adapter 0x465EB861... created at block 91696567 (2026-07-31T17:58:12Z, hash 0x59ed04f1...) and Stellar issuer GBCSES... created at ledger 63739016 (2026-07-31T20:50:26Z, tx 6bde3310...), 72 days after KelpDAO exposure ended (2026-05-20). At Stellar ledger 65638674 (2026-11-24T00:16:58Z, hash 8b0d93e1...): authorized supply=4.9000000 savUSD across 5 trustlines matches exact 4.9000 savUSD locked on Avalanche adapter, auth_required=false, master key weight=0."
       }
+    },
+    {
+      "_order": 4953,
+      "id": "source:94b66238d78eb1d0f3a93faa",
+      "value": {
+        "label": "Avant contract addresses, Stellar savUSD section",
+        "url": "https://docs.avant.capital/security/contract-addresses.md",
+        "observedAt": "2026-12-24T10:36:51Z",
+        "location": "Avalanche savUSD Stellar OFT Adapter and Stellar savUSD entries",
+        "excerpt": "Lists adapter 0x465EB8613Fd6aab041Ad92EEF2ABE72b2ae7E167 and the Stellar issuer account as permanently locked."
+      }
+    },
+    {
+      "_order": 4954,
+      "id": "source:c4fbe03f5d0611adc989e801",
+      "value": {
+        "label": "DefiLlama hacks list",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-24T10:36:26Z",
+        "location": "Full list, 1,441 records",
+        "excerpt": "No record names Avant, savUSD or avUSD."
+      }
+    },
+    {
+      "_order": 4955,
+      "id": "source:4de61080d4fce678c31311bc",
+      "value": {
+        "label": "Rekt leaderboard",
+        "url": "https://rekt.news/leaderboard",
+        "observedAt": "2026-12-24T10:36:26Z",
+        "location": "Published leaderboard page",
+        "excerpt": "No Avant or savUSD entry."
+      }
+    },
+    {
+      "_order": 4957,
+      "id": "source:a9f273a04ec829d68ea4644b",
+      "value": {
+        "label": "Avalanche adapter state, two RPC operators",
+        "url": "https://avalanche-c-chain-rpc.publicnode.com",
+        "observedAt": "2026-12-24T10:32:45Z",
+        "location": "Blocks 103967033 (0xf826fc108c98fca64402ff7be4ada9e1780b1795852ed6e11e7e422fb9aff548), 103967082 and 103967092",
+        "excerpt": "Escrow of 7,438,921.862003 savUSD, expected owner and peer, four required verifiers, sending and receiving on, no emergency withdrawal pending. Matched on api.avax.network."
+      }
+    },
+    {
+      "_order": 4958,
+      "id": "source:222198169928a1fba6a90706",
+      "value": {
+        "label": "Stellar OFT and SACManager state, two RPC operators",
+        "url": "https://soroban-rpc.mainnet.stellar.gateway.fm",
+        "observedAt": "2026-12-24T10:33:19Z",
+        "location": "Ledger 66163395 (f3bd63433517cf2dba42bbd31437e80074c417ca524141986c51295f93498896)",
+        "excerpt": "The OFT is not paused and is the only minter. Matched on mainnet.sorobanrpc.com."
+      }
+    },
+    {
+      "_order": 4959,
+      "id": "source:f5187502e9fcb8ab3bfe336b",
+      "value": {
+        "label": "Stellar issued amount",
+        "url": "https://horizon.stellar.org/assets?asset_code=savUSD&asset_issuer=GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ",
+        "observedAt": "2026-12-24T10:33:19Z",
+        "location": "savUSD asset record",
+        "excerpt": "7,438,920.8620030 savUSD in accounts and 1.0000000 in one contract, equal to the Avalanche escrow."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -1201,6 +1309,60 @@
         "kind": "explorer-events",
         "url": "https://stellar.expert/explorer/public/asset/savUSD-GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ",
         "finding": "Post-KelpDAO creation pinned on both legs: Avalanche Stellar adapter 0x465EB861... created at block 91696567 (2026-07-31T17:58:12Z, hash 0x59ed04f1eb4b33fa8726324498830e1344d02a...) and Stellar issuer account GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ created at Stellar ledger 63739016 (2026-07-31T20:50:26Z, tx 6bde3310c7a77a20ffa1ea9d3c8b604d6b61ae79ed047ab7f42fdd6c33bbd50c), excluding KelpDAO (ended 2026-05-20). Full issuer transaction history on Horizon (6 successful transactions total, latest ledger 64014222 on 2026-08-18) shows no clawback or emergency remediation. At pinned Stellar ledger 65638674 (2026-11-24T00:16:58Z, hash 8b0d93e12c537f37fd9a3cc50ecfb0f11fc038b8b37e1d8b63ef5107c443ef0a): authorized supply=4.9000000 savUSD (0 unauthorized) reconciles 1:1 with exact 4.9000 savUSD locked in the Avalanche adapter at block 101210242, auth_required=false, master key weight=0."
+      }
+    },
+    {
+      "_order": 2656,
+      "id": "surface:8698a50a935650057aeeb395",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.avant.capital/security/contract-addresses.md",
+        "finding": "Avant lists the Stellar adapter, asset, OFT and SACManager as current contracts. Its documentation index has no incident notice, and its home page reports none. No notice of a paused, exploited or replaced Stellar bridge was found."
+      }
+    },
+    {
+      "_order": 2657,
+      "id": "surface:0b4638ca7095795e2a28d507",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,441 records were searched for Avant, savUSD and avUSD. None matched. The Stellar and LayerZero records concern other applications."
+      }
+    },
+    {
+      "_order": 2658,
+      "id": "surface:41147e061eb99b29301e4175",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard",
+        "finding": "The leaderboard and the current feed have no Avant or savUSD entry."
+      }
+    },
+    {
+      "_order": 2659,
+      "id": "surface:fe3af76e016138e654b559c6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "The report limits the April 2026 verifier compromise to the rsETH bridge. This lane was created on 2026-07-31, after the incident, and requires four separate verifiers."
+      }
+    },
+    {
+      "_order": 2660,
+      "id": "surface:604eb403f3d36aab2bafeab6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&address=0x465EB8613Fd6aab041Ad92EEF2ABE72b2ae7E167",
+        "finding": "The adapter has 18 events since creation: 10 sends, 3 receipts, 2 peer settings, 2 ownership transfers and 1 options change. There is no emergency withdrawal and no switch-off of sending or receiving. This list comes from one explorer."
+      }
+    },
+    {
+      "_order": 2661,
+      "id": "surface:efe410c7a5f776ca3a5867bc",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://horizon.stellar.org/accounts/GA62S23W2YQJY4SY6ETRK3G2ASCN6TBDA2QJ5CT6NJUOENF3OUJ367MQ/operations",
+        "finding": "The Stellar owner account has made three operations: one storage extension and two ownership acceptances on 2026-08-17. It has not granted a minter, changed a verifier or clawed back savUSD since then."
       }
     }
   ]

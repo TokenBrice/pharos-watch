@@ -873,6 +873,22 @@ describe("reviewed same-chain provider partition", () => {
       .toMatchObject({ supplyUsd: 100, supplyShare: 0.1, reviewState: "unmatched" });
   });
 
+  it("gives a Movement row to its only provider-counted token without a chain read", () => {
+    const id = "weusd-picwe", review = REVIEWED_PROVIDER_CHAIN_PARTITIONS.get(id)!, meta = structuredClone(ACTIVE_META_BY_ID.get(id)!);
+    const fixedInput = makeV9FixedInput({ assetId: id, clockSec: review.reviewedAtSec + 60 });
+    fixedInput.chainCirculatingById = { [id]: { Movement: { ...ZERO_HIST, current: 95 }, BSC: { ...ZERO_HIST, current: 5 } } };
+    fixedInput.aggregateCirculatingById = { [id]: { circulating: { peggedUSD: 100 }, observedAtSec: review.reviewedAtSec } };
+    const rows = () => buildReview(fixedInput, id, meta.bridgeRouteRisk, { meta })!.selectedBridgeRoutes
+      .filter(row => row.deploymentRouteKey.includes("movement")).map(row => [row.deploymentRouteKey, row.supplyUsd, row.reviewState]);
+    expect(rows()).toEqual([[review.deployments[0]!.routeId, 95, "selected-reviewed"]]);
+    meta.contracts!.push({ chain: "movement", address: `0x${"f".repeat(64)}`, decimals: 6 });
+    expect(rows()).toEqual([[`ambiguous-chain:${id}:movement`, 95, "unmatched"]]);
+    const accepts = (patch: object) => ReviewedProviderChainPartitionSchema.safeParse({ ...review, ...patch }).success;
+    expect(accepts({ accounting: "disjoint-same-unit-total-supplies" })).toBe(false);
+    expect(accepts({ deployments: review.deployments.map(({ countedByProvider: _, ...row }) => row) })).toBe(false);
+    expect(accepts({ chainId: "bsc", deployments: review.deployments.map(row => ({ ...row, routeId: `bsc:${row.address}` })) })).toBe(false);
+  });
+
   it("bounds local censuses at eight deployments without enlarging the whole-asset economic plan", () => {
     const input = chainFixture();
     input.review.deployments = Array.from({ length: 8 }, (_, index) => {

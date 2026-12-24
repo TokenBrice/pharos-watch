@@ -230,7 +230,12 @@
         "source:ddb87e096c9151ccb6863f30",
         "source:e0e6948049ee4d7fa81c4e3d",
         "source:c1e12b0f3826b5da1ff20290"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T12:10:59Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "The review covered bridge controls. On 2026-12-24 these cNGN tokens were reclassified as minted locally by the issuer, and the keys moved to Mint Authority. The Bantu message checker it also named has no role in the token contracts."
+      }
     },
     {
       "_order": 787,
@@ -261,7 +266,12 @@
         "source:ddb87e096c9151ccb6863f30",
         "source:e0e6948049ee4d7fa81c4e3d",
         "source:aa216c5d633187dcaa890e35"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T12:10:59Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "The review covered bridge controls. On 2026-12-24 these cNGN tokens were reclassified as minted locally by the issuer, and the keys moved to Mint Authority. The Bantu message checker it also named has no role in the token contracts."
+      }
     },
     {
       "_order": 816,
@@ -292,7 +302,12 @@
         "source:b1224a3994958fa26d7cc8aa",
         "source:64df7ee6ac6891538c7ad4fe",
         "source:9a893a594394cf47af201304"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T12:10:59Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "The review covered bridge controls. On 2026-12-24 these cNGN tokens were reclassified as minted locally by the issuer, and the keys moved to Mint Authority. The Bantu message checker it also named has no role in the token contracts."
+      }
     },
     {
       "_order": 821,
@@ -320,7 +335,12 @@
       "sourcesRefs": [
         "source:a78779f7198fedde5b714f69",
         "source:83b4d9abddb00fca78b6855b"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T12:10:59Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "The review covered bridge controls. On 2026-12-24 these cNGN tokens were reclassified as minted locally by the issuer, and the keys moved to Mint Authority. The Bantu message checker it also named has no role in the token contracts."
+      }
     },
     {
       "_order": 822,
@@ -348,7 +368,12 @@
       "sourcesRefs": [
         "source:bf5edc3e79d966262bf72e4e",
         "source:166afd79d0da05cb77571006"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T12:10:59Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "The review covered bridge controls. On 2026-12-24 these cNGN tokens were reclassified as minted locally by the issuer, and the keys moved to Mint Authority. The Bantu message checker it also named has no role in the token contracts."
+      }
     },
     {
       "_order": 823,
@@ -376,7 +401,12 @@
       "sourcesRefs": [
         "source:924fb2f76ec167d849337a7d",
         "source:25d0792092b8dfd6945058d0"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T12:10:59Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "The review covered bridge controls. On 2026-12-24 these cNGN tokens were reclassified as minted locally by the issuer, and the keys moved to Mint Authority. The Bantu message checker it also named has no role in the token contracts."
+      }
     },
     {
       "_order": 824,
@@ -404,7 +434,12 @@
       "sourcesRefs": [
         "source:5e399f42d4621abd8f5face0",
         "source:7583006149b9a5bd5c153bac"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T12:10:59Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "The review covered bridge controls. On 2026-12-24 these cNGN tokens were reclassified as minted locally by the issuer, and the keys moved to Mint Authority. The Bantu message checker it also named has no role in the token contracts."
+      }
     }
   ],
   "sourceObservations": [

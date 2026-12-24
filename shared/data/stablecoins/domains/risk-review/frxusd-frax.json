@@ -97,7 +97,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-lock-mint",
-    "summary": "frxUSD has native issuance on Ethereum and Fraxtal, Fraxtal canonical-side lockboxes and L2 StandardBridge machinery, and LayerZero/FraxZero OFT (and Tempo TIP-20 mintable adapter) representations on peripheral chains. All 33 non-native routes carry canonical providerKeys [\"layerzero\"]. Pinned 2026-12-06 reads on Ethereum block 26574019 and Fraxtal block 44891596 verify both canonical lockboxes were upgraded to FraxOFTMintableAdapterUpgradeable v1.2.0 (Ethereum via 24h timelock tx 0xf53cc706... at block 26537404) with mutual 5-of-5 required DVN receive configs (hardened from 3-of-3 by May 19, 2026), zero lockbox token balance on Ethereum, and 3-of-6 Safe owner/delegate on Fraxtal. Ten previously control-uncovered peripheral routes (Base, X Layer, Somnia, Scroll, Mode, Berachain, Aurora, Solana, Aptos, Movement) now carry pinned structured controls; Scroll, Mode, Berachain, and Aurora read peers(30255)=0 (de-peered), Abstract has read the same since 2026-10-19, and the Aptos and Movement OFTs have no Fraxtal or Ethereum peer as of 2026-12-22, while Polygon zkEVM remains retired/shut down with no live pin-capable RPC. The 14 peripheral routes carrying live lane-wide negative incident reviews retain their route-level control boundaries to preserve existing incident bindings. The Tempo deployment remains reviewed as a FraxOFTMintableAdapterTIP20 bridge representation with the conflicting Tempo architecture-page note retained. A 1-of-6 Frax Safe, 0x718dD1B29665d76a1CdABb335744D3CCf216A4d0 (no modules, zero guard), holds the freezer role for frxUSD on Ethereum, Fraxtal, Tempo (through the TIP-20 policy admin), Arbitrum, Optimism, Base, Polygon, Avalanche, BSC, Sonic, Linea, zkSync, Plume, Unichain, Ink, Sei, Katana, X Layer, Monad, Stable, World Chain, HyperEVM, Somnia and Celo. Any one of its six signers can freeze a holder; only the owner Safe on each chain can unfreeze.",
+    "summary": "frxUSD has native issuance on Ethereum and Fraxtal, Fraxtal canonical-side lockboxes and L2 StandardBridge machinery, and LayerZero/FraxZero OFT (and Tempo TIP-20 mintable adapter) representations on peripheral chains. All 33 non-native routes carry canonical providerKeys [\"layerzero\"]. Pinned 2026-12-06 reads on Ethereum block 26574019 and Fraxtal block 44891596 verify both canonical lockboxes were upgraded to FraxOFTMintableAdapterUpgradeable v1.2.0 (Ethereum via 24h timelock tx 0xf53cc706... at block 26537404) with mutual 5-of-5 required DVN receive configs (hardened from 3-of-3 by May 19, 2026), zero lockbox token balance on Ethereum, and 3-of-6 Safe owner/delegate on Fraxtal. Ten previously control-uncovered peripheral routes (Base, X Layer, Somnia, Scroll, Mode, Berachain, Aurora, Solana, Aptos, Movement) now carry pinned structured controls; Scroll, Mode, Berachain, and Aurora read peers(30255)=0 (de-peered), Abstract has read the same since 2026-10-19, and the Aptos and Movement OFTs have no Fraxtal or Ethereum peer as of 2026-12-22, while Polygon zkEVM remains retired/shut down with no live pin-capable RPC. On 2026-12-24 the owner Safe was reviewed separately on Ink, Unichain, Arbitrum, OP Mainnet, Plume, Sei, Linea, Sonic, Katana, ZKsync Era, Avalanche, Polygon and BNB Chain. Each is a 3-of-6 Safe with the same six signers and no modules or guard, and it can replace the token code. Blast keeps its route-level review. The Tempo deployment remains reviewed as a FraxOFTMintableAdapterTIP20 bridge representation with the conflicting Tempo architecture-page note retained. A 1-of-6 Frax Safe, 0x718dD1B29665d76a1CdABb335744D3CCf216A4d0 (no modules, zero guard), holds the freezer role for frxUSD on Ethereum, Fraxtal, Tempo (through the TIP-20 policy admin), Arbitrum, Optimism, Base, Polygon, Avalanche, BSC, Sonic, Linea, zkSync, Plume, Unichain, Ink, Sei, Katana, X Layer, Monad, Stable, World Chain, HyperEVM, Somnia and Celo. Any one of its six signers can freeze a holder; only the owner Safe on each chain can unfreeze.",
     "reviewedAt": "2026-12-06",
     "reviewer": "Pharos W2B-BRDG-CTRL-B bridge route and control refresh",
     "confidence": "verified",
@@ -2828,6 +2828,929 @@
           }
         ],
         "evidence": "At Celo block 86113402 (2026-12-23T08:22:40Z), the frxUSD proxy resolved implementation 0xe9f94d978e9afa0e732c7595530645627c62f871, and both the proxy and its ProxyAdmin 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428 returned this Safe as owner. The Safe is version 1.5.0 with threshold 3, six owners, no enabled modules and a zero guard. Total supply was zero. Key custody is not certified."
+      },
+      {
+        "id": "ink-frxusd-oft-admin",
+        "label": "Ink frxUSD OFT and ProxyAdmin owner Safe",
+        "routeRefs": [
+          "ink:0x80eede496655fb9047dd39d9f418d5483ed600df"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config",
+          "pause",
+          "rate-limit"
+        ],
+        "controllerChain": "ink",
+        "controllerAddress": "0x91ebc17cd330dd694225133455583fbca54b8ec8",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "threshold": 3,
+          "owners": [
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e",
+            "0x381e2495e683868f693aa5b1414f712f21d34b40",
+            "0x6e74053a3798e0fc9a9775f7995316b27f21c4d2",
+            "0x8d8290d49e88d16d81c6adf6c8774ed88762274a",
+            "0x8da4e997e051605878c9c0b793c496556eacc2c0",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "observedBlock": 64611314,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:ink:0x80eede496655fb9047dd39d9f418d5483ed600df",
+          "safe:ink:0x91ebc17cd330dd694225133455583fbca54b8ec8",
+          "contract:ink:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
+        ],
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The only checked peer is the Fraxtal frxUSD lockbox 0x96a394058e2b84a89bac9667b19661ed003cf5d4. The Ethereum peer is not set.",
+          "attestorQuorum": "Messages from Fraxtal require five of five verifiers.",
+          "rateLimits": "The owner can change the transfer limits. Their current values were not read.",
+          "pausersAdminsUpgraders": "This Safe owns the token and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c and is the LayerZero delegate, with no delay found. It can replace the token code, change peers, pause transfers, and freeze or burn any holder balance. The Frax Safe 0x718dD1B29665d76a1CdABb335744D3CCf216A4d0 (1 of 6 on Ethereum) can also freeze accounts."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 64611314,
+        "sources": [
+          {
+            "label": "Frax cross-chain addresses",
+            "url": "https://docs.frax.com/protocol/crosschain/addresses"
+          },
+          {
+            "label": "Ink RPC reads at block 64611314",
+            "url": "https://rpc-gel.inkonchain.com"
+          },
+          {
+            "label": "frxUSD OFT 1.2.0 verified source on Polygon",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x05a4a277866db17f20a118630fde7c35e0da2112?fields=sources"
+          }
+        ],
+        "evidence": "At Ink block 64611314 (2026-12-24T10:55:25Z, 0x0dbd4d7a4fcd94c2b7f9fca21177f799d60cc39114e4c4f3116cea5bb6f18cd7), two RPC operators agreed that this Safe owns the token and its ProxyAdmin. It needs 3 of 6 signers and has no modules or guard. The token runs version 1.2.0, was not paused, had no frozen accounts and had a supply of 149.34 frxUSD. Who holds the signer keys was not reviewed."
+      },
+      {
+        "id": "unichain-frxusd-oft-admin",
+        "label": "Unichain frxUSD OFT and ProxyAdmin owner Safe",
+        "routeRefs": [
+          "unichain:0x80eede496655fb9047dd39d9f418d5483ed600df"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config",
+          "pause",
+          "rate-limit"
+        ],
+        "controllerChain": "unichain",
+        "controllerAddress": "0x6f8fddfd4f6a1456ba5632c919bef74b64dd032d",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "threshold": 3,
+          "owners": [
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e",
+            "0x381e2495e683868f693aa5b1414f712f21d34b40",
+            "0x6e74053a3798e0fc9a9775f7995316b27f21c4d2",
+            "0x8d8290d49e88d16d81c6adf6c8774ed88762274a",
+            "0x8da4e997e051605878c9c0b793c496556eacc2c0",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4",
+          "observedBlock": 67361367,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:unichain:0x80eede496655fb9047dd39d9f418d5483ed600df",
+          "safe:unichain:0x6f8fddfd4f6a1456ba5632c919bef74b64dd032d",
+          "contract:unichain:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
+        ],
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The only checked peer is the Fraxtal frxUSD lockbox 0x96a394058e2b84a89bac9667b19661ed003cf5d4. The Ethereum peer is not set.",
+          "attestorQuorum": "Messages from Fraxtal require five of five verifiers.",
+          "rateLimits": "The owner can change the transfer limits. Their current values were not read.",
+          "pausersAdminsUpgraders": "This Safe owns the token and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c and is the LayerZero delegate, with no delay found. It can replace the token code, change peers, pause transfers, and freeze or burn any holder balance. The Frax Safe 0x718dD1B29665d76a1CdABb335744D3CCf216A4d0 (1 of 6 on Ethereum) can also freeze accounts."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 67361367,
+        "sources": [
+          {
+            "label": "Frax cross-chain addresses",
+            "url": "https://docs.frax.com/protocol/crosschain/addresses"
+          },
+          {
+            "label": "Unichain RPC reads at block 67361367",
+            "url": "https://mainnet.unichain.org"
+          },
+          {
+            "label": "frxUSD OFT 1.2.0 verified source on Polygon",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x05a4a277866db17f20a118630fde7c35e0da2112?fields=sources"
+          }
+        ],
+        "evidence": "At Unichain block 67361367 (2026-12-24T10:55:26Z, 0x2e74161eddfa2f00a5256dee1bc814ca501b480bfb58e1d474eff15d3b7eda03), two RPC operators agreed that this Safe owns the token and its ProxyAdmin. It needs 3 of 6 signers and has no modules or guard. The token runs version 1.2.0, was not paused, had no frozen accounts and had a supply of 1,824.35 frxUSD. Who holds the signer keys was not reviewed."
+      },
+      {
+        "id": "arbitrum-frxusd-oft-admin",
+        "label": "Arbitrum frxUSD OFT and ProxyAdmin owner Safe",
+        "routeRefs": [
+          "arbitrum:0x80eede496655fb9047dd39d9f418d5483ed600df"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config",
+          "pause",
+          "rate-limit"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x3da490b19f300e7cb2280426c8ad536db2df445c",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "threshold": 3,
+          "owners": [
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e",
+            "0x381e2495e683868f693aa5b1414f712f21d34b40",
+            "0x6e74053a3798e0fc9a9775f7995316b27f21c4d2",
+            "0x8d8290d49e88d16d81c6adf6c8774ed88762274a",
+            "0x8da4e997e051605878c9c0b793c496556eacc2c0",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "observedBlock": 536262265,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:arbitrum:0x80eede496655fb9047dd39d9f418d5483ed600df",
+          "safe:arbitrum:0x3da490b19f300e7cb2280426c8ad536db2df445c",
+          "contract:arbitrum:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
+        ],
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The only checked peer is the Fraxtal frxUSD lockbox 0x96a394058e2b84a89bac9667b19661ed003cf5d4. The Ethereum peer is not set.",
+          "attestorQuorum": "Messages from Fraxtal require five of five verifiers.",
+          "rateLimits": "The owner can change the transfer limits. Their current values were not read.",
+          "pausersAdminsUpgraders": "This Safe owns the token and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c and is the LayerZero delegate, with no delay found. It can replace the token code, change peers, pause transfers, and freeze or burn any holder balance. The Frax Safe 0x718dD1B29665d76a1CdABb335744D3CCf216A4d0 (1 of 6 on Ethereum) can also freeze accounts."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 536262265,
+        "sources": [
+          {
+            "label": "Frax cross-chain addresses",
+            "url": "https://docs.frax.com/protocol/crosschain/addresses"
+          },
+          {
+            "label": "Arbitrum RPC reads at block 536262265",
+            "url": "https://arb1.arbitrum.io/rpc"
+          },
+          {
+            "label": "frxUSD OFT 1.2.0 verified source on Polygon",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x05a4a277866db17f20a118630fde7c35e0da2112?fields=sources"
+          }
+        ],
+        "evidence": "At Arbitrum block 536262265 (2026-12-24T10:55:28Z, 0xc9fdeaf0fb93176498d5358271c27c7b6ea83a8db67ebb4bb7fc704fec8719cc), two RPC operators agreed that this Safe owns the token and its ProxyAdmin. It needs 3 of 6 signers and has no modules or guard. The token runs version 1.2.0, was not paused, had no frozen accounts and had a supply of 3,358.52 frxUSD. Who holds the signer keys was not reviewed."
+      },
+      {
+        "id": "optimism-frxusd-oft-admin",
+        "label": "OP Mainnet frxUSD OFT and ProxyAdmin owner Safe",
+        "routeRefs": [
+          "optimism:0x80eede496655fb9047dd39d9f418d5483ed600df"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config",
+          "pause",
+          "rate-limit"
+        ],
+        "controllerChain": "optimism",
+        "controllerAddress": "0x419e672d625f998dd07a7ecf2e06b896f8717cb2",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "threshold": 3,
+          "owners": [
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e",
+            "0x381e2495e683868f693aa5b1414f712f21d34b40",
+            "0x6e74053a3798e0fc9a9775f7995316b27f21c4d2",
+            "0x8d8290d49e88d16d81c6adf6c8774ed88762274a",
+            "0x8da4e997e051605878c9c0b793c496556eacc2c0",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "observedBlock": 161255473,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:optimism:0x80eede496655fb9047dd39d9f418d5483ed600df",
+          "safe:optimism:0x419e672d625f998dd07a7ecf2e06b896f8717cb2",
+          "contract:optimism:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
+        ],
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The only checked peer is the Fraxtal frxUSD lockbox 0x96a394058e2b84a89bac9667b19661ed003cf5d4. The Ethereum peer is not set.",
+          "attestorQuorum": "Messages from Fraxtal require five of five verifiers.",
+          "rateLimits": "The owner can change the transfer limits. Their current values were not read.",
+          "pausersAdminsUpgraders": "This Safe owns the token and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c and is the LayerZero delegate, with no delay found. It can replace the token code, change peers, pause transfers, and freeze or burn any holder balance. The Frax Safe 0x718dD1B29665d76a1CdABb335744D3CCf216A4d0 (1 of 6 on Ethereum) can also freeze accounts."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 161255473,
+        "sources": [
+          {
+            "label": "Frax cross-chain addresses",
+            "url": "https://docs.frax.com/protocol/crosschain/addresses"
+          },
+          {
+            "label": "OP Mainnet RPC reads at block 161255473",
+            "url": "https://mainnet.optimism.io"
+          },
+          {
+            "label": "frxUSD OFT 1.2.0 verified source on Polygon",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x05a4a277866db17f20a118630fde7c35e0da2112?fields=sources"
+          }
+        ],
+        "evidence": "At OP Mainnet block 161255473 (2026-12-24T10:55:23Z, 0xc8e7573ad5034a5512525f9c728bdb4cb21e803d0f50b0b9454062d366be3d63), two RPC operators agreed that this Safe owns the token and its ProxyAdmin. It needs 3 of 6 signers and has no modules or guard. The token runs version 1.2.0, was not paused, had no frozen accounts and had a supply of 481,087.39 frxUSD. Who holds the signer keys was not reviewed."
+      },
+      {
+        "id": "plume-frxusd-oft-admin",
+        "label": "Plume frxUSD OFT and ProxyAdmin owner Safe",
+        "routeRefs": [
+          "plume:0x80eede496655fb9047dd39d9f418d5483ed600df"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config",
+          "pause",
+          "rate-limit"
+        ],
+        "controllerChain": "plume",
+        "controllerAddress": "0x77ddd3ec570eeaf2c513de3c833c5e82a721978b",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "threshold": 3,
+          "owners": [
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e",
+            "0x381e2495e683868f693aa5b1414f712f21d34b40",
+            "0x6e74053a3798e0fc9a9775f7995316b27f21c4d2",
+            "0x8d8290d49e88d16d81c6adf6c8774ed88762274a",
+            "0x8da4e997e051605878c9c0b793c496556eacc2c0",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0x017062a1de2fe6b99be3d9d37841fed19f573804",
+          "observedBlock": 114424654,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:plume:0x80eede496655fb9047dd39d9f418d5483ed600df",
+          "safe:plume:0x77ddd3ec570eeaf2c513de3c833c5e82a721978b",
+          "contract:plume:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
+        ],
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The only checked peer is the Fraxtal frxUSD lockbox 0x96a394058e2b84a89bac9667b19661ed003cf5d4. The Ethereum peer is not set.",
+          "attestorQuorum": "Messages from Fraxtal require five of five verifiers.",
+          "rateLimits": "The owner can change the transfer limits. Their current values were not read.",
+          "pausersAdminsUpgraders": "This Safe owns the token and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c and is the LayerZero delegate, with no delay found. It can replace the token code, change peers, pause transfers, and freeze or burn any holder balance. The Frax Safe 0x718dD1B29665d76a1CdABb335744D3CCf216A4d0 (1 of 6 on Ethereum) can also freeze accounts."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 114424654,
+        "sources": [
+          {
+            "label": "Frax cross-chain addresses",
+            "url": "https://docs.frax.com/protocol/crosschain/addresses"
+          },
+          {
+            "label": "Plume RPC reads at block 114424654",
+            "url": "https://rpc.plume.org"
+          },
+          {
+            "label": "frxUSD OFT 1.2.0 verified source on Polygon",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x05a4a277866db17f20a118630fde7c35e0da2112?fields=sources"
+          }
+        ],
+        "evidence": "At Plume block 114424654 (2026-12-24T10:55:40Z, 0x02d4a858f3d9fae7508985064158a8ac1420fd49b10dba84a41c504c2e21ab92), two RPC operators agreed that this Safe owns the token and its ProxyAdmin. It needs 3 of 6 signers and has no modules or guard. The token runs version 1.2.0, was not paused, had no frozen accounts and had a supply of 101.01 frxUSD. Who holds the signer keys was not reviewed."
+      },
+      {
+        "id": "sei-frxusd-oft-admin",
+        "label": "Sei frxUSD OFT and ProxyAdmin owner Safe",
+        "routeRefs": [
+          "sei:0x80eede496655fb9047dd39d9f418d5483ed600df"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config",
+          "pause",
+          "rate-limit"
+        ],
+        "controllerChain": "sei",
+        "controllerAddress": "0x0357d02fc95320b990322d3ff69204c3d251171b",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "threshold": 3,
+          "owners": [
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e",
+            "0x381e2495e683868f693aa5b1414f712f21d34b40",
+            "0x6e74053a3798e0fc9a9775f7995316b27f21c4d2",
+            "0x8d8290d49e88d16d81c6adf6c8774ed88762274a",
+            "0x8da4e997e051605878c9c0b793c496556eacc2c0",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4",
+          "observedBlock": 250565737,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:sei:0x80eede496655fb9047dd39d9f418d5483ed600df",
+          "safe:sei:0x0357d02fc95320b990322d3ff69204c3d251171b",
+          "contract:sei:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
+        ],
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The only checked peer is the Fraxtal frxUSD lockbox 0x96a394058e2b84a89bac9667b19661ed003cf5d4. The Ethereum peer is not set.",
+          "attestorQuorum": "Messages from Fraxtal require five of five verifiers.",
+          "rateLimits": "The owner can change the transfer limits. Their current values were not read.",
+          "pausersAdminsUpgraders": "This Safe owns the token and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c and is the LayerZero delegate, with no delay found. It can replace the token code, change peers, pause transfers, and freeze or burn any holder balance. The Frax Safe 0x718dD1B29665d76a1CdABb335744D3CCf216A4d0 (1 of 6 on Ethereum) can also freeze accounts."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 250565737,
+        "sources": [
+          {
+            "label": "Frax cross-chain addresses",
+            "url": "https://docs.frax.com/protocol/crosschain/addresses"
+          },
+          {
+            "label": "Sei RPC reads at block 250565737",
+            "url": "https://evm-rpc.sei-apis.com"
+          },
+          {
+            "label": "frxUSD OFT 1.2.0 verified source on Polygon",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x05a4a277866db17f20a118630fde7c35e0da2112?fields=sources"
+          }
+        ],
+        "evidence": "At Sei block 250565737 (2026-12-24T10:55:39Z, 0x3d0135a12d05b73ba9a8f9085ac70b9e663d04a8436c1694ffb43419cb4bdc5d), two RPC operators agreed that this Safe owns the token and its ProxyAdmin. It needs 3 of 6 signers and has no modules or guard. The token runs version 1.2.0, was not paused, had no frozen accounts and had a supply of 8,631.44 frxUSD. Who holds the signer keys was not reviewed."
+      },
+      {
+        "id": "linea-frxusd-oft-admin",
+        "label": "Linea frxUSD OFT and ProxyAdmin owner Safe",
+        "routeRefs": [
+          "linea:0xc7346783f5e645aa998b106ef9e7f499528673d8"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config",
+          "pause",
+          "rate-limit"
+        ],
+        "controllerChain": "linea",
+        "controllerAddress": "0x0e5a5284820e350ffce7fe7ba3364fac1c53eafd",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "threshold": 3,
+          "owners": [
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e",
+            "0x381e2495e683868f693aa5b1414f712f21d34b40",
+            "0x6e74053a3798e0fc9a9775f7995316b27f21c4d2",
+            "0x8d8290d49e88d16d81c6adf6c8774ed88762274a",
+            "0x8da4e997e051605878c9c0b793c496556eacc2c0",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "observedBlock": 32978604,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:linea:0xc7346783f5e645aa998b106ef9e7f499528673d8",
+          "safe:linea:0x0e5a5284820e350ffce7fe7ba3364fac1c53eafd",
+          "contract:linea:0x3cf371c128b092b085b7732069ceaf3fd863f270"
+        ],
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The only checked peer is the Fraxtal frxUSD lockbox 0x96a394058e2b84a89bac9667b19661ed003cf5d4. The Ethereum peer is not set.",
+          "attestorQuorum": "Messages from Fraxtal require five of five verifiers.",
+          "rateLimits": "The owner can change the transfer limits. Their current values were not read.",
+          "pausersAdminsUpgraders": "This Safe owns the token and ProxyAdmin 0x3cf371c128b092b085b7732069ceaf3fd863f270 and is the LayerZero delegate, with no delay found. It can replace the token code, change peers, pause transfers, and freeze or burn any holder balance. The Frax Safe 0x718dD1B29665d76a1CdABb335744D3CCf216A4d0 (1 of 6 on Ethereum) can also freeze accounts."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 32978604,
+        "sources": [
+          {
+            "label": "Frax cross-chain addresses",
+            "url": "https://docs.frax.com/protocol/crosschain/addresses"
+          },
+          {
+            "label": "Linea RPC reads at block 32978604",
+            "url": "https://rpc.linea.build"
+          },
+          {
+            "label": "frxUSD OFT 1.2.0 verified source on Polygon",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x05a4a277866db17f20a118630fde7c35e0da2112?fields=sources"
+          }
+        ],
+        "evidence": "At Linea block 32978604 (2026-12-24T10:55:03Z, 0x18ad3d089c32cf9e94613b361ed40d95dd956945b23b766bd87e1adef9a868be), two RPC operators agreed that this Safe owns the token and its ProxyAdmin. It needs 3 of 6 signers and has no modules or guard. The token runs version 1.2.0, was not paused, had no frozen accounts and had a supply of 3,356.71 frxUSD. Who holds the signer keys was not reviewed."
+      },
+      {
+        "id": "sonic-frxusd-oft-admin",
+        "label": "Sonic frxUSD OFT and ProxyAdmin owner Safe",
+        "routeRefs": [
+          "sonic:0x80eede496655fb9047dd39d9f418d5483ed600df"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config",
+          "pause",
+          "rate-limit"
+        ],
+        "controllerChain": "sonic",
+        "controllerAddress": "0x87c7a1ef67c67cd57cbf101522a0c3b19d2c3aac",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "threshold": 3,
+          "owners": [
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e",
+            "0x381e2495e683868f693aa5b1414f712f21d34b40",
+            "0x6e74053a3798e0fc9a9775f7995316b27f21c4d2",
+            "0x8d8290d49e88d16d81c6adf6c8774ed88762274a",
+            "0x8da4e997e051605878c9c0b793c496556eacc2c0",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "observedBlock": 84554332,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:sonic:0x80eede496655fb9047dd39d9f418d5483ed600df",
+          "safe:sonic:0x87c7a1ef67c67cd57cbf101522a0c3b19d2c3aac",
+          "contract:sonic:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
+        ],
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The only checked peer is the Fraxtal frxUSD lockbox 0x96a394058e2b84a89bac9667b19661ed003cf5d4. The Ethereum peer is not set.",
+          "attestorQuorum": "Messages from Fraxtal require five of five verifiers.",
+          "rateLimits": "The owner can change the transfer limits. Their current values were not read.",
+          "pausersAdminsUpgraders": "This Safe owns the token and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c and is the LayerZero delegate, with no delay found. It can replace the token code, change peers, pause transfers, and freeze or burn any holder balance. The Frax Safe 0x718dD1B29665d76a1CdABb335744D3CCf216A4d0 (1 of 6 on Ethereum) can also freeze accounts."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 84554332,
+        "sources": [
+          {
+            "label": "Frax cross-chain addresses",
+            "url": "https://docs.frax.com/protocol/crosschain/addresses"
+          },
+          {
+            "label": "Sonic RPC reads at block 84554332",
+            "url": "https://rpc.soniclabs.com"
+          },
+          {
+            "label": "frxUSD OFT 1.2.0 verified source on Polygon",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x05a4a277866db17f20a118630fde7c35e0da2112?fields=sources"
+          }
+        ],
+        "evidence": "At Sonic block 84554332 (2026-12-24T10:55:36Z, 0x7b6c00e2378f9d567b994e7626bcd2594dcbdd0f4e758b0693a9235ccea0bf73), two RPC operators agreed that this Safe owns the token and its ProxyAdmin. It needs 3 of 6 signers and has no modules or guard. The token runs version 1.2.0, was not paused, had no frozen accounts and had a supply of 929,499.21 frxUSD. Who holds the signer keys was not reviewed."
+      },
+      {
+        "id": "katana-frxusd-oft-admin",
+        "label": "Katana frxUSD OFT and ProxyAdmin owner Safe",
+        "routeRefs": [
+          "katana:0x80eede496655fb9047dd39d9f418d5483ed600df"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config",
+          "pause",
+          "rate-limit"
+        ],
+        "controllerChain": "katana",
+        "controllerAddress": "0x19a90b0476cdc8ec1239266663ca820175b9b527",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "threshold": 3,
+          "owners": [
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e",
+            "0x381e2495e683868f693aa5b1414f712f21d34b40",
+            "0x6e74053a3798e0fc9a9775f7995316b27f21c4d2",
+            "0x8d8290d49e88d16d81c6adf6c8774ed88762274a",
+            "0x8da4e997e051605878c9c0b793c496556eacc2c0",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "observedBlock": 51366940,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:katana:0x80eede496655fb9047dd39d9f418d5483ed600df",
+          "safe:katana:0x19a90b0476cdc8ec1239266663ca820175b9b527",
+          "contract:katana:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
+        ],
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The only checked peer is the Fraxtal frxUSD lockbox 0x96a394058e2b84a89bac9667b19661ed003cf5d4. The Ethereum peer is not set.",
+          "attestorQuorum": "Messages from Fraxtal require five of five verifiers.",
+          "rateLimits": "The owner can change the transfer limits. Their current values were not read.",
+          "pausersAdminsUpgraders": "This Safe owns the token and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c and is the LayerZero delegate, with no delay found. It can replace the token code, change peers, pause transfers, and freeze or burn any holder balance. The Frax Safe 0x718dD1B29665d76a1CdABb335744D3CCf216A4d0 (1 of 6 on Ethereum) can also freeze accounts."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 51366940,
+        "sources": [
+          {
+            "label": "Frax cross-chain addresses",
+            "url": "https://docs.frax.com/protocol/crosschain/addresses"
+          },
+          {
+            "label": "Katana RPC reads at block 51366940",
+            "url": "https://rpc.katana.network"
+          },
+          {
+            "label": "frxUSD OFT 1.2.0 verified source on Polygon",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x05a4a277866db17f20a118630fde7c35e0da2112?fields=sources"
+          }
+        ],
+        "evidence": "At Katana block 51366940 (2026-12-24T10:55:51Z, 0xd08ab329700eedd877c01c82f2eb7c7cb7b496a141d732b3a7f4bbdf86ed33a9), two RPC operators agreed that this Safe owns the token and its ProxyAdmin. It needs 3 of 6 signers and has no modules or guard. The token runs version 1.2.0, was not paused, had no frozen accounts and had a supply of 3,765.97 frxUSD. Who holds the signer keys was not reviewed."
+      },
+      {
+        "id": "zksync-frxusd-oft-admin",
+        "label": "ZKsync Era frxUSD OFT and ProxyAdmin owner Safe",
+        "routeRefs": [
+          "zksync:0xea77c590bb36c43ef7139ce649cfbcfd6163170d"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config",
+          "pause",
+          "rate-limit"
+        ],
+        "controllerChain": "zksync",
+        "controllerAddress": "0x66716ae60898dd4479b52ac4d92ef16c1821f420",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "threshold": 3,
+          "owners": [
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e",
+            "0x381e2495e683868f693aa5b1414f712f21d34b40",
+            "0x6e74053a3798e0fc9a9775f7995316b27f21c4d2",
+            "0x8d8290d49e88d16d81c6adf6c8774ed88762274a",
+            "0x8da4e997e051605878c9c0b793c496556eacc2c0",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0x2f870a80647bbc554f3a0ebd093f11b4d2a7492a",
+          "observedBlock": 73506490,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:zksync:0xea77c590bb36c43ef7139ce649cfbcfd6163170d",
+          "safe:zksync:0x66716ae60898dd4479b52ac4d92ef16c1821f420",
+          "contract:zksync:0xe59dcae52a4ffa39be99588486c84bc2dc1ba52f"
+        ],
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The only checked peer is the Fraxtal frxUSD lockbox 0x96a394058e2b84a89bac9667b19661ed003cf5d4. The Ethereum peer is not set.",
+          "attestorQuorum": "Messages from Fraxtal require five of five verifiers.",
+          "rateLimits": "The owner can change the transfer limits. Their current values were not read.",
+          "pausersAdminsUpgraders": "This Safe owns the token and ProxyAdmin 0xe59dcae52a4ffa39be99588486c84bc2dc1ba52f and is the LayerZero delegate, with no delay found. It can replace the token code, change peers, pause transfers, and freeze or burn any holder balance. The Frax Safe 0x718dD1B29665d76a1CdABb335744D3CCf216A4d0 (1 of 6 on Ethereum) can also freeze accounts."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 73506490,
+        "sources": [
+          {
+            "label": "Frax cross-chain addresses",
+            "url": "https://docs.frax.com/protocol/crosschain/addresses"
+          },
+          {
+            "label": "ZKsync Era RPC reads at block 73506490",
+            "url": "https://mainnet.era.zksync.io"
+          },
+          {
+            "label": "frxUSD OFT 1.2.0 verified source on Polygon",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x05a4a277866db17f20a118630fde7c35e0da2112?fields=sources"
+          }
+        ],
+        "evidence": "At ZKsync Era block 73506490 (2026-12-24T10:55:11Z, 0x117b2f51489ca6e8cada8a9c67a54638faf45649368ee5e85703607870569917), two RPC operators agreed that this Safe owns the token and its ProxyAdmin. It needs 3 of 6 signers and has no modules or guard. The token runs version 1.2.0, was not paused, had no frozen accounts and had a supply of 0.03516 frxUSD. Who holds the signer keys was not reviewed."
+      },
+      {
+        "id": "avalanche-frxusd-oft-admin",
+        "label": "Avalanche frxUSD OFT and ProxyAdmin owner Safe",
+        "routeRefs": [
+          "avalanche:0x80eede496655fb9047dd39d9f418d5483ed600df"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config",
+          "pause",
+          "rate-limit"
+        ],
+        "controllerChain": "avalanche",
+        "controllerAddress": "0xbf1ff4d8b05f0871ca3f49e49ff1ca8aeebd3b4b",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "threshold": 3,
+          "owners": [
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e",
+            "0x381e2495e683868f693aa5b1414f712f21d34b40",
+            "0x6e74053a3798e0fc9a9775f7995316b27f21c4d2",
+            "0x8d8290d49e88d16d81c6adf6c8774ed88762274a",
+            "0x8da4e997e051605878c9c0b793c496556eacc2c0",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "observedBlock": 103968621,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:avalanche:0x80eede496655fb9047dd39d9f418d5483ed600df",
+          "safe:avalanche:0xbf1ff4d8b05f0871ca3f49e49ff1ca8aeebd3b4b",
+          "contract:avalanche:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
+        ],
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The only checked peer is the Fraxtal frxUSD lockbox 0x96a394058e2b84a89bac9667b19661ed003cf5d4. The Ethereum peer is not set.",
+          "attestorQuorum": "Messages from Fraxtal require five of five verifiers.",
+          "rateLimits": "The owner can change the transfer limits. Their current values were not read.",
+          "pausersAdminsUpgraders": "This Safe owns the token and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c and is the LayerZero delegate, with no delay found. It can replace the token code, change peers, pause transfers, and freeze or burn any holder balance. The Frax Safe 0x718dD1B29665d76a1CdABb335744D3CCf216A4d0 (1 of 6 on Ethereum) can also freeze accounts."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 103968621,
+        "sources": [
+          {
+            "label": "Frax cross-chain addresses",
+            "url": "https://docs.frax.com/protocol/crosschain/addresses"
+          },
+          {
+            "label": "Avalanche RPC reads at block 103968621",
+            "url": "https://api.avax.network/ext/bc/C/rpc"
+          },
+          {
+            "label": "frxUSD OFT 1.2.0 verified source on Polygon",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x05a4a277866db17f20a118630fde7c35e0da2112?fields=sources"
+          }
+        ],
+        "evidence": "At Avalanche block 103968621 (2026-12-24T10:55:49Z, 0x82742e0e90ac678cfcd400fac0bcd3d54b0cdf058e1a89b35bd252abae5dc447), two RPC operators agreed that this Safe owns the token and its ProxyAdmin. It needs 3 of 6 signers and has no modules or guard. The token runs version 1.2.0, was not paused, had no frozen accounts and had a supply of 6,983.15 frxUSD. Who holds the signer keys was not reviewed."
+      },
+      {
+        "id": "polygon-frxusd-oft-admin",
+        "label": "Polygon frxUSD OFT and ProxyAdmin owner Safe",
+        "routeRefs": [
+          "polygon:0x80eede496655fb9047dd39d9f418d5483ed600df"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config",
+          "pause",
+          "rate-limit"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0xdbf59eda454679bb157b3b048ba54c4d762b559e",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "threshold": 3,
+          "owners": [
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e",
+            "0x381e2495e683868f693aa5b1414f712f21d34b40",
+            "0x6e74053a3798e0fc9a9775f7995316b27f21c4d2",
+            "0x8d8290d49e88d16d81c6adf6c8774ed88762274a",
+            "0x8da4e997e051605878c9c0b793c496556eacc2c0",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "observedBlock": 99602813,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:polygon:0x80eede496655fb9047dd39d9f418d5483ed600df",
+          "safe:polygon:0xdbf59eda454679bb157b3b048ba54c4d762b559e",
+          "contract:polygon:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
+        ],
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The only checked peer is the Fraxtal frxUSD lockbox 0x96a394058e2b84a89bac9667b19661ed003cf5d4. The Ethereum peer is not set.",
+          "attestorQuorum": "Messages from Fraxtal require five of five verifiers.",
+          "rateLimits": "The owner can change the transfer limits. Their current values were not read.",
+          "pausersAdminsUpgraders": "This Safe owns the token and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c and is the LayerZero delegate, with no delay found. It can replace the token code, change peers, pause transfers, and freeze or burn any holder balance. The Frax Safe 0x718dD1B29665d76a1CdABb335744D3CCf216A4d0 (1 of 6 on Ethereum) can also freeze accounts."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 99602813,
+        "sources": [
+          {
+            "label": "Frax cross-chain addresses",
+            "url": "https://docs.frax.com/protocol/crosschain/addresses"
+          },
+          {
+            "label": "Polygon RPC reads at block 99602813",
+            "url": "https://polygon-bor-rpc.publicnode.com"
+          },
+          {
+            "label": "frxUSD OFT 1.2.0 verified source on Polygon",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x05a4a277866db17f20a118630fde7c35e0da2112?fields=sources"
+          }
+        ],
+        "evidence": "At Polygon block 99602813 (2026-12-24T10:55:48Z, 0x2921b72d11e123f9efa88793d8c0d32361ff8d748919c202765a4127d09bad35), two RPC operators agreed that this Safe owns the token and its ProxyAdmin. It needs 3 of 6 signers and has no modules or guard. The token runs version 1.2.0, was not paused, had no frozen accounts and had a supply of 325,602.17 frxUSD. Who holds the signer keys was not reviewed."
+      },
+      {
+        "id": "bsc-frxusd-oft-admin",
+        "label": "BNB Chain frxUSD OFT and ProxyAdmin owner Safe",
+        "routeRefs": [
+          "bsc:0x80eede496655fb9047dd39d9f418d5483ed600df"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config",
+          "pause",
+          "rate-limit"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0xb1eff95b323d60cc04b1a44ca1dbcbc935ae2c84",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "threshold": 3,
+          "owners": [
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e",
+            "0x381e2495e683868f693aa5b1414f712f21d34b40",
+            "0x6e74053a3798e0fc9a9775f7995316b27f21c4d2",
+            "0x8d8290d49e88d16d81c6adf6c8774ed88762274a",
+            "0x8da4e997e051605878c9c0b793c496556eacc2c0",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "observedBlock": 141204348,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:bsc:0x80eede496655fb9047dd39d9f418d5483ed600df",
+          "safe:bsc:0xb1eff95b323d60cc04b1a44ca1dbcbc935ae2c84",
+          "contract:bsc:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
+        ],
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The only checked peer is the Fraxtal frxUSD lockbox 0x96a394058e2b84a89bac9667b19661ed003cf5d4. The Ethereum peer is not set.",
+          "attestorQuorum": "Messages from Fraxtal require five of five verifiers.",
+          "rateLimits": "The owner can change the transfer limits. Their current values were not read.",
+          "pausersAdminsUpgraders": "This Safe owns the token and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c and is the LayerZero delegate, with no delay found. It can replace the token code, change peers, pause transfers, and freeze or burn any holder balance. The Frax Safe 0x718dD1B29665d76a1CdABb335744D3CCf216A4d0 (1 of 6 on Ethereum) can also freeze accounts."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 141204348,
+        "sources": [
+          {
+            "label": "Frax cross-chain addresses",
+            "url": "https://docs.frax.com/protocol/crosschain/addresses"
+          },
+          {
+            "label": "BNB Chain RPC reads at block 141204348",
+            "url": "https://bsc-dataseed.binance.org"
+          },
+          {
+            "label": "frxUSD OFT 1.2.0 verified source on Polygon",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x05a4a277866db17f20a118630fde7c35e0da2112?fields=sources"
+          }
+        ],
+        "evidence": "At BNB Chain block 141204348 (2026-12-24T10:56:02Z, 0xeda8d70467be8743144758d3f934f9f944244e339e9c121259a2e029b1e63c5f), two RPC operators agreed that this Safe owns the token and its ProxyAdmin. It needs 3 of 6 signers and has no modules or guard. The token runs version 1.2.0, was not paused, had no frozen accounts and had a supply of 8,692.34 frxUSD. Who holds the signer keys was not reviewed."
       }
     ]
   }

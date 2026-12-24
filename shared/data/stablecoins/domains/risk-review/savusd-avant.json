@@ -73,7 +73,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "Reviewed 2026-08-28: CTRL/BRDG remain blocked. Avalanche is the only native savUSD issuance route; the listed EVM representations use CCIP burn/mint pools and Movement uses a LayerZero OFT whose sole configured peer is Avant's documented Avalanche adapter. Delivery contracts and the recorded admin EOAs are known, but complete admin authority and the CCIP/RMN or LayerZero DVN/executor validation authorities remain unresolved. These external bridge controls remain Bridge Risk rather than independent native issuance.",
+    "summary": "Reviewed 2026-08-28: CTRL/BRDG remain blocked. Avalanche is the only native savUSD issuance route; the listed EVM representations use CCIP burn/mint pools and Movement uses a LayerZero OFT whose sole configured peer is Avant's documented Avalanche adapter. Delivery contracts and the recorded admin EOAs are known, but complete admin authority and the CCIP/RMN or LayerZero DVN/executor validation authorities remain unresolved. These external bridge controls remain Bridge Risk rather than independent native issuance. The Stellar lane was reviewed again on 2026-12-24, when it held 12.9% of supply: four of four LayerZero verifiers must confirm each message, one Stellar key can add a minter there, and the Avalanche adapter owner can withdraw the escrow after three days.",
     "reviewedAt": "2026-08-28",
     "reviewer": "Codex",
     "confidence": "manual-review",
@@ -574,10 +574,10 @@
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Avant's deployment registry and stellar.toml identify Stellar classic asset savUSD:GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ, SAC CBW5332J2RUTSOIUESSNBNLESPEIEUG6G4LOQOAM6IP3ANORCMN5CPQB, Stellar LayerZero OFT CAFF3MOUW3AGMNIZNKYWESUWGVFUPZJTD54IT4RNOK5R7NG46LMVOWZV, SACManager CDZH2IMBK2S32IXTRT2C6GXX45VUFWOMKZ42LKCV3XSEVWIA3OLKE7FE, and Avalanche savUSD Stellar OFT Adapter 0x465EB8613Fd6aab041Ad92EEF2ABE72b2ae7E167 (Routescan-verified non-proxy AvantOFTAdapter). Pinned Avalanche finalized block 101216298 (hash 0xc0a3666c4d1547a60f72ae9722cc9357bce2eede47d62c3f917c61e9196090f6, 2026-11-24T01:52:49Z) confirms token()=0x06d47f3fb376649c3a9dafe069b3d6e35572219e (canonical Avalanche savUSD), endpoint()=0x1a44076050125825900e736c501f859c50fe728c, owner()=0xd4d23209aae8630bf386b7393763a5b7865e57cb (Avant 3-of-4 MPC EOA), peers(30600)=0x0a5db1d4b6c06635196ab1624a96354b47e5331f7889f22d72bb1fb4dcf2d957 (exact StrKey match to Stellar OFT CAFF3MOUW3AGMNIZNKYWESUWGVFUPZJTD54IT4RNOK5R7NG46LMVOWZV), and savUSD.balanceOf(0x465EB861...)=4,900,000,000,000,000,000 (4.9000000 savUSD). Stellar Horizon (accessed 2026-11-24) confirms exact conservation with balances.authorized=4.9000000 savUSD across 5 accounts, home_domain=avantprotocol.com, and locked issuer master key (weight 0, thresholds 0/0/0, auth_revocable=true, auth_clawback_enabled=true, last_modified_ledger 64014222). Stellar Soroban OFT/SACManager bytecode, DVN roster, and whole-liability supply share remain unreviewed.",
+        "reviewNote": "Re-reviewed 2026-12-24. This lane holds 7,438,921.862003 savUSD, 12.9% of supply, up from 4.9 savUSD on 2026-11-24. At Avalanche block 103967033 (hash 0xf826fc108c98fca64402ff7be4ada9e1780b1795852ed6e11e7e422fb9aff548, 2026-12-24T10:31:45Z) adapter 0x465EB8613Fd6aab041Ad92EEF2ABE72b2ae7E167 held exactly the amount Stellar reports as issued. Peers match in both directions (EID 30600 and EID 30106). Stellar savUSD is classic asset savUSD:GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ with asset contract CBW5332J2RUTSOIUESSNBNLESPEIEUG6G4LOQOAM6IP3ANORCMN5CPQB. Its admin is SACManager CDZH2IMBK2S32IXTRT2C6GXX45VUFWOMKZ42LKCV3XSEVWIA3OLKE7FE, where the LayerZero OFT CAFF3MOUW3AGMNIZNKYWESUWGVFUPZJTD54IT4RNOK5R7NG46LMVOWZV is the only minter. The issuer account's master key has weight 0. One Stellar key owns the OFT and the SACManager and can add a minter. The Avalanche adapter owner can withdraw the whole escrow after a three-day wait. Neither Stellar contract exposes an upgrade function. This review read the interfaces of both contracts, not their source.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-11-24",
-        "observedBlock": 101216298,
+        "observedAt": "2026-12-24",
+        "observedBlock": 103967033,
         "controllerChain": "avalanche",
         "controllerAddress": "0x465eb8613fd6aab041ad92eef2abe72b2ae7e167",
         "failureDomainKeys": [
@@ -587,28 +587,32 @@
         ],
         "sources": [
           {
-            "label": "Avant deployment registry, Stellar savUSD and dedicated Avalanche adapter (re-verified 2026-11-24)",
-            "url": "https://docs.avantprotocol.com/security/contract-addresses.md"
+            "label": "Avant contract addresses, Stellar savUSD and its Avalanche adapter",
+            "url": "https://docs.avant.capital/security/contract-addresses.md"
           },
           {
-            "label": "Avant public-network Stellar asset descriptor (re-verified 2026-11-24)",
+            "label": "Avant Stellar asset descriptor",
             "url": "https://avantprotocol.com/.well-known/stellar.toml"
           },
           {
-            "label": "Stellar Horizon exact savUSD asset identity, SAC, and 4.9000000 authorized balance (re-verified 2026-11-24)",
+            "label": "Stellar Horizon savUSD issued amount",
             "url": "https://horizon.stellar.org/assets?asset_code=savUSD&asset_issuer=GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ"
           },
           {
-            "label": "Stellar Horizon issuer account flags and locked master signer (accessed 2026-11-24)",
+            "label": "Stellar Horizon issuer account flags and locked master key",
             "url": "https://horizon.stellar.org/accounts/GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ"
           },
           {
-            "label": "Routescan verified Avalanche AvantOFTAdapter source (accessed 2026-11-24)",
-            "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0x465EB8613Fd6aab041Ad92EEF2ABE72b2ae7E167"
+            "label": "Sourcify verified AvantOFTAdapter source",
+            "url": "https://sourcify.dev/server/v2/contract/43114/0x465EB8613Fd6aab041Ad92EEF2ABE72b2ae7E167?fields=sources"
           },
           {
-            "label": "Pinned Avalanche finalized block 101216298 (hash 0xc0a3666c4d1547a60f72ae9722cc9357bce2eede47d62c3f917c61e9196090f6, 2026-11-24T01:52:49Z) adapter peer and 4.9000000 savUSD escrow conservation read",
+            "label": "Avalanche RPC reads at block 103967033 (matched on api.avax.network)",
             "url": "https://avalanche-c-chain-rpc.publicnode.com"
+          },
+          {
+            "label": "Stellar RPC contract reads at ledger 66163395 (matched on mainnet.sorobanrpc.com)",
+            "url": "https://soroban-rpc.mainnet.stellar.gateway.fm"
           }
         ]
       }
@@ -1021,6 +1025,164 @@
           }
         ],
         "evidence": "The Arbitrum savUSD representation and CCIP pool/router delivery path are known from the reviewed contract and route records. The 2026-08-28 review did not resolve the savUSD-specific CCIP DON/RMN validator membership, quorum, emergency override roster, or controlling authority. The pool and recorded admin EOA are delivery/application identities, not validator identities; this validation control therefore remains unknown. Reclassified 2026-09-01 under AUTHORITY-LADDER 9.46: the controlling party for this control is the external Chainlink CCIP DON/RMN validation quorum itself, a rotating protocol-scoped operator set with no single controllerAddress to record. Its authority model is therefore validator-quorum, known but weak, graded no higher than a named issuer backend and never above a named multisig, rather than unknown. The unresolved roster, quorum, override and peer facts recorded above are unchanged; only the authority classification moved."
+      },
+      {
+        "id": "stellar-layerzero-oft",
+        "label": "Stellar savUSD LayerZero OFT delivery contract",
+        "routeRefs": [
+          "stellar:savUSD-GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "stellar",
+        "controllerAddress": "CAFF3MOUW3AGMNIZNKYWESUWGVFUPZJTD54IT4RNOK5R7NG46LMVOWZV",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:stellar:CAFF3MOUW3AGMNIZNKYWESUWGVFUPZJTD54IT4RNOK5R7NG46LMVOWZV"
+        ],
+        "authorityType": "contract",
+        "routeChecks": {
+          "trustedPeerOrRemote": "peer(30106) is the Avalanche adapter 0x465eb8613fd6aab041ad92eef2abe72b2ae7e167. The adapter lists this contract under EID 30600.",
+          "rateLimits": "Net flow is limited to 10,000,000 savUSD per 86,400 seconds in each direction. The owner key can change the limit.",
+          "pausersAdminsUpgraders": "The contract is not paused. Its owner is the key recorded in the separate Stellar owner control."
+        },
+        "observedAt": "2026-12-24",
+        "sources": [
+          {
+            "label": "Avant contract addresses, Stellar savUSD and its Avalanche adapter",
+            "url": "https://docs.avant.capital/security/contract-addresses.md"
+          },
+          {
+            "label": "Stellar RPC contract reads at ledger 66163395 (matched on mainnet.sorobanrpc.com)",
+            "url": "https://soroban-rpc.mainnet.stellar.gateway.fm"
+          }
+        ],
+        "evidence": "At Stellar ledger 66163395 (2026-12-24T10:33:19Z) the OFT is of type MintBurn and works through SACManager CDZH2IMBK2S32IXTRT2C6GXX45VUFWOMKZ42LKCV3XSEVWIA3OLKE7FE. That manager is the admin of the savUSD asset contract and lists this OFT as its only MINTER_ROLE member."
+      },
+      {
+        "id": "stellar-savusd-owner-key",
+        "label": "Stellar savUSD OFT and SACManager owner key",
+        "routeRefs": [
+          "stellar:savUSD-GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "admin",
+          "peer-config",
+          "rate-limit",
+          "pause"
+        ],
+        "controllerChain": "stellar",
+        "controllerAddress": "GA62S23W2YQJY4SY6ETRK3G2ASCN6TBDA2QJ5CT6NJUOENF3OUJ367MQ",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:stellar:CAFF3MOUW3AGMNIZNKYWESUWGVFUPZJTD54IT4RNOK5R7NG46LMVOWZV",
+          "eoa:stellar:GA62S23W2YQJY4SY6ETRK3G2ASCN6TBDA2QJ5CT6NJUOENF3OUJ367MQ"
+        ],
+        "authorityType": "eoa",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "caps": "The owner can grant MINTER_ROLE to any address, and no supply cap was found. New savUSD on Stellar would then need no locked savUSD on Avalanche.",
+          "rateLimits": "The key holds RATE_LIMITER_MANAGER_ROLE and can change or remove the 10,000,000 savUSD daily limit.",
+          "pausersAdminsUpgraders": "The key is owner and LayerZero delegate of the OFT and owner of the SACManager. It also holds BLACKLISTER_ROLE and CLAWBACK_ROLE, so it can block accounts and take back balances. No delay applies."
+        },
+        "observedAt": "2026-12-24",
+        "sources": [
+          {
+            "label": "Stellar RPC contract reads at ledger 66163395 (matched on mainnet.sorobanrpc.com)",
+            "url": "https://soroban-rpc.mainnet.stellar.gateway.fm"
+          },
+          {
+            "label": "Stellar Horizon owner account signers and thresholds",
+            "url": "https://horizon.stellar.org/accounts/GA62S23W2YQJY4SY6ETRK3G2ASCN6TBDA2QJ5CT6NJUOENF3OUJ367MQ"
+          }
+        ],
+        "evidence": "At Stellar ledger 66163395 (2026-12-24T10:33:19Z) owner() on both contracts returned this account. Horizon shows one signer, its own key with weight 1, and all thresholds at 0. The only administrative actions in its history are the two ownership acceptances of 2026-08-17. Who holds the key is not published."
+      },
+      {
+        "id": "avalanche-stellar-adapter-owner",
+        "label": "Avalanche savUSD Stellar adapter owner",
+        "routeRefs": [
+          "stellar:savUSD-GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ"
+        ],
+        "capabilities": [
+          "escrow",
+          "admin",
+          "peer-config",
+          "pause"
+        ],
+        "controllerChain": "avalanche",
+        "controllerAddress": "0xd4d23209aae8630bf386b7393763a5b7865e57cb",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:avalanche:0x465eb8613fd6aab041ad92eef2abe72b2ae7e167",
+          "eoa:evm:0xd4d23209aae8630bf386b7393763a5b7865e57cb"
+        ],
+        "authorityType": "eoa",
+        "routeChecks": {
+          "lockboxOrEscrow": "The adapter holds the savUSD behind all Stellar savUSD. Its owner can call initializeEmergencyWithdraw and, 259,200 seconds later, emergencyWithdraw to send the whole balance to an address of its choice. No withdrawal was pending at the read block.",
+          "trustedPeerOrRemote": "The owner can change the Stellar peer and is the LayerZero delegate, so it can also change the verifiers. Neither action has a delay.",
+          "pausersAdminsUpgraders": "The owner can switch sending and receiving off permanently. Both were on at the read block. The adapter is not a proxy."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 103967033,
+        "sources": [
+          {
+            "label": "Sourcify verified AvantOFTAdapter source",
+            "url": "https://sourcify.dev/server/v2/contract/43114/0x465EB8613Fd6aab041Ad92EEF2ABE72b2ae7E167?fields=sources"
+          },
+          {
+            "label": "Avalanche RPC reads at block 103967033 (matched on api.avax.network)",
+            "url": "https://avalanche-c-chain-rpc.publicnode.com"
+          },
+          {
+            "label": "Avant contract addresses, Stellar savUSD and its Avalanche adapter",
+            "url": "https://docs.avant.capital/security/contract-addresses.md"
+          }
+        ],
+        "evidence": "At Avalanche block 103967033 (2026-12-24T10:31:45Z) owner() and the endpoint delegate returned this address, which has no code. getWithdrawInformation(), read at block 103967092, returned no pending withdrawal and a delay of 259200 seconds. The adapter held 7438921862003000000000000 raw savUSD. This address also owns the Avalanche CCIP pool and administers savUSD."
+      },
+      {
+        "id": "stellar-layerzero-validation-domain",
+        "label": "Stellar savUSD LayerZero verifiers",
+        "routeRefs": [
+          "stellar:savUSD-GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ"
+        ],
+        "capabilities": [
+          "validator"
+        ],
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:avalanche:0x465eb8613fd6aab041ad92eef2abe72b2ae7e167",
+          "contract:stellar:CAFF3MOUW3AGMNIZNKYWESUWGVFUPZJTD54IT4RNOK5R7NG46LMVOWZV"
+        ],
+        "authorityType": "validator-quorum",
+        "threshold": 4,
+        "signerCount": 4,
+        "routeChecks": {
+          "attestorQuorum": "All four required verifiers must confirm each message, in both directions: LayerZero Labs, Horizen, Twinstake and Canary. There are no optional verifiers.",
+          "trustedPeerOrRemote": "The verifier set is fixed for this lane on both chains and does not follow the LayerZero default. The message libraries on Stellar are the LayerZero default.",
+          "pausersAdminsUpgraders": "The adapter owner on Avalanche and the owner key on Stellar can each replace the verifiers on their side without a delay."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 103967082,
+        "sources": [
+          {
+            "label": "Avalanche RPC reads at block 103967033 (matched on api.avax.network)",
+            "url": "https://avalanche-c-chain-rpc.publicnode.com"
+          },
+          {
+            "label": "Stellar RPC contract reads at ledger 66163395 (matched on mainnet.sorobanrpc.com)",
+            "url": "https://soroban-rpc.mainnet.stellar.gateway.fm"
+          },
+          {
+            "label": "LayerZero DVN directory",
+            "url": "https://metadata.layerzero-api.com/v1/metadata/dvns"
+          }
+        ],
+        "evidence": "At Avalanche block 103967082 (2026-12-24T10:32:36Z) getConfig returned four required and zero optional verifiers for EID 30600, with 12 confirmations to send and 5 to receive. At Stellar ledger 66163395 the settings for EID 30106 name the same four operators, with 12 confirmations to receive and 5 to send. The addresses were matched to operators in the LayerZero directory."
       }
     ]
   }

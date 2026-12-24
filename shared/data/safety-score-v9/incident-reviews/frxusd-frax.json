@@ -30,7 +30,12 @@
         "source:b149c12510f5f14dd05300f2",
         "source:ff7a0e63871caf38b056239c",
         "source:81621fe6db9bef8afbd89ccc"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:57:24Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has a named control for its owner Safe, so a review of the whole route no longer matches. A new search naming that Safe replaces it."
+      }
     },
     {
       "_order": 105,
@@ -61,7 +66,12 @@
         "source:4e5e0b2eda4bb2b6f0521ca5",
         "source:9d6bd87d815d26fc2c15d568",
         "source:12ff645a6511c8125819a3da"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:57:25Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has a named control for its owner Safe, so a review of the whole route no longer matches. A new search naming that Safe replaces it."
+      }
     },
     {
       "_order": 106,
@@ -92,7 +102,12 @@
         "source:222dcaebf95f10ec53852667",
         "source:b149c12510f5f14dd05300f2",
         "source:ff7a0e63871caf38b056239c"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:57:27Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has a named control for its owner Safe, so a review of the whole route no longer matches. A new search naming that Safe replaces it."
+      }
     },
     {
       "_order": 107,
@@ -123,7 +138,12 @@
         "source:d482edf49ec5bb22a1005e10",
         "source:b149c12510f5f14dd05300f2",
         "source:ff7a0e63871caf38b056239c"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:57:28Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has a named control for its owner Safe, so a review of the whole route no longer matches. A new search naming that Safe replaces it."
+      }
     },
     {
       "_order": 503,
@@ -156,7 +176,12 @@
         "source:05873ba270fe49ee625f9582",
         "source:e4a8f138187f371265545f34",
         "source:6971c8a85933ca4afc0d57a6"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:57:29Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has a named control for its owner Safe, so a review of the whole route no longer matches. A new search naming that Safe replaces it."
+      }
     },
     {
       "_order": 504,
@@ -188,7 +213,12 @@
         "source:e4a8f138187f371265545f34",
         "source:07514013a9cce2b0098a6744",
         "source:705aaffc44e3a8f43fbc9971"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:57:30Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has a named control for its owner Safe, so a review of the whole route no longer matches. A new search naming that Safe replaces it."
+      }
     },
     {
       "_order": 505,
@@ -220,7 +250,12 @@
         "source:f7d27f33c3ccd9c94ec475ba",
         "source:05873ba270fe49ee625f9582",
         "source:e4a8f138187f371265545f34"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:57:31Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has a named control for its owner Safe, so a review of the whole route no longer matches. A new search naming that Safe replaces it."
+      }
     },
     {
       "_order": 506,
@@ -288,7 +323,12 @@
         "source:e4a8f138187f371265545f34",
         "source:76dc4a33ca626bd5ebdd6941",
         "source:50ee1bd3ed4e17c83a52e88c"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:57:33Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has a named control for its owner Safe, so a review of the whole route no longer matches. A new search naming that Safe replaces it."
+      }
     },
     {
       "_order": 508,
@@ -391,7 +431,12 @@
         "source:05873ba270fe49ee625f9582",
         "source:e4a8f138187f371265545f34",
         "source:25d798f9a4ed748338cde01e"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:57:34Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has a named control for its owner Safe, so a review of the whole route no longer matches. A new search naming that Safe replaces it."
+      }
     },
     {
       "_order": 511,
@@ -424,7 +469,12 @@
         "source:e4a8f138187f371265545f34",
         "source:aa59ea10f6eb00f3c60c8514",
         "source:d1077c2eaeec5d34eeafa522"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:57:35Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has a named control for its owner Safe, so a review of the whole route no longer matches. A new search naming that Safe replaces it."
+      }
     },
     {
       "_order": 512,
@@ -457,7 +507,12 @@
         "source:05873ba270fe49ee625f9582",
         "source:e4a8f138187f371265545f34",
         "source:71d679b952b5ff7803e96206"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:57:36Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has a named control for its owner Safe, so a review of the whole route no longer matches. A new search naming that Safe replaces it."
+      }
     },
     {
       "_order": 513,
@@ -521,7 +576,12 @@
         "source:1d4bbd2273afecb8c0fad291",
         "source:8eca0fd304e786fe8d2feb4e",
         "source:e4a8f138187f371265545f34"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:57:37Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has a named control for its owner Safe, so a review of the whole route no longer matches. A new search naming that Safe replaces it."
+      }
     },
     {
       "_order": 515,
@@ -588,7 +648,12 @@
         "source:ab64aa2e732a66dbd8dacab9",
         "source:f8ef759a1af5f4979381b63b",
         "source:7a3bf8eb227e8b3b227f3609"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:57:39Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has a named control for its owner Safe, so a review of the whole route no longer matches. A new search naming that Safe replaces it."
+      }
     },
     {
       "_order": 817,
@@ -816,6 +881,383 @@
         "source:bcdbc67957fca23184442664",
         "source:1a3244195e502d2b6c3940c5",
         "source:fa1d59d559626ebf2c8f3cb3"
+      ]
+    },
+    {
+      "_order": 897,
+      "reviewId": "frxusd-frax-ink-owner-safe-20261224",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "ink:0x80eede496655fb9047dd39d9f418d5483ed600df",
+        "controlId": "ink-frxusd-oft-admin"
+      },
+      "reviewedAt": "2026-12-24T10:57:24Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1735239695,
+      "windowEndSec": 1798109725,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:ce2326c05f5613de2b08b05a",
+        "source:7db85f4aeb24d16377c24ebc",
+        "source:76645e83030cab10d63abb80",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:1971663caffbc9b9d831549b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b5737408669a9b51bfb6313b",
+        "surface:661876b36581522c19017fb4",
+        "surface:fd53d440e04c905c1e1586fb",
+        "surface:357e0817df37a81724b00e22",
+        "surface:4747fc4fe5358e92adc6990b"
+      ]
+    },
+    {
+      "_order": 898,
+      "reviewId": "frxusd-frax-unichain-owner-safe-20261224",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "unichain:0x80eede496655fb9047dd39d9f418d5483ed600df",
+        "controlId": "unichain-frxusd-oft-admin"
+      },
+      "reviewedAt": "2026-12-24T10:57:26Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1750171748,
+      "windowEndSec": 1798109726,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:ce2326c05f5613de2b08b05a",
+        "source:7db85f4aeb24d16377c24ebc",
+        "source:76645e83030cab10d63abb80",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:096172b42f0ba1e3ab3e21da"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b5737408669a9b51bfb6313b",
+        "surface:661876b36581522c19017fb4",
+        "surface:fd53d440e04c905c1e1586fb",
+        "surface:357e0817df37a81724b00e22",
+        "surface:78d70176b8ac85adcce11e16"
+      ]
+    },
+    {
+      "_order": 899,
+      "reviewId": "frxusd-frax-arbitrum-owner-safe-20261224",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x80eede496655fb9047dd39d9f418d5483ed600df",
+        "controlId": "arbitrum-frxusd-oft-admin"
+      },
+      "reviewedAt": "2026-12-24T10:57:27Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1736205312,
+      "windowEndSec": 1798109728,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:ce2326c05f5613de2b08b05a",
+        "source:7db85f4aeb24d16377c24ebc",
+        "source:76645e83030cab10d63abb80",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:5fd80fd5466df7a1eff92280"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b5737408669a9b51bfb6313b",
+        "surface:661876b36581522c19017fb4",
+        "surface:fd53d440e04c905c1e1586fb",
+        "surface:357e0817df37a81724b00e22",
+        "surface:2727a3976d486c7d8d57de77"
+      ]
+    },
+    {
+      "_order": 900,
+      "reviewId": "frxusd-frax-optimism-owner-safe-20261224",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x80eede496655fb9047dd39d9f418d5483ed600df",
+        "controlId": "optimism-frxusd-oft-admin"
+      },
+      "reviewedAt": "2026-12-24T10:57:28Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1736387961,
+      "windowEndSec": 1798109723,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:ce2326c05f5613de2b08b05a",
+        "source:7db85f4aeb24d16377c24ebc",
+        "source:76645e83030cab10d63abb80",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:ad21616eaece4d22de8cc80d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b5737408669a9b51bfb6313b",
+        "surface:661876b36581522c19017fb4",
+        "surface:fd53d440e04c905c1e1586fb",
+        "surface:357e0817df37a81724b00e22",
+        "surface:0be926ac33e2d2cd2abd380e"
+      ]
+    },
+    {
+      "_order": 901,
+      "reviewId": "frxusd-frax-plume-owner-safe-20261224",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "plume:0x80eede496655fb9047dd39d9f418d5483ed600df",
+        "controlId": "plume-frxusd-oft-admin"
+      },
+      "reviewedAt": "2026-12-24T10:57:29Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1753387333,
+      "windowEndSec": 1798109740,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:ce2326c05f5613de2b08b05a",
+        "source:7db85f4aeb24d16377c24ebc",
+        "source:76645e83030cab10d63abb80",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:0e7e11f68c5aea2bfb6adcad"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b5737408669a9b51bfb6313b",
+        "surface:661876b36581522c19017fb4",
+        "surface:fd53d440e04c905c1e1586fb",
+        "surface:357e0817df37a81724b00e22",
+        "surface:ed0ba8ece8fc07dee712db8c"
+      ]
+    },
+    {
+      "_order": 902,
+      "reviewId": "frxusd-frax-sei-owner-safe-20261224",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "sei:0x80eede496655fb9047dd39d9f418d5483ed600df",
+        "controlId": "sei-frxusd-oft-admin"
+      },
+      "reviewedAt": "2026-12-24T10:57:30Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1718718954,
+      "windowEndSec": 1798109739,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:ce2326c05f5613de2b08b05a",
+        "source:7db85f4aeb24d16377c24ebc",
+        "source:76645e83030cab10d63abb80",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:54dba8d3b6db932b5941618a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b5737408669a9b51bfb6313b",
+        "surface:661876b36581522c19017fb4",
+        "surface:fd53d440e04c905c1e1586fb",
+        "surface:357e0817df37a81724b00e22",
+        "surface:1d7100656a0fbdd6c8383477"
+      ]
+    },
+    {
+      "_order": 903,
+      "reviewId": "frxusd-frax-linea-owner-safe-20261224",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "linea:0xc7346783f5e645aa998b106ef9e7f499528673d8",
+        "controlId": "linea-frxusd-oft-admin"
+      },
+      "reviewedAt": "2026-12-24T10:57:31Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1741047824,
+      "windowEndSec": 1798109703,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:ce2326c05f5613de2b08b05a",
+        "source:7db85f4aeb24d16377c24ebc",
+        "source:76645e83030cab10d63abb80",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:e3522eb0e9b62fecf50d9010"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b5737408669a9b51bfb6313b",
+        "surface:661876b36581522c19017fb4",
+        "surface:fd53d440e04c905c1e1586fb",
+        "surface:357e0817df37a81724b00e22",
+        "surface:9cdf47406775e46c9e64d63d"
+      ]
+    },
+    {
+      "_order": 904,
+      "reviewId": "frxusd-frax-sonic-owner-safe-20261224",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "sonic:0x80eede496655fb9047dd39d9f418d5483ed600df",
+        "controlId": "sonic-frxusd-oft-admin"
+      },
+      "reviewedAt": "2026-12-24T10:57:33Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1735845505,
+      "windowEndSec": 1798109736,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:ce2326c05f5613de2b08b05a",
+        "source:7db85f4aeb24d16377c24ebc",
+        "source:76645e83030cab10d63abb80",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:b3d244ecf03bdf0acbd9343c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b5737408669a9b51bfb6313b",
+        "surface:661876b36581522c19017fb4",
+        "surface:fd53d440e04c905c1e1586fb",
+        "surface:357e0817df37a81724b00e22",
+        "surface:9e17d000dd3681d869ddc743"
+      ]
+    },
+    {
+      "_order": 905,
+      "reviewId": "frxusd-frax-katana-owner-safe-20261224",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "katana:0x80eede496655fb9047dd39d9f418d5483ed600df",
+        "controlId": "katana-frxusd-oft-admin"
+      },
+      "reviewedAt": "2026-12-24T10:57:34Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1753982368,
+      "windowEndSec": 1798109751,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:ce2326c05f5613de2b08b05a",
+        "source:7db85f4aeb24d16377c24ebc",
+        "source:76645e83030cab10d63abb80",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:c2c363b634f2e1ce65f186f2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b5737408669a9b51bfb6313b",
+        "surface:661876b36581522c19017fb4",
+        "surface:fd53d440e04c905c1e1586fb",
+        "surface:357e0817df37a81724b00e22",
+        "surface:64d7ca13773f170dcc6a9775"
+      ]
+    },
+    {
+      "_order": 906,
+      "reviewId": "frxusd-frax-zksync-owner-safe-20261224",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "zksync:0xea77c590bb36c43ef7139ce649cfbcfd6163170d",
+        "controlId": "zksync-frxusd-oft-admin"
+      },
+      "reviewedAt": "2026-12-24T10:57:35Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1741882618,
+      "windowEndSec": 1798109711,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:ce2326c05f5613de2b08b05a",
+        "source:7db85f4aeb24d16377c24ebc",
+        "source:76645e83030cab10d63abb80",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:940003ea92a79c4634f9d3ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b5737408669a9b51bfb6313b",
+        "surface:661876b36581522c19017fb4",
+        "surface:fd53d440e04c905c1e1586fb",
+        "surface:357e0817df37a81724b00e22",
+        "surface:abad14f5890a651511063e3f"
+      ]
+    },
+    {
+      "_order": 907,
+      "reviewId": "frxusd-frax-avalanche-owner-safe-20261224",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0x80eede496655fb9047dd39d9f418d5483ed600df",
+        "controlId": "avalanche-frxusd-oft-admin"
+      },
+      "reviewedAt": "2026-12-24T10:57:36Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1736555098,
+      "windowEndSec": 1798109749,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:ce2326c05f5613de2b08b05a",
+        "source:7db85f4aeb24d16377c24ebc",
+        "source:76645e83030cab10d63abb80",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:c1275a800bc7cb9605b88f6b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b5737408669a9b51bfb6313b",
+        "surface:661876b36581522c19017fb4",
+        "surface:fd53d440e04c905c1e1586fb",
+        "surface:357e0817df37a81724b00e22",
+        "surface:26ffdaf1bfb2de02496c2e5b"
+      ]
+    },
+    {
+      "_order": 908,
+      "reviewId": "frxusd-frax-polygon-owner-safe-20261224",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x80eede496655fb9047dd39d9f418d5483ed600df",
+        "controlId": "polygon-frxusd-oft-admin"
+      },
+      "reviewedAt": "2026-12-24T10:57:37Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1736457025,
+      "windowEndSec": 1798109748,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:ce2326c05f5613de2b08b05a",
+        "source:7db85f4aeb24d16377c24ebc",
+        "source:76645e83030cab10d63abb80",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:d6c9f8a74363efc902177871"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b5737408669a9b51bfb6313b",
+        "surface:661876b36581522c19017fb4",
+        "surface:fd53d440e04c905c1e1586fb",
+        "surface:357e0817df37a81724b00e22",
+        "surface:988a7600827aa5da9b9e95cd"
+      ]
+    },
+    {
+      "_order": 909,
+      "reviewId": "frxusd-frax-bsc-owner-safe-20261224",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x80eede496655fb9047dd39d9f418d5483ed600df",
+        "controlId": "bsc-frxusd-oft-admin"
+      },
+      "reviewedAt": "2026-12-24T10:57:39Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1736809641,
+      "windowEndSec": 1798109762,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:ce2326c05f5613de2b08b05a",
+        "source:7db85f4aeb24d16377c24ebc",
+        "source:76645e83030cab10d63abb80",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:1f0d7e232e5895ad4f9504a7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b5737408669a9b51bfb6313b",
+        "surface:661876b36581522c19017fb4",
+        "surface:fd53d440e04c905c1e1586fb",
+        "surface:357e0817df37a81724b00e22",
+        "surface:d8bdb12c49999e4c72dfd026"
       ]
     }
   ],
@@ -2315,6 +2757,182 @@
         "location": "Exact address search",
         "excerpt": "The public forum returned no posts for 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428."
       }
+    },
+    {
+      "_order": 4967,
+      "id": "source:ce2326c05f5613de2b08b05a",
+      "value": {
+        "label": "Frax project news feed",
+        "url": "https://news.frax.com/feed",
+        "observedAt": "2026-12-24T10:36:26Z",
+        "location": "20 updates, latest #48 of 2026-12-15",
+        "excerpt": "No report of a compromised frxUSD token, Safe or bridge."
+      }
+    },
+    {
+      "_order": 4968,
+      "id": "source:7db85f4aeb24d16377c24ebc",
+      "value": {
+        "label": "DefiLlama hacks list",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-24T10:36:26Z",
+        "location": "Full list, 1,441 records",
+        "excerpt": "No record is a loss of control over frxUSD."
+      }
+    },
+    {
+      "_order": 4969,
+      "id": "source:76645e83030cab10d63abb80",
+      "value": {
+        "label": "Rekt leaderboard and current feed",
+        "url": "https://rekt.news/leaderboard",
+        "observedAt": "2026-12-24T10:36:26Z",
+        "location": "Published leaderboard page and RSS feed",
+        "excerpt": "No Frax or frxUSD entry."
+      }
+    },
+    {
+      "_order": 4970,
+      "id": "source:1971663caffbc9b9d831549b",
+      "value": {
+        "label": "Ink frxUSD token and owner Safe state",
+        "url": "https://rpc-gel.inkonchain.com",
+        "observedAt": "2026-12-24T10:55:25Z",
+        "location": "Block 64611314 (0x0dbd4d7a4fcd94c2b7f9fca21177f799d60cc39114e4c4f3116cea5bb6f18cd7)",
+        "excerpt": "Not paused, no frozen accounts, expected Fraxtal peer. The owner Safe needs 3 of 6 signers and has no modules or guard. Matched on two RPC operators."
+      }
+    },
+    {
+      "_order": 4971,
+      "id": "source:096172b42f0ba1e3ab3e21da",
+      "value": {
+        "label": "Unichain frxUSD token and owner Safe state",
+        "url": "https://mainnet.unichain.org",
+        "observedAt": "2026-12-24T10:55:26Z",
+        "location": "Block 67361367 (0x2e74161eddfa2f00a5256dee1bc814ca501b480bfb58e1d474eff15d3b7eda03)",
+        "excerpt": "Not paused, no frozen accounts, expected Fraxtal peer. The owner Safe needs 3 of 6 signers and has no modules or guard. Matched on two RPC operators."
+      }
+    },
+    {
+      "_order": 4972,
+      "id": "source:5fd80fd5466df7a1eff92280",
+      "value": {
+        "label": "Arbitrum frxUSD token and owner Safe state",
+        "url": "https://arb1.arbitrum.io/rpc",
+        "observedAt": "2026-12-24T10:55:28Z",
+        "location": "Block 536262265 (0xc9fdeaf0fb93176498d5358271c27c7b6ea83a8db67ebb4bb7fc704fec8719cc)",
+        "excerpt": "Not paused, no frozen accounts, expected Fraxtal peer. The owner Safe needs 3 of 6 signers and has no modules or guard. Matched on two RPC operators."
+      }
+    },
+    {
+      "_order": 4973,
+      "id": "source:ad21616eaece4d22de8cc80d",
+      "value": {
+        "label": "OP Mainnet frxUSD token and owner Safe state",
+        "url": "https://mainnet.optimism.io",
+        "observedAt": "2026-12-24T10:55:23Z",
+        "location": "Block 161255473 (0xc8e7573ad5034a5512525f9c728bdb4cb21e803d0f50b0b9454062d366be3d63)",
+        "excerpt": "Not paused, no frozen accounts, expected Fraxtal peer. The owner Safe needs 3 of 6 signers and has no modules or guard. Matched on two RPC operators."
+      }
+    },
+    {
+      "_order": 4974,
+      "id": "source:0e7e11f68c5aea2bfb6adcad",
+      "value": {
+        "label": "Plume frxUSD token and owner Safe state",
+        "url": "https://rpc.plume.org",
+        "observedAt": "2026-12-24T10:55:40Z",
+        "location": "Block 114424654 (0x02d4a858f3d9fae7508985064158a8ac1420fd49b10dba84a41c504c2e21ab92)",
+        "excerpt": "Not paused, no frozen accounts, expected Fraxtal peer. The owner Safe needs 3 of 6 signers and has no modules or guard. Matched on two RPC operators."
+      }
+    },
+    {
+      "_order": 4975,
+      "id": "source:54dba8d3b6db932b5941618a",
+      "value": {
+        "label": "Sei frxUSD token and owner Safe state",
+        "url": "https://evm-rpc.sei-apis.com",
+        "observedAt": "2026-12-24T10:55:39Z",
+        "location": "Block 250565737 (0x3d0135a12d05b73ba9a8f9085ac70b9e663d04a8436c1694ffb43419cb4bdc5d)",
+        "excerpt": "Not paused, no frozen accounts, expected Fraxtal peer. The owner Safe needs 3 of 6 signers and has no modules or guard. Matched on two RPC operators."
+      }
+    },
+    {
+      "_order": 4976,
+      "id": "source:e3522eb0e9b62fecf50d9010",
+      "value": {
+        "label": "Linea frxUSD token and owner Safe state",
+        "url": "https://rpc.linea.build",
+        "observedAt": "2026-12-24T10:55:03Z",
+        "location": "Block 32978604 (0x18ad3d089c32cf9e94613b361ed40d95dd956945b23b766bd87e1adef9a868be)",
+        "excerpt": "Not paused, no frozen accounts, expected Fraxtal peer. The owner Safe needs 3 of 6 signers and has no modules or guard. Matched on two RPC operators."
+      }
+    },
+    {
+      "_order": 4977,
+      "id": "source:b3d244ecf03bdf0acbd9343c",
+      "value": {
+        "label": "Sonic frxUSD token and owner Safe state",
+        "url": "https://rpc.soniclabs.com",
+        "observedAt": "2026-12-24T10:55:36Z",
+        "location": "Block 84554332 (0x7b6c00e2378f9d567b994e7626bcd2594dcbdd0f4e758b0693a9235ccea0bf73)",
+        "excerpt": "Not paused, no frozen accounts, expected Fraxtal peer. The owner Safe needs 3 of 6 signers and has no modules or guard. Matched on two RPC operators."
+      }
+    },
+    {
+      "_order": 4978,
+      "id": "source:c2c363b634f2e1ce65f186f2",
+      "value": {
+        "label": "Katana frxUSD token and owner Safe state",
+        "url": "https://rpc.katana.network",
+        "observedAt": "2026-12-24T10:55:51Z",
+        "location": "Block 51366940 (0xd08ab329700eedd877c01c82f2eb7c7cb7b496a141d732b3a7f4bbdf86ed33a9)",
+        "excerpt": "Not paused, no frozen accounts, expected Fraxtal peer. The owner Safe needs 3 of 6 signers and has no modules or guard. Matched on two RPC operators."
+      }
+    },
+    {
+      "_order": 4979,
+      "id": "source:940003ea92a79c4634f9d3ec",
+      "value": {
+        "label": "ZKsync Era frxUSD token and owner Safe state",
+        "url": "https://mainnet.era.zksync.io",
+        "observedAt": "2026-12-24T10:55:11Z",
+        "location": "Block 73506490 (0x117b2f51489ca6e8cada8a9c67a54638faf45649368ee5e85703607870569917)",
+        "excerpt": "Not paused, no frozen accounts, expected Fraxtal peer. The owner Safe needs 3 of 6 signers and has no modules or guard. Matched on two RPC operators."
+      }
+    },
+    {
+      "_order": 4980,
+      "id": "source:c1275a800bc7cb9605b88f6b",
+      "value": {
+        "label": "Avalanche frxUSD token and owner Safe state",
+        "url": "https://api.avax.network/ext/bc/C/rpc",
+        "observedAt": "2026-12-24T10:55:49Z",
+        "location": "Block 103968621 (0x82742e0e90ac678cfcd400fac0bcd3d54b0cdf058e1a89b35bd252abae5dc447)",
+        "excerpt": "Not paused, no frozen accounts, expected Fraxtal peer. The owner Safe needs 3 of 6 signers and has no modules or guard. Matched on two RPC operators."
+      }
+    },
+    {
+      "_order": 4981,
+      "id": "source:d6c9f8a74363efc902177871",
+      "value": {
+        "label": "Polygon frxUSD token and owner Safe state",
+        "url": "https://polygon-bor-rpc.publicnode.com",
+        "observedAt": "2026-12-24T10:55:48Z",
+        "location": "Block 99602813 (0x2921b72d11e123f9efa88793d8c0d32361ff8d748919c202765a4127d09bad35)",
+        "excerpt": "Not paused, no frozen accounts, expected Fraxtal peer. The owner Safe needs 3 of 6 signers and has no modules or guard. Matched on two RPC operators."
+      }
+    },
+    {
+      "_order": 4982,
+      "id": "source:1f0d7e232e5895ad4f9504a7",
+      "value": {
+        "label": "BNB Chain frxUSD token and owner Safe state",
+        "url": "https://bsc-dataseed.binance.org",
+        "observedAt": "2026-12-24T10:56:02Z",
+        "location": "Block 141204348 (0xeda8d70467be8743144758d3f934f9f944244e339e9c121259a2e029b1e63c5f)",
+        "excerpt": "Not paused, no frozen accounts, expected Fraxtal peer. The owner Safe needs 3 of 6 signers and has no modules or guard. Matched on two RPC operators."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -2982,6 +3600,150 @@
         "kind": "issuer-announcements",
         "url": "https://gov.frax.finance/search.json?q=0x1ba19a54a01ae967f5e3895764caaa6919fd2bee",
         "finding": "Searched Frax governance for 0x1ba19a54a01ae967f5e3895764caaa6919fd2bee and 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428 separately and checked the multisig hack results. No incident involving these controls was identified."
+      }
+    },
+    {
+      "_order": 2670,
+      "id": "surface:b5737408669a9b51bfb6313b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://news.frax.com/feed",
+        "finding": "The feed holds 20 project updates from 2025-12-18 to 2026-12-15. They were searched for exploit, hack, incident, pause, compromise and vulnerability. Update #42 reports a paused legacy hop service on deprecated chains. Updates #36 and #39 mention incidents at other projects. None reports a compromised frxUSD token, Safe or bridge."
+      }
+    },
+    {
+      "_order": 2671,
+      "id": "surface:661876b36581522c19017fb4",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,441 records were searched for Frax and frxUSD. Three records mention Frax: TempleDAO, UwU Lend and Convergence. None is a loss of control over frxUSD."
+      }
+    },
+    {
+      "_order": 2672,
+      "id": "surface:fd53d440e04c905c1e1586fb",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard",
+        "finding": "The leaderboard and the current feed have no Frax or frxUSD entry."
+      }
+    },
+    {
+      "_order": 2673,
+      "id": "surface:4747fc4fe5358e92adc6990b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc-gel.inkonchain.com",
+        "finding": "Token 0x80eede496655fb9047dd39d9f418d5483ed600df and owner Safe 0x91ebc17cd330dd694225133455583fbca54b8ec8 had no owner, upgrade, peer, pause, freeze, signer, threshold, module or guard change in blocks 64561315 to 64611314. Earlier blocks were not scanned."
+      }
+    },
+    {
+      "_order": 2674,
+      "id": "surface:78d70176b8ac85adcce11e16",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.unichain.org",
+        "finding": "Token 0x80eede496655fb9047dd39d9f418d5483ed600df and owner Safe 0x6f8fddfd4f6a1456ba5632c919bef74b64dd032d had no owner, upgrade, peer, pause, freeze, signer, threshold, module or guard change in blocks 67311368 to 67361367. Earlier blocks were not scanned."
+      }
+    },
+    {
+      "_order": 2675,
+      "id": "surface:2727a3976d486c7d8d57de77",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arb1.arbitrum.io/rpc",
+        "finding": "Token 0x80eede496655fb9047dd39d9f418d5483ed600df and owner Safe 0x3da490b19f300e7cb2280426c8ad536db2df445c had no owner, upgrade, peer, pause, freeze, signer, threshold, module or guard change in blocks 536212266 to 536262265. Earlier blocks were not scanned."
+      }
+    },
+    {
+      "_order": 2676,
+      "id": "surface:0be926ac33e2d2cd2abd380e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.optimism.io",
+        "finding": "Token 0x80eede496655fb9047dd39d9f418d5483ed600df and owner Safe 0x419e672d625f998dd07a7ecf2e06b896f8717cb2 had no owner, upgrade, peer, pause, freeze, signer, threshold, module or guard change in blocks 161205474 to 161255473. Earlier blocks were not scanned."
+      }
+    },
+    {
+      "_order": 2677,
+      "id": "surface:ed0ba8ece8fc07dee712db8c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.plume.org",
+        "finding": "Token 0x80eede496655fb9047dd39d9f418d5483ed600df and owner Safe 0x77ddd3ec570eeaf2c513de3c833c5e82a721978b had no owner, upgrade, peer, pause, freeze, signer, threshold, module or guard change in blocks 114374655 to 114424654. Earlier blocks were not scanned."
+      }
+    },
+    {
+      "_order": 2678,
+      "id": "surface:1d7100656a0fbdd6c8383477",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://evm-rpc.sei-apis.com",
+        "finding": "Token 0x80eede496655fb9047dd39d9f418d5483ed600df and owner Safe 0x0357d02fc95320b990322d3ff69204c3d251171b had no owner, upgrade, peer, pause, freeze, signer, threshold, module or guard change in blocks 250515738 to 250565737. Earlier blocks were not scanned."
+      }
+    },
+    {
+      "_order": 2679,
+      "id": "surface:9cdf47406775e46c9e64d63d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.linea.build",
+        "finding": "Token 0xc7346783f5e645aa998b106ef9e7f499528673d8 and owner Safe 0x0e5a5284820e350ffce7fe7ba3364fac1c53eafd had no owner, upgrade, peer, pause, freeze, signer, threshold, module or guard change in blocks 32928605 to 32978604. Earlier blocks were not scanned."
+      }
+    },
+    {
+      "_order": 2680,
+      "id": "surface:9e17d000dd3681d869ddc743",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.soniclabs.com",
+        "finding": "Token 0x80eede496655fb9047dd39d9f418d5483ed600df and owner Safe 0x87c7a1ef67c67cd57cbf101522a0c3b19d2c3aac had no owner, upgrade, peer, pause, freeze, signer, threshold, module or guard change in blocks 84504333 to 84554332. Earlier blocks were not scanned."
+      }
+    },
+    {
+      "_order": 2681,
+      "id": "surface:64d7ca13773f170dcc6a9775",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.katana.network",
+        "finding": "Token 0x80eede496655fb9047dd39d9f418d5483ed600df and owner Safe 0x19a90b0476cdc8ec1239266663ca820175b9b527 had no owner, upgrade, peer, pause, freeze, signer, threshold, module or guard change in blocks 51316941 to 51366940. Earlier blocks were not scanned."
+      }
+    },
+    {
+      "_order": 2682,
+      "id": "surface:abad14f5890a651511063e3f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.era.zksync.io",
+        "finding": "Token 0xea77c590bb36c43ef7139ce649cfbcfd6163170d and owner Safe 0x66716ae60898dd4479b52ac4d92ef16c1821f420 had no owner, upgrade, peer, pause, freeze, signer, threshold, module or guard change in blocks 73456491 to 73506490. Earlier blocks were not scanned."
+      }
+    },
+    {
+      "_order": 2683,
+      "id": "surface:26ffdaf1bfb2de02496c2e5b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://avalanche-c-chain-rpc.publicnode.com",
+        "finding": "Token 0x80eede496655fb9047dd39d9f418d5483ed600df and owner Safe 0xbf1ff4d8b05f0871ca3f49e49ff1ca8aeebd3b4b had no owner, upgrade, peer, pause, freeze, signer, threshold, module or guard change in blocks 103918622 to 103968621. Earlier blocks were not scanned."
+      }
+    },
+    {
+      "_order": 2684,
+      "id": "surface:988a7600827aa5da9b9e95cd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon-bor-rpc.publicnode.com",
+        "finding": "Token 0x80eede496655fb9047dd39d9f418d5483ed600df and owner Safe 0xdbf59eda454679bb157b3b048ba54c4d762b559e had no owner, upgrade, peer, pause, freeze, signer, threshold, module or guard change in blocks 99552814 to 99602813. Earlier blocks were not scanned."
+      }
+    },
+    {
+      "_order": 2685,
+      "id": "surface:d8bdb12c49999e4c72dfd026",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bsc-dataseed.binance.org",
+        "finding": "The public BNB Chain endpoints did not return event logs, so no event scan was made. The current state of token 0x80eede496655fb9047dd39d9f418d5483ed600df and owner Safe 0xb1eff95b323d60cc04b1a44ca1dbcbc935ae2c84 was read instead."
       }
     }
   ]

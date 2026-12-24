@@ -55,35 +55,6 @@
       "rationale": "The September 30, 2026 ISAE 3000 examination compares NGN4,209,411,443.67 of reserve assets with NGN3,953,275,819.97 of circulating cNGN and reports an unqualified conclusion, but neither the engagement-partner block (p.5) nor the management assertion block (p.7) carries a date or execution stamp, and the issuer archive publishes no report-release date. Publication/signing chronology is therefore required-but-undisclosed for the assurance-and-reconciliation component; the measured report itself is not a missing disclosure and no absence or adverse grade is inferred. Refreshed with the September report observed 2026-10-29, replacing the August-report search of 2026-10-09."
     },
     {
-      "_order": 1188,
-      "id": "campaign-lane24-cngn-mint-upgrade-20261009",
-      "assetId": "cngn-compliant-naira",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "economic-control:mint",
-        "factorKey": "upgrade",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "upgrade"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-09T10:35:46Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (Lane24Naira)",
-      "sourcesRefs": [
-        "source:baefec989fa7300884e28779",
-        "source:9cf4d8b77fbcc0bb9faa21a2"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:b954837237c3229bba421d2a",
-        "surface:616cc364c303c3e65f396468",
-        "surface:c67f72b735da9924dba7696b",
-        "surface:3332ce334722d07f09404bc7",
-        "surface:65030695bae36f6b5a96e342"
-      ],
-      "rationale": "Reviewed issuer address table, complete API documentation index, bridge API, terms and transparency do not disclose the aggregate native issuance replacement/migration model needed for the upgrade datum. The existing external-only-representation exception and Bantu-native authority review are retained. Destination proxy upgrades belong to bridge controls, not proof of the native mint upgrade answer. Failed Bantu case-study recovery is not used as nondisclosure evidence; an unpinned live account response is not promoted as a state witness."
-    },
-    {
       "_order": 1465,
       "id": "rs-002-cngn-custody-continuity-20261029",
       "assetId": "cngn-compliant-naira",
@@ -194,30 +165,6 @@
   ],
   "sourceObservations": [
     {
-      "_order": 1268,
-      "id": "source:baefec989fa7300884e28779",
-      "value": {
-        "url": "https://docs.cngn.co/guides/contract-addresses",
-        "observedAt": "2026-10-09T10:35:46Z",
-        "datumAsOf": null,
-        "location": "Mainnet deployment table; Bantu issuer identity",
-        "excerpt": "Bantu | Stellar-based | GD6G2NT7CQHPIYHA52KZHWB6ONNWTSGZOOLTRLRASENM2VWSF6CHYFRX",
-        "assertion": "The issuer names the Bantu credit-asset account separately from EVM and Solana deployments; the table does not disclose a native mint-logic replacement or migration authority model."
-      }
-    },
-    {
-      "_order": 1269,
-      "id": "source:9cf4d8b77fbcc0bb9faa21a2",
-      "value": {
-        "url": "https://www.cngn.co/terms-and-condition",
-        "observedAt": "2026-10-09T10:35:46Z",
-        "datumAsOf": null,
-        "location": "Sections 1, 2 and 4; platform/protocol support and minting",
-        "excerpt": "Neither African Stablecoin Consortium nor WrappedCBDC is obligated to support any particular blockchain or protocol.",
-        "assertion": "Contractual discretion over supported chains and Naira-funded minting does not establish whether or how native Bantu issuance logic can be replaced; no no-upgrade fact is inferred."
-      }
-    },
-    {
       "_order": 1744,
       "id": "source:e8efbd394714f5057ec0095b",
       "value": {
@@ -271,26 +218,6 @@
       "_order": 1769,
       "id": "surface:65030695bae36f6b5a96e342",
       "value": "https://www.cngn.co/transparency"
-    },
-    {
-      "_order": 1770,
-      "id": "surface:3332ce334722d07f09404bc7",
-      "value": "https://www.cngn.co/terms-and-condition"
-    },
-    {
-      "_order": 2692,
-      "id": "surface:b954837237c3229bba421d2a",
-      "value": "https://docs.cngn.co/llms.txt"
-    },
-    {
-      "_order": 2693,
-      "id": "surface:616cc364c303c3e65f396468",
-      "value": "https://docs.cngn.co/guides/contract-addresses"
-    },
-    {
-      "_order": 2694,
-      "id": "surface:c67f72b735da9924dba7696b",
-      "value": "https://docs.cngn.co/api-reference/bridge.md"
     },
     {
       "_order": 2936,

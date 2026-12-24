@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "WEUSD has independent native issuance on BSC, Base, Arbitrum, HashKey Chain, Plume, and Movement. The PicWe admin EOA is an uncapped EVM native minter/admin across the five EVM deployments, while the Movement package publisher controls the native mint/redeem modules and their undelayed compatible upgrades. PicWe's self-built burn/mint bridge contract, relayer, and bridge-module upgrade surface are assessed separately under bridgeRouteRisk. About 95% of supply is a legacy Movement token, 0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0, from an older package. A single key, 0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d, can upgrade that package without delay (read December 23, 2026).",
+    "summary": "WEUSD has independent native issuance on BSC, Base, Arbitrum, HashKey Chain, Plume, and Movement. The PicWe admin EOA is an uncapped EVM native minter/admin across the five EVM deployments, while the Movement package publisher controls the native mint/redeem modules and their undelayed compatible upgrades. PicWe's self-built burn/mint bridge contract, relayer, and bridge-module upgrade surface are assessed separately under bridgeRouteRisk. About 95% of supply is a legacy Movement token, 0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0, from an older package. A single key, 0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d, can upgrade that package without delay (read December 24, 2026).",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
@@ -188,6 +188,48 @@
           {
             "label": "Movement WEUSD mint/redeem module ABI",
             "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6/module/weusd_mint_redeem"
+          }
+        ]
+      },
+      {
+        "label": "PicWe legacy Movement package publisher",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "chain": "movement",
+        "address": "0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d",
+        "deploymentRefs": [
+          "movement:0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0"
+        ],
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 110113458,
+        "evidence": "At Movement ledger version 246146507 (block 110113458, 2026-12-24T12:08:53Z) two operators return the same package registry for 0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d: package picwe, upgrade_number 17, compatible upgrade policy 1, no published source. The account's authentication key equals its address and its transactions carry one Ed25519 signature, so one key can replace the code that mints this token, with no on-chain timelock. The token 0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0 had 465,086.702603 WEUSD outstanding. Its weusd module holds the mint, transfer and burn capabilities and lets weusd_operations, system_manager and utils call mint. Users mint through weusd_operations::mintWeUSD and mint_weusd_for. A separate price key, 0xe479f5e3d09b4f3b716ecc7b1a4f08db5b52eba2a90061db83e593863ba3f60f, posts the MOVE price; its last update was on 2025-11-30. The module code is not published, so the effect of that key on mint amounts is not established. The package has no cross-chain module.",
+        "sources": [
+          {
+            "label": "Movement legacy PicWe package registry at ledger version 246146507",
+            "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d/resource/0x1::code::PackageRegistry?ledger_version=246146507"
+          },
+          {
+            "label": "Movement legacy weusd module at ledger version 246146507",
+            "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d/module/weusd?ledger_version=246146507"
+          },
+          {
+            "label": "Movement legacy weusd_operations module at ledger version 246146507",
+            "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d/module/weusd_operations?ledger_version=246146507"
+          },
+          {
+            "label": "Transactions signed by the legacy package account",
+            "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d/transactions?limit=25"
+          },
+          {
+            "label": "Movement legacy WEUSD supply at ledger version 246146507 (official node)",
+            "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0/resource/0x1::fungible_asset::ConcurrentSupply?ledger_version=246146507"
+          },
+          {
+            "label": "Same read on a second operator (Sentio)",
+            "url": "https://rpc.sentio.xyz/movement/v1/accounts/0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0/resource/0x1::fungible_asset::ConcurrentSupply?ledger_version=246146507"
           }
         ]
       }

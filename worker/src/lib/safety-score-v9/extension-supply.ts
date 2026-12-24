@@ -1161,10 +1161,11 @@ function buildSupplyReview(
     }
     if (chainRoutes.length !== 1) {
       const chainReview = chainPartitionReviews.find(review => review.chainId === chain);
-      const partition = chainReview && chainCensusBound && meta ? deriveReviewedProviderChainPartition({
+      const partition = chainReview && meta &&
+        (chainCensusBound || chainReview.accounting === "single-counted-deployment") ? deriveReviewedProviderChainPartition({
         review: chainReview, meta: { contracts: meta.contracts, bridgeRouteRisk: profile },
         clockSec: fixedInput.clockSec, supplyUsd,
-        observations: (generation!.observationsByAssetId[assetId] ?? []).filter(row => routeChain(row.deploymentKey) === chain),
+        observations: (generation?.observationsByAssetId[assetId] ?? []).filter(row => routeChain(row.deploymentKey) === chain),
       }) : null;
       if (partition !== null) {
         for (const row of partition) {

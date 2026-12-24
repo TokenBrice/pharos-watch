@@ -18,7 +18,7 @@ import { V9_CANDIDATE_POLICY_V1, loadV9MethodologyPolicy } from "../safety-score
 import { buildV9DependencyEvaluationPlan } from "../safety-score-v9/dependencies";
 import { minimalAsset } from "./safety-score-v9-facts.fixture-support";
 import { boundedUnknown, makeDeploymentControl, makeEconomicControlArgs, makeEconomicControlFacts, makeReviewedMintInput } from "./safety-score-v9-fixtures.test-support";
-import { reviewedScope, weightedQuorum, SCOPE_CLOCK, SCOPE_CONTROLLER } from "./safety-score-v9-control-scope.test-support";
+import { reviewedScope, suiWeightedQuorum, weightedQuorum, SCOPE_CLOCK, SCOPE_CONTROLLER } from "./safety-score-v9-control-scope.test-support";
 import type { V9DeploymentControlFactV2 } from "../../types/safety-score-v9-facts";
 import { V9ControlCapabilitySchema } from "../../types/safety-score-v9-fact-input-primitives";
 
@@ -305,6 +305,16 @@ describe("V10 weighted cryptographic quorum", () => {
     expect(minimumWeightedSignatures({ ...row, quorum: 6 })).toBe(2);
     expect(minimumWeightedSignatures({ ...row, signers: row.signers.map((signer, index) => index === 0 ? { ...signer, weight: 7 } : signer) })).toBe(1);
     expect(minimumWeightedSignatures({ ...row, status: "unknown" })).toBeNull();
+  });
+  it("admits a Sui native multisig only with Sui identities and no XRPL key state", () => {
+    const row = suiWeightedQuorum();
+    expect(minimumWeightedSignatures(row)).toBe(3);
+    const accepts = (patch: object) => V9WeightedQuorumSchema.safeParse({ ...row, ...patch }).success;
+    expect(accepts({})).toBe(true);
+    expect(accepts({ scheme: "contract" })).toBe(false);
+    expect(accepts({ deployment: SCOPE_CONTROLLER })).toBe(false);
+    expect(accepts({ signers: [{ account: `0x${"2".repeat(40)}`, weight: 9 }] })).toBe(false);
+    expect(accepts({ masterKey: "disabled" })).toBe(false);
   });
   it("rejects duplicate and unattainable quorums and prices the effective signature requirement", () => {
     const row = weightedQuorum([1, 1, 1, 1, 1, 1], 4);

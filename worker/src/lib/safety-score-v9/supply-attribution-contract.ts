@@ -966,7 +966,7 @@ export const REVIEWED_PROVIDER_CHAIN_PARTITIONS = createReviewedAssetRegistry({
   keyPath: "chainId",
 });
 
-/** Preserves a provider row, splitting only a reviewed disjoint same-unit chain census. */
+/** Preserves a provider row: splits a reviewed disjoint same-unit census, or gives the whole row to its only counted deployment. */
 export function deriveReviewedProviderChainPartition(input: {
   review: ReviewedProviderChainPartition;
   meta: Pick<StablecoinMeta, "contracts" | "bridgeRouteRisk">;
@@ -982,9 +982,10 @@ export function deriveReviewedProviderChainPartition(input: {
     !Number.isFinite(input.supplyUsd) || input.supplyUsd < 0) return null;
   const contracts = (meta.contracts ?? []).filter(row => resolveChainId(row.chain) === review.chainId);
   const routes = (meta.bridgeRouteRisk?.routes ?? []).filter(row => resolveChainId(row.destinationChain) === review.chainId);
+  const singleCounted = review.accounting === "single-counted-deployment";
   if (contracts.length !== review.deployments.length || routes.length !== review.deployments.length ||
-    observations.length !== review.deployments.length ||
-    new Set(observations.map(row => row.deploymentKey)).size !== observations.length ||
+    (!singleCounted && (observations.length !== review.deployments.length ||
+      new Set(observations.map(row => row.deploymentKey)).size !== observations.length)) ||
     new Set(contracts.map(row => normalizeAddress(review.chainId, row.address))).size !== contracts.length ||
     new Set(routes.map(row => row.id)).size !== routes.length) return null;
   const maxDecimals = Math.max(...review.deployments.map(row => row.decimals));
@@ -993,10 +994,12 @@ export function deriveReviewedProviderChainPartition(input: {
   for (const deployment of review.deployments) {
     const contract = contracts.find(row => normalizeAddress(review.chainId, row.address) === deployment.address);
     const route = routes.find(row => row.id === deployment.routeId);
-    const observation = observations.find(row => row.deploymentKey === deployment.routeId);
     if (!contract || !isFixedDecimalDeployment(contract) || contract.decimals !== deployment.decimals ||
-      !route || route.contractAddress.toLowerCase() !== deployment.address || route.reviewDisposition !== "reviewed" ||
-      !observation || observation.status !== "accepted" || observation.rawTokenUnits === null ||
+      !route || route.contractAddress.toLowerCase() !== deployment.address || route.reviewDisposition !== "reviewed") return null;
+    // One counted token owns the row without a ratio, as on a single-route chain.
+    if (singleCounted) continue;
+    const observation = observations.find(row => row.deploymentKey === deployment.routeId);
+    if (!observation || observation.status !== "accepted" || observation.rawTokenUnits === null ||
       !RAW_SUPPLY_RE.test(observation.rawTokenUnits) || observation.rawTokenUnits.length > 78 || observation.decimals !== deployment.decimals ||
       observation.blockNumber === null || !RAW_SUPPLY_RE.test(observation.blockNumber) ||
       !observation.blockHash || !EVM_BLOCK_HASH_RE.test(observation.blockHash) ||
@@ -1008,6 +1011,8 @@ export function deriveReviewedProviderChainPartition(input: {
     anchor = pin;
     quantities.push(BigInt(observation.rawTokenUnits) * 10n ** BigInt(maxDecimals - deployment.decimals));
   }
+  if (singleCounted) return review.deployments.filter(row => row.countedByProvider !== false)
+    .map(row => ({ routeId: row.routeId, supplyUsd: input.supplyUsd }));
   const total = quantities.reduce((sum, value) => sum + value, 0n);
   if (total === 0n) return input.supplyUsd === 0 ? review.deployments.map(row => ({ routeId: row.routeId, supplyUsd: 0 })) : null;
   if (input.supplyUsd === 0) return null;

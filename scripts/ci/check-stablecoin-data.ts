@@ -1022,7 +1022,7 @@ const LEGACY_MISSING_MINT_HEADLINES = new Set([
   "buck-bucket-protocol", "buidl-blackrock", "busd0-usual", "cadc-cad-coin", "cadd-cad-digital",
   "cadm-mento", "cash-phantom", "cdp-enosys", "cetes-etherfuse", "ceur-celo",
   "cgo-comtech", "cgusd-cygnus-finance", "chfau-allunity", "chfm-mento", "cjpy-yamato",
-  "cngn-compliant-naira", "copm-mento", "crvusd-curve", "ctusd-citrea", "cusd-cap",
+  "copm-mento", "crvusd-curve", "ctusd-citrea", "cusd-cap",
   "cusd-celo", "cusdo-openeden", "deuro-deuro", "dgld-gold-token-sa", "dllr-sovryn",
   "doc-money-on-chain", "dola-inverse-finance", "dusd-alto", "dusd-dialectic", "dusd-standx",
   "eearn-ember", "emxn-telcoin", "eur0-usual", "eurau-allunity", "eurc-circle",

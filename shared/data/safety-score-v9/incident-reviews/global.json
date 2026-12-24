@@ -6444,6 +6444,17 @@
         "location": "May 20, 2026 executive summary",
         "excerpt": "The March 6 intrusion compromised LayerZero Labs verification. The April 18 forged message affected the single-verifier KelpDAO rsETH application. LayerZero explicitly excluded other applications, transactions and channels."
       }
+    },
+    {
+      "_order": 4956,
+      "id": "source:1a30b8fbc9e9ee068e1657c3",
+      "value": {
+        "label": "LayerZero Labs KelpDAO incident report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-12-24T10:36:51Z",
+        "location": "Executive summary",
+        "excerpt": "“No other OApps, channels or transactions were compromised.”"
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -8299,6 +8310,15 @@
         "kind": "incident-tracker",
         "url": "https://api.github.com/repos/centrifuge/protocol/security-advisories",
         "finding": "No published Centrifuge protocol advisory on 2026-12-24."
+      }
+    },
+    {
+      "_order": 2670,
+      "id": "surface:357e0817df37a81724b00e22",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "The report limits the April 2026 verifier compromise to the rsETH bridge, which relied on one verifier."
       }
     }
   ]

@@ -328,9 +328,11 @@ describe("curated on-chain supply paths", () => {
 
   it("admits savUSD's full registry only with its explicit CCIP residual policy", () => {
     const selected = selectCuratedAggregateOnchainSupplyProbeContracts(TRACKED_META_BY_ID.get("savusd-avant")!);
-    expect(selected).toHaveLength(10);
-    expect(CURATED_AGGREGATE_ESCROW_RESIDUALS["savusd-avant"]?.escrowAddress)
-      .toBe("0x8fcc42c414e29e8e3dbfa1628cf45e8ed80c999d");
+    expect(selected).toHaveLength(11);
+    expect(CURATED_AGGREGATE_ESCROW_RESIDUALS["savusd-avant"]).toMatchObject({
+      escrowAddress: "0x8fcc42c414e29e8e3dbfa1628cf45e8ed80c999d",
+      dedicatedEscrowByChain: { stellar: "0x465eb8613fd6aab041ad92eef2abe72b2ae7e167" },
+    });
     expect(resolveChainId(CURATED_AGGREGATE_ESCROW_RESIDUALS["savusd-avant"]!.unattributedChainLabel)).toBeNull();
   });
 
@@ -378,8 +380,8 @@ describe("curated on-chain supply paths", () => {
 
   it.each([
     { id: "yusd-yieldfi", chains: ["ethereum", "arbitrum", "base", "optimism", "sonic", "plume", "katana", "bsc", "avalanche", "plasma"], canonical: "ethereum" },
-    { id: "savusd-avant", chains: ["avalanche", "ethereum", "linea", "plasma", "berachain", "bsc", "monad", "katana", "megaeth", "sei"],
-      canonical: "avalanche", zero: ["katana"], endpoints: { megaeth: "https://mainnet.megaeth.com/rpc" } },
+    { id: "savusd-avant", chains: ["avalanche", "ethereum", "linea", "plasma", "berachain", "bsc", "monad", "katana", "megaeth", "sei", "stellar"],
+      mint: "savUSD-GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ", canonical: "avalanche", zero: ["katana"], endpoints: { megaeth: "https://mainnet.megaeth.com/rpc" } },
     { id: "cusdo-openeden", chains: ["ethereum", "base", "bsc", "solana", "klaytn"], mint: "BnANu5CtUogLqcvBNByJuwaRvRxNtVuDcAytwjsUUtqs" },
     { id: "susdai-usd-ai", chains: ["arbitrum", "ethereum", "base", "plasma", "solana", "arc", "xlayer", "ink"], mint: "sUSDai6Y3GxysDEtA9BVcEFTaog6UZpYUVxJiMhAKYE" },
     { id: "syusd-aegis", chains: ["ethereum", "bsc"] },
@@ -406,7 +408,7 @@ describe("curated on-chain supply paths", () => {
   ])("selects reviewed aggregate policy for $id", ({ id, chains, canonical, mint, zero, zeroFlags, endpoints, runtime, prefer }) => {
     const contracts = chains.map((chain, index) => ({
       chain,
-      address: chain === "solana" ? mint! : `0x${String(index + 1).padStart(40, "0")}`,
+      address: chain === "solana" || chain === "stellar" ? mint! : `0x${String(index + 1).padStart(40, "0")}`,
       decimals: chain === "solana" ? 6 : 18,
     }));
     const meta = prefer ? TRACKED_META_BY_ID.get(id)! : makeMeta([...contracts].reverse(), id);

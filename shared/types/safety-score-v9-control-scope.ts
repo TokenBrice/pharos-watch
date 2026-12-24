@@ -33,7 +33,7 @@ export const V9ExactControlPolicySchema = /* @__PURE__ */ (() => z.object({
   callModes: z.array(z.enum(["call", "delegatecall", "native"])),
   reachStates: z.array(z.enum(["root", "deployment", "other-liability", "unknown"])),
   moduleImpactStates: z.array(z.enum(["relevant", "verified-noninterfering", "unresolved", "not-applicable"])),
-  weightedSchemes: z.array(z.enum(["xrpl", "contract"])),
+  weightedSchemes: z.array(z.enum(["xrpl", "contract", "sui"])),
   admissionRule: z.literal("complete-execution-proof"),
   latentPowerRule: z.literal("reachable-worst-path"),
   moduleRule: z.literal("verified-noninterference-waives-presence-only"),
@@ -59,21 +59,21 @@ export const V9WeightedQuorumSchema = /* @__PURE__ */ (() => z.object({
   reviewer: Text,
   sources: z.array(z.object({ label: Text, url: z.string().url() }).strict()).min(1),
 }).strict().superRefine((row, ctx) => {
-  const xrpl = row.deployment.startsWith("xrpl:");
-  if (xrpl !== (row.scheme === "xrpl")) ctx.addIssue({ code: "custom", message: "Weighted scheme/deployment mismatch" });
+  const nativeScheme = (["xrpl", "sui"] as const).find((scheme) => row.deployment.startsWith(`${scheme}:`)) ?? "contract";
+  if (nativeScheme !== row.scheme) ctx.addIssue({ code: "custom", message: "Weighted scheme/deployment mismatch" });
   if (row.scheme === "contract" && CHAIN_META[row.deployment.split(":")[0]!]?.type !== "evm") ctx.addIssue({ code: "custom", message: "Contract weighted quorum requires an EVM deployment" });
-  const accountPattern = row.scheme === "xrpl" ? /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/ : /^0x[0-9a-fA-F]{40}$/;
+  const accountPattern = { xrpl: /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/, contract: /^0x[0-9a-fA-F]{40}$/, sui: /^0x[0-9a-fA-F]{64}$/ }[row.scheme];
   if (row.signers.some((signer) => !accountPattern.test(signer.account))) ctx.addIssue({ code: "custom", message: "Signer identity does not match signing scheme" });
   if (!accountPattern.test(row.deployment.slice(row.deployment.indexOf(":") + 1))) ctx.addIssue({ code: "custom", message: "Controller identity does not match signing scheme" });
   if (row.regularKey?.state === "enabled" && !/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(row.regularKey.address)) ctx.addIssue({ code: "custom", message: "RegularKey requires an exact classic account" });
-  const keys = row.signers.map((signer) => row.scheme === "contract" ? signer.account.toLowerCase() : signer.account);
+  const keys = row.signers.map((signer) => row.scheme === "xrpl" ? signer.account : signer.account.toLowerCase());
   const total = row.signers.reduce((sum, signer) => sum + signer.weight, 0);
   if (row.totalWeight != null && row.totalWeight !== total) ctx.addIssue({ code: "custom", message: "Weighted total must equal signer weights" });
   if (new Set(keys).size !== keys.length || !Number.isSafeInteger(total) || row.quorum > total) ctx.addIssue({ code: "custom", message: "Invalid weighted signer list or unattainable quorum" });
   if (row.scheme === "xrpl" && (row.masterKey == null || row.regularKey == null)) ctx.addIssue({ code: "custom", message: "XRPL quorum requires explicit master and RegularKey observations" });
-  if (row.scheme === "contract" && (row.masterKey != null || row.regularKey != null)) ctx.addIssue({ code: "custom", message: "Contract quorum cannot claim XRPL key state" });
+  if (row.scheme !== "xrpl" && (row.masterKey != null || row.regularKey != null)) ctx.addIssue({ code: "custom", message: "Only an XRPL quorum can claim XRPL key state" });
   if (row.expiresAt < row.reviewedAt) ctx.addIssue({ code: "custom", message: "Weighted review expiry precedes review" });
-}).transform((row) => ({ ...row, signers: row.signers.map((signer) => ({ ...signer, account: row.scheme === "contract" ? signer.account.toLowerCase() : signer.account })).sort((a, b) => a.account.localeCompare(b.account, "en-US")), totalWeight: row.signers.reduce((sum, signer) => sum + signer.weight, 0) })))();
+}).transform((row) => ({ ...row, signers: row.signers.map((signer) => ({ ...signer, account: row.scheme === "xrpl" ? signer.account : signer.account.toLowerCase() })).sort((a, b) => a.account.localeCompare(b.account, "en-US")), totalWeight: row.signers.reduce((sum, signer) => sum + signer.weight, 0) })))();
 export type V9WeightedQuorum = z.output<typeof V9WeightedQuorumSchema>;
 
 /** Verified arbitrary execution admits an adverse upper envelope, never a target allowlist. */

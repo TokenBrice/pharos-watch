@@ -547,14 +547,21 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
       input.chain === "avalanche" ? 1_000n * 10n ** 18n : 10n * 10n ** 18n,
     );
     fetchErc20TotalSupplyMock.mockResolvedValue(10n * 10n ** 18n);
-    fetchOnchainUint256Mock.mockResolvedValue(300n * 10n ** 18n);
+    fetchStellarSupplyMock.mockResolvedValue(120n * 10n ** 7n);
+    const escrow = (pool: bigint, stellar: bigint) => fetchOnchainUint256Mock.mockImplementation(async ({ data }) =>
+      (data.endsWith("465eb8613fd6aab041ad92eef2abe72b2ae7e167") ? stellar : pool) * 10n ** 18n);
+    escrow(300n, 120n);
     const result = await fetchCuratedAggregateOnChainMcap(meta, 1);
     expect(result?.mcap).toBe(1_000);
-    expect(result?.chainCirculating?.Avalanche?.current).toBe(700);
+    expect(result?.chainCirculating?.Avalanche?.current).toBe(580);
+    expect(result?.chainCirculating?.Stellar).toEqual({ current: 120, chainId: "stellar" });
     expect(result?.chainCirculating?.["savUSD unattributed CCIP escrow"]?.current).toBe(210);
     expect(Object.values(result!.chainCirculating!).reduce((sum, row) => sum + row.current, 0)).toBe(1_000);
-    fetchOnchainUint256Mock.mockResolvedValue(80n * 10n ** 18n);
-    await expect(fetchCuratedAggregateOnChainMcap(meta, 1)).resolves.toBeNull();
+    // A shortfall in either escrow fails closed even while the two together still cover every leg.
+    for (const [pool, stellar] of [[80n, 400n], [300n, 119n]] as const) {
+      escrow(pool, stellar);
+      await expect(fetchCuratedAggregateOnChainMcap(meta, 1)).resolves.toBeNull();
+    }
   });
 
   it("fails sUSDe closed when the escrow balance cannot be read or is inconsistent", async () => {

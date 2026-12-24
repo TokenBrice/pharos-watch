@@ -911,7 +911,9 @@ export async function fetchCuratedAggregateOnChainMcap(
 
       const escrowBalances = await fetchEscrowBalances({
         meta,
-        escrowAddresses: residual.escrowByChain ? Object.values(residual.escrowByChain) : [residual.escrowAddress],
+        escrowAddresses: residual.escrowByChain
+          ? Object.values(residual.escrowByChain)
+          : [residual.escrowAddress, ...Object.values(residual.dedicatedEscrowByChain ?? {})],
         supplyContract: canonicalLeg.contract,
         chainRpcs,
         signal,
@@ -959,9 +961,16 @@ export async function fetchCuratedAggregateOnChainMcap(
         const commonDecimals = Math.max(decimals, ...representationLegs.map((leg) => leg.decimals!));
         const scaleRaw = (raw: bigint, from: number) => raw * 10n ** BigInt(commonDecimals - from);
         const escrowScaled = scaleRaw(escrowRaw, decimals);
-        const representationScaled = representationLegs
-          .reduce((total, leg) => total + scaleRaw(leg.rawSupply!, leg.decimals!), 0n);
-        if (escrowScaled < representationScaled || escrowRaw >= canonicalRaw) {
+        const representedOn = (legs: ContractOnChainMcapResult[]) =>
+          legs.reduce((total, leg) => total + scaleRaw(leg.rawSupply!, leg.decimals!), 0n);
+        const representationScaled = representedOn(representationLegs);
+        // Every rail covers its own legs: surplus in one escrow never hides a shortfall in another.
+        const dedicatedChains = Object.keys(residual.dedicatedEscrowByChain ?? {});
+        const railLegs = [
+          representationLegs.filter((leg) => !dedicatedChains.includes(leg.chain)),
+          ...dedicatedChains.map((chain) => representationLegs.filter((leg) => leg.chain === chain)),
+        ];
+        if (railLegs.some((legs, rail) => scaleRaw(escrowBalances[rail]!, decimals) < representedOn(legs)) || escrowRaw >= canonicalRaw) {
           onFailure?.("partition-invalid");
           return null;
         }

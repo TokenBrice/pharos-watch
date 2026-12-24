@@ -1077,7 +1077,7 @@
         "callModes": ["call", "delegatecall", "native"],
         "reachStates": ["root", "deployment", "other-liability", "unknown"],
         "moduleImpactStates": ["relevant", "verified-noninterfering", "unresolved", "not-applicable"],
-        "weightedSchemes": ["xrpl", "contract"],
+        "weightedSchemes": ["xrpl", "contract", "sui"],
         "admissionRule": "complete-execution-proof",
         "latentPowerRule": "reachable-worst-path",
         "moduleRule": "verified-noninterference-waives-presence-only",

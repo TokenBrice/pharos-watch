@@ -264,7 +264,7 @@ Detail pages formerly displayed that standalone score, band, component breakdown
 When adding or updating `mintAuthority` metadata:
 
 1. Verify source links, current controls, thresholds, module/guard status, cap authority, proxy/admin reads, bridge route checks, and unresolved questions. Author the optional `headline` (the detail card's verdict, ≤25 words, no raw identifiers; schema-validated through `shared/lib/summary-budget.ts`) for every new or promoted profile, and keep the reviewer narrative in `summary`.
-2. Curate metadata from verified primary sources and pinned native-control reads. Generated unknowns or historical scanner candidates are not evidence.
+2. Curate metadata from verified primary sources and pinned native-control reads. Generated unknowns or historical scanner candidates are not evidence. `weightedQuorum` accepts XRPL signer lists, EVM weighted contracts and Sui native multisigs. A Sui multisig address is the hash of its keys, weights and threshold, so recompute it from an on-chain signature before recording the signers.
 3. Use the advisory audits for review breadth and ownership: `npm run audit:mint-authority-review` for the curated review backlog (add `-- --live` for the advisory cited-source probe, or `-- --json --report agents/mint-authority-review/audit.json` for saved JSON), and `npm run audit:mint-bridge-ownership` for authored mint/bridge domain ownership. Neither gates a merge; see [Curation Audits](./scripts.md#curation-audits).
 4. Regenerate stablecoin projections and run metadata checks.
 5. Run focused scoring and surface tests when score-affecting fields change.

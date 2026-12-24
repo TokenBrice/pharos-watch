@@ -31,7 +31,12 @@
         "source:a2195b5a26567263d9bdc321",
         "source:125b1c1a2802ff2faf426633",
         "source:4f84b490bfa8694c7e74c48d"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:54:40Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has a named control for the LayerZero adapter owner, so a review of the whole route no longer matches. A new search naming that control replaces it."
+      }
     },
     {
       "_order": 96,
@@ -63,7 +68,12 @@
         "source:a2195b5a26567263d9bdc321",
         "source:125b1c1a2802ff2faf426633",
         "source:4f84b490bfa8694c7e74c48d"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:54:40Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has a named control for the LayerZero adapter owner, so a review of the whole route no longer matches. A new search naming that control replaces it."
+      }
     },
     {
       "_order": 390,
@@ -98,6 +108,127 @@
         "source:125b1c1a2802ff2faf426633",
         "source:4f84b490bfa8694c7e74c48d",
         "source:498ed9263da4d844cb307933"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24T10:54:40Z",
+        "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+        "reason": "This route now has a named control for the LayerZero adapter owner, so a review of the whole route no longer matches. A new search naming that control replaces it."
+      }
+    },
+    {
+      "_order": 893,
+      "reviewId": "aid-gaib-ethereum-oft-adapter-20261224",
+      "assetId": "aid-gaib",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+        "controlId": "aid-ethereum-layerzero-oft-adapter-owner"
+      },
+      "reviewedAt": "2026-12-24T10:54:40Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1761734927,
+      "windowEndSec": 1798109543,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:a9cbe9e5625a47f42053bc19",
+        "source:320c0f21ba0b2c39bb65410e",
+        "source:04b2567ad44b645e72a2a813",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:17b8f976576fa4f82ea79e48"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ada14a36c292b46ee858256d",
+        "surface:c68b045bced1cfa0a06e8b39",
+        "surface:4417e261bbdd3995afe590ce",
+        "surface:357e0817df37a81724b00e22",
+        "surface:7b0e3094daf537516d773b17"
+      ]
+    },
+    {
+      "_order": 894,
+      "reviewId": "aid-gaib-arbitrum-oft-adapter-20261224",
+      "assetId": "aid-gaib",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+        "controlId": "aid-arbitrum-layerzero-oft-adapter-owner"
+      },
+      "reviewedAt": "2026-12-24T10:54:42Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1761735497,
+      "windowEndSec": 1798109583,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:a9cbe9e5625a47f42053bc19",
+        "source:320c0f21ba0b2c39bb65410e",
+        "source:04b2567ad44b645e72a2a813",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:057db23c085a3afa1bd5bcbb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ada14a36c292b46ee858256d",
+        "surface:c68b045bced1cfa0a06e8b39",
+        "surface:4417e261bbdd3995afe590ce",
+        "surface:357e0817df37a81724b00e22",
+        "surface:63ae032edae59ff99683b19a"
+      ]
+    },
+    {
+      "_order": 895,
+      "reviewId": "aid-gaib-base-oft-adapter-20261224",
+      "assetId": "aid-gaib",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+        "controlId": "aid-base-layerzero-oft-adapter-owner"
+      },
+      "reviewedAt": "2026-12-24T10:54:43Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1761735559,
+      "windowEndSec": 1798109585,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:a9cbe9e5625a47f42053bc19",
+        "source:320c0f21ba0b2c39bb65410e",
+        "source:04b2567ad44b645e72a2a813",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:bf22139aded66f9058b5df1c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ada14a36c292b46ee858256d",
+        "surface:c68b045bced1cfa0a06e8b39",
+        "surface:4417e261bbdd3995afe590ce",
+        "surface:357e0817df37a81724b00e22",
+        "surface:9c1aabb009a85969c76a1de3"
+      ]
+    },
+    {
+      "_order": 896,
+      "reviewId": "aid-gaib-bsc-oft-adapter-20261224",
+      "assetId": "aid-gaib",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+        "controlId": "aid-bsc-layerzero-oft-adapter-owner"
+      },
+      "reviewedAt": "2026-12-24T10:54:44Z",
+      "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
+      "windowStartSec": 1761735226,
+      "windowEndSec": 1798109584,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:a9cbe9e5625a47f42053bc19",
+        "source:320c0f21ba0b2c39bb65410e",
+        "source:04b2567ad44b645e72a2a813",
+        "source:1a30b8fbc9e9ee068e1657c3",
+        "source:a235fecfc66b71dd423dc98c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ada14a36c292b46ee858256d",
+        "surface:c68b045bced1cfa0a06e8b39",
+        "surface:4417e261bbdd3995afe590ce",
+        "surface:357e0817df37a81724b00e22",
+        "surface:23604694a18f48d868e38114"
       ]
     }
   ],
@@ -288,6 +419,83 @@
         "location": "Sourcify creationMatch/runtimeMatch exact_match, chain56",
         "excerpt": "Exact proxy creation transaction0xfd6694ca7ffec8b99ad5b98be839f1f23505e347d843d25dd0684d5661215300; block66312470; same address bound by issuer launch."
       }
+    },
+    {
+      "_order": 4960,
+      "id": "source:a9cbe9e5625a47f42053bc19",
+      "value": {
+        "label": "GAIB news page",
+        "url": "https://blog.gaib.ai/tag/news/",
+        "observedAt": "2026-12-24T10:54:07Z",
+        "location": "Displayed posts",
+        "excerpt": "No incident, exploit, hack, pause or security notice."
+      }
+    },
+    {
+      "_order": 4961,
+      "id": "source:320c0f21ba0b2c39bb65410e",
+      "value": {
+        "label": "DefiLlama hacks list",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-24T10:36:26Z",
+        "location": "Full list, 1,441 records",
+        "excerpt": "No record concerns GAIB or AID."
+      }
+    },
+    {
+      "_order": 4962,
+      "id": "source:04b2567ad44b645e72a2a813",
+      "value": {
+        "label": "Rekt leaderboard and current feed",
+        "url": "https://rekt.news/leaderboard",
+        "observedAt": "2026-12-24T10:36:26Z",
+        "location": "Published leaderboard page and RSS feed",
+        "excerpt": "No GAIB entry."
+      }
+    },
+    {
+      "_order": 4963,
+      "id": "source:17b8f976576fa4f82ea79e48",
+      "value": {
+        "label": "Ethereum AID token and adapter state",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-12-24T10:52:23Z",
+        "location": "Block 26699759 (0x788d21efab10dec980918efef0e6f400ab6b387ae67dda7867d70552f5a38acb)",
+        "excerpt": "The token is not paused. The adapter has the expected delegate, mint contract, peers and four required verifiers. Matched on two RPC operators."
+      }
+    },
+    {
+      "_order": 4964,
+      "id": "source:057db23c085a3afa1bd5bcbb",
+      "value": {
+        "label": "Arbitrum AID token and adapter state",
+        "url": "https://arb1.arbitrum.io/rpc",
+        "observedAt": "2026-12-24T10:53:03Z",
+        "location": "Block 536261754 (0xd22ecedd9c6844ea24d46091c547661957b90515959d02f2743d00bbe8ba3a6b)",
+        "excerpt": "The token is not paused. The adapter has the expected delegate, mint contract, peers and four required verifiers. Matched on two RPC operators."
+      }
+    },
+    {
+      "_order": 4965,
+      "id": "source:bf22139aded66f9058b5df1c",
+      "value": {
+        "label": "Base AID token and adapter state",
+        "url": "https://mainnet.base.org",
+        "observedAt": "2026-12-24T10:53:05Z",
+        "location": "Block 74596051 (0xce5fe7f352cd19f58c67a0f175350f7d5773e399543e1a5d479f7360987f323c)",
+        "excerpt": "The token is not paused. The adapter has the expected delegate, mint contract, peers and four required verifiers. Matched on two RPC operators."
+      }
+    },
+    {
+      "_order": 4966,
+      "id": "source:a235fecfc66b71dd423dc98c",
+      "value": {
+        "label": "BNB Chain AID token and adapter state",
+        "url": "https://bsc-dataseed.binance.org",
+        "observedAt": "2026-12-24T10:53:04Z",
+        "location": "Block 141203953 (0x3d05df401f6ec50b8d1acc7a63eef17bc6eec6a0d79e117c07f163eea5df9c46)",
+        "excerpt": "The token is not paused. The adapter has the expected delegate, mint contract, peers and four required verifiers. Matched on two RPC operators."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -370,6 +578,69 @@
         "kind": "explorer-events",
         "url": "https://bsc-explorer-api.nodereal.io/api/tx/getAssetTransferByAddress?address=0x18f52b3fb465118731d9e0d276d4eb3599d57596&type=transaction&pageSize=20&page=1&order=desc",
         "finding": "Wave F explorer JSON API substitute: exact AID BSC address latest20 transaction records recovered, not a lifetime census. No pause/unpause selector in displayed rows; approvals/transfers and past role/deny-list-addition/upgrade calls are not themselves supply-integrity findings. Exact successful genesis receipt at66312470,2025-10-29T10:53:46Z precedes issuerOctober31 launch. Exact proxy paused()=false at126977716,2026-10-11T07:13:18Z via keyless https://bnb-mainnet.g.alchemy.com/v2/; ERC1967 implementation is pinned and its runtime bytes equal the verified AID implementation. Source exposes this getter and paused-gated bridgeMint/bridgeBurn. This binds only bridge-meta:aid-gaib:4dafe406ed92d8c5a0d8; no adapter-authority, reserve, financial-assurance or lifetime absence certification. Supplemental50000-block logs126927717–126977716 returned empty-result-not-proof-of-absence and are not the basis of this conclusion. One displayed addToDenyList call targets only wallet0x64c94cb6aa1ba9257aad00ff5dd5ec836533b0f5; retained as a targeted restriction, not asserted resolved or as freeze-free history. No retrieved primary source binds it to an AID bridge-control compromise or supply-integrity failure. No public per-wallet deny-list getter is exposed."
+      }
+    },
+    {
+      "_order": 2662,
+      "id": "surface:ada14a36c292b46ee858256d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.gaib.ai/tag/news/",
+        "finding": "The GAIB blog home page, its news page and the AID product page were searched for incident, exploit, hack, pause and security notices. None was found."
+      }
+    },
+    {
+      "_order": 2663,
+      "id": "surface:c68b045bced1cfa0a06e8b39",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,441 records were searched for GAIB and AID. None concerns this issuer."
+      }
+    },
+    {
+      "_order": 2664,
+      "id": "surface:4417e261bbdd3995afe590ce",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard",
+        "finding": "The leaderboard and the current feed have no GAIB entry."
+      }
+    },
+    {
+      "_order": 2666,
+      "id": "surface:7b0e3094daf537516d773b17",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api?module=logs&action=getLogs&address=0x1Ba86bb13D635290Cc77DC8446Ca86afe9e41da1",
+        "finding": "The first 1,000 adapter events on Ethereum were read from one explorer: 1 ownership transfer, 3 peer settings, and otherwise sends and receipts. Later events were not listed. The current owner and peers match those settings."
+      }
+    },
+    {
+      "_order": 2667,
+      "id": "surface:63ae032edae59ff99683b19a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arb1.arbitrum.io/rpc",
+        "finding": "The adapter has 2,847 events on Arbitrum up to block 536261000: 1 ownership transfer, 3 peer settings, 136 sends and 2,707 receipts. No later change of owner or peer appears."
+      }
+    },
+    {
+      "_order": 2668,
+      "id": "surface:9c1aabb009a85969c76a1de3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.base.org",
+        "finding": "No event history was available from the public Base endpoints. Current owner, peers and verifiers were read instead and match the other three chains."
+      }
+    },
+    {
+      "_order": 2669,
+      "id": "surface:23604694a18f48d868e38114",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bsc-dataseed.binance.org",
+        "finding": "No event history was available from the public BNB Chain endpoints. Current owner, peers and verifiers were read instead and match the other three chains."
       }
     }
   ]

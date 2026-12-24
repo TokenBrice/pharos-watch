@@ -1098,13 +1098,19 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("katana", { allowZeroSupply: true }),
       supplyProbeChain("megaeth", { allowZeroSupply: true }),
       supplyProbeChain("sei"),
+      { chain: "stellar" },
     ],
     canonicalSupplyChain: "avalanche",
-    // Avalanche CCIP LockRelease custody includes the Base, Arbitrum and Movement
+    // Avalanche CCIP LockRelease custody includes the Base and Arbitrum
     // representations absent from the probe roster. Keep their residual separate
-    // from Avalanche free float; pool getToken() reverified 2026-09-22.
+    // from Avalanche free float; pool getToken() reverified 2026-12-24.
+    // Stellar has its own LayerZero lock/mint adapter: 7,438,921.862003 savUSD
+    // locked equals Stellar's supply (Avalanche 103967033, 2026-12-24). Movement's
+    // adapter 0x3524609c4d8111d45afc912bf1e1270cd5a1bd85 holds 540.46 savUSD,
+    // which stays in the Avalanche row.
     escrowResidual: {
       escrowAddress: "0x8fcc42c414e29e8e3dbfa1628cf45e8ed80c999d",
+      dedicatedEscrowByChain: { stellar: "0x465eb8613fd6aab041ad92eef2abe72b2ae7e167" },
       unattributedChainLabel: "savUSD unattributed CCIP escrow",
     },
   },
@@ -1564,9 +1570,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       ...plainDeployments("ethereum", "bsc", "polygon"),
     ],
   },
-  // cNGN's Bantu-native float has no supported supply reader. Destination
-  // representations such as Asset Chain cannot prove its global supply; leave
-  // it on upstream supply until canonical accounting is available.
+  // cNGN is issued separately on each network, and Bantu and ADI have no
+  // supported supply reader. A partial sum cannot prove its global supply;
+  // leave it on upstream supply until every network can be read.
   "usg-tangent": {
     // Reviewed 2026-11-02: USG's circulating stock is its issuer-native Ethereum
     // totalSupply less the two PegKeeper balances Tangent's own UI excludes
@@ -1848,8 +1854,13 @@ export const CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS: Readonly<Record<string, 
 export { CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS };
 
 export type CuratedAggregateEscrowResidualConfig = (
-  | { escrowAddress: string; escrowByChain?: never }
-  | { escrowByChain: Readonly<Record<string, string>>; escrowAddress?: never }
+  | {
+    escrowAddress: string;
+    /** Chains locked in their own canonical-chain escrow instead of the shared pool; each must cover its leg. */
+    dedicatedEscrowByChain?: Readonly<Record<string, string>>;
+    escrowByChain?: never;
+  }
+  | { escrowByChain: Readonly<Record<string, string>>; escrowAddress?: never; dedicatedEscrowByChain?: never }
 ) & {
   /**
    * Deliberately non-canonical `chainCirculating` label for escrowed supply

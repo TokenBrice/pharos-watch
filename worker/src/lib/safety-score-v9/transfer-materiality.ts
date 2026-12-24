@@ -32,7 +32,8 @@ export const SAFETY_SCORE_V9_TRANSFER_MATERIALITY_ASSET_IDS = Object.freeze([...
   "yusd-yieldfi", "zsd-zephyr-protocol", "zys-zephyr-protocol",
   ...REVIEWED_ECONOMIC_SUPPLY_PLANS.keys(),
   ...REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE.independentLiabilityAssetIds,
-  ...(REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE.providerChainPartitionReviews ?? []).map(row => row.assetId),
+  ...(REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE.providerChainPartitionReviews ?? [])
+    .filter(row => row.accounting !== "single-counted-deployment").map(row => row.assetId),
 ])].sort(compareText));
 
 const TRANSFER_MATERIALITY_ASSET_ID_SET = new Set(SAFETY_SCORE_V9_TRANSFER_MATERIALITY_ASSET_IDS);
