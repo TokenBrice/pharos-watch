@@ -296,39 +296,22 @@ describe("EVM bracket recovery", () => {
     if (reason === "identity") expect(fetchJsonWithRetry).not.toHaveBeenCalled();
   });
 
-  it("keeps a provider failure retryable without treating missing logs as an empty block", async () => {
+  const noRecords = (result: unknown) => ({ status: "0", message: "No records found", result });
+  it.each([
+    ["keeps a provider failure retryable", 503, null, false],
+    ["retries a provider that ignored the address filter", 200, { status: "1", message: "OK",
+      result: [transfer(1, 1n, other, "0x3333333333333333333333333333333333333333")] }, false],
+    ["rejects an empty-log claim that carries an error string", 200, noRecords("rate limit exceeded"), false],
+    ["rejects an empty-log claim that carries logs", 200, noRecords([transfer(1, 1n)]), false],
+    ["admits a coherent empty-log claim", 200, noRecords([]), true],
+  ])("%s", async (_label, status, body, resolved) => {
     mockBracket(10n, 10n);
     const mock = vi.mocked(fetchJsonWithRetry);
     const success = mock.getMockImplementation()!;
     mock.mockImplementation(async (...args) => new URL(String(args[0])).searchParams.get("action") === "getLogs"
-      ? { response: new Response(null, { status: 503 }), body: null } : success(...args));
+      ? { response: new Response(null, { status }), body } : success(...args));
     expect(await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, recoveryOptions()))
-      .toMatchObject({ amount: null, amountStatus: "provider_failed", lastErrorClass: "provider_null" });
-  });
-
-  it("treats a provider that ignored the address filter as a retryable fault", async () => {
-    mockBracket(10n, 10n);
-    const mock = vi.mocked(fetchJsonWithRetry);
-    const success = mock.getMockImplementation()!;
-    mock.mockImplementation(async (...args) => new URL(String(args[0])).searchParams.get("action") === "getLogs"
-      ? { response: new Response(null, { status: 200 }), body: {
-        status: "1", message: "OK", result: [transfer(1, 1n, other, "0x3333333333333333333333333333333333333333")],
-      } } : success(...args));
-    expect(await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, recoveryOptions()))
-      .toMatchObject({ amount: null, amountStatus: "provider_failed", lastErrorClass: "provider_null" });
-  });
-
-  it.each(["error-string", "nonempty", "empty"])("admits only a coherent empty-log claim (%s)", async (claim) => {
-    mockBracket(10n, 10n);
-    const mock = vi.mocked(fetchJsonWithRetry);
-    const success = mock.getMockImplementation()!;
-    mock.mockImplementation(async (...args) => new URL(String(args[0])).searchParams.get("action") === "getLogs"
-      ? { response: new Response(null, { status: 200 }), body: {
-        status: "0", message: "No records found",
-        result: claim === "error-string" ? "rate limit exceeded" : claim === "nonempty" ? [transfer(1, 1n)] : [],
-      } } : success(...args));
-    expect(await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, recoveryOptions()))
-      .toMatchObject(claim === "empty"
+      .toMatchObject(resolved
         ? { amountStatus: "resolved", amount: 0.00001, lastErrorClass: null }
         : { amountStatus: "provider_failed", amount: null, lastErrorClass: "provider_null" });
   });

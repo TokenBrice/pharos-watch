@@ -940,11 +940,16 @@ describe("weekly recap safety identity", () => {
     },
   };
 
-  it("places the latest capture-matched census and grade movers in one dated safety desk", () => {
-    const rows = [0, 1, 2, 3, 4, 5, 6].map((index) => safetyRow(index, [], v9Identity));
+  const censusRows = (identity: SafetyScoreV9PublicationIdentity) => {
+    const rows = [0, 1, 2, 3, 4, 5, 6].map((index) => safetyRow(index, [], identity));
     const latestInput = JSON.parse(rows[6]!.input_data) as DigestInputData;
     latestInput.safetyMap = censusCapture;
     rows[6] = { ...rows[6]!, input_data: JSON.stringify(latestInput) };
+    return rows;
+  };
+
+  it("places the latest capture-matched census and grade movers in one dated safety desk", () => {
+    const rows = censusRows(v9Identity);
 
     const weekly = buildWeeklyInputData(rows, [], available(v9Identity), SAFETY_PERIODS);
     const prompt = buildWeeklyPrompt(weekly!);
@@ -961,10 +966,7 @@ describe("weekly recap safety identity", () => {
       evaluationBuildDigest: "1".repeat(64),
       publicationGenerationId: "report-cards:v9:prior",
     };
-    const rows = [0, 1, 2, 3, 4, 5, 6].map((index) => safetyRow(index, [], supersededIdentity));
-    const latestInput = JSON.parse(rows[6]!.input_data) as DigestInputData;
-    latestInput.safetyMap = censusCapture;
-    rows[6] = { ...rows[6]!, input_data: JSON.stringify(latestInput) };
+    const rows = censusRows(supersededIdentity);
 
     // The row is identity-incompatible: its authored copy is withheld and its
     // Safety-derived census must not be attributed to the active source.
@@ -979,10 +981,7 @@ describe("weekly recap safety identity", () => {
   });
 
   it("keeps the census for an identity-compatible capture", () => {
-    const rows = [0, 1, 2, 3, 4, 5, 6].map((index) => safetyRow(index, [], v9Identity));
-    const latestInput = JSON.parse(rows[6]!.input_data) as DigestInputData;
-    latestInput.safetyMap = censusCapture;
-    rows[6] = { ...rows[6]!, input_data: JSON.stringify(latestInput) };
+    const rows = censusRows(v9Identity);
 
     const weekly = buildWeeklyInputData(rows, [], available(v9Identity), SAFETY_PERIODS)!;
     expect(buildWeeklyPrompt(weekly)).toContain("A tier: 2 coins, 70.0% of known mapped supply");

@@ -74,6 +74,19 @@ function basketOn(upstreamAssetId: string) {
   };
 }
 
+/** One published serial link; `link` adds or overrides the relationship fields. */
+function serialOn(upstreamAssetId: string, link: object) {
+  return { upstreamAssetId, score: 84, ratingStatus: "rated" as const, partialEvidence: null, causeGapRefs: [],
+    limitedEvidenceCauses: [], blocked: false, ...link };
+}
+
+function mockSerialCard(id: string, serial: ReturnType<typeof serialOn>[], others: string[] = ["usdc-circle"]) {
+  mockReportCards(makeReportCardsV9Response({ cards: [
+    ...others.map((other) => makeV9Card({ id: other })),
+    makeV9Card({ id, dependencies: { serial, basket: [], cycleBlocked: false, reasonCodes: [] } }),
+  ] }));
+}
+
 function makeDependencyResponse() {
   return makeReportCardsV9Response({
     cards: [
@@ -159,20 +172,10 @@ describe("ContagionSnapshot", () => {
   });
 
   it("distinguishes Spark's serial mechanism claim from its native wrapper parent", () => {
-    const data = makeReportCardsV9Response({
-      cards: [
-        makeV9Card({ id: "usds-sky" }),
-        makeV9Card({ id: "usdc-circle" }),
-        makeV9Card({ id: "susdc-spark", dependencies: {
-          serial: [
-            { upstreamAssetId: "usds-sky", score: 84, ratingStatus: 84 === null ? "not-rated" as const : "rated" as const, partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: 84 === null ? ["U" as const] : [], blocked: false, dependencyType: "mechanism", wrapperForm: null },
-            { upstreamAssetId: "usdc-circle", score: 84, ratingStatus: 84 === null ? "not-rated" as const : "rated" as const, partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: 84 === null ? ["U" as const] : [], blocked: false, dependencyType: "wrapper", wrapperForm: "pure" },
-          ],
-          basket: [], cycleBlocked: false, reasonCodes: [],
-        } }),
-      ],
-    });
-    mockReportCards(data);
+    mockSerialCard("susdc-spark", [
+      serialOn("usds-sky", { dependencyType: "mechanism", wrapperForm: null }),
+      serialOn("usdc-circle", { dependencyType: "wrapper", wrapperForm: "pure" }),
+    ], ["usds-sky", "usdc-circle"]);
     const { rerender } = render(<ContagionSnapshot stablecoinId="usds-sky" />);
     expectRole("link", { name: /^spUSDC, Mechanism,/ });
     expectNoText("100%");
@@ -181,16 +184,7 @@ describe("ContagionSnapshot", () => {
   });
 
   it("lists each token once: a variant ranked in Used by leaves the variants card", () => {
-    const data = makeReportCardsV9Response({
-      cards: [
-        makeV9Card({ id: "usdc-circle" }),
-        makeV9Card({ id: "susdc-spark", dependencies: {
-          serial: [{ upstreamAssetId: "usdc-circle", score: 84, ratingStatus: "rated" as const, partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: [], blocked: false, dependencyType: "wrapper", wrapperForm: "pure" }],
-          basket: [], cycleBlocked: false, reasonCodes: [],
-        } }),
-      ],
-    });
-    mockReportCards(data);
+    mockSerialCard("susdc-spark", [serialOn("usdc-circle", { dependencyType: "wrapper", wrapperForm: "pure" })]);
     const spark = CLIENT_TRACKED_META_BY_ID.get("susdc-spark")!;
     const keyrock = CLIENT_TRACKED_META_BY_ID.get("krusdc-keyrock")!;
     const { rerender } = render(
@@ -210,36 +204,13 @@ describe("ContagionSnapshot", () => {
     expect(usedBy.parentElement!.nextElementSibling?.childElementCount).toBe(0);
   });
 
-  it("uses the published relationship type for plain wrappers even with no wrapper form or variantOf", () => {
-    const data = makeReportCardsV9Response({
-      cards: [
-        makeV9Card({ id: "usdc-circle" }),
-        makeV9Card({ id: "oned-gennius", dependencies: {
-          serial: [{ upstreamAssetId: "usdc-circle", score: 84, ratingStatus: 84 === null ? "not-rated" as const : "rated" as const, partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: 84 === null ? ["U" as const] : [], blocked: false, dependencyType: "wrapper", wrapperForm: null }],
-          basket: [], cycleBlocked: false, reasonCodes: [],
-        } }),
-      ],
-    });
-    mockReportCards(data);
-    render(<ContagionSnapshot stablecoinId="usdc-circle" />);
-    expectRole("link", { name: /^ONED, Wrapper,/ });
-  });
-
   it.each([
-    { dependent: "susdc-spark", symbol: "spUSDC", wrapperForm: undefined, label: "Wrapper" },
-    { dependent: "oned-gennius", symbol: "ONED", wrapperForm: undefined, label: "Serial claim" },
-    { dependent: "oned-gennius", symbol: "ONED", wrapperForm: null, label: "Serial claim" },
-  ] as const)("uses $label for legacy $dependent without a published relationship type", ({ dependent, symbol, wrapperForm, label }) => {
-    const data = makeReportCardsV9Response({
-      cards: [
-        makeV9Card({ id: "usdc-circle" }),
-        makeV9Card({ id: dependent, dependencies: {
-          serial: [{ upstreamAssetId: "usdc-circle", score: 84, ratingStatus: 84 === null ? "not-rated" as const : "rated" as const, partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: 84 === null ? ["U" as const] : [], blocked: false, ...(wrapperForm === undefined ? {} : { wrapperForm }) }],
-          basket: [], cycleBlocked: false, reasonCodes: [],
-        } }),
-      ],
-    });
-    mockReportCards(data);
+    ["the published type for a plain wrapper with no wrapper form or variantOf", "oned-gennius", "ONED", { dependencyType: "wrapper", wrapperForm: null }, "Wrapper"],
+    ["the variant's own type without a published one", "susdc-spark", "spUSDC", {}, "Wrapper"],
+    ["a serial claim without a published type or form", "oned-gennius", "ONED", {}, "Serial claim"],
+    ["a serial claim without a published type and a null form", "oned-gennius", "ONED", { wrapperForm: null }, "Serial claim"],
+  ] as const)("labels the relationship with %s", (_label, dependent, symbol, link, label) => {
+    mockSerialCard(dependent, [serialOn("usdc-circle", link)]);
     render(<ContagionSnapshot stablecoinId="usdc-circle" />);
     expectRole("link", { name: (name) => name.startsWith(`${symbol}, ${label},`) });
   });
@@ -281,7 +252,7 @@ describe("ContagionSnapshot", () => {
             dependencies: {
               serial: [],
               basket: [
-                { upstreamAssetId: "untracked-coin", weight: 0.8, score: 84, ratingStatus: 84 === null ? "not-rated" as const : "rated" as const, partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: 84 === null ? ["U" as const] : [], boundedUnknown: false, },
+                { upstreamAssetId: "untracked-coin", weight: 0.8, score: 84, ratingStatus: "rated", partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: [], boundedUnknown: false },
               ],
               cycleBlocked: false,
               reasonCodes: [],

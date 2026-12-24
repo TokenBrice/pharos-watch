@@ -99,35 +99,18 @@ describe("Safety Score v9 local control-domain scope", () => {
     }), supplyExposure())).toEqual(globalClaim);
   });
 
-  it("counts repeated deployment members once and rejects contradictory shares", () => {
+  it.each([
+    ["counts repeated deployment members once and rejects contradictory shares", {}, 0.2, ["solana:fixture-mint"], 0.3],
+    ["sums distinct deployments and rejects a nonconserved aggregate",
+      { deploymentKey: "ethereum:second", materialSupplyShare: 0.3 }, 0.5, ["ethereum:second", "solana:fixture-mint"], 0.9],
+  ])("%s", (_label, secondControl, materialShare, deploymentKeys, rejectedShare) => {
     const asset = assetWithControl({ materialSupplyShare: 0.2 });
     const second = { ...MEMBER, pathKey: "control:second" };
-    asset.controls = [...asset.controls, { ...asset.controls[0]!, controlKey: second.pathKey }];
-    expect(assessV9ControlDomainScope(DOMAIN, [MEMBER, second], asset, supplyExposure())).toEqual({
-      economicLossScope: "deployment", deploymentKeys: ["solana:fixture-mint"], materialShare: 0.2,
-    });
-    asset.controls[1]!.materialSupplyShare = 0.3;
-    expect(assessV9ControlDomainScope(DOMAIN, [MEMBER, second], asset, supplyExposure())).toEqual({
-      economicLossScope: "global-claim", deploymentKeys: [], materialShare: null,
-    });
-  });
-
-  it("sums distinct deployments and rejects a nonconserved aggregate", () => {
-    const asset = assetWithControl({ materialSupplyShare: 0.2 });
-    const second = { ...MEMBER, pathKey: "control:second" };
-    asset.controls = [...asset.controls, {
-      ...asset.controls[0]!, controlKey: second.pathKey, deploymentKey: "ethereum:second", materialSupplyShare: 0.3,
-    }];
-    const assessment = assessV9ControlDomainScope(DOMAIN, [MEMBER, second], asset, supplyExposure());
-    expect(assessment).toEqual({
-      economicLossScope: "deployment",
-      deploymentKeys: ["ethereum:second", "solana:fixture-mint"],
-      materialShare: 0.5,
-    });
-    asset.controls[1]!.materialSupplyShare = 0.9;
-    expect(assessV9ControlDomainScope(DOMAIN, [MEMBER, second], asset, supplyExposure())).toEqual({
-      economicLossScope: "global-claim", deploymentKeys: [], materialShare: null,
-    });
+    asset.controls = [...asset.controls, { ...asset.controls[0]!, controlKey: second.pathKey, ...secondControl }];
+    const assess = () => assessV9ControlDomainScope(DOMAIN, [MEMBER, second], asset, supplyExposure());
+    expect(assess()).toEqual({ economicLossScope: "deployment", deploymentKeys, materialShare });
+    asset.controls[1]!.materialSupplyShare = rejectedShare;
+    expect(assess()).toEqual({ economicLossScope: "global-claim", deploymentKeys: [], materialShare: null });
   });
 
   it("grades deployment boundaries and unresolved whole-claim exposure", () => {

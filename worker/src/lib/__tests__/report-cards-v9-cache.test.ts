@@ -65,36 +65,22 @@ describe("canonical V9 report-card cache", () => {
     }]);
   });
 
-  it("holds the stored publication when health points at another generation", () => {
+  it.each([
+    ["when health points at another generation", { acceptedPublicationGenerationId: "report-cards:v9:other" }, 1, null],
+    ["that is newer than its health row", { acceptedPublicationGenerationId: "report-cards:v9:older" }, -20, -10],
+  ])("holds a stored publication %s", (_label, accepted, acceptedOffset, attemptedOffset) => {
     const publication = makeWorkerSafetyScoreV9Publication();
+    const { publishedAtSec } = publication;
     const health = {
-      ...makeReportCardsV9Response().publicationHealth,
-      acceptedPublicationGenerationId: "report-cards:v9:other",
-      acceptedAtSec: publication.publishedAtSec + 1,
+      ...makeReportCardsV9Response().publicationHealth, ...accepted, acceptedAtSec: publishedAtSec + acceptedOffset,
+      ...(attemptedOffset === null ? {} : { attemptedAtSec: publishedAtSec + attemptedOffset }),
     };
 
     expect(projectSafetyScoreV9PublicationToPublicSnapshot(publication, health).publicationHealth).toMatchObject({
       status: "held",
       acceptedPublicationGenerationId: publication.publicationGenerationId,
-      acceptedAtSec: publication.publishedAtSec,
-    });
-  });
-
-  it("holds a newer stored publication when health is older", () => {
-    const publication = makeWorkerSafetyScoreV9Publication();
-    const health = {
-      ...makeReportCardsV9Response().publicationHealth,
-      acceptedPublicationGenerationId: "report-cards:v9:older",
-      acceptedAtSec: publication.publishedAtSec - 20,
-      attemptedAtSec: publication.publishedAtSec - 10,
-    };
-
-    expect(projectSafetyScoreV9PublicationToPublicSnapshot(publication, health).publicationHealth).toMatchObject({
-      status: "held",
-      acceptedPublicationGenerationId: publication.publicationGenerationId,
-      acceptedAtSec: publication.publishedAtSec,
-      attemptedAtSec: publication.publishedAtSec,
-      heldSinceSec: publication.publishedAtSec,
+      acceptedAtSec: publishedAtSec,
+      ...(attemptedOffset === null ? {} : { attemptedAtSec: publishedAtSec, heldSinceSec: publishedAtSec }),
     });
   });
 

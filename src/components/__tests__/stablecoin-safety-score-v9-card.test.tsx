@@ -75,7 +75,7 @@ describe("StablecoinSafetyScoreV9Card", () => {
         reasons: [],
       },
       dependencies: {
-        serial: [{ upstreamAssetId: "usdc-circle", score: 84, ratingStatus: 84 === null ? "not-rated" as const : "rated" as const, partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: 84 === null ? ["U" as const] : [], blocked: false }],
+        serial: [{ upstreamAssetId: "usdc-circle", score: 84, ratingStatus: "rated", partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: [], blocked: false }],
         basket: [],
         cycleBlocked: false,
         reasonCodes: [],

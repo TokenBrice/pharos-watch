@@ -378,78 +378,23 @@ describe("useCompareDataModel", () => {
     for (const history of histories) expect(history.refetch).toHaveBeenCalledTimes(1);
   });
 
-  it("stamps the share image from the oldest loaded producer generation", () => {
-    useStablecoinsMock.mockReturnValue(makeQueryResult({
-      data: { peggedAssets: [makeStablecoin({ id: "usdc-circle" })], fxFallbackRates: {} },
-      dataUpdatedAt: 9_000_000,
-      meta: { updatedAt: 500, status: "fresh" },
-    }));
-    usePegSummaryMock.mockReturnValue(makeQueryResult({
-      data: { coins: [] },
-      dataUpdatedAt: 8_000_000,
-      meta: { updatedAt: 400, status: "fresh" },
-    }));
-    useDexLiquidityMock.mockReturnValue(makeQueryResult({
-      data: {},
-      dataUpdatedAt: 7_000_000,
-      meta: { updatedAt: 300, status: "fresh" },
-    }));
-    useReportCardsV9Mock.mockReturnValue(makeQueryResult({
-      data: { cards: [] },
-      dataUpdatedAt: 6_000_000,
-      meta: { updatedAt: 200, status: "fresh" },
-    }));
+  it.each([
+    ["the oldest loaded producer generation", 500, 300, 200],
+    ["nothing when the stablecoins producer clock is unknown", null, 300, null],
+    ["nothing when another loaded producer clock is unknown", 500, null, null],
+  ] as const)("stamps the share image from %s", (_label, stablecoinsAt, dexAt, expected) => {
+    const generation = (data: unknown, updatedAt: number | null, dataUpdatedAt: number) => makeQueryResult({
+      data, dataUpdatedAt,
+      meta: updatedAt === null ? { updatedAt, status: "unknown", reason: "producer-clock-unavailable" } : { updatedAt, status: "fresh" },
+    });
+    useStablecoinsMock.mockReturnValue(generation(
+      { peggedAssets: [makeStablecoin({ id: "usdc-circle" })], fxFallbackRates: {} }, stablecoinsAt, 9_000_000));
+    usePegSummaryMock.mockReturnValue(generation({ coins: [] }, 400, 8_000_000));
+    useDexLiquidityMock.mockReturnValue(generation({}, dexAt, 7_000_000));
+    useReportCardsV9Mock.mockReturnValue(generation({ cards: [] }, 200, 6_000_000));
 
     const { result } = renderComparison(["usdc-circle"]);
 
-    expect(result.current.shareAsOfUpdatedAt).toBe(200);
+    expect(result.current.shareAsOfUpdatedAt).toBe(expected);
   });
-
-  it("omits the share stamp when the stablecoins producer clock is unknown", () => {
-    useStablecoinsMock.mockReturnValue(makeQueryResult({
-      data: { peggedAssets: [makeStablecoin({ id: "usdc-circle" })], fxFallbackRates: {} },
-      dataUpdatedAt: 9_000_000,
-      meta: { updatedAt: null, status: "unknown", reason: "producer-clock-unavailable" },
-    }));
-    usePegSummaryMock.mockReturnValue(makeQueryResult({
-      data: { coins: [] },
-      meta: { updatedAt: 400, status: "fresh" },
-    }));
-    useDexLiquidityMock.mockReturnValue(makeQueryResult({
-      data: {},
-      meta: { updatedAt: 300, status: "fresh" },
-    }));
-    useReportCardsV9Mock.mockReturnValue(makeQueryResult({
-      data: { cards: [] },
-      meta: { updatedAt: 200, status: "fresh" },
-    }));
-
-    const { result } = renderComparison(["usdc-circle"]);
-
-    expect(result.current.shareAsOfUpdatedAt).toBeNull();
-  });
-
-  it("keeps an unknown loaded producer clock from overstating the share generation", () => {
-    useStablecoinsMock.mockReturnValue(makeQueryResult({
-      data: { peggedAssets: [makeStablecoin({ id: "usdc-circle" })], fxFallbackRates: {} },
-      meta: { updatedAt: 500, status: "fresh" },
-    }));
-    usePegSummaryMock.mockReturnValue(makeQueryResult({
-      data: { coins: [] },
-      meta: { updatedAt: 400, status: "fresh" },
-    }));
-    useDexLiquidityMock.mockReturnValue(makeQueryResult({
-      data: {},
-      meta: { updatedAt: null, status: "unknown", reason: "producer-clock-unavailable" },
-    }));
-    useReportCardsV9Mock.mockReturnValue(makeQueryResult({
-      data: { cards: [] },
-      meta: { updatedAt: 200, status: "fresh" },
-    }));
-
-    const { result } = renderComparison(["usdc-circle"]);
-
-    expect(result.current.shareAsOfUpdatedAt).toBeNull();
-  });
-
 });

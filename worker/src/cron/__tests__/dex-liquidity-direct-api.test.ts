@@ -97,23 +97,25 @@ describe("fetchFluidPools", () => {
     expect(pool.tokens).toHaveLength(2);
   });
 
-  it("hydrates balances and fee rate from the Fluid DexReservesResolver when available", async () => {
-    mockFetch.mockImplementation((input, init) => {
+  function mockFluidReads(tickers: unknown[], isRpc: (url: string) => boolean, failedRead?: string) {
+    mockFetch.mockImplementation(async (input, init) => {
       const url = String(input);
-      if (url === "https://api.fluid.instadapp.io/v2/1/dexes/stats/tickers") {
-        return Promise.resolve(jsonResponse([makeFluidTicker()]));
+      if (url === "https://api.fluid.instadapp.io/v2/1/dexes/stats/tickers") return jsonResponse(tickers);
+      if (url.startsWith("https://api.fluid.instadapp.io/v2/")) return jsonResponse([]);
+      if (!isRpc(url)) return new Response("unexpected", { status: 500 });
+      const body = String(init?.body ?? "");
+      if (failedRead !== "all") {
+        if (body.includes("0x957755e6") && failedRead !== "collateral") return makeFluidRpcResponse([1_500_000, 500_000, 0, 0]);
+        if (body.includes("0x55181f11") && failedRead !== "debt") return makeFluidRpcResponse([0, 0, 500_000, 2_500_000, 0, 0]);
+        if (body.includes("0x42fcc6fb")) return makeFluidRpcResponse([100]);
       }
-      if (url.startsWith("https://api.fluid.instadapp.io/v2/")) {
-        return Promise.resolve(jsonResponse([]));
-      }
-      if (url.includes("ethereum-rpc.publicnode.com") || url.includes("eth.drpc.org")) {
-        const body = String(init?.body ?? "");
-        if (body.includes("0x957755e6")) return Promise.resolve(makeFluidRpcResponse([1_500_000, 500_000, 0, 0]));
-        if (body.includes("0x55181f11")) return Promise.resolve(makeFluidRpcResponse([0, 0, 500_000, 2_500_000, 0, 0]));
-        if (body.includes("0x42fcc6fb")) return Promise.resolve(makeFluidRpcResponse([100]));
-      }
-      return Promise.resolve(new Response("unexpected", { status: 500 }));
+      return jsonResponse({ jsonrpc: "2.0", id: 1, result: `0x${"z".repeat(64)}` });
     });
+  }
+  const isExampleRpc = (url: string) => url === "https://rpc.example";
+
+  it("hydrates balances and fee rate from the Fluid DexReservesResolver when available", async () => {
+    mockFluidReads([makeFluidTicker()], (url) => url.includes("ethereum-rpc.publicnode.com") || url.includes("eth.drpc.org"));
     const pools = await fetchFluidPools();
     expect(pools.pools[0].balances).toEqual([2_000_000, 3_000_000]);
     expect(pools.pools[0].feeRate).toBeCloseTo(0.0001);
@@ -123,29 +125,7 @@ describe("fetchFluidPools", () => {
     "keeps Fluid source healthy when retained-pool enrichment fails (%s)",
     async (failedRead) => {
       const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-      mockFetch.mockImplementation((input, init) => {
-        const url = String(input);
-        if (url === "https://api.fluid.instadapp.io/v2/1/dexes/stats/tickers") {
-          return Promise.resolve(jsonResponse([makeFluidTicker()]));
-        }
-        if (url.startsWith("https://api.fluid.instadapp.io/v2/")) {
-          return Promise.resolve(jsonResponse([]));
-        }
-        if (url === "https://rpc.example") {
-          const body = String(init?.body ?? "");
-          if (failedRead !== "all") {
-            if (body.includes("0x957755e6") && failedRead !== "collateral") {
-              return Promise.resolve(makeFluidRpcResponse([1_500_000, 500_000, 0, 0]));
-            }
-            if (body.includes("0x55181f11") && failedRead !== "debt") {
-              return Promise.resolve(makeFluidRpcResponse([0, 0, 500_000, 2_500_000, 0, 0]));
-            }
-            if (body.includes("0x42fcc6fb")) return Promise.resolve(makeFluidRpcResponse([100]));
-          }
-          return Promise.resolve(jsonResponse({ jsonrpc: "2.0", id: 1, result: `0x${"z".repeat(64)}` }));
-        }
-        return Promise.resolve(new Response("unexpected", { status: 500 }));
-      });
+      mockFluidReads([makeFluidTicker()], isExampleRpc, failedRead);
 
       const pools = await fetchFluidPools(undefined, makeFluidEthRpcs());
       expect(pools.pools.map((pool) => pool.poolAddress)).toEqual([FLUID_POOL_ADDRESS]);
@@ -167,32 +147,17 @@ describe("fetchFluidPools", () => {
 
   it("skips malformed Fluid pool IDs while preserving valid pools", async () => {
     const malformedPoolAddress = "not-a-20-byte-hex-address";
-    mockFetch.mockImplementation((input, init) => {
-      const url = String(input);
-      if (url === "https://api.fluid.instadapp.io/v2/1/dexes/stats/tickers") {
-        return Promise.resolve(jsonResponse([
-          makeFluidTicker(),
-          makeFluidTicker({
-            ticker_id: "0xbroken_0xquote",
-            last_price: "1.0001",
-            base_volume: "50000",
-            target_volume: "50000",
-            pool_id: malformedPoolAddress,
-            liquidity_in_usd: "400000",
-          }),
-        ]));
-      }
-      if (url.startsWith("https://api.fluid.instadapp.io/v2/")) {
-        return Promise.resolve(jsonResponse([]));
-      }
-      if (url === "https://rpc.example") {
-        const body = String(init?.body ?? "");
-        if (body.includes("0x957755e6")) return Promise.resolve(makeFluidRpcResponse([1_500_000, 500_000, 0, 0]));
-        if (body.includes("0x55181f11")) return Promise.resolve(makeFluidRpcResponse([0, 0, 500_000, 2_500_000, 0, 0]));
-        if (body.includes("0x42fcc6fb")) return Promise.resolve(makeFluidRpcResponse([100]));
-      }
-      return Promise.resolve(new Response("unexpected", { status: 500 }));
-    });
+    mockFluidReads([
+      makeFluidTicker(),
+      makeFluidTicker({
+        ticker_id: "0xbroken_0xquote",
+        last_price: "1.0001",
+        base_volume: "50000",
+        target_volume: "50000",
+        pool_id: malformedPoolAddress,
+        liquidity_in_usd: "400000",
+      }),
+    ], isExampleRpc);
 
     const pools = await fetchFluidPools(undefined, makeFluidEthRpcs());
     expect(pools.pools.map((pool) => pool.poolAddress)).toEqual([FLUID_POOL_ADDRESS]);
