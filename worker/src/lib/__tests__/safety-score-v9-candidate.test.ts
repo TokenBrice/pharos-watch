@@ -544,13 +544,16 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
 
   it("withdraws XO's M claim without crediting the replacement allocation or backdating disclosure findings", () => {
     const reviewedAt = Date.parse("2026-12-19T14:11:12Z") / 1000;
+    // Later mint-control research is outside this disclosure boundary.
+    const xo = ACTIVE_META_BY_ID.get("xo-exodus")!;
+    const meta = { ...xo, mintAuthority: JSON.parse(JSON.stringify(xo.mintAuthority).replaceAll("2026-12-24", "2026-12-18")) as typeof xo.mintAuthority };
     for (const clockSec of [reviewedAt - 1, reviewedAt]) {
       const fixedInput = makeV9FixedInput({
         assetId: "xo-exodus", clockSec, omitLiveReserve: true, includeDexObservations: false, includeDexCoverage: false,
         chainSupplyByChain: { solana: { current: 10_000_000, circulatingPrevDay: 10_000_000,
           circulatingPrevWeek: 10_000_000, circulatingPrevMonth: 10_000_000 } },
       });
-      const result = buildSafetyScoreV9Candidate({ fixedInput, publishedAtSec: clockSec });
+      const result = buildSafetyScoreV9Candidate({ fixedInput, publishedAtSec: clockSec, registry: { metaById: new Map([[meta.id, meta]]) } });
       const asset = result.compiledFacts.assets[0]!;
       expect(result.quarantines).toEqual([]);
       expect(asset.dependencies.edges).toEqual([]);
