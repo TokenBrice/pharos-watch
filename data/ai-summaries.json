@@ -322,7 +322,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-23",
     "claimTokens": [
       {
         "token": "grade",
@@ -1065,7 +1065,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -1201,7 +1201,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-12-22",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -2597,7 +2597,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-10-31",
     "claimTokens": [
       {
         "token": "grade",
@@ -2629,7 +2629,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-12-04",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -3021,7 +3021,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-11-01",
     "claimTokens": [
       {
         "token": "grade",
@@ -3910,7 +3910,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "gpt-6.3-astra",
-    "factsAsOf": "2026-12-19",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -4234,7 +4234,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-11-30",
     "claimTokens": [
       {
         "token": "grade",
@@ -4912,7 +4912,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -7150,7 +7150,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-11",
     "claimTokens": [
       {
         "token": "grade",
@@ -7166,7 +7166,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -7182,7 +7182,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
@@ -7230,7 +7230,7 @@
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-12-07",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
