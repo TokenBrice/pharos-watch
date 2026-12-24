@@ -142,40 +142,21 @@ describe("handleTelegramWebhook", () => {
     expect(sentBodies.some((body) => body.text.includes("<b>Settings</b>"))).toBe(true);
   });
 
-  it("denies mutating group commands when Telegram omits from.id", async () => {
+  it.each([
+    ["denies mutating group commands when Telegram omits from.id", "/unsubscribe@PharosWatchBot all", { chatType: "supergroup", includeFrom: false }, "getChatAdministrators", []],
+    ["denies /pause for non-admin group users", "/pause@PharosWatchBot", { chatType: "supergroup", fromId: 7 }, "getChatMember", { user: { id: 7, first_name: "member" }, status: "member" }],
+  ] as const)("%s", async (_title, text, message, method, result) => {
     const db = makeTelegramWebhookDb([
       { match: "FROM cache WHERE key = ?", rows: [], first: null },
     ]);
     fetchSpy.mockImplementation(async (url) => {
-      if (String(url).includes("getChatAdministrators")) {
-        return new Response(JSON.stringify({ ok: true, result: [] }), { status: 200 });
+      if (String(url).includes(method)) {
+        return new Response(JSON.stringify({ ok: true, result }), { status: 200 });
       }
       return new Response(JSON.stringify({ ok: true }), { status: 200 });
     });
 
-    await deliverMessage(db, -123, "/unsubscribe@PharosWatchBot all", { chatType: "supergroup", includeFrom: false });
-
-    expect(latestSendMessageBody().text).toMatch(/Only group admins/i);
-    expect(
-      db.getHistory().some((entry) => /INSERT INTO telegram_subscribers|UPDATE telegram_subscribers/i.test(entry.sql)),
-    ).toBe(false);
-  });
-
-  it("denies /pause for non-admin group users", async () => {
-    const db = makeTelegramWebhookDb([
-      { match: "FROM cache WHERE key = ?", rows: [], first: null },
-    ]);
-    fetchSpy.mockImplementation(async (url) => {
-      if (String(url).includes("getChatMember")) {
-        return new Response(
-          JSON.stringify({ ok: true, result: { user: { id: 7, first_name: "member" }, status: "member" } }),
-          { status: 200 },
-        );
-      }
-      return new Response(JSON.stringify({ ok: true }), { status: 200 });
-    });
-
-    await deliverMessage(db, -123, "/pause@PharosWatchBot", { chatType: "supergroup", fromId: 7 });
+    await deliverMessage(db, -123, text, message);
 
     expect(latestSendMessageBody().text).toMatch(/Only group admins/i);
     expect(

@@ -140,13 +140,17 @@ describe("handleBlacklist", () => {
   });
 
 
-  it("accepts valid eventType filters before pagination", async () => {
+  it.each([
+    ["accepts valid eventType filters before pagination", "destroy", "?eventType=destroy"],
+    // Cursor-capable feeds request one look-ahead row to decide nextCursor.
+    ["maps limit=0 to default limit 1000", 1001, "?limit=0"],
+  ] as const)("%s", async (_title, bind, query) => {
     const db = blacklistDb();
 
-    const res = await handleBlacklist(db, blacklistUrl("?eventType=destroy"));
+    const res = await handleBlacklist(db, blacklistUrl(query));
     const dataBinds = findD1HistoryEntry(db, "FROM blacklist_events")?.binds ?? [];
     expect(res.status).toBe(200);
-    expect(dataBinds).toContain("destroy");
+    expect(dataBinds).toContain(bind);
   });
 
   it.each(["a".repeat(48), "a".repeat(49), "a".repeat(128), "%", "_", "\\", "\u8cc7\u7523"])(
@@ -228,16 +232,6 @@ describe("handleBlacklist", () => {
     const res = await handleBlacklist(mockD1([]), blacklistUrl("?limit=999999"));
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toEqual({ error: "Invalid limit: must be between 0 and 1000" });
-  });
-
-  it("maps limit=0 to default limit 1000", async () => {
-    const db = blacklistDb();
-
-    const res = await handleBlacklist(db, blacklistUrl("?limit=0"));
-    const dataBinds = findD1HistoryEntry(db, "FROM blacklist_events")?.binds ?? [];
-    expect(res.status).toBe(200);
-    // Cursor-capable feeds request one look-ahead row to decide nextCursor.
-    expect(dataBinds).toContain(1001);
   });
 
   it("caps legacy offset pagination and accepts the maximum supported offset", async () => {

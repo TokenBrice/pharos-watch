@@ -154,40 +154,24 @@ describe("handleBackfillDepegs", () => {
     expect(sqlite.prepare("SELECT started_at FROM depeg_events").all()).toEqual([{ started_at: count === "linked" ? 1000 : 3000 }]);
   });
 
-  it("blocks backfill replays that would delete sealed DDRv2 backfill events", async () => {
+  it.each([
+    ["blocks backfill replays that would delete sealed DDRv2 backfill events", "DDRv2 sealed repair required", "usdt-tether", "USDT", 101, 80],
+    ["blocks backfill replays that would delete unsealed DDR incident members", "DDR incident member replay refused", "brla-brla-digital", "BRLA", 102, null],
+  ] as const)("%s", async (_title, error, id, symbol, event_id, public_prediction_id) => {
     const db = mockD1([
       {
         match: "FROM depeg_events e",
         rows: [{
-          event_id: 101,
+          event_id,
           incident_key: "ddr2:1234567890abcdef1234567890ab",
-          public_prediction_id: 80,
+          public_prediction_id,
         }],
       },
     ]) as MockD1Database;
 
     await expect(
-      applyBackfillEvents(db, { id: "usdt-tether", symbol: "USDT" }, [], null, replayRun()),
-    ).rejects.toThrow("DDRv2 sealed repair required");
-
-    expect(db.getHistory().some((entry) => entry.sql.includes("DELETE FROM depeg_events"))).toBe(false);
-  });
-
-  it("blocks backfill replays that would delete unsealed DDR incident members", async () => {
-    const db = mockD1([
-      {
-        match: "FROM depeg_events e",
-        rows: [{
-          event_id: 102,
-          incident_key: "ddr2:1234567890abcdef1234567890ab",
-          public_prediction_id: null,
-        }],
-      },
-    ]) as MockD1Database;
-
-    await expect(
-      applyBackfillEvents(db, { id: "brla-brla-digital", symbol: "BRLA" }, [], null, replayRun()),
-    ).rejects.toThrow("DDR incident member replay refused");
+      applyBackfillEvents(db, { id, symbol }, [], null, replayRun()),
+    ).rejects.toThrow(error);
 
     expect(db.getHistory().some((entry) => entry.sql.includes("DELETE FROM depeg_events"))).toBe(false);
   });

@@ -74,13 +74,16 @@ function verdict(report: V9AnchorGateReport, rule: string) {
 }
 
 describe("evaluateSafetyScoreV9AnchorGate", () => {
-  it("fails an anchor below its policy-derived threshold", () => {
-    const report = evaluateAtCaptureClock({ cards: withScore(passingCards(), "bold-liquity", 82) });
+  it.each([
+    ["fails an anchor below its policy-derived threshold", "anchor-below-threshold", "score ≥ 83 (A)", "anchor:bold-liquity", "bold-liquity", 82],
+    ["fails a max-grade adverse pin once the score leaves the grade band", "adverse-above-bound", "grade ≤ F (score < 40)", "adverse:eurs-stasis", "eurs-stasis", 40],
+  ] as const)("%s", (_title, code, required, checkId, coinId, score) => {
+    const report = evaluateAtCaptureClock({ cards: withScore(passingCards(), coinId, score) });
     expect(report.decision).toBe("no-go");
-    const entry = verdict(report, "anchor:bold-liquity");
+    const entry = verdict(report, checkId);
     expect(entry.status).toBe("fail");
-    expect(entry.code).toBe("anchor-below-threshold");
-    expect(entry.required).toBe("score ≥ 83 (A)");
+    expect(entry.code).toBe(code);
+    expect(entry.required).toBe(required);
   });
 
   it("matches the pinned baseline verdict JSON for every live rule kind", () => {
@@ -123,15 +126,6 @@ describe("evaluateSafetyScoreV9AnchorGate", () => {
     });
     expect(verdict(report, "relative:usdc-circle>=archetype(fiat-cash|tbill)").status).toBe("pass");
     expect(report.decision).toBe("gate-passed");
-  });
-
-  it("fails a max-grade adverse pin once the score leaves the grade band", () => {
-    const report = evaluateAtCaptureClock({ cards: withScore(passingCards(), "eurs-stasis", 40) });
-    expect(report.decision).toBe("no-go");
-    const entry = verdict(report, "adverse:eurs-stasis");
-    expect(entry.status).toBe("fail");
-    expect(entry.code).toBe("adverse-above-bound");
-    expect(entry.required).toBe("grade ≤ F (score < 40)");
   });
 
   it("resolves the max-grade boundary from the supplied policy", () => {

@@ -586,25 +586,28 @@ describe("fetchHistoricalSecondaryFxRates", () => {
 });
 
 describe("extractDepegEvents", () => {
-  it("requires confirmation for large-cap assets", () => {
+  it.each([
+    ["requires confirmation for large-cap assets", "above", 3_000, 1.02, 1.03, 2_000, 2_000_000_000],
+    ["starts immediately for small-cap assets once the opening print is corroborated", "below", 2_000, 0.98, 0.97, 1_500, 200_000_000],
+  ] as const)("%s", (_title, direction, endedAt, startPrice, peakPrice, timestamp, supply) => {
     const events = extractDepegEvents(
       [
-        { timestamp: 1_000, price: 1.02 },
-        { timestamp: 2_000, price: 1.03 },
-        { timestamp: 3_000, price: 1.0 },
+        { timestamp: 1_000, price: startPrice },
+        { timestamp, price: peakPrice },
+        { timestamp: endedAt, price: 1.0 },
       ],
       () => 1,
       "peggedUSD",
-      [{ ts: 1_000, supply: 2_000_000_000 }],
+      [{ ts: 1_000, supply }],
     );
 
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({
-      direction: "above",
+      direction,
       startedAt: 1_000,
-      endedAt: 3_000,
-      startPrice: 1.02,
-      peakPrice: 1.03,
+      endedAt,
+      startPrice,
+      peakPrice,
       recoveryPrice: 1.0,
     });
   });
@@ -622,29 +625,6 @@ describe("extractDepegEvents", () => {
     );
 
     expect(events).toEqual([]);
-  });
-
-  it("starts immediately for small-cap assets once the opening print is corroborated", () => {
-    const events = extractDepegEvents(
-      [
-        { timestamp: 1_000, price: 0.98 },
-        { timestamp: 1_500, price: 0.97 },
-        { timestamp: 2_000, price: 1.0 },
-      ],
-      () => 1,
-      "peggedUSD",
-      [{ ts: 1_000, supply: 200_000_000 }],
-    );
-
-    expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({
-      direction: "below",
-      startedAt: 1_000,
-      endedAt: 2_000,
-      startPrice: 0.98,
-      peakPrice: 0.97,
-      recoveryPrice: 1.0,
-    });
   });
 
   it.each([{ supply: [] }, { supply: [{ ts: 999, supply: 0 }] }, { supply: [{ ts: 1001, supply: 2e9 }] }])(

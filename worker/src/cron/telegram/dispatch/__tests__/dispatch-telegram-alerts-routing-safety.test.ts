@@ -237,17 +237,24 @@ describe("dispatchTelegramAlerts", () => {
     expectNoSends();
   });
 
-  it("keeps global (all-stablecoin) safety follows roll-up only: no live send", async () => {
+  it.each([
+    ["keeps global (all-stablecoin) safety follows roll-up only: no live send", () => ({ safety: [{ stablecoinId: USDC, grade: "C+", score: 66 }], ...global("777", { safety: true }) }), { eventsDetected: { safety: 1 }, subscribersNotified: 0, messagesSent: 0 }],
+    ["lets a restrictive per-coin safety mode suppress the global safety tier", () => ({
+      safety: [{ stablecoinId: USDC, grade: "C+", score: 66 }],
+      subscribers: [{ chatId: "777", global: { safety: true } }],
+      subscriptions: [{ chatId: "777", stablecoinId: USDC, alerts: { safety: true }, safetyMode: "upgrade-only" }],
+    }), { subscribersNotified: 0, messagesSent: 0 }],
+  ] as const)("%s", async (_title, seed, expected) => {
     const harness = createDispatchHarness();
     const safety = usdcSafety("C+", 66, "7.09");
     seedDispatchSnapshots(harness, {
       safety: usdcSafety("B", 70, "7.09"),
       safetySource: safety,
     });
-    harness.seed({ safety: [{ stablecoinId: USDC, grade: "C+", score: 66 }], ...global("777", { safety: true }) });
+    harness.seed(seed());
     const metadata = await dispatchMetadata(harness);
 
-    expect(metadata).toMatchObject({ eventsDetected: { safety: 1 }, subscribersNotified: 0, messagesSent: 0 });
+    expect(metadata).toMatchObject(expected);
     expectNoSends();
   });
 
@@ -562,24 +569,6 @@ describe("dispatchTelegramAlerts", () => {
 
     expect(metadata).toMatchObject({ subscribersNotified: 1, messagesSent: 1 });
     expect(telegramDeliveryTranscript).toEqual([expect.objectContaining({ chatId: "777" })]);
-  });
-
-  it("lets a restrictive per-coin safety mode suppress the global safety tier", async () => {
-    const harness = createDispatchHarness();
-    const safety = usdcSafety("C+", 66, "7.09");
-    seedDispatchSnapshots(harness, {
-      safety: usdcSafety("B", 70, "7.09"),
-      safetySource: safety,
-    });
-    harness.seed({
-      safety: [{ stablecoinId: USDC, grade: "C+", score: 66 }],
-      subscribers: [{ chatId: "777", global: { safety: true } }],
-      subscriptions: [{ chatId: "777", stablecoinId: USDC, alerts: { safety: true }, safetyMode: "upgrade-only" }],
-    });
-    const metadata = await dispatchMetadata(harness);
-
-    expect(metadata).toMatchObject({ subscribersNotified: 0, messagesSent: 0 });
-    expectNoSends();
   });
 
   it("treats first-seen ids in a partial legacy safety snapshot as seed-only without alerting", async () => {

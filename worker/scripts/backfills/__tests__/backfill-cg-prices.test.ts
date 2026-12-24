@@ -35,16 +35,19 @@ describe("handleBackfillCgPrices", () => {
     cases: [{ kind: "unknown", stablecoin: "missing", error: "Stablecoin not found" }],
   });
 
-  it("fills NULL prices for existing supply rows", async () => {
+  it.each([
+    ["fills NULL prices for existing supply rows", "/api/backfill-cg-prices?stablecoin=usdt-tether", 100_000_000],
+    ["accepts PSI historical assets for price backfills", "/api/backfill-cg-prices?stablecoin=ust-terra", 15_000_000_000],
+  ] as const)("%s", async (_title, path, circulating_usd) => {
     const snapshotDate = Math.floor(1_700_000_000 / 86400) * 86400;
     const db = mockD1([
       {
         match: "AS price FROM supply_history",
-        rows: [{ snapshot_date: snapshotDate, price: null, circulating_usd: 100_000_000 }],
+        rows: [{ snapshot_date: snapshotDate, price: null, circulating_usd }],
       },
       { match: "UPDATE supply_history", rows: [] },
     ]);
-    const res = await handleBackfillCgPricesTrusted({ db, url: makeApiUrl("/api/backfill-cg-prices?stablecoin=usdt-tether") });
+    const res = await handleBackfillCgPricesTrusted({ db, url: makeApiUrl(path) });
 
     const body = (await readJsonResponse(res, 200)) as {
       coinsProcessed: number;
@@ -81,29 +84,6 @@ describe("handleBackfillCgPrices", () => {
     } finally {
       sqlite.close();
     }
-  });
-
-  it("accepts PSI historical assets for price backfills", async () => {
-    const snapshotDate = Math.floor(1_700_000_000 / 86400) * 86400;
-    const db = mockD1([
-      {
-        match: "AS price FROM supply_history",
-        rows: [{ snapshot_date: snapshotDate, price: null, circulating_usd: 15_000_000_000 }],
-      },
-      { match: "UPDATE supply_history", rows: [] },
-    ]);
-    const res = await handleBackfillCgPricesTrusted({ db, url: makeApiUrl("/api/backfill-cg-prices?stablecoin=ust-terra") });
-
-    const body = (await readJsonResponse(res, 200)) as {
-      coinsProcessed: number;
-      totalPricesFilled: number;
-      totalRowsInserted: number;
-      errors?: string[];
-    };
-    expect(body.coinsProcessed).toBe(1);
-    expect(body.totalPricesFilled).toBe(1);
-    expect(body.totalRowsInserted).toBe(0);
-    expect(body.errors).toBeUndefined();
   });
 
   it.each([

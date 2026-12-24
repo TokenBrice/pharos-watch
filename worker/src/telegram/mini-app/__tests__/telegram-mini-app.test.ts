@@ -909,12 +909,15 @@ describe("handleTelegramMiniAppMutation", () => {
     expect(body.subscriptions).toEqual([expect.objectContaining({ stablecoinId: "usdc-circle", alertOverrides: expect.objectContaining({ depeg: true }) })]);
   });
 
-  it("writes recommended setup as preset provenance without materializing coin rows", async () => {
+  it.each([
+    ["writes recommended setup as preset provenance without materializing coin rows", "usd-top25", 1, "SELECT stablecoin_id FROM telegram_subscriptions WHERE chat_id = '42'", "recommended-setup", ["dews", "depeg"]],
+    ["accepts non-USD preset ids through Mini App follow mutations", "non-usd-top10", 0, "SELECT * FROM telegram_subscriptions WHERE chat_id = '42'", "follow-preset", { dews: true }],
+  ] as const)("%s", async (_title, presetId, alert_depeg, query, kind, alertTypes) => {
     const { db, sqlite } = persistedDb();
-    expect((await postMutate(db, { kind: "recommended-setup", presetId: "usd-top25", alertTypes: ["dews", "depeg"] })).status).toBe(200);
-    expect(sqlite.prepare("SELECT stablecoin_id FROM telegram_subscriptions WHERE chat_id = '42'").all()).toEqual([]);
+    expect((await postMutate(db, { kind, presetId, alertTypes })).status).toBe(200);
+    expect(sqlite.prepare(query).all()).toEqual([]);
     expect(sqlite.prepare("SELECT preset_id, alert_dews, alert_depeg, alert_safety FROM telegram_preset_subscriptions WHERE chat_id = '42'").all())
-      .toEqual([{ preset_id: "usd-top25", alert_dews: 1, alert_depeg: 1, alert_safety: 0 }]);
+      .toEqual([{ preset_id: presetId, alert_dews: 1, alert_depeg, alert_safety: 0 }]);
   });
 
   it("keeps authenticated transient failures inside the bounded mutation budget", async () => {
@@ -935,14 +938,6 @@ describe("handleTelegramMiniAppMutation", () => {
 
     expect((await postMutate(db, { kind: "unfollow-preset", presetId: "usd-top10" }, { initData })).status).toBe(200);
     expect(sqlite.prepare("SELECT preset_id FROM telegram_preset_subscriptions WHERE chat_id = '42'").all()).toEqual([]);
-  });
-
-  it("accepts non-USD preset ids through Mini App follow mutations", async () => {
-    const { db, sqlite } = persistedDb();
-    expect((await postMutate(db, { kind: "follow-preset", presetId: "non-usd-top10", alertTypes: { dews: true } })).status).toBe(200);
-    expect(sqlite.prepare("SELECT * FROM telegram_subscriptions WHERE chat_id = '42'").all()).toEqual([]);
-    expect(sqlite.prepare("SELECT preset_id, alert_dews, alert_depeg, alert_safety FROM telegram_preset_subscriptions WHERE chat_id = '42'").all())
-      .toEqual([{ preset_id: "non-usd-top10", alert_dews: 1, alert_depeg: 0, alert_safety: 0 }]);
   });
 
   it("does not persist subscription, preset, or analytics rows when D1 fails mid-batch", async () => {
@@ -1061,16 +1056,15 @@ describe("handleTelegramMiniAppMutation", () => {
     expect((await postMutate(makeMiniAppDb(stateReadTables()), { kind: "clear-snooze" }, { initData, previousBotToken: PREVIOUS_TOKEN })).status).toBe(200);
   });
 
-  it("applies a chat-wide snooze with the duration token offset", async () => {
+  it.each([
+    ["applies a chat-wide snooze with the duration token offset", "alert_snooze_until_ts = excluded.alert_snooze_until_ts", NOW_SEC + 14400, { kind: "set-snooze", durationToken: "4h" }],
+    ["writes the durable Paused sentinel via the pause op", "alert_snooze_until_ts = excluded.alert_snooze_until_ts", PAUSE_SENTINEL_TS, { kind: "pause" }],
+    ["persists a valid IANA timezone via set-timezone", "timezone = excluded.timezone", "Europe/Paris", { kind: "set-timezone", timezone: "Europe/Paris" }],
+    ["clears the timezone to UTC default when null is passed", "timezone = excluded.timezone", null, { kind: "set-timezone", timezone: null }],
+  ] as const)("%s", async (_title, column, value, mutation) => {
     const db = makeMiniAppDb(stateReadTables());
-    expect((await postMutate(db, { kind: "set-snooze", durationToken: "4h" })).status).toBe(200);
-    expect(historyMatches(db, "alert_snooze_until_ts = excluded.alert_snooze_until_ts", { 0: "42", 1: "alice", 2: NOW_SEC + 14400 })).toBe(true);
-  });
-
-  it("writes the durable Paused sentinel via the pause op", async () => {
-    const db = makeMiniAppDb(stateReadTables());
-    expect((await postMutate(db, { kind: "pause" })).status).toBe(200);
-    expect(historyMatches(db, "alert_snooze_until_ts = excluded.alert_snooze_until_ts", { 0: "42", 1: "alice", 2: PAUSE_SENTINEL_TS })).toBe(true);
+    expect((await postMutate(db, mutation)).status).toBe(200);
+    expect(historyMatches(db, column, { 0: "42", 1: "alice", 2: value })).toBe(true);
   });
 
   it("snoozes a single coin via set-coin-snooze and clears via the clear token", async () => {
@@ -1113,18 +1107,6 @@ describe("handleTelegramMiniAppMutation", () => {
   it("rejects set-coin-snooze with a stable unknown-coin code on unknown coin", async () => {
     expect(await readJsonResponse(await postMutate(makeMiniAppDb(), { kind: "set-coin-snooze", stablecoinId: "not-a-coin", durationToken: "1h" }), 400))
       .toMatchObject({ error: "Unknown stablecoin", code: "unknown-coin" });
-  });
-
-  it("persists a valid IANA timezone via set-timezone", async () => {
-    const db = makeMiniAppDb(stateReadTables());
-    expect((await postMutate(db, { kind: "set-timezone", timezone: "Europe/Paris" })).status).toBe(200);
-    expect(historyMatches(db, "timezone = excluded.timezone", { 0: "42", 1: "alice", 2: "Europe/Paris" })).toBe(true);
-  });
-
-  it("clears the timezone to UTC default when null is passed", async () => {
-    const db = makeMiniAppDb(stateReadTables());
-    expect((await postMutate(db, { kind: "set-timezone", timezone: null })).status).toBe(200);
-    expect(historyMatches(db, "timezone = excluded.timezone", { 0: "42", 1: "alice", 2: null })).toBe(true);
   });
 
   it("rejects invalid IANA timezones with a stable invalid-timezone code", async () => {

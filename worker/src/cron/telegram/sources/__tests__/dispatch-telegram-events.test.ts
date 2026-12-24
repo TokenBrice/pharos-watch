@@ -198,14 +198,17 @@ describe("buildTelegramDispatchEvents", () => {
     }
   });
 
-  it("resolves the exact disappeared snapshot event rather than a newer closure", async () => {
-    const { sqlite, db, insertClosed } = createClosedDepegFixture("recovered-primary");
+  it.each([
+    ["resolves the exact disappeared snapshot event rather than a newer closure", () => createClosedDepegFixture("recovered-primary"), null, "coverage-lost-supply", () => priorDepeg()],
+    ["preserves the latest-closed-event resolution fallback for legacy snapshots", () => createClosedDepegFixture("coverage-lost-supply", null), 1, "recovered-primary", () => priorDepeg(null)],
+  ] as const)("%s", async (_title, fixture, closedPrice, closedReason, snapshot) => {
+    const { sqlite, db, insertClosed } = fixture();
     try {
-      insertClosed.run(3, 1_200, 1_800, null, "coverage-lost-supply");
+      insertClosed.run(3, 1_200, 1_800, closedPrice, closedReason);
       const { events } = await buildTelegramDispatchEvents(
         db,
         eventSources(),
-        eventSnapshots({ safeDepegSnapshot: priorDepeg() }),
+        eventSnapshots({ safeDepegSnapshot: snapshot() }),
         () => "DPG",
       );
       expect(events.depegResolved).toEqual([
@@ -281,24 +284,6 @@ describe("buildTelegramDispatchEvents", () => {
     expect(events.depegWorsening).toEqual([
       expect.objectContaining({ previousDeviationBps: 310, currentDeviationBps: 501 }),
     ]);
-  });
-
-  it("preserves the latest-closed-event resolution fallback for legacy snapshots", async () => {
-    const { sqlite, db, insertClosed } = createClosedDepegFixture("coverage-lost-supply", null);
-    try {
-      insertClosed.run(3, 1_200, 1_800, 1, "recovered-primary");
-      const { events } = await buildTelegramDispatchEvents(
-        db,
-        eventSources(),
-        eventSnapshots({ safeDepegSnapshot: priorDepeg(null) }),
-        () => "DPG",
-      );
-      expect(events.depegResolved).toEqual([
-        expect.objectContaining({ stablecoinId: "coin-depeg", durationMinutes: 10, recoveryPrice: 1 }),
-      ]);
-    } finally {
-      sqlite.close();
-    }
   });
 
   it.each([
