@@ -496,6 +496,7 @@ describe("commonModeSignalSeverity proportional materiality", () => {
     }
     expect(ccip(0.01, 0.2499, ["external-validated-network"])).toBe("moderate");
     expect(ccip(0.01, 0.0499, ["external-validated-network"], false)).toBe("high");
+    expect(ccip(0.12, 1, ["external-validated-network"], false)).toBe("moderate");
     expect(ccip(0, 1, ["external-validated-network"])).toBe("high");
     expect(sev("bridge-route", "protocol:chainlink-ccip")).toBe("high");
   });

@@ -8,9 +8,8 @@
  *      assets with `bridgeRouteRisk`): asserts 0 score rises, 0 preCap rises,
  *      0 monotonicity violations, and 0 new quarantines.
  *      Losing every negative incident clearance instead (#2739): asserts 0
- *      rises and 0 violations outside `CLEARANCE_LOSS_HELD_ASSETS`. Assets that
- *      quarantine fail closed, because their economic partition needs the
- *      cleared controls, are listed.
+ *      rises and 0 violations. Assets that quarantine fail closed, because
+ *      their economic partition needs the cleared controls, are listed.
  *      Lapse of each kind of backing review for age alone (#2785): mechanism
  *      overlays, then archetype reviews and reserve classifications on top, and
  *      reserve compositions alone. Runs once, offline without live reserves so
@@ -94,14 +93,6 @@ Options:
   --json             Emit machine-readable JSON summary
   -h, --help         Show this help`;
 
-/**
- * Synthetic-share rises left after the loss of every incident clearance (#2739).
- * AUDF: its bridge control covers the whole token, and pricing the shared-bridge
- * share of such controls also lowers USDG and steakUSDG, which needs an owner
- * decision.
- */
-const CLEARANCE_LOSS_HELD_ASSETS: ReadonlySet<string> = new Set(["audf-forte"]);
-
 interface SweepOutcome {
   name: string;
   mutatedAssets: number;
@@ -113,8 +104,6 @@ interface SweepOutcome {
   newQuarantines: string[];
   /** Quarantines this evidence loss must cause: the asset loses its rating instead of rising. */
   failClosedQuarantines?: string[];
-  /** Rises that wait for an owner decision. They are printed and do not fail the sweep. */
-  heldRises?: string[];
   violations: MonotonicityViolation[];
   advisory?: boolean;
 }
@@ -887,7 +876,6 @@ async function main(): Promise<void> {
       if (s.inheritableRises.length > 0) process.stderr.write(`  inheritableRises: ${s.inheritableRises.slice(0, 15).join(", ")}\n`);
       if (s.newQuarantines.length > 0) process.stderr.write(`  newQuarantines: ${s.newQuarantines.join(", ")}\n`);
       if (s.failClosedQuarantines?.length) process.stdout.write(`  failClosedQuarantines: ${s.failClosedQuarantines.join(", ")}\n`);
-      if (s.heldRises?.length) process.stdout.write(`  heldRises: ${s.heldRises.join(", ")}\n`);
       for (const v of s.violations.slice(0, 15)) {
         process.stderr.write(`  violation ${v.assetId}: ${v.scoreBefore}->${v.scoreAfter} [${v.witnesses.map((w) => w.code).join(",")}]\n`);
       }
@@ -971,12 +959,6 @@ async function runSweeps(
     .filter((row) => row.message.includes("economic-partition-missing")).map((row) => row.assetId));
   clearanceLoss.failClosedQuarantines = clearanceLoss.newQuarantines.filter((id) => partitionQuarantines.has(id));
   clearanceLoss.newQuarantines = clearanceLoss.newQuarantines.filter((id) => !partitionQuarantines.has(id));
-  const held = (row: string) => CLEARANCE_LOSS_HELD_ASSETS.has(row.split(":")[0]!);
-  clearanceLoss.heldRises = clearanceLoss.scoreRises.filter(held);
-  for (const key of ["scoreRises", "preCapRises", "inheritableRises"] as const) {
-    clearanceLoss[key] = clearanceLoss[key].filter((row) => !held(row));
-  }
-  clearanceLoss.violations = clearanceLoss.violations.filter((row) => !CLEARANCE_LOSS_HELD_ASSETS.has(row.assetId));
   sweeps.push(clearanceLoss);
 
   // Sweep 1c: each kind of backing review lapses for age alone (#2785).

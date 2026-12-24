@@ -716,7 +716,8 @@ function summarizeBridgeDomainExposure(
       if (knownZeroExposure) continue;
       if (!validJoin) {
         unresolvedDomains.add(key);
-        continue;
+        // The chain's supply is known, so an open control review does not make its share smaller.
+        if (selected?.reviewState !== "selected-reviewed" || review.lapsedReview === true) continue;
       }
       const tiers = tiersByDomain.get(key) ?? new Set<V9BridgeRouteTier>();
       tiers.add(review.tier);
@@ -774,7 +775,8 @@ function summarizeBridgeDomainExposure(
   return new Map(
     [...domainKeys].sort(compareText).map((key) => {
       const lower = clampShare(lowerByDomain.get(key) ?? 0);
-      const upper = unresolvedJoin || unresolvedDomains.has(key) ? 1 : clampShare(lower + unresolvedShare);      return [
+      const upper = unresolvedJoin || unresolvedDomains.has(key) ? 1 : clampShare(lower + unresolvedShare);
+      return [
         key,
         {
           shareBounds: { lower, upper },
@@ -856,6 +858,7 @@ interface V9CommonModeShareInfo {
   share: number | null;
   mature: boolean;
   chainMaturityUnresolved?: boolean;
+  partlyUnresolved?: boolean;
 }
 
 function commonModeHoldings(
@@ -927,10 +930,13 @@ function commonModeShareForDomain(
       };
     case "bridge-route": {
       const exposure = context.bridgeExposureByDomain.get(domainKey(failureDomain));
-      return {
-        share: exposure !== undefined && exposure.reviewedTiersComplete ? exposure.shareBounds.upper : null,
-        mature: false,
-      };
+      if (!exposure) return { share: null, mature: false };
+      if (exposure.reviewedTiersComplete) return { share: exposure.shareBounds.upper, mature: false };
+      // An open question on one copy leaves the known share of the network in place.
+      const known = exposure.shareBounds.lower;
+      return isV9MaterialShare(known, materiality.commonModeShareThreshold)
+        ? { share: known, mature: false, partlyUnresolved: true }
+        : { share: null, mature: false };
     }
     default:
       return null;
@@ -1225,6 +1231,7 @@ export function commonModeSignalsByAsset(
         if (shareInfo?.chainMaturityUnresolved) reason += ` ${qualifier}.`;
       } else if (ownShare !== null) {
         reason = `This asset's own reviewed share is ${formatCommonModeSharePct(ownShare)} at ${key}, ${qualifier}.`;
+        if (shareInfo?.partlyUnresolved) reason += " The rest is unresolved.";
       } else {
         const groupClause = controlCensus
           ? `${effectiveMembers.length} reviewed paths across ${censusAssetIds.length} independent root liabilities share ${key}`
