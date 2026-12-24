@@ -11,9 +11,10 @@ import { StablecoinDataOutputSchema } from "@shared/types/supply";
 import { YieldRankingsResponseSchema } from "@shared/types/yield";
 import { z } from "zod";
 import { CliUsageError, parseStrictCliArgs, runDirectCli, writeFileResolved } from "../lib/cli-args.mjs";
+import { compareControls, type ControlledCoin } from "../lib/registry-control-drift";
 import { REGISTRY_DRIFT_ACCEPTED, type RegistryDriftAcceptance } from "../lib/registry-drift-accepted";
 
-const CHECKS = ["deployments", "supply", "yield", "untracked-supply", "links"] as const;
+const CHECKS = ["deployments", "supply", "yield", "untracked-supply", "controls", "links"] as const;
 export type RegistryDriftCheck = (typeof CHECKS)[number];
 
 /** CoinGecko supply may differ from ours by this share before it is reported. */
@@ -26,14 +27,16 @@ const DEFILLAMA_LIST = "https://stablecoins.llama.fi/stablecoins?includePrices=t
 const REQUEST_HEADERS = { Accept: "application/json", "User-Agent": "registry-drift-check/1" };
 
 export interface Finding { key: string; text: string; /** Carried over from the open issue, not confirmed by this run. */ kept?: true }
-interface Comparison {
+export interface Comparison {
   compared: number;
   note?: string;
   findings: Finding[];
   /** True for a finding key, or the coin id before its colon, that this run could not judge. */
   unread?: (subject: string) => boolean;
+  /** True when too little was read for a result without findings to count as clean. */
+  mostlyUnread?: boolean;
 }
-export interface Section extends Omit<Comparison, "unread"> { check: RegistryDriftCheck; accepted: number; unavailable?: string }
+export interface Section extends Omit<Comparison, "unread" | "mostlyUnread"> { check: RegistryDriftCheck; accepted: number; unavailable?: string }
 
 export interface RegistryCoin {
   id: string;
@@ -267,13 +270,14 @@ export async function runSection(
     .filter(({ key }) => !hidden(key) && (unread(key) || unread(key.split(":")[0]!)))
     .map((finding) => ({ ...finding, kept: true as const }));
   try {
-    const { compared, note, findings: found, unread = () => false } = await read();
+    const { compared, note, findings: found, unread = () => false, mostlyUnread } = await read();
     if (!compared) throw new Error("nothing-compared");
     const findings = found.map((finding) => ({ key: inert(finding.key), text: inert(finding.text) })).flatMap((finding) => {
       const row = rows.get(finding.key);
       if (!row) return [finding];
       return hidden(finding.key) ? [] : [{ ...finding, text: `${finding.text}; accepted until ${row.expiresAt}: ${inert(row.reason)}` }];
     });
+    if (mostlyUnread && !findings.length) throw new Error("too-much-unread");
     return { check, compared, note, findings: [...findings, ...kept(unread)], accepted: found.length - findings.length };
   } catch (error) {
     return { check, compared: 0, accepted: 0, findings: kept(() => true), unavailable: inert(error instanceof Error ? error.message : "read-failed") };
@@ -291,6 +295,7 @@ const TITLES: Record<RegistryDriftCheck, string> = {
   supply: "On-chain supply that differs from CoinGecko by more than 10%",
   yield: "Yield sources far from the coin's own supply",
   "untracked-supply": "DefiLlama stablecoins of $5M or more that Pharos does not track",
+  controls: "Proxies, owners and Safes that differ from the recorded controls",
   links: "Dead coin links and notice sources",
 };
 
@@ -329,12 +334,13 @@ async function fetchJson(url: string, headers: Record<string, string> = {}): Pro
 
 async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: string, openIssue: string): Promise<Section[]> {
   const readLocal = <T>(path: string) => JSON.parse(readFileSync(path, "utf8")) as T;
-  const coins = readLocal<RegistryCoin[]>("shared/data/stablecoins/coins.generated.json");
+  const coins = readLocal<(RegistryCoin & ControlledCoin)[]>("shared/data/stablecoins/coins.generated.json");
   const cemetery = readLocal<CemeteryEntry[]>("shared/data/dead-stablecoins.json");
   const api = (path: string) => {
     if (!apiKey) throw new Error("PHAROS_API_KEY-missing");
     return fetchJson(`${API_ORIGIN}${path}`, { "X-API-Key": apiKey });
   };
+  const earlier = parseDriftFindings(openIssue);
   let publishedRead: Promise<PublishedCoin[]> | undefined;
   const published = () => publishedRead ??= Promise.resolve().then(() => api("/api/stablecoins")).then(readPublishedCoins);
   const readers: Record<RegistryDriftCheck, () => Promise<Comparison>> = {
@@ -349,9 +355,9 @@ async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: 
     },
     yield: async () => compareYieldSources(coins, await api("/api/yield-rankings"), await published()),
     "untracked-supply": async () => findUntrackedSupply(coins, cemetery, await fetchJson(DEFILLAMA_LIST)),
+    controls: () => compareControls(coins.filter(isActive), earlier.controls),
     links: () => checkLinks(coins),
   };
-  const earlier = parseDriftFindings(openIssue);
   const sections: Section[] = [];
   for (const check of checks) sections.push(await runSection(check, readers[check], Date.now(), REGISTRY_DRIFT_ACCEPTED, earlier[check]));
   return sections;

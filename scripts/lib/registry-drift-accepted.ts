@@ -32,6 +32,10 @@ export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
     check: "deployments", key: "tusd-trueusd:binancecoin", reviewedAt: "2026-12-24", expiresAt: "2027-12-24",
     reason: "BNB Beacon Chain had its final sunset fork on 2024-11-19 (bnbchain.org/en/bnb-chain-fusion).",
   },
+  {
+    check: "controls", key: "ctusd-citrea:citrea:0x8d82c4e3c936c7b5724a382a9c5a4e6eb7ab6d5d:admin#1000b54f", reviewedAt: "2026-12-24", expiresAt: "2027-06-24",
+    reason: "The admin slot still names the old ProxyAdmin, whose owner() is zero, so it can no longer upgrade ctUSD. The record names the IssuerGateway that can.",
+  },
   sameCoin("153", "Binance-Peg copy of BUSD, which is in the cemetery."),
   sameCoin("439", "Delisted and excluded as usdb-bridge."),
   sameCoin("437", "Tracked before launch as hkdap-anchorpoint."),
