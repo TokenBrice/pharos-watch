@@ -506,6 +506,15 @@ describe("capacity admission reasons and confidence honesty", () => {
     expect(input.admission?.eligible).toBe(false);
   });
 
+  it.each([[["usdc-circle"], 100], [undefined, null]])("bounds USDon by its router inventory without scoring its curated mix (outputs %j)", async (outputAssetKeys, usd) => {
+    const { kind: _kind, ...model } = getRedemptionBackstopConfig("usdon-ondo")!.capacityModel as ReserveSyncModel;
+    const { immediateCapacityUsd } = await resolveReserveSync(null, { id: "usdon-ondo", model, supply: 1_000, snapshot: liveSnapshot(
+      "usdon-ondo", { freshnessMode: "not-applicable", redemption: { ...nested, outputAssetKeys } },
+      { fetchedAt: now - 10, evidenceClass: "static-validated", admission: { eligible: false, reasons: ["non-independent"], freshness: null } },
+    ) });
+    expect(immediateCapacityUsd).toBe(usd);
+  });
+
   it("preserves a fresh measured pause as zero rather than the configured fallback", async () => {
     const result = await resolveReserveSync(null, {
       id: "rusd-reservoir", model: { fallbackRatio: 0.0025 }, supply: 1_000,

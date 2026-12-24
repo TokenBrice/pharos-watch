@@ -61,6 +61,8 @@ function installSupplyNetwork(supply: bigint): AdapterNetwork {
 }
 
 const scheduledCtx = (network: AdapterNetwork) => ({ chainRpcs: network.chainRpcs });
+const runCurated = (coin: StablecoinMeta, supply = 1n, config = BASE_CONFIG) =>
+  fetchCuratedValidatedReserves(coin, config, signal, scheduledCtx(installSupplyNetwork(supply)));
 
 beforeEach(() => {
   signal = new AbortController().signal;
@@ -69,127 +71,65 @@ beforeEach(() => {
 });
 afterEach(() => {
   // No request may leave the routing table: any unexpected URL is recorded as unmatched.
-  expect(installedNetworks.map((network) => network.unmatched)).toEqual([[]]);
+  expect(installedNetworks.flatMap((network) => network.unmatched)).toEqual([]);
 });
 
 describe("fetchCuratedValidatedReserves", () => {
   it("returns coin.reserves as slices when probe succeeds", async () => {
-    const network = installSupplyNetwork(1000000n);
-
-    const result = await fetchCuratedValidatedReserves(
-      curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }]),
-      BASE_CONFIG,
-      signal,
-      scheduledCtx(network),
-    );
+    const result = await runCurated(curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }]), 1000000n);
 
     expect(result.slices).toEqual(MULTI_SLICE_RESERVES);
     expect(result.metadata?.totalSupplyRaw).toBe("1000000");
     expect(result.metadata?.freshnessMode).toBe("not-applicable");
   });
 
-  it("throws when coin.reserves is empty", async () => {
-    installSupplyNetwork(1000000n);
-    await expect(
-      fetchCuratedValidatedReserves(
-        curatedCoin([], [{ chain: "ethereum", address: EVM_CONTRACT }]),
-        BASE_CONFIG,
-        signal,
-      ),
-    ).rejects.toThrow("coin.reserves to be defined and non-empty");
-  });
-  it("throws when coin.reserves is undefined", async () => {
-    installSupplyNetwork(1000000n);
-    await expect(
-      fetchCuratedValidatedReserves(
-        curatedCoin(undefined, [{ chain: "ethereum", address: EVM_CONTRACT }]),
-        BASE_CONFIG,
-        signal,
-      ),
-    ).rejects.toThrow("coin.reserves to be defined and non-empty");
-  });
-
-  it("throws when the probed supply reads zero", async () => {
-    const network = installSupplyNetwork(0n);
-
-    await expect(
-      fetchCuratedValidatedReserves(
-        curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }]),
-        BASE_CONFIG,
-        signal,
-        scheduledCtx(network),
-      ),
-    ).rejects.toThrow("totalSupply probe failed");
+  it("reads Ondo's router inventory, and withholds capacity when it cannot", async () => {
+    const [manager, router, usdc] = ["2", "3", "4"].map((digit) => `0x${digit.repeat(40)}`);
+    const run = async (rpc: Record<string, bigint | null>) => {
+      const network = installAdapterNetwork({ rpc: {
+        "totalSupply()": 30n * 10n ** 18n, "ondoTokenRouter()": BigInt(router), "rwaToken()": BigInt(EVM_CONTRACT),
+        "redeemPaused()": 0n, "acceptedRedemptionTokens(address)": 1n, [`${router}:0x6cde714a`]: 23_000000n, ...rpc,
+      } });
+      installedNetworks.push(network);
+      const coin = curatedCoin(MULTI_SLICE_RESERVES);
+      coin.contracts = [{ chain: "ethereum", address: EVM_CONTRACT, decimals: 18 }];
+      return fetchCuratedValidatedReserves(coin, { ...BASE_CONFIG, params: { redemptionCapacity: {
+        kind: "ondo-token-router", managerAddress: manager, routerAddress: router, outputTokenAddress: usdc,
+        outputDecimals: 6, outputCoinId: "usdc-circle", sourceUrls: ["https://example.com/router"],
+      } } }, signal, scheduledCtx(network));
+    };
+    expect((await run({})).metadata?.redemption).toMatchObject({
+      capacityUsd: 23, routeStatus: "open", routeStatusSource: "onchain", outputAssetKeys: ["usdc-circle"],
+    });
+    expect((await run({ [`${router}:0x6cde714a`]: 99_000000n })).metadata?.redemption).toMatchObject({ capacityUsd: 30 });
+    expect((await run({ "redeemPaused()": 1n })).metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "paused" });
+    const unread = await run({ [`${router}:0x6cde714a`]: null });
+    expect(unread.slices).toEqual(MULTI_SLICE_RESERVES);
+    expect(unread.metadata?.redemption).not.toHaveProperty("capacityUsd");
+    expect(unread.warnings).toMatchObject([{ code: "redemption-inventory-unread", effect: "info" }]);
   });
 
-  it("throws when probe cannot find contract", async () => {
-    installSupplyNetwork(1000000n);
-
-    await expect(
-      fetchCuratedValidatedReserves(
-        curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "arbitrum", address: EVM_CONTRACT }]),
-        BASE_CONFIG,
-        signal,
-      ),
-    ).rejects.toThrow("could not find a ethereum contract");
+  it.each([
+    ["empty reserves", [], "ethereum", 1n, "coin.reserves to be defined and non-empty"],
+    ["undefined reserves", undefined, "ethereum", 1n, "coin.reserves to be defined and non-empty"],
+    ["a zero supply", MULTI_SLICE_RESERVES, "ethereum", 0n, "totalSupply probe failed"],
+    ["no contract on the probed chain", MULTI_SLICE_RESERVES, "arbitrum", 1n, "could not find a ethereum contract"],
+  ])("throws on %s", async (_case, reserves, chain, supply, error) => {
+    await expect(runCurated(curatedCoin(reserves, [{ chain, address: EVM_CONTRACT }]), supply)).rejects.toThrow(error);
   });
 
   it("supports non-EVM onchain probe paths when the helper resolves supply", async () => {
-    const network = installSupplyNetwork(42n);
-
-    const result = await fetchCuratedValidatedReserves(
-      curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "solana", address: SOLANA_MINT }]),
-      {
-        ...BASE_CONFIG,
-        inputs: {
-          primary: { kind: "onchain-solana" },
-        },
-      },
-      signal,
-      scheduledCtx(network),
-    );
+    const result = await runCurated(curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "solana", address: SOLANA_MINT }]), 42n, {
+      ...BASE_CONFIG, inputs: { primary: { kind: "onchain-solana" } },
+    });
 
     expect(result.slices).toEqual(MULTI_SLICE_RESERVES);
     expect(result.metadata?.totalSupplyRaw).toBe("42");
   });
 
-  it("derives routeStatus 'open' from the coin's redemption-backstop config", async () => {
-    const network = installSupplyNetwork(1n);
-    const result = await fetchCuratedValidatedReserves(
-      curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }], "coin-with-open-route"),
-      BASE_CONFIG,
-      signal,
-      scheduledCtx(network),
-    );
-    const redemption = result.metadata?.redemption as { routeStatus?: string; routeStatusSource?: string };
-    expect(redemption.routeStatus).toBe("open");
-    expect(redemption.routeStatusSource).toBe("static-config");
-  });
-
-  it("falls back to routeStatus 'unknown' when the coin has no backstop config", async () => {
-    const network = installSupplyNetwork(1n);
-    const result = await fetchCuratedValidatedReserves(
-      curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }], "coin-unmapped"),
-      BASE_CONFIG,
-      signal,
-      scheduledCtx(network),
-    );
-    const redemption = result.metadata?.redemption as { routeStatus?: string };
-    expect(redemption.routeStatus).toBe("unknown");
-  });
-
-  it("never opens an on-chain call for a coin without redemptionCapacity params", async () => {
-    const network = installSupplyNetwork(1n);
-    const result = await fetchCuratedValidatedReserves(
-      curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }], "coin-with-open-route"),
-      BASE_CONFIG,
-      signal,
-      scheduledCtx(network),
-    );
-    expect(result.metadata?.redemption).toMatchObject({
-      capacityKind: "documented-eventual",
-      routeStatusSource: "static-config",
-    });
+  it.each([["coin-with-open-route", "open"], ["coin-unmapped", "unknown"]])("reports %s's reviewed route as %s without redemptionCapacity params", async (id, routeStatus) => {
+    const result = await runCurated(curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }], id));
+    expect(result.metadata?.redemption).toMatchObject({ capacityKind: "documented-eventual", routeStatus, routeStatusSource: "static-config" });
     expect(result.metadata?.redemption).not.toHaveProperty("capacityUsd");
   });
 });

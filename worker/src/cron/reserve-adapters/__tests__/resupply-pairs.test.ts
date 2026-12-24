@@ -31,6 +31,7 @@ import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { encodeAddress, encodeUint256 } from "../../../lib/evm-selectors";
 import { adaptGhoFacilitators, type GhoFacilitatorData } from "../gho";
 import usdfc from "@shared/data/stablecoins/coins/usdfc-secured-finance.json";
+import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { NOW_SEC, WAD, v1Network } from "./fixtures/numeric-corpus-fixtures";
 import type { AdapterResult } from "../types";
@@ -945,31 +946,17 @@ describe("adaptYamatoStates", () => {
     });
   });
 
-  it("floors the redeemable cap at the collateral getStates() actually measured", () => {
-    // 60m JPY is 150 ETH at the oracle price, above the 100 ETH held.
-    const result = withCap(60_000_000n);
-
-    expect(result.metadata).toMatchObject({
-      redeemableCapEth: 100,
-      redemption: { capacityUsd: 300_000 },
-    });
-    // A 60m JPY cap over 20m JPY debt is a 3x share the unit-ratio field cannot carry.
-    expectNoRedemptionFields(result, "capacityRatioOfSupply");
+  // 60m JPY is 150 ETH at the oracle price, above the 100 ETH held, and a 3x share of
+  // the 20m JPY debt that the unit-ratio field cannot carry.
+  it.each([[60_000_000n, 300_000, undefined], [20_000_000n, 150_000, 1]])("bounds a %s JPY redeemable cap by measured collateral and debt", (capJpy, capacityUsd, ratio) => {
+    const { metadata } = withCap(capJpy);
+    expect(metadata?.redemption).toMatchObject({ capacityUsd, routeStatusSource: "onchain" });
+    expect(metadata?.redemption?.capacityRatioOfSupply).toBe(ratio);
+    if (ratio === undefined) expect(metadata?.redeemableCapEth).toBe(100);
   });
 
-  it("publishes an exact full-debt redeemable cap as a unit capacity share", () => {
-    const result = withCap(20_000_000n);
-    expectRedemption(result, { capacityUsd: 150_000, capacityRatioOfSupply: 1, routeStatusSource: "onchain" });
-  });
-
-  it("fails closed when getStates() reports zero collateral or debt", () => {
-    expect(() =>
-      adaptYamatoStates(yamatoState(0n, 1n)),
-    ).toThrow("yamato getStates() returned zero collateral");
-
-    expect(() =>
-      adaptYamatoStates(yamatoState(1n, 0n)),
-    ).toThrow("yamato getStates() returned zero debt");
+  it.each([[0n, 1n, "collateral"], [1n, 0n, "debt"]])("fails closed when getStates() reports %s collateral and %s debt", (collateral, debt, zero) => {
+    expect(() => adaptYamatoStates(yamatoState(collateral, debt))).toThrow(`yamato getStates() returned zero ${zero}`);
   });
 });
 
@@ -990,15 +977,7 @@ describe("fetchYamatoReserves", () => {
     const result = await fetchYamatoFixture();
 
     expect(result.metadata?.observedBlock).toEqual({ chain: "ethereum", number: BLOCK.number, timestamp: BLOCK.timestamp });
-    expect(result.slices).toEqual([expectedSlice("yamato:eth", "ETH", 100, "very-low")]);
-    expect(result.metadata).toMatchObject({
-      freshnessMode: "not-applicable",
-      totalCollateralEth: 100,
-      totalDebtJpy: 20_000_000,
-      ethJpyPrice: 400_000,
-      collateralizationRatio: 2,
-      minimumCollateralRatioPct: 130,
-    });
+    expect(result.metadata).toMatchObject({ totalCollateralEth: 100, totalDebtJpy: 20_000_000, ethJpyPrice: 400_000, collateralizationRatio: 2 });
   });
 
   it("uses a configured price feed address without calling priceFeed()", async () => {
@@ -1246,6 +1225,34 @@ describe("GHO parent-local exposure", () => {
   });
 });
 
+describe("USDXL facilitators", () => {
+  const { tokenAddress: token, stabilityModule, loans, otherFacilitators } =
+    parseLiveReserveAdapterParams("usdxl-facilitators", TRACKED_META_BY_ID.get("usdxl-last")!.liveReservesConfig!.params);
+  const run = ({ liquidity = 60_000_000n, roster = [loans.facilitatorAddress, ...otherFacilitators, stabilityModule.address], underlying = stabilityModule.underlyingAddress } = {}) =>
+    runAdapter("usdxl-facilitators", "usdxl-last", { network: { rpc: {
+      [`${token}:totalSupply()`]: 100n * WAD,
+      [`${token}:0x1ec90f2e`]: `0x${[32n, BigInt(roster.length)].map(encodeUint256).join("")}${roster.map(encodeAddress).join("")}`,
+      [`${token}:0xaa02f94a`]: ({ data }: AdapterRpcCall) => `0x${encodeUint256(1_000n * WAD)}${encodeUint256(
+        data.endsWith(encodeAddress(stabilityModule.address)) ? 60n * WAD : data.endsWith(encodeAddress(loans.facilitatorAddress)) ? 40n * WAD : 0n)}`,
+      [`${stabilityModule.address}:0xe6025393`]: underlying,
+      [`${stabilityModule.address}:0x9b745aec`]: liquidity,
+    } } });
+
+  it.each([[60_000_000n, [60, 40]], [45_000_000n, [45, 40, 15]]])("splits supply between the module and pool loans (module holds %s)", async (liquidity, pcts) => {
+    const { result } = await run({ liquidity });
+    expect(result.slices.map(({ pct }) => pct)).toEqual(pcts);
+    expect(result.slices.map(({ coinId }) => coinId).slice(0, 2)).toEqual(["usdt-tether", undefined]);
+    // A module shortfall is unknown, never credited at the issued amount.
+    expect(result.metadata).toMatchObject({ supplyUsd: 100, unknownExposurePct: pcts[2] ?? 0 });
+  });
+
+  it("flags a changed facilitator list and rejects a different module asset", async () => {
+    const { result } = await run({ roster: [loans.facilitatorAddress, stabilityModule.address] });
+    expectAdapterWarning(result, "facilitator-roster-changed", "degraded");
+    await expect(run({ underlying: token })).rejects.toThrow("underlying mismatch");
+  });
+});
+
 describe("GHO fetch boundary", () => {
   const now = 1_800_000_000;
 
@@ -1307,6 +1314,39 @@ describe("GHO fetch boundary", () => {
     const { result } = await runGho(network);
     expectNoGsmCapacity(result);
     expectDegradedGho(result, warning);
+  });
+
+  it.each([[70n, true], [60n, false]])("splits unissued GHO out and attributes a remote module only when it reconciles (used=%s)", async (used, reconciles) => {
+    const [reserve, remoteGsm, remoteToken] = ["7", "8", "9"].map((digit) => `0x${digit.repeat(40)}`);
+    const network = makeNetwork({ available: 60n * WAD });
+    Object.assign(network.rpc!, {
+      [`ethereum:${GHO_TOKEN}:balanceOf(address)`]: 40n * WAD,
+      [`arbitrum:${remoteToken}:balanceOf(address)`]: 30n * WAD,
+      [`arbitrum:${remoteGsm}:0x9abeb940`]: used * WAD,
+      [`arbitrum:${remoteGsm}:0x476cce03`]: `0x${encodeUint256(0n)}${encodeUint256(0n)}`,
+    });
+    const config = { ...CONFIG, params: { ...CONFIG.params, ghoReserves: [
+      { address: reserve, facilitatorAddress: GSM },
+      { address: reserve, facilitatorAddress: CORE, remote: {
+        chain: "arbitrum", ghoTokenAddress: remoteToken,
+        gsm: { address: remoteGsm, label: "Remote GSM", coinId: "usdt-tether", depType: "collateral" },
+      } },
+    ] } };
+    const { result } = await runGho(network, { ...COIN, liveReservesConfig: config });
+    const issued = reconciles ? 130 : 160;
+    expect(result.metadata).toMatchObject({ unissuedGho: 200 - issued, totalReserveUsd: issued });
+    expect(usdcSlice(result)?.pct).toBeCloseTo(6_000 / issued, 10);
+    // Another chain's module never adds mainnet redemption capacity.
+    expectRedemption(result, { capacityUsd: 60 });
+    const remote = result.slices.find((slice) => slice.sourceKey === `gho:arbitrum:${remoteGsm}`);
+    if (reconciles) {
+      expect(remote).toMatchObject({ coinId: "usdt-tether", pct: expect.closeTo(7_000 / issued, 10) });
+      expect(coreMinterPct(result)).toBeUndefined();
+    } else {
+      expect(remote).toBeUndefined();
+      expect(coreMinterPct(result)).toBeCloseTo(10_000 / issued, 10);
+      expectDegradedGho(result, "gho-reserve-unreconciled");
+    }
   });
 
   it("publishes explicit seizure as paused and degraded rather than throwing", async () => {

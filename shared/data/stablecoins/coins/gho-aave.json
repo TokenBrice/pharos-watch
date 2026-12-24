@@ -123,6 +123,76 @@
           "depType": "collateral",
           "risk": "low"
         }
+      ],
+      "ghoReserves": [
+        {
+          "address": "0x54C58157DeF387A880AE62332D1445f03adbE7E9",
+          "facilitatorAddress": "0xE9ac5231fAecb633dA0Fe85Fcb2785b8363427d2"
+        },
+        {
+          "address": "0xC912D64F9F649897dC0244da3835869d410d053e",
+          "facilitatorAddress": "0x436dCCC028322AfC355f608CF582B7d7F19FDfEd",
+          "remote": {
+            "chain": "arbitrum",
+            "ghoTokenAddress": "0x7dfF72693f6A4149b17e7C6314655f6A9F7c8B33",
+            "gsm": {
+              "address": "0x1aEe7A618B0CC687cCED9aB796e464062f1508CA",
+              "label": "Aave-wrapped USDC in the Arbitrum GSM",
+              "coinId": "usdc-circle",
+              "depType": "collateral",
+              "risk": "low"
+            },
+            "fallbackRpcUrl": "https://arbitrum-one-rpc.publicnode.com"
+          }
+        },
+        {
+          "address": "0x6aC541605b0317dE076C9FeC2842902c844dEa74",
+          "facilitatorAddress": "0x2bd010Ab5393AB51b601B99C4B33ba148d9466e9",
+          "remote": {
+            "chain": "plasma",
+            "ghoTokenAddress": "0xb77E872A68C62CfC0dFb02C067Ecc3DA23B4bbf3",
+            "gsm": {
+              "address": "0xd06114F714beCD6f373e5cE94E07278eF46eBF37",
+              "label": "Aave-wrapped USDT0 in the Plasma GSM",
+              "coinId": "usdt-tether",
+              "depType": "collateral",
+              "risk": "low"
+            },
+            "fallbackRpcUrl": "https://plasma.gateway.tenderly.co"
+          }
+        },
+        {
+          "address": "0x307707A53Cb51670a8bcC8a2808A349C65E1Fb92",
+          "facilitatorAddress": "0x0cB7C2A2Ab38Aed3e6096631D7Dba3DaBf237134",
+          "remote": {
+            "chain": "monad",
+            "ghoTokenAddress": "0xfc421aD3C883Bf9E7C4f42dE845C4e4405799e73",
+            "gsm": {
+              "address": "0x3Cf3779EEf770931543ACd2C7f6ECd1b37E35caB",
+              "label": "Aave-wrapped USDC in the Monad GSM",
+              "coinId": "usdc-circle",
+              "depType": "collateral",
+              "risk": "low"
+            },
+            "fallbackRpcUrl": "https://rpc3.monad.xyz"
+          }
+        },
+        {
+          "address": "0x15f22f39FD7b3612840cF0De49b6f9C4879Aa642",
+          "facilitatorAddress": "0x207b377b904D5e227337F7E708e27Dfa34F6381A",
+          "remote": {
+            "chain": "avalanche",
+            "ghoTokenAddress": "0xfc421aD3C883Bf9E7C4f42dE845C4e4405799e73",
+            "gsm": {
+              "address": "0xF6b70344b92cAb2D23c96eA834bbb45ADbdd6c40",
+              "label": "Aave-wrapped USAT in the Avalanche GSM",
+              "coinId": "usat-tether",
+              "depType": "collateral",
+              "risk": "low"
+            },
+            "fallbackRpcUrl": "https://avalanche-c-chain-rpc.publicnode.com"
+          }
+        }
       ]
     }
   },

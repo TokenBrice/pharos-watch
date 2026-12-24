@@ -223,7 +223,7 @@ export {
 };
 
 // ---- Retired frax.test.ts balance-sheet capture ----
-export const BALANCE_SHEET_ENDPOINT = "https://api.frax.finance/v2/frax/balance-sheet/latest";
+export const BALANCE_SHEET_ENDPOINT = "https://api.frax.finance/v2/lfrax/balance-sheet/latest";
 
 const ETHEREUM_FRAX = "0x853d955acef822db058eb8505911ed77f175b99e";
 

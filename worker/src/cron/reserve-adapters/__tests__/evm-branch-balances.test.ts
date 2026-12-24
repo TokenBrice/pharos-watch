@@ -1003,7 +1003,8 @@ describe("branch multichain and receipt observations", () => {
   }
 
   it("checks pUSD dust and bridge risk", async () => {
-    const { debtContract, branches } = readBranchBalanceParams(TRACKED_META_BY_ID.get("pusd-plume")!.liveReservesConfig!, "evm-branch-balances");
+    const { debtContract, branches, redemptionCapacity } = readBranchBalanceParams(TRACKED_META_BY_ID.get("pusd-plume")!.liveReservesConfig!, "evm-branch-balances");
+    const nest = redemptionCapacity as { nestVault: string; complianceProxy: string };
     const run = (supply: AdapterRpcValue, age = 600, extra: AdapterNetworkSpec["rpc"] = {}) => runAdapter("evm-branch-balances", "pusd-plume", {
       nowSec: 1797616243,
       network: { block: { number: 100, timestamp: 1797616243 - age }, rpc: {
@@ -1013,6 +1014,10 @@ describe("branch multichain and receipt observations", () => {
           balances: Object.fromEntries(branches.map((b, i) => [b.token.address, [27633670259n, 654806337789n, 630726575930n][i]])),
           decimals: Object.fromEntries(branches.map((b) => [b.token.address, 6n])),
         }),
+        [`ethereum:${nest.nestVault}:asset()`]: BigInt(branches[0].token.address), [`plume:${nest.nestVault}:asset()`]: BigInt(branches[1].token.address),
+        [`${nest.nestVault}:share()`]: BigInt(debtContract!),
+        [`${nest.nestVault}:0xca1435f3`]: `${abiWord(1_000_000_000n)}${abiWord(0n).slice(2)}`,
+        [`${nest.complianceProxy}:paused()`]: 0n,
         ...extra,
       } },
     });
@@ -1020,6 +1025,13 @@ describe("branch multichain and receipt observations", () => {
     const { result } = await run(supply);
     expect(result.metadata?.details?.nominalReconciliation).toMatchObject({ shortfallRaw: "1650", liabilityRaw: "1313166585628" });
     expect(result.slices.filter((s) => s.intermediary)).toMatchObject([{ risk: "medium", intermediary: { kind: "bridge", verified: true } }]);
+    // Ethereum pays no more than the 15,195.57 pUSD issued there; USDC.e never pays.
+    expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 15195.573933 + 654806.337789, feeBps: 0, routeStatus: "open", outputAssetKeys: ["usdc-circle"] });
+    const paused = (await run(supply, 600, { [`ethereum:${nest.complianceProxy}:paused()`]: 1n })).result;
+    expect(paused.metadata?.redemption).toMatchObject({ capacityUsd: 654806.337789, routeStatus: "open" });
+    const unread = (await run(supply, 600, { [`${nest.nestVault}:share()`]: 1n })).result;
+    expect(unread.metadata).not.toHaveProperty("redemption");
+    expectAdapterWarning(unread, "pusd-redemption-unread", "info");
     for (const sign of [1n, -1n]) {
       const cap = supply - 1650n + sign * 10_000n;
       expect((await run(cap)).result.metadata?.details).toHaveProperty("nominalReconciliation.shortfallRaw", String(sign * 10_000n));

@@ -775,21 +775,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       "BUIDL offers daily NAV redemption. Circle's off-ramp and the Securitize/Ethena facility serve eligible fund investors. The facility launched with $25M USDC and has a conditional $100M maximum. Neither commits liquidity to USDtb holders.",
     ],
   },
-  "pusd-plume": {
-    ...issuerBase,
-    ...reviewedDirectRedemptionSupplyFull,
-    outputAssets: ["usdc-circle"],
-    costModel: fixedFee(0, "Zero-fee mint/redeem at 1:1 for USDC per Plume documentation"),
-    docs: [
-      sourceRef("Plume pUSD docs", "https://docs.plume.org/plume/tokens/plume-usd", ["route", "capacity", "fees", "settlement"]),
-      sourceRef("Plume pUSD page", "https://plume.org/pusd", ["route"]),
-    ],
-    notes: [
-      "Payout identity reviewed 2026-09-30: Plume's pUSD docs specify native USDC redemption and no fiat conversion within Plume.",
-      "Plume's pUSD documentation states redemptions to USDC can take up to 12 hours and may appear as pending (supporting same-day settlement; not an execution SLA).",
-      "The documented 1:1 issuer route pays USDC. Vault composition and nominal supply reconciliation do not measure live redeemable capacity.",
-    ],
-  },
   "usdpt-western-union": {
     ...issuerBase,
     ...documentedBoundSupplyFull(REVIEWED_EXIT_CREDIT_AT),

@@ -585,26 +585,6 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
       "Modeled as Malaysian eKYC and bank-account redemption through Blox/FPX rails; the route is jurisdiction- and account-limited.",
     ],
   },
-  "krwq-iq": {
-    ...issuerBase,
-    ...documentedBoundSupplyFull(REVIEWED_STABLECOIN_AUDIT_AT),
-    settlementModel: "days",
-    routeStatus: "open",
-    executionModel: "opaque",
-    costModel: undisclosedReviewedFee(
-      "KRWQ materials expose a Mint/Redeem flow and KYC-gated institutional controls; fees charged by partner platforms are not published. The on-chain custodian redemption fee is 25 bps (redeemFee = 2.5e15) on both the USDC and frxUSD custodians, for whitelisted callers only, and the 3-of-5 owner Safe can change it",
-    ),
-    docs: [
-      sourceRefFull("KRWQ homepage", "https://www.krwq.cash/"),
-      sourceRef("KRWQ mint/redeem", "https://www.krwq.cash/mint", ["route", "access"]),
-      sourceRef("KRWQ terms of service", "https://www.krwq.cash/terms", ["access", "settlement"]),
-      sourceRef("KRWQ whitepaper", "https://www.krwq.cash/whitepaper.pdf", ["capacity", "fees", "access"]),
-    ],
-    notes: [
-      "Modeled as KYC-gated KRWQ platform redemption; public materials still point to future formal attestations, so reserve transparency remains separate from route existence.",
-      "KRWQ describes instant wallet transfers but gives no payout deadline for redemption through whitelisted institutional partners.",
-    ],
-  },
   "sofid-sofi": {
     ...issuerBase,
     ...documentedBoundSupplyFull(REVIEWED_STABLECOIN_AUDIT_AT),

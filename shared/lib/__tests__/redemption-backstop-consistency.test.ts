@@ -211,7 +211,7 @@ describe("redemption backstop config consistency", () => {
     ["chfau-allunity", "offchain-issuer", "supply-full", "fee-bps"],
     ["m-m0", "offchain-issuer", "supply-full", "dynamic-or-unclear"],
     ["usdcx-movement", "queue-redeem", "unquantified", "dynamic-or-unclear"],
-    ["usdon-ondo", "psm-swap", "unquantified", "dynamic-or-unclear"],
+    ["usdon-ondo", "psm-swap", "reserve-sync-metadata", "dynamic-or-unclear"],
     ["swanusd-swan", "psm-swap", "reserve-sync-metadata", "fee-bps"],
     ["dai-makerdao", "psm-swap", "reserve-sync-metadata", "fee-bps"],
     ["usds-sky", "psm-swap", "reserve-sync-metadata", "fee-bps"],

@@ -81,7 +81,7 @@
     },
     "params": {
       "pricesUrl": "https://api.deuro.com/prices/mapping",
-      "otherThresholdPct": 2,
+      "otherThresholdPct": 1,
       "redemptionBridgeBasket": {
         "chain": "ethereum",
         "rpcMode": "public-rpc",

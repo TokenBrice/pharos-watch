@@ -399,6 +399,10 @@ describe("fetchKrwqCustodianReserves", () => {
         [`ethereum:${PAYLOAD.usdc!.custodianAddress}:CUSTODIAN_TKN()`]: BigInt(USDC_ETHEREUM),
         [`ethereum:${PAYLOAD.frxusd!.custodianAddress}:CUSTODIAN_TKN()`]: BigInt(FRXUSD_ETHEREUM),
         "totalSupply()": BigInt(SUPPLY_TOKENS) * 10n ** 18n,
+        "redeemFee()": 25n * 10n ** 14n,
+        "isPublic()": 0n,
+        "getCustodianOraclePrice()": 74889n,
+        "ethereum:0xc00db6b41473d065027f5ed6fada20fde75f142e:balanceOf(address)": 82_354n * 10n ** 18n,
       },
     };
   }
@@ -414,27 +418,38 @@ describe("fetchKrwqCustodianReserves", () => {
     expect(network.rpcCalls.some((call) => !call.viaMulticall && call.chain === "base")).toBe(true);
     expect(result.warnings ?? []).not.toContainEqual(expect.objectContaining({ code: "krwq-holder-unverified" }));
     expect(result.slices).toHaveLength(3);
+    // 500,000 KRWQ sits outside the bridge escrow, so it caps the payout below custody.
+    expect(result.metadata?.redemption).toMatchObject({
+      capacityUsd: expect.closeTo(500_000 * 0.00074889 * 0.9975, 6), feeBps: 25, routeStatus: "open", holderEligibility: "whitelisted-primary",
+      outputAssetKeys: ["usdc-circle", "frxusd-frax"],
+    });
   });
 
-  it.each(["KRWT_TOKEN()", "CUSTODIAN_TKN()"])("fails closed on a mismatched %s getter", async (getter) => {
+  it("caps redemption at custody and withholds it while a custodian rejects its KRW price", async () => {
     const network = krwqNetwork();
-    network.rpc[`ethereum:${PAYLOAD.usdc!.custodianAddress}:${getter}` as keyof typeof network.rpc] = 1n;
-    const { result } = await runAdapter("krwq-custodian", makeKrwqCoin(), { network });
-    expectAdapterWarning(result, "krwq-holder-unverified", "degraded");
+    const ample = await runAdapter("krwq-custodian", makeKrwqCoin(), {
+      network: { ...network, rpc: { ...network.rpc, "ethereum:0xc00db6b41473d065027f5ed6fada20fde75f142e:totalSupply()": 10n ** 27n } },
+    });
+    // The Base treasury never pays a redemption, so it is not counted.
+    expect(ample.result.metadata?.redemption).toMatchObject({ capacityUsd: expect.closeTo(90102.080832 + 482631.86931679695, 6) });
+    const { result } = await runAdapter("krwq-custodian", makeKrwqCoin(), {
+      network: { ...network, rpc: { ...network.rpc, "getCustodianOraclePrice()": null } },
+    });
+    expect(result.metadata).not.toHaveProperty("redemption");
+    expectAdapterWarning(result, "krwq-redemption-terms-unread", "info");
   });
 
-  it("fails closed on nonzero ABI address padding even when the low address matches", async () => {
-    const network = krwqNetwork();
-    network.rpc["KRWT_TOKEN()"] |= 1n << 160n;
-    const { result } = await runAdapter("krwq-custodian", makeKrwqCoin(), { network });
+  it.each([
+    ["mismatched KRWT_TOKEN()", { "KRWT_TOKEN()": 1n }],
+    ["mismatched CUSTODIAN_TKN()", { "CUSTODIAN_TKN()": 1n }],
+    ["nonzero address padding", { "KRWT_TOKEN()": BigInt("0xc00db6b41473d065027f5ed6fada20fde75f142e") | 1n << 160n }],
+    ["unreadable KRWT_TOKEN()", { "KRWT_TOKEN()": null }],
+  ])("fails closed on a custodian binding with %s", async (_case, change) => {
+    const { rpc, ...network } = krwqNetwork();
+    const bound = Object.entries(rpc).filter(([key]) => !Object.keys(change).some((getter) => key.endsWith(getter)));
+    const { result } = await runAdapter("krwq-custodian", makeKrwqCoin(), { network: { ...network, rpc: { ...Object.fromEntries(bound), ...change } } });
     expectAdapterWarning(result, "krwq-holder-unverified", "degraded");
-  });
-
-  it("fails closed when an immutable getter is unreadable", async () => {
-    const network = krwqNetwork();
-    const rpc = { ...network.rpc, "KRWT_TOKEN()": null };
-    const { result } = await runAdapter("krwq-custodian", makeKrwqCoin(), { network: { ...network, rpc } });
-    expectAdapterWarning(result, "krwq-holder-unverified", "degraded");
+    expect(result.metadata).not.toHaveProperty("redemption");
   });
 
   it("propagates an endpoint failure", async () => {

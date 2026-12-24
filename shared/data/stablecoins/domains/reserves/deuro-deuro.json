@@ -4,7 +4,7 @@
     {
       "sourceKey": "collateral-positions-api:wfps",
       "name": "WFPS (Wrapped Frankencoin Pool Share)",
-      "pct": 100,
+      "pct": 93.662081,
       "risk": "very-high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Frankencoin protocol",
@@ -15,6 +15,38 @@
         "concentration"
       ],
       "liquidityHorizon": "over-seven-days"
+    },
+    {
+      "sourceKey": "collateral-positions-api:bridge:eurc",
+      "name": "EURC held by the EURC bridge",
+      "pct": 4.666771,
+      "risk": "low",
+      "coinId": "eurc-circle",
+      "depType": "collateral",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Circle (EURC issuer)",
+      "riskFactors": [
+        "counterparty",
+        "custody",
+        "smart-contract"
+      ],
+      "liquidityHorizon": "immediate"
+    },
+    {
+      "sourceKey": "collateral-positions-api:bridge:eurs",
+      "name": "EURS held by the EURS bridge",
+      "pct": 1.671148,
+      "risk": "low",
+      "coinId": "eurs-stasis",
+      "depType": "collateral",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "STASIS (EURS issuer)",
+      "riskFactors": [
+        "counterparty",
+        "custody",
+        "smart-contract"
+      ],
+      "liquidityHorizon": "immediate"
     },
     {
       "sourceKey": "collateral-positions-api:wbtc",
@@ -49,14 +81,10 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-12-22",
-    "reviewer": "Pharos on-chain re-read 2026-12-22",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
     "confidence": "verified",
     "sources": [
-      {
-        "label": "Ethereum PublicNode bridge minted/balance/supply census (block 26088296, timestamp 1790747207; accessed 2026-09-30)",
-        "url": "https://ethereum-rpc.publicnode.com"
-      },
       {
         "label": "dEURO smart contracts",
         "url": "https://docs.deuro.com/smart-contracts"
@@ -84,13 +112,25 @@
       {
         "label": "Exact verified FPSWrapper and Equity holding restrictions (accessed 2026-10-03)",
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5052d3cc819f53116641e89b96ff4cd1ee80b182"
+      },
+      {
+        "label": "Ethereum block 26699912 (2026-12-24T11:23:11Z)",
+        "url": "https://etherscan.io/block/26699912"
+      },
+      {
+        "label": "dEURO EURC bridge",
+        "url": "https://etherscan.io/address/0xdcc4835b34b4c05eb28b8defac4d03d00842c2df"
+      },
+      {
+        "label": "dEURO EURS bridge",
+        "url": "https://etherscan.io/address/0x73f38ca06b27eaefb1612d062d885f58924f5897"
       }
     ],
-    "rationale": "Classification-only metadata for the exact collateral-positions-api:wfps and collateral-positions-api:wbtc live keys. The issuer price mapping identifies the WBTC and WFPS contracts; verified FPSWrapper source binds WFPS to Frankencoin Equity, with a 90-day average holding restriction and a qualified-holder mechanism that can prevent unwrapAndSell. WBTC liquidity has no supported whole-position realization bound and remains unknown. At Ethereum block 26688430 (2026-12-22) every open position holds WFPS and WBTC held by the positions is zero, so WFPS is 100% of position collateral. This review does not certify the CDP-only book as the full dEURO economic reserve denominator, which also includes bridge stablecoins, minter loans and pool equity.",
-    "compositionBasis": "Collateral balances of all open dEURO positions at Ethereum block 26688430 (2026-12-22); WBTC and other rows are kept at zero as classifications for the live keys, without asserting whole-asset reserve completeness",
-    "compositionAsOf": "2026-12-22",
-    "scope": "classification-only",
-    "knownUnknownExposure": "NC-098: reserve documentation accessed 2026-09-30 includes bridge stablecoins, loans to minters and reserve-pool equity; borrower collateral stays outside that balance sheet. The supplied September 29 census at block 26085926 was independently refreshed at block 26088296 (timestamp 1790747207): canonical supply 1,314,941.465169323021901347, EURC inventory 265,235.974361 and minted 265,235.97424847865, EURE minted 80.68352239443757, EURI 0.12107894811773151, EURS 0.51 and EURA 0.013878229134009315; the other four bridges have zero inventory and minted. These measured issuance claims cannot be appended to the old 100% gross CDP denominator. The fresh positions API is not pinned to the bridge checkpoint, and reserve/pool versus borrower-debt attribution remains unreconciled. Publication is blocked on a combined producer envelope. Next evidence: capture position debt/collateral/prices, bridge minted/inventory, reserve-pool balances and canonical supply at one checkpoint; reconcile non-bridge issuance, scale the CDP branch and emit keyed bridge rows. The zero percentage below describes only position collateral, not the omitted bridge envelope.",
+    "rationale": "At Ethereum block 26699912 (2026-12-24) dEURO supply was 855,729.22. Open loans account for 790,591.95 of it and the stablecoin bridges for 65,137.11, which together match the supply to within 0.17 dEURO. All 16 open loans are secured by WFPS. The bridges hold 47,961.58 EURC and 17,174.81 EURS plus about 1.27 euro of three other tokens; each backs an equal amount of dEURO. Weights are dollar values: WFPS at the issuer price feed, bridge tokens at face value through the same feed's EUR/USD rate. The issuer price mapping identifies the WBTC and WFPS contracts. The verified FPSWrapper source binds WFPS to Frankencoin Equity, with a 90-day average holding restriction and a qualified-holder mechanism that can prevent unwrapAndSell. WBTC held by the positions is zero.",
+    "compositionBasis": "Collateral of all open dEURO loans and token balances of the nine StablecoinBridges, read at one Ethereum block; WBTC and other rows are kept at zero as classifications for the live keys",
+    "compositionAsOf": "2026-12-24",
+    "scope": "full-composition",
+    "knownUnknownExposure": "Loans plus bridge issuance match the dEURO supply, so no issuance path is missing. Loans are overcollateralized, so weights describe the assets held rather than shares of supply: bridge tokens are 6.3% of assets but 7.6% of supply. If the bridges cannot be read, the live mix covers loans only and is marked degraded.",
     "knownUnknownExposurePct": 0
   }
 }

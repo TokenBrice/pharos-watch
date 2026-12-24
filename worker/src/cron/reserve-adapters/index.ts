@@ -123,6 +123,7 @@ export const LIVE_RESERVE_ADAPTER_FETCHERS: Record<LiveReserveAdapterKey, Adapte
   "usd1-bundle-oracle": lazyAdapter(() => import("./usd1-bundle-oracle").then((mod) => mod.fetchUsd1BundleOracleReserves)),
   "usdd-data-platform": lazyAdapter(() => import("./usdd-data-platform").then((mod) => mod.fetchUsddDataPlatformReserves)),
   "usdtb-transparency": lazyAdapter(() => import("./custody-inventory").then((mod) => mod.fetchCustodyInventoryReserves)),
+  "usdxl-facilitators": lazyAdapter(() => import("./usdxl-facilitators").then((mod) => mod.fetchUsdxlFacilitatorsReserves)),
   "xdai-bridge": lazyAdapter(() => import("./xdai-bridge").then((mod) => mod.fetchXdaiBridgeReserves)),
   "xpr-account-balances": lazyAdapter(() => import("./xpr-account-balances").then((mod) => mod.fetchXprAccountBalancesReserves)),
   yamato: lazyAdapter(() => import("./yamato").then((mod) => mod.fetchYamatoReserves)),

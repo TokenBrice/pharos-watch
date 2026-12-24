@@ -30,8 +30,8 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
   "usdon-ondo": {
     ...psmSwapBase,
     executionModel: "rules-based-nav",
-    capacityModel: { kind: "unquantified" },
-    reviewedAt: "2026-10-20",
+    capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["usdc-circle"] },
+    reviewedAt: "2026-12-24",
     accessModel: "whitelisted-onchain",
     holderEligibility: "whitelisted-primary",
     settlementModel: "atomic",
@@ -49,9 +49,11 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
       ),
       sourceRef("Ondo Stocks fee and gas disclosure", "https://docs.ondo.finance/ondo-stocks/fees-and-taxes.md", ["fees"]),
       sourceRef("USDonManager verified redemption source", "https://eth.blockscout.com/api/v2/smart-contracts/0x05CCbB4b74854f8A067b83475E8c34f5a413D7e1", ["route", "access", "fees", "settlement"]),
+      sourceRef("Ondo token router verified source (reviewed 2026-12-24)", "https://sourcify.dev/server/v2/contract/1/0x99B8d1D1c17a10CD1A878d1A44c11fd7E4daD7bC?fields=all", ["capacity"]),
     ],
     notes: [
       "Corrected 2026-10-20: the configured channel is an inventory-dependent, separately whitelisted on-chain USDon-to-USDC swap, not fiat USD redemption. The earlier full-supply documented-bound model was unsupported by the cited platform backing and stock-redemption disclosures and is withdrawn; neither full-supply eventual capacity nor a replenishment completion guarantee is inferred.",
+      "Capacity is the USDC that Ondo's token router reports as available for USDon redemptions: 23,334,465.58 USDC at Ethereum block 26700196 (2026-12-24), against 32,828,952.94 USDon on Ethereum. It is the lesser of balance and allowance at a wallet Ondo controls, so Ondo can withdraw it at any time.",
     ],
   },
   "usdxl-last": {

@@ -881,6 +881,20 @@ const collateralPositionsParamsSchema = z
 const curatedValidatedParamsSchema = z
   .object({
     ...OptionalEvmRpcFields,
+    // Ondo pays redemptions from token sources behind its router, not from the
+    // curated reserve book, so the router's own inventory getter is the bound.
+    redemptionCapacity: z
+      .object({
+        kind: z.literal("ondo-token-router"),
+        managerAddress: EvmAddressSchema,
+        routerAddress: EvmAddressSchema,
+        outputTokenAddress: EvmAddressSchema,
+        outputDecimals: z.number().int().nonnegative().max(36),
+        outputCoinId: z.string(),
+        ...RequiredSourceUrlsFields,
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -1126,6 +1140,23 @@ const erc4626SingleAssetParamsSchema = z
     // Whole-token pooled claim, not an allocation to its accounting asset.
     // Underlying observations remain contextual and look-through stays unknown.
     pooledClaim: erc4626DeployedExposureSchema.optional(),
+    // Reviewed contract that takes the vault's idle assets and holds the backing
+    // as one ERC-4626 token. The role read binds the holder to this vault.
+    deployedHolding: z.object({
+      holder: EvmAddressSchema,
+      takerRole: z.string().regex(/^0x[0-9a-f]{64}$/),
+      token: EvmAddressSchema,
+      tokenAsset: EvmAddressSchema,
+      name: z.string(),
+      ...TrackedExposureFields,
+    }).strict().optional(),
+    // The same token's vaults on other chains, each with its own shares and assets.
+    additionalVaults: z.array(z.object({
+      chain: z.string().trim().min(1),
+      ...EvmAddressFields,
+      assetAddress: EvmAddressSchema,
+      ...OptionalEvmRpcFields,
+    }).strict()).min(1).max(4).optional(),
     redemptionRoute: z.enum(["async-request", "infinifi-unstake"]).optional(),
     redemptionLock: z.array(z.object({
       selector: z.union([EvmSelectorSchema, z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*\(\)$/)]),
@@ -1155,6 +1186,13 @@ const erc4626SingleAssetParamsSchema = z
         code: "custom",
         path: ["pooledClaim"],
         message: "Opaque pooled claims cannot carry token dependencies or a deployed-exposure allocation",
+      });
+    }
+    if ((params.deployedHolding || params.additionalVaults) && (params.pooledClaim || params.deployedExposure)) {
+      ctx.addIssue({
+        code: "custom",
+        path: [params.deployedHolding ? "deployedHolding" : "additionalVaults"],
+        message: "Measured holdings cannot be combined with a pooled claim or a reviewed deployed exposure",
       });
     }
     if (params.redemptionLock?.some((lock) => lock.target === "asset") && !params.slice.expectedAssetAddress) {
@@ -1309,6 +1347,10 @@ const m0WrapperUnderlyingParamsSchema = z
     ...OptionalSourceUrlsFields,
     ...OptionalEvmRpcFields,
     additionalDeployments: z.array(m0WrapperAdditionalDeploymentSchema).min(1).optional(),
+    /** Open M0 token any holder can swap into. Every deployment's facility is checked. */
+    holderExit: z.object({ tokenAddress: EvmAddressSchema, outputCoinId: z.string() }).strict().optional(),
+    /** Stablecoin the extension accepts besides M, on the primary chain. */
+    stableBacking: z.object({ tokenAddress: EvmAddressSchema, name: z.string(), ...TrackedExposureFields }).strict().optional(),
   })
   .strict();
 
@@ -1565,8 +1607,14 @@ const evmBranchBalancesParamsSchema = z
     debtSelector: EvmSelectorSchema.optional(),
     debtContract: EvmAddressSchema.optional(),
     debtDecimals: z.number().int().nonnegative().optional(),
-    redemptionCapacity: z
-      .object({
+    redemptionCapacity: z.discriminatedUnion("kind", [
+      z.object({
+        kind: z.literal("nest-instant-redeem"),
+        nestVault: EvmAddressSchema,
+        complianceProxy: EvmAddressSchema,
+        ...RequiredSourceUrlsFields,
+      }).strict(),
+      z.object({
         kind: z.literal("honey-factory-vaults"),
         factoryAddress: EvmAddressSchema,
         expectedHoneyAddress: EvmAddressSchema,
@@ -1598,8 +1646,8 @@ const evmBranchBalancesParamsSchema = z
           }
           addresses.add(address);
         });
-      })
-      .optional(),
+      }),
+    ]).optional(),
   })
   .strict();
 
@@ -1683,6 +1731,18 @@ const ghoParamsSchema = z
     ...OptionalEvmRpcFields,
     gsmModules: z.array(ghoGsmModuleSchema).min(1),
     ghoTokenAddress: EvmAddressSchema.optional(),
+    /** Contracts holding minted but unissued GHO. A remote entry adds the stability
+     *  module that issues from it, so the parent's bucket splits into the two. */
+    ghoReserves: z.array(z.object({
+      ...EvmAddressFields,
+      facilitatorAddress: EvmAddressSchema,
+      remote: z.object({
+        chain: z.string().trim().min(1),
+        ghoTokenAddress: EvmAddressSchema,
+        gsm: ghoGsmModuleSchema.omit({ facilitatorAddress: true }),
+        ...OptionalEvmRpcFields,
+      }).strict().optional(),
+    }).strict()).min(1).optional(),
   })
   .strict();
 
@@ -1754,6 +1814,31 @@ const mentoLiquityV2CrRedemptionParamsSchema = z
 
 
 // Reviewed USDm output pools; identities and native units are checked live.
+const usdxlFacilitatorsParamsSchema = z
+  .object({
+    tokenAddress: EvmAddressSchema,
+    stabilityModule: z.object({
+      ...EvmAddressFields,
+      name: z.string(),
+      risk: LiveReserveRiskSchema,
+      coinId: z.string(),
+      depType: LiveReserveDependencyTypeSchema,
+      underlyingAddress: EvmAddressSchema,
+      underlyingDecimals: z.number().int().nonnegative().max(18),
+      issuerOrObligor: z.string(),
+    }).strict(),
+    loans: z.object({
+      facilitatorAddress: EvmAddressSchema,
+      name: z.string(),
+      risk: LiveReserveRiskSchema,
+      issuerOrObligor: z.string(),
+    }).strict(),
+    /** Registered facilitators with nothing outstanding; their issuance would show as unknown. */
+    otherFacilitators: z.array(EvmAddressSchema),
+    ...OptionalEvmRpcFields,
+  })
+  .strict();
+
 const mentoFpmmPoolsRedemptionParamsSchema = z.object({
   kind: z.literal("fpmm-pools"),
   selfTokenAddress: EvmAddressSchema,
@@ -1763,6 +1848,9 @@ const mentoFpmmPoolsRedemptionParamsSchema = z.object({
     counterAsset: z.object({
       address: EvmAddressSchema,
       decimals: z.number().int().nonnegative().max(36),
+      assetId: z.string().trim().min(1).optional(),
+      /** Mento oracle feed that prices a non-dollar output token's currency in USD. */
+      usdRate: z.object({ oracleAddress: EvmAddressSchema, feedAddress: EvmAddressSchema }).strict().optional(),
     }).strict(),
   }).strict()).min(1).max(2),
   ...OptionalSourceUrlsFields,
@@ -2527,7 +2615,7 @@ const ADAPTER_DECLARATIONS = {
     evidenceClass: "static-validated",
     sharedSourceMode: "none",
     configValidation: CONFIG_CURATED_VALIDATED,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
+    redemptionTelemetry: { capacity: "direct", capacityParamsGated: true, fee: "none" },
     // Curated composition is reviewer-owned and does not age; the same-run
     // supply/redemption reads are latest-state, so no source timestamp exists.
     validation: LATEST_STATE_VALIDATION,
@@ -2743,6 +2831,7 @@ const ADAPTER_DECLARATIONS = {
   }),
   "krwq-custodian": declareAdapter(noParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     sourceOriginClass: "onchain-observation",
+    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
   }),
   "liquity-v1": declareAdapter(liquityV1ParamsSchema, ONCHAIN_SINGLE_ASSET_V2),
   "liquity-native-active-pool": declareAdapter(liquityNativeActivePoolParamsSchema, ONCHAIN_SINGLE_ASSET_V1, {
@@ -3025,6 +3114,10 @@ const ADAPTER_DECLARATIONS = {
       maxSourceAgeSec: DISCLOSURE_SOURCE_MAX_AGE_SEC,
       allowedFreshnessModes: VERIFIED_ONLY_FRESHNESS,
     },
+  }),
+  "usdxl-facilitators": declareAdapter(usdxlFacilitatorsParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
+    preferredFreshnessMode: "not-applicable",
+    validation: LATEST_STATE_WITH_UNKNOWN_CAP_VALIDATION,
   }),
   "usdd-data-platform": declareAdapter(usddDataPlatformParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     // v2: collateral rows dropping `lockedValue` fail the sync closed instead

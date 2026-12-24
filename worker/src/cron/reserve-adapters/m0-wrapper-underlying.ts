@@ -1,6 +1,7 @@
 import { mapWithConcurrency } from "../../lib/concurrency";
 import {
   parseLiveReserveAdapterParams,
+  type LiveReserveAdapterParamsByKey,
 } from "@shared/lib/live-reserve-adapters";
 import { REDEMPTION_BACKSTOP_CONFIGS } from "@shared/lib/redemption-backstop-configs";
 import { getPublicRpcUrl } from "../../lib/public-rpc-registry";
@@ -9,11 +10,13 @@ import {
   PAUSED_SELECTOR,
   TOTAL_SUPPLY_SELECTOR,
   encodeAddress,
+  encodeAddressCallData,
   encodeBalanceOfCallData,
 } from "../../lib/evm-selectors";
 import { decodeNonZeroAddressWord, decodeStrictBoolWord, decodeUint8Word, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { requireEvmAddress, resolveCoinContractAddress } from "../../lib/reserve-observation/evm";
 import {
+  decimalNumberFromBigInt,
   fetchOnchainMulticall3,
   makeOnchainCallers,
   notApplicableFreshnessMetadata,
@@ -24,12 +27,15 @@ import {
 import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import { multicallResultOrNull } from "./erc4626";
 import { reserveDegradedWarning } from "./warnings";
+import { capacityFromTokenAmounts } from "./slice-math";
 import type { AdapterFn } from "./types";
 import { readWrapperCoverage, wrapperCoverageResult } from "./wrapper-coverage";
 
 const ADAPTER_KEY = "m0-wrapper-underlying";
 const DEFAULT_M_TOKEN_SELECTOR = "0xc3b6f939"; // mToken()
 const DEFAULT_SWAP_FACILITY_SELECTOR = "0xae06b7e4"; // swapFacility()
+const TOTAL_ASSETS_SELECTOR = "0x01e1d114"; // totalAssets(): all non-M assets
+const ASSET_BALANCE_OF_SELECTOR = "0x06b3efd6"; // assetBalanceOf(address)
 const DEFAULT_CAN_SWAP_VIA_PATH_SELECTOR = "0xd8e21132"; // canSwapViaPath(address,address,address)
 
 function normalizeAddress(address: string): `0x${string}` {
@@ -43,6 +49,41 @@ function encodeCanSwapViaPathCall(
   toToken: string,
 ): `0x${string}` {
   return `${selector}${encodeAddress(swapper)}${encodeAddress(fromToken)}${encodeAddress(toToken)}` as `0x${string}`;
+}
+
+/** One deployment's facility gate for swapping the wrapper into `target`. */
+async function readFacilityGate(
+  onchain: OnchainCallers,
+  wrapperAddress: `0x${string}`,
+  target: string,
+  params: LiveReserveAdapterParamsByKey[typeof ADAPTER_KEY],
+  coinId: string,
+) {
+  const swapFacilityRaw = await onchain.raw(wrapperAddress, params.swapFacilitySelector ?? DEFAULT_SWAP_FACILITY_SELECTOR);
+  const swapFacilityAddress = decodeNonZeroAddressWord(swapFacilityRaw)?.toLowerCase() as `0x${string}` | undefined;
+  if (!swapFacilityAddress) {
+    throw new Error(`${ADAPTER_KEY} could not read swapFacility() for ${coinId}`);
+  }
+  if (params.expectedSwapFacilityAddress) {
+    const expectedSwapFacilityAddress = normalizeAddress(params.expectedSwapFacilityAddress);
+    if (swapFacilityAddress !== expectedSwapFacilityAddress) {
+      throw new Error(
+        `${ADAPTER_KEY} swapFacility() returned ${swapFacilityAddress}, expected ${expectedSwapFacilityAddress}`,
+      );
+    }
+  }
+  const [pausedRaw, canSwapRaw] = await Promise.all([
+    onchain.raw(swapFacilityAddress, params.pausedSelector ?? PAUSED_SELECTOR),
+    params.swapperAddress
+      ? onchain.raw(
+          swapFacilityAddress,
+          encodeCanSwapViaPathCall(
+            params.canSwapViaPathSelector ?? DEFAULT_CAN_SWAP_VIA_PATH_SELECTOR, params.swapperAddress, wrapperAddress, target,
+          ),
+        )
+      : Promise.resolve(null),
+  ]);
+  return { swapFacilityAddress, paused: decodeStrictBoolWord(pausedRaw), canSwap: decodeStrictBoolWord(canSwapRaw) };
 }
 
 interface WrapperUnderlyingBalances {
@@ -137,6 +178,7 @@ export const fetchM0WrapperUnderlyingReserves: AdapterFn = async (coin, config, 
   let underlyingBalanceRaw = primary.underlyingBalanceRaw;
 
   const additionalDeployments = params.additionalDeployments ?? [];
+  const deploymentReads: WrapperUnderlyingBalances[] = [primary];
   const deploymentBreakdown = [
     {
       chain: input.chain,
@@ -175,6 +217,7 @@ export const fetchM0WrapperUnderlyingReserves: AdapterFn = async (coin, config, 
     });
 
     for (const reads of additionalReads) {
+      deploymentReads.push(reads);
       totalSupplyRaw += reads.totalSupplyRaw;
       underlyingBalanceRaw += reads.underlyingBalanceRaw;
       deploymentBreakdown.push({
@@ -185,6 +228,7 @@ export const fetchM0WrapperUnderlyingReserves: AdapterFn = async (coin, config, 
     }
   }
 
+  let holderExitCapacity: ReturnType<typeof capacityFromTokenAmounts> | undefined;
   let swapFacilityAddress: `0x${string}` | undefined;
   let swapFacilityPaused: boolean | null = null;
   let swapperCanRedeem: boolean | null = null;
@@ -193,69 +237,74 @@ export const fetchM0WrapperUnderlyingReserves: AdapterFn = async (coin, config, 
   let routeStatusReason: string | undefined =
     params.mode === "m-extension" ? undefined : "No same-run wrapped-M redemption route gate was observed";
   // Wrapped-M mode reads no access gate, so it repeats the reviewed route terms.
-  const holderEligibility = params.mode === "m-extension" ||
+  const holderEligibility = (params.mode === "m-extension" && !params.holderExit) ||
     REDEMPTION_BACKSTOP_CONFIGS[coin.id]?.holderEligibility === "whitelisted-primary"
     ? "whitelisted-primary"
     : "any-holder";
 
   if (params.mode === "m-extension") {
-    const swapFacilityRaw = await onchain.raw(
-      wrapperAddress,
-      params.swapFacilitySelector ?? DEFAULT_SWAP_FACILITY_SELECTOR,
-    );
-    swapFacilityAddress = decodeNonZeroAddressWord(swapFacilityRaw)?.toLowerCase() as `0x${string}` | undefined;
-    if (!swapFacilityAddress) {
-      throw new Error(`${ADAPTER_KEY} could not read swapFacility() for ${coin.id}`);
+    const target = params.holderExit ? normalizeAddress(params.holderExit.tokenAddress) : mTokenAddress;
+    const gates = await mapWithConcurrency(params.holderExit ? deploymentReads : deploymentReads.slice(0, 1), 4,
+      async (reads) => ({ reads, gate: await readFacilityGate(reads.onchain, wrapperAddress, target, params, coin.id) }));
+    swapFacilityAddress = gates[0]!.gate.swapFacilityAddress;
+    // One open deployment keeps the route open; only open ones add capacity.
+    const all = (values: Array<boolean | null>, closed: boolean) =>
+      values.includes(null) ? null : values.every((value) => value === closed) ? closed : !closed;
+    swapFacilityPaused = all(gates.map(({ gate }) => gate.paused), true);
+    swapperCanRedeem = all(gates.map(({ gate }) => gate.canSwap), false);
+    if (params.holderExit) {
+      const capacityRaw = gates.reduce((sum, { reads, gate }) => gate.paused === false && gate.canSwap === true
+        ? sum + (reads.underlyingBalanceRaw < reads.totalSupplyRaw ? reads.underlyingBalanceRaw : reads.totalSupplyRaw)
+        : sum, 0n);
+      holderExitCapacity = capacityFromTokenAmounts(capacityRaw, underlyingDecimals, totalSupplyRaw, wrapperDecimals);
     }
-    if (params.expectedSwapFacilityAddress) {
-      const expectedSwapFacilityAddress = normalizeAddress(params.expectedSwapFacilityAddress);
-      if (swapFacilityAddress !== expectedSwapFacilityAddress) {
-        throw new Error(
-          `${ADAPTER_KEY} swapFacility() returned ${swapFacilityAddress}, expected ${expectedSwapFacilityAddress}`,
-        );
-      }
-    }
-
-    const [pausedRaw, canSwapRaw] = await Promise.all([
-      onchain.raw(swapFacilityAddress, params.pausedSelector ?? PAUSED_SELECTOR),
-      params.swapperAddress
-        ? onchain.raw(
-            swapFacilityAddress,
-            encodeCanSwapViaPathCall(
-              params.canSwapViaPathSelector ?? DEFAULT_CAN_SWAP_VIA_PATH_SELECTOR,
-              params.swapperAddress,
-              wrapperAddress,
-              mTokenAddress,
-            ),
-          )
-        : Promise.resolve(null),
-    ]);
-    swapFacilityPaused = decodeStrictBoolWord(pausedRaw);
-    swapperCanRedeem = decodeStrictBoolWord(canSwapRaw);
     if (swapFacilityPaused === true) {
       routeStatus = "paused";
       routeStatusReason = "M0 SwapFacility is paused for this extension route";
     } else if (swapperCanRedeem === false) {
       routeStatus = "cohort-limited";
-      routeStatusReason = "Configured M0 swapper cannot redeem this extension into M";
+      routeStatusReason = params.holderExit
+        ? "M0 SwapFacility does not currently let holders swap this extension into the exit token"
+        : "Configured M0 swapper cannot redeem this extension into M";
     } else if (swapFacilityPaused == null || swapperCanRedeem == null) {
       routeStatus = "unknown";
       routeStatusReason = "Could not verify M0 SwapFacility redemption path status";
     }
   }
 
-  const coverage = readWrapperCoverage({
-    underlyingBalanceRaw,
-    underlyingDecimals,
-    totalSupplyRaw,
-    wrapperDecimals,
-  });
   const warnings = params.mode === "m-extension" && routeStatus === "unknown"
     ? [reserveDegradedWarning(
         "m0-extension-route-unverified",
         routeStatusReason ?? "Could not verify M0 SwapFacility redemption path status",
       )]
     : [];
+  // Extensions may also hold approved stablecoins. Count only the reviewed one;
+  // any other non-M balance stays out of coverage and degrades the read.
+  let stableBackingRaw = 0n;
+  if (params.stableBacking) {
+    const stableRaw = decodeUint256Word(await onchain.raw(
+      wrapperAddress, encodeAddressCallData(ASSET_BALANCE_OF_SELECTOR, params.stableBacking.tokenAddress)));
+    const nonMRaw = await mapWithConcurrency(deploymentReads, 4,
+      async (reads) => decodeUint256Word(await reads.onchain.raw(wrapperAddress, TOTAL_ASSETS_SELECTOR)));
+    if (stableRaw == null || nonMRaw.some((value) => value == null)) {
+      throw new Error(`${ADAPTER_KEY} could not read stablecoin backing for ${coin.id}`);
+    }
+    stableBackingRaw = stableRaw;
+    const unreviewedRaw = nonMRaw.reduce<bigint>((sum, value) => sum + value!, 0n) - stableRaw;
+    if (unreviewedRaw * 10_000n > totalSupplyRaw) {
+      warnings.push(reserveDegradedWarning(
+        "m0-extension-unreviewed-backing",
+        `Extension reports ${decimalNumberFromBigInt(unreviewedRaw, wrapperDecimals)} of backing outside M and the reviewed stablecoin`,
+      ));
+    }
+  }
+
+  const coverage = readWrapperCoverage({
+    underlyingBalanceRaw: underlyingBalanceRaw + stableBackingRaw,
+    underlyingDecimals,
+    totalSupplyRaw,
+    wrapperDecimals,
+  });
   // A single-deployment read is not the coin's cross-chain supply. Name the
   // omitted catalog deployments instead of presenting the covered chain as the
   // whole book; Solana cannot be read by this EVM adapter at all.
@@ -270,16 +319,30 @@ export const fetchM0WrapperUnderlyingReserves: AdapterFn = async (coin, config, 
     ));
   }
   const sliceConfig = params.slice;
+  const stablePct = stableBackingRaw > 0n
+    ? 100 * decimalNumberFromBigInt(stableBackingRaw, wrapperDecimals) /
+      decimalNumberFromBigInt(underlyingBalanceRaw + stableBackingRaw, wrapperDecimals)
+    : 0;
   return wrapperCoverageResult({
     coverage,
     slice: {
       sourceKey: "m0-wrapper-underlying:m",
       name: sliceConfig.name,
-      pct: 100,
+      pct: 100 - stablePct,
       risk: sliceConfig.risk,
       ...(sliceConfig.coinId ? { coinId: sliceConfig.coinId } : {}),
       ...(sliceConfig.depType ? { depType: sliceConfig.depType } : {}),
     },
+    otherSlices: params.stableBacking && stablePct > 0
+      ? [{
+          sourceKey: "m0-wrapper-underlying:stable",
+          name: params.stableBacking.name,
+          pct: stablePct,
+          risk: params.stableBacking.risk,
+          ...(params.stableBacking.coinId ? { coinId: params.stableBacking.coinId } : {}),
+          ...(params.stableBacking.depType ? { depType: params.stableBacking.depType } : {}),
+        }]
+      : [],
     warningMessage: (pct) => `M0 wrapper underlying balance covers ${pct}% of wrapper supply`,
     warnings,
     metadata: {
@@ -291,6 +354,7 @@ export const fetchM0WrapperUnderlyingReserves: AdapterFn = async (coin, config, 
       wrapperAddress,
       mTokenAddress,
       ...(additionalDeployments.length > 0 ? { deployments: deploymentBreakdown } : {}),
+      ...(params.stableBacking ? { stableBackingRaw: stableBackingRaw.toString() } : {}),
       ...(omittedDeploymentChains.length > 0 ? { supplyCoverageComplete: false } : {}),
       ...(swapFacilityAddress ? { swapFacilityAddress } : {}),
       ...(swapFacilityPaused != null ? { swapFacilityPaused } : {}),
@@ -301,6 +365,8 @@ export const fetchM0WrapperUnderlyingReserves: AdapterFn = async (coin, config, 
       routeStatusSource: params.mode === "m-extension" ? "onchain" : "static-config",
       ...(routeStatusReason ? { routeStatusReason } : {}),
       holderEligibility,
+      ...(holderExitCapacity ? { capacity: holderExitCapacity } : {}),
+      ...(params.holderExit ? { outputAssetKeys: [params.holderExit.outputCoinId] } : {}),
       // In wrapped-m-token mode the measured redeemable balance is the wrapper's
       // M holding, so the payout identity is the configured M slice.
       ...(params.mode === "wrapped-m-token" && sliceConfig.coinId

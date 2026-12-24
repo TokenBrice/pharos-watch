@@ -17,6 +17,8 @@ type LiveRouteStatusSource = Extract<
 >;
 /** Opaque protocol diagnostics, separate from the schema-owned common wire fields. */
 interface RedemptionSnapshotMetadataExtensions {
+  basketWeights?: Array<{ assetId: string; weight: number }>;
+  chainCapacities?: Array<Record<string, unknown>>;
   sharedResourceKey?: string;
   redemptionHandlerAddress?: string;
   guardEnabled?: boolean;

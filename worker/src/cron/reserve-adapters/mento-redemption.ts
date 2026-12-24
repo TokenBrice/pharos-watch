@@ -643,16 +643,17 @@ async function fetchMentoFpmmPoolsRedemption(
   const callOptions = { ...rpcOptions, ctx: plan.ctx, stateBlockHash: plan.observedBlock.blockHash };
   const word = (address: string) => address.toLowerCase().slice(2).padStart(64, "0");
   const quoteData = (amount: bigint) => `0xf140a35a${amount.toString(16).padStart(64, "0")}${word(self)}`;
-  let capacityUsd = 0;
   let maxFeeBps = 0;
   let settlementDelaySec = 0;
   let suspendedPools = 0;
+  const poolCapacities: Array<{ poolAddress: string; capacityUsd: number; feeBps: number }> = [];
   // Sequential pools share one pinned block and the adapter's connection budget.
   for (const pool of params.pools) {
     let scheduledReopenSec: number | null = null;
     let tradingSuspended = false;
     const output = pool.counterAsset.address.toLowerCase();
     const outputDecimals = pool.counterAsset.decimals;
+    const usdRate = pool.counterAsset.usdRate;
     if (output === self) throw new Error("mento fpmm-pools: token identity mismatch");
     const read = (calls: Parameters<typeof fetchOnchainMulticall3>[0]["calls"]) =>
       fetchOnchainMulticall3({ ...callOptions, calls });
@@ -671,6 +672,13 @@ async function fetchMentoFpmmPoolsRedemption(
         customObservation({ label: "inputLimits", contract: pool.poolAddress, data: `0x6391f7db${word(self)}`, decode: decodeFpmmTradingLimits }),
         customObservation({ label: "outputLimits", contract: pool.poolAddress, data: `0x6391f7db${word(output)}`, decode: decodeFpmmTradingLimits }),
         uint256Observation({ label: "unitQuote", contract: pool.poolAddress, data: quoteData(10n ** BigInt(params.selfDecimals + 6)), optional: true }),
+        ...(usdRate ? [
+          addressObservation({ label: "usdOracle", contract: pool.poolAddress, data: brokerCall("function oracleAdapter() view returns(address)") }),
+          customObservation({
+            label: "usdRate", contract: usdRate.oracleAddress, data: brokerCall("function getRate(address)", [usdRate.feedAddress.toLowerCase()]),
+            decode: decodeFpmmDiagnosticRate,
+          }),
+        ] : []),
       ],
       read: async (calls) => {
         const rows = await read(calls);
@@ -780,9 +788,29 @@ async function fetchMentoFpmmPoolsRedemption(
         }
       }
     }
-    capacityUsd += decimalNumberFromBigInt(amountOut, outputDecimals);
+    let outputUsd = 1;
+    if (usdRate) {
+      const { usdOracle, usdRate: rate } = observation.values;
+      if (usdOracle !== usdRate.oracleAddress.toLowerCase() || !rate || rate[2] !== 0 || rate[0] <= 0n || rate[1] <= 0n) {
+        throw new Error("mento fpmm-pools: output USD rate unavailable");
+      }
+      outputUsd = Number(rate[0]) / Number(rate[1]);
+    }
+    poolCapacities.push({
+      poolAddress: pool.poolAddress,
+      capacityUsd: decimalNumberFromBigInt(amountOut, outputDecimals) * outputUsd,
+      feeBps: Number(fee),
+    });
     maxFeeBps = Math.max(maxFeeBps, Number(fee));
   }
+  const capacityUsd = poolCapacities.reduce((sum, pool) => sum + pool.capacityUsd, 0);
+  // A suspended pool keeps its output identity at zero weight.
+  const basketWeights = capacityUsd > 0 && params.pools.every((pool) => pool.counterAsset.assetId)
+    ? params.pools.map((pool) => ({
+        assetId: pool.counterAsset.assetId!,
+        weight: (poolCapacities.find(({ poolAddress }) => poolAddress === pool.poolAddress)?.capacityUsd ?? 0) / capacityUsd,
+      }))
+    : undefined;
   const allPoolsSuspended = suspendedPools > 0 && suspendedPools === params.pools.length;
   return buildRedemptionSnapshotMetadata({
     capacityUsd: allPoolsSuspended ? 0 : capacityUsd,
@@ -798,6 +826,7 @@ async function fetchMentoFpmmPoolsRedemption(
     holderEligibility: "any-holder",
     routeObserved: true,
     settlementDelaySec, feeBps: maxFeeBps,
+    ...(basketWeights ? { basketWeights, poolCapacities } : {}),
     ...(params.sourceUrls ? { sourceUrls: params.sourceUrls } : {}),
   });
 }

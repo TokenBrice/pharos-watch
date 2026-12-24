@@ -103,6 +103,7 @@ const ADAPTER_KEYS = [
   "usd1-bundle-oracle",
   "usdd-data-platform",
   "usdtb-transparency",
+  "usdxl-facilitators",
   "yamato",
   "youves-tezos",
   "zephyr-scanner",

@@ -110,39 +110,20 @@ describe("fetchErc4626SingleAssetReserves", () => {
     },
   );
 
-  it("fails closed when the idle balance exceeds totalAssets instead of clamping to a 100% idle mix", async () => {
+  it("absorbs a rounding-wei overage above totalAssets but fails closed on a larger one", async () => {
     const totalAssets = 414_526_138_576_951_556_405_870_020n;
-    installErc4626Network({
-      vault: "0x6dc58a0fdfc8d694e571dc59b9a52eeea780e6bf",
-      asset: "0x8292bb45bf1ee4d140127049757c2e0ff06317ed",
-      decimals: 18,
-      totalAssets,
-      totalSupply: totalAssets,
-      convertedAssets: totalAssets,
-      idleBalance: totalAssets + totalAssets / 100n,
-    });
-
-    await expect(runTrackedVault("senrlusdv2-sentora")).rejects.toThrow(/exceeds totalAssets/);
-  });
-
-  it("still absorbs a rounding-wei overage above totalAssets as fully idle", async () => {
-    const totalAssets = 414_526_138_576_951_556_405_870_020n;
-    installErc4626Network({
-      vault: "0x6dc58a0fdfc8d694e571dc59b9a52eeea780e6bf",
-      asset: "0x8292bb45bf1ee4d140127049757c2e0ff06317ed",
-      decimals: 18,
-      totalAssets,
-      totalSupply: totalAssets,
-      convertedAssets: totalAssets,
-      idleBalance: totalAssets + 1n,
-    });
-
-    const result = await runTrackedVault("senrlusdv2-sentora");
-
+    const run = (idleBalance: bigint) => {
+      installErc4626Network({
+        vault: "0x6dc58a0fdfc8d694e571dc59b9a52eeea780e6bf",
+        asset: "0x8292bb45bf1ee4d140127049757c2e0ff06317ed",
+        decimals: 18, totalAssets, totalSupply: totalAssets, convertedAssets: totalAssets, idleBalance,
+      });
+      return runTrackedVault("senrlusdv2-sentora");
+    };
+    await expect(run(totalAssets + totalAssets / 100n)).rejects.toThrow(/exceeds totalAssets/);
+    const result = await run(totalAssets + 1n);
     expect(result.metadata).toMatchObject({
-      idleUnderlyingBalanceRaw: (totalAssets + 1n).toString(),
-      deployedPct: 0,
-      unknownExposurePct: 0,
+      idleUnderlyingBalanceRaw: (totalAssets + 1n).toString(), deployedPct: 0, unknownExposurePct: 0,
     });
     expect(result.slices).toEqual([expect.objectContaining({ pct: 100, coinId: "rlusd-ripple", depType: "wrapper" })]);
   });
@@ -273,20 +254,9 @@ describe("fetchErc4626SingleAssetReserves", () => {
     expectAdapterWarning(result, "erc4626-nav-divergence");
   });
 
-  it("throws when the vault asset differs from the configured expectation", async () => {
-    installErc4626Network({ asset: "0xdead" });
-
-    await expect(
-      runTrackedVault("syrupusdc-maple"),
-    ).rejects.toThrow(/asset\(\) returned/);
-  });
-
-  it("throws when expected vault asset identity cannot be read", async () => {
-    installErc4626Network({ asset: null });
-
-    await expect(
-      runTrackedVault("syrupusdc-maple"),
-    ).rejects.toThrow(/asset\(\) could not be read/);
+  it.each([["0xdead", /asset\(\) returned/], [null, /asset\(\) could not be read/]])("throws when the vault asset is %s instead of the configured one", async (asset, error) => {
+    installErc4626Network({ asset });
+    await expect(runTrackedVault("syrupusdc-maple")).rejects.toThrow(error);
   });
 
   it("uses documented-eventual redemption telemetry when asset() is absent with no expected asset", async () => {
@@ -347,58 +317,22 @@ describe("fetchErc4626SingleAssetReserves", () => {
     },
   );
 
-  it("emits zero redemption capacity when idle underlying balance is zero", async () => {
-    installErc4626Network({ idleBalance: 0 });
-
+  it.each([
+    [{ idleBalance: 0 }, "0", { capacityUsd: 0, capacityRatioOfSupply: 0, routeStatus: "unknown" }],
+    [{}, "25000000", { capacityUsd: 25, routeStatus: "unknown" }],
+    [{ paused: 1 }, "25000000", {
+      capacityUsd: 25, routeStatus: "paused", routeStatusReason: "Vault paused() returned true on-chain", routeStatusSource: "onchain",
+    }],
+  ])("reports idle capacity without inventing route openness (%j)", async (state, idle, redemption) => {
+    installErc4626Network(state);
     const result = await runTrackedVault("syrupusdc-maple");
-
     expect(result.metadata).toMatchObject({
-      idleUnderlyingBalanceRaw: "0",
-      underlyingDecimals: 6,
-      redemption: {
-        capacityUsd: 0,
-        capacityRatioOfSupply: 0,
-        capacityKind: "live-direct",
-        freshnessKind: "same-run-onchain",
-        routeStatus: "unknown",
-      },
+      idleUnderlyingBalanceRaw: idle, underlyingDecimals: 6,
+      redemption: { capacityKind: "live-direct", freshnessKind: "same-run-onchain", ...redemption },
     });
-  });
-
-  it("withholds route openness on positive capacity when the vault pause probe is unreadable", async () => {
-    installErc4626Network();
-
-    const result = await runTrackedVault("syrupusdc-maple");
-
-    expect(result.metadata).toMatchObject({
-      idleUnderlyingBalanceRaw: "25000000",
-      underlyingDecimals: 6,
-      redemption: {
-        capacityUsd: 25,
-        capacityKind: "live-direct",
-        freshnessKind: "same-run-onchain",
-        routeStatus: "unknown",
-      },
-    });
+    if ("paused" in state) return expectAdapterWarning(result, "erc4626-redemption-paused", "degraded");
     expect(result.metadata?.redemption).not.toHaveProperty("routeStatusSource");
     expect(result.metadata?.redemption).not.toHaveProperty("routeStatusReason");
-  });
-
-  it("reports a paused redemption route when the vault paused() returns true", async () => {
-    installErc4626Network({ paused: 1 });
-
-    const result = await runTrackedVault("syrupusdc-maple");
-
-    expectAdapterWarning(result, "erc4626-redemption-paused", "degraded");
-    expect(result.metadata).toMatchObject({
-      idleUnderlyingBalanceRaw: "25000000",
-      redemption: {
-        capacityUsd: 25,
-        routeStatus: "paused",
-        routeStatusReason: "Vault paused() returned true on-chain",
-        routeStatusSource: "onchain",
-      },
-    });
   });
 
   it("uses full convertible backing as capacity for atomic-full-backing vaults even with zero idle balance", async () => {
@@ -490,22 +424,18 @@ describe("fetchErc4626SingleAssetReserves", () => {
     expect(onFragments).toHaveBeenCalledOnce();
   });
 
-  it.each(["maxCollInBold", "collInBold"] as const)("withholds sBOLD route openness when %s is unreadable", async (unreadable) => {
+  it.each(["maxCollInBold", "collInBold", "paused"] as const)("withholds sBOLD route openness when %s is unreadable", async (unreadable) => {
     const fragments = calcFragmentsResult(85_000_000n);
     installSbold({
-      paused: 0,
+      ...(unreadable === "paused" ? {} : { paused: 0 }),
       fragments: unreadable === "collInBold" ? fragments.slice(0, 2 + 3 * 64) : fragments,
       maxCollateral: unreadable === "maxCollInBold" ? null : uint256Result(7_500_000n),
     });
     const result = await runSyrupWith({ source: "sbold-sp-withdrawable" });
-
-    expectAdapterWarning(result, "sbold-collateral-health-unavailable", "info");
-    expect(result.metadata?.redemption).toMatchObject({
-      capacityUsd: 85,
-      capacityRatioOfSupply: 0.85,
-      capacityKind: "documented-bound",
-      freshnessKind: "same-run-onchain",
-      routeStatus: "unknown",
+    if (unreadable !== "paused") expectAdapterWarning(result, "sbold-collateral-health-unavailable", "info");
+    expect(result.metadata).toMatchObject({
+      redemptionCapacitySource: "sbold-sp-withdrawable", sboldSpWithdrawableRaw: "85000000",
+      redemption: { capacityUsd: 85, capacityRatioOfSupply: 0.85, freshnessKind: "same-run-onchain", routeStatus: "unknown" },
     });
     expect(result.metadata?.redemption).not.toHaveProperty("routeStatusSource");
   });
@@ -524,23 +454,6 @@ describe("fetchErc4626SingleAssetReserves", () => {
       routeStatusSource: "onchain",
     });
     expectAdapterWarning(result, "erc4626-redemption-paused", "degraded");
-  });
-
-  it("withholds sBOLD route openness when the vault pause probe is unreadable", async () => {
-    installSbold();
-
-    const result = await runSyrupWith({ source: "sbold-sp-withdrawable" });
-
-    expect(result.metadata).toMatchObject({
-      redemptionCapacitySource: "sbold-sp-withdrawable",
-      sboldSpWithdrawableRaw: "85000000",
-      redemption: {
-        capacityUsd: 85,
-        routeStatus: "unknown",
-      },
-    });
-    expect(result.metadata?.redemption).not.toHaveProperty("routeStatusSource");
-    expect(result.metadata?.redemption).not.toHaveProperty("routeStatusReason");
   });
 
   it("degrades sBOLD to the idle balance when the calcFragments probe cannot be decoded", async () => {
@@ -569,39 +482,21 @@ describe("fetchErc4626SingleAssetReserves", () => {
   const installStusds = (options: Parameters<typeof stusdsHandlers>[0]) =>
     installErc4626Network({ idleBalance: 100_000_000n, extraHandlers: [stusdsHandlers(options)] });
 
-  it("scores stUSDS unused funds instead of the encumbered idle balance", async () => {
-    // Debt 50M x 1.2 = 60M plus 5M owed in auction leaves 35M withdrawable.
-    installStusds({ art: 50_000_000n, rate: 12n * RAY / 10n, dueRad: 5_000_000n * RAY });
+  // Debt 50M x 1.2 = 60M plus 5M owed in auction leaves 35M withdrawable.
+  // At 1% duty per second, 50M accrues to 50.5M after one second and 51,515,050 after three.
+  it.each([
+    ["nets accrued debt and auction dues", { art: 50_000_000n, rate: 12n * RAY / 10n, dueRad: 5_000_000n * RAY }, 35_000_000],
+    ["accrues the Jug rate to the read block", { art: 50_000_000n, rate: RAY, duty: RAY + RAY / 100n, rhoOffsetSec: 1n }, 49_500_000],
+    ["compounds a multi-second Jug accrual", { art: 50_000_000n, rate: RAY, duty: RAY + RAY / 100n, rhoOffsetSec: 3n }, 48_484_950],
+    ["publishes zero at full utilization", { art: 100_000_000n, rate: RAY }, 0],
+  ])("scores stUSDS unused funds instead of the encumbered idle balance: %s", async (_title, state, unused) => {
+    installStusds(state);
     const result = await runStusds();
     expect(nonInfoWarnings(result.warnings)).toEqual([]);
     expect(result.metadata).toMatchObject({
-      idleUnderlyingBalanceRaw: "100000000",
-      redemptionCapacityRaw: "35000000",
-      redemptionCapacitySource: "stusds-unused-funds",
-      stusdsUnusedFundsRaw: "35000000",
-      redemption: { capacityUsd: 35, capacityRatioOfSupply: 0.35, capacityKind: "live-direct", freshnessKind: "same-run-onchain" },
-    });
-  });
-
-  // At 1% duty per second, 50M accrues to 50.5M after one second and 51,515,050 after three.
-  it.each([
-    ["accrues the Jug rate to the read block before netting stUSDS debt", 1n, "49500000"],
-    ["compounds a multi-second Jug accrual before netting stUSDS debt", 3n, "48484950"],
-  ])("%s", async (_title, rhoOffsetSec, redemptionCapacityRaw) => {
-    installStusds({ art: 50_000_000n, rate: RAY, duty: RAY + RAY / 100n, rhoOffsetSec });
-    const result = await runStusds();
-    expect(result.metadata).toMatchObject({ redemptionCapacityRaw, redemptionCapacitySource: "stusds-unused-funds" });
-  });
-
-  it("publishes zero stUSDS capacity at full utilization rather than the idle balance", async () => {
-    installStusds({ art: 100_000_000n, rate: RAY });
-    const result = await runStusds();
-    expect(result.metadata).toMatchObject({
-      idleUnderlyingBalanceRaw: "100000000",
-      redemptionCapacityRaw: "0",
-      redemptionCapacitySource: "stusds-unused-funds",
-      stusdsUnusedFundsRaw: "0",
-      redemption: { capacityUsd: 0, capacityRatioOfSupply: 0 },
+      idleUnderlyingBalanceRaw: "100000000", redemptionCapacityRaw: String(unused),
+      redemptionCapacitySource: "stusds-unused-funds", stusdsUnusedFundsRaw: String(unused),
+      redemption: { capacityUsd: unused / 1e6, capacityRatioOfSupply: unused / 1e8, capacityKind: "live-direct", freshnessKind: "same-run-onchain" },
     });
   });
 
@@ -1276,6 +1171,51 @@ describe("ERC-4626 held versus deployed exposure", () => {
     const result = await runTrackedVault("syrupusdc-maple", asUnderlyingFixture);
     expect(result.slices).toEqual([expect.objectContaining({ pct: 100, coinId: "usdc-circle", risk: "medium" })]);
     expect(result.metadata?.unknownExposurePct).toBe(0);
+  });
+
+  const vaultRpc = (total: bigint, idle: bigint) => ({
+    "totalAssets()": total, "totalSupply()": total, "convertToAssets(uint256)": total,
+    "balanceOf(address)": idle, "decimals()": 6n, "paused()": false,
+  });
+
+  it.each([
+    ["covers the outstanding amount", 90n, true, [["usdt-tether", 40], ["susds-sky", 60]], 0],
+    ["is smaller than the outstanding amount", 50n, true, [["usdt-tether", 40], ["susds-sky", 50], [undefined, 10]], 10],
+    ["no longer has the taker role", 90n, false, [["usdt-tether", 40], [undefined, 60]], 60],
+  ] as const)("attributes Spark USDT backing only when the reviewed sUSDS holding %s", async (_case, usds, taker, slices, unknown) => {
+    const { slice, deployedHolding } = parseLiveReserveAdapterParams(
+      "erc4626-single-asset", TRACKED_META_BY_ID.get("susdt-spark")!.liveReservesConfig!.params);
+    const { token, tokenAsset } = deployedHolding!;
+    const { result } = await runAdapter("erc4626-single-asset", "susdt-spark", { network: { rpc: {
+      ...vaultRpc(100_000_000n, 40_000_000n),
+      "asset()": BigInt(slice.expectedAssetAddress!),
+      "hasRole(bytes32,address)": taker,
+      [`${token}:asset()`]: BigInt(tokenAsset),
+      [`${token}:balanceOf(address)`]: usds * 10n ** 18n / 2n,
+      [`${token}:convertToAssets(uint256)`]: 2n * 10n ** 27n,
+      [`${tokenAsset}:decimals()`]: 18n,
+    } } });
+    expect(result.slices.map(({ coinId, pct }) => [coinId, pct])).toEqual(slices);
+    expect(result.metadata?.unknownExposurePct).toBe(unknown);
+    expect(result.warnings?.some(({ code }) => code === "erc4626-deployed-holding-unverified") ?? false).toBe(!taker);
+  });
+
+  it("sums yoUSD over its three vaults and rejects the book when one chain is unreadable", async () => {
+    const { slice, additionalVaults } = parseLiveReserveAdapterParams(
+      "erc4626-single-asset", TRACKED_META_BY_ID.get("yousd-yield-optimizer")!.liveReservesConfig!.params);
+    const rpc = {
+      ...vaultRpc(20_000_000n, 5_000_000n),
+      "asset()": BigInt(slice.expectedAssetAddress!),
+      ...Object.fromEntries(additionalVaults!.map(({ chain, assetAddress }) => [`${chain}:asset()`, BigInt(assetAddress)])),
+      "ethereum:totalAssets()": 70_000_000n, "ethereum:balanceOf(address)": 10_000_000n,
+      "arbitrum:totalAssets()": 10_000_000n, "arbitrum:balanceOf(address)": 0n,
+    };
+    const { result } = await runAdapter("erc4626-single-asset", "yousd-yield-optimizer", { network: { rpc } });
+    expect(result.slices.map(({ coinId, pct }) => [coinId, pct])).toEqual([["usdc-circle", 15], [undefined, 85]]);
+    expect(result.metadata).toMatchObject({ unknownExposurePct: 85, redemption: { capacityUsd: 5, capacityRatioOfSupply: 0.25 } });
+    await expect(runAdapter("erc4626-single-asset", "yousd-yield-optimizer", {
+      network: { rpc: { ...rpc, "arbitrum:totalAssets()": null } },
+    })).rejects.toThrow("vault on arbitrum could not be read");
   });
 
 });

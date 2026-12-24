@@ -169,10 +169,6 @@ const REVIEWED_WARNING_IDS = new Map<string, string>([
     "The Fraxswap V2 FRAX/FPIS LP is an identified protocol position, not an isolable upstream FRAX reserve slice, so no single coinId is representative.",
   ],
   [
-    "susdt-spark::Spark Savings USDT deployed strategy positions::USDT",
-    "spUSDT's deployed row is the vault's downstream strategy exposure, not a holding of the USDT token itself, and the strategy framework lacks current constituent weights.",
-  ],
-  [
     "satusd-river::Smart Vault USDT-denominated strategy deposits (Ethereum; holdings unreconciled)::USDT",
     "D24: historical USDT deposit denomination is not current direct token backing; strategy holdings and internally minted liabilities remain unreconciled, so no weighted USDT edge is asserted.",
   ],
@@ -223,10 +219,6 @@ const REVIEWED_WARNING_IDS = new Map<string, string>([
   [
     "pht-pht::Current apcxUSDT-referenced collateral envelope (unreconciled)::USDT",
     "APACX identifies apcxUSDT as an eligible collateral wrapper but does not establish its current PHT balance or reconcile the wrapper to underlying USDT reserves.",
-  ],
-  [
-    "frax-frax::EREBOR_USD (Erebor Bank frxUSD reserve account)::FRXUSD",
-    "Erebor Bank deposit account holding frxUSD reserve cash; a banking relationship, not a holding of the frxUSD token itself.",
   ],
   [
     "frxusd-frax::EREBOR_USD (Erebor Bank frxUSD reserve account)::FRXUSD",
