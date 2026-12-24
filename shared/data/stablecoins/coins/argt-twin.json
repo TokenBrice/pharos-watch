@@ -13,7 +13,7 @@
     "rwa": true
   },
   "collateral": "Argentine government securities held by or for Twin Finance S.A.S. The September 30, 2026 report shows ARS 17.37 billion of reserves against ARS 15.96 billion of ARGt in circulation. Twin's terms also allow cash, bank deposits, peso stablecoins, tokenized government securities and, when peso assets are short, dollar stablecoins.",
-  "pegMechanism": "Twin issues and redeems ARGt at 1 ARS each, less fees, for businesses that pass its onboarding. Redemption is paid within five business days, normally in stablecoins, and Twin may pause it. Other holders can only sell on the market. ARGt pays no yield; reserve income goes to Twin.",
+  "pegMechanism": "Twin issues and redeems ARGt at 1 ARS each, less fees, for businesses that pass its onboarding. Redemption is paid within five business days, normally in stablecoins, and Twin may pause it. Holders that Twin has not approved can only sell on the market. ARGt pays no yield; reserve income goes to Twin.",
   "mechanismArchetype": "tbill",
   "geckoId": "twin-argt",
   "proofOfReserves": {
@@ -99,7 +99,7 @@
     {
       "type": "warning",
       "title": "One wallet holds almost all ARGt",
-      "message": "On December 24, 2026 one multisig wallet held about 98.6% of ARGt: 2.2 billion directly and 16.77 billion through a lending vault. Its owner is not publicly named, but two of its five signers also sign for Twin's admin wallet. Pharos counts these tokens as circulating because no public source shows that Twin owns them.",
+      "message": "On December 24, 2026 one multisig wallet held about 98.5% of ARGt: 2.2 billion directly and 16.77 billion through a lending vault. Its owner is not publicly named, but two of its five signers also sign for Twin's admin wallet. Pharos counts these tokens as circulating because no public source shows that Twin owns them.",
       "asOf": "2026-12-24",
       "sources": [
         {
@@ -119,7 +119,7 @@
     {
       "type": "info",
       "title": "Only approved businesses can redeem",
-      "message": "Twin's terms give the right to redeem at par to onboarded businesses only. Individuals and other holders cannot become customers and must sell to someone else. The main exchange pool, on Curve, held about $25,000 on December 24, 2026.",
+      "message": "Twin's terms give the right to redeem at par to onboarded businesses only. Individuals and retail holders cannot become customers and must sell to someone else. A business that holds ARGt can redeem only after Twin approves it. The main exchange pool, on Curve, held about $25,000 on December 24, 2026.",
       "asOf": "2026-12-24",
       "sources": [
         {

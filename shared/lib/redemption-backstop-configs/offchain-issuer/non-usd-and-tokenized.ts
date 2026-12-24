@@ -428,7 +428,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRef("Twin reserves report for September 30, 2026", "https://cdn.twin.finance/Proof%20of%20Reserves/stablecoins/PoR-260930-en.pdf", ["capacity"]),
     ],
     notes: [
-      "Only businesses that pass Twin's onboarding can redeem. Individuals and other holders cannot.",
+      "Only businesses that pass Twin's onboarding can redeem. Individuals and retail holders cannot become customers.",
       "Twin normally pays in stablecoins and may offer pesos or another currency. It pays within five business days of a complete request, and can extend that for reviews, bank closures or force majeure.",
     ],
   },
