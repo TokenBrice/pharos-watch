@@ -457,6 +457,9 @@ const XDAI_NATIVE_SUPPLY_ENABLED: boolean = false;
 /** Ripio's minting and distribution wallets, which DefiLlama reports as unreleased. */
 const RIPIO_UNRELEASED_WALLETS = ["0xb6c9e6451a4b4f65249f60de4fd12da1088a2807", "0x7e3022272b9d6386eb36569c8e5b7a2457d48d5c"];
 
+/** Agora's key account for AUSD it holds back, the same address on six chains. */
+const AGORA_RESERVE_WALLET = "0x080f646713bce0da8c08770d407818de47639cf5";
+
 /** Reviewed deployment stock, accounting and supply preference, owned together per asset. */
 export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnchainSupplyPlan>> = {
   // Reviewed 2026-11-12: issuer-identified native share registers. Verified EVM
@@ -743,6 +746,67 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     requireStateClock: true,
     aggregateContracts: [
       { chain: "bsc", excludedHolders: ["0xaa57f36dd5ef2ac471863ec46277f976f272ec0c", "0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c"] },
+    ],
+  },
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): 23,757,675.31 of 44,966,870.39 msUSD belong to Metronome. ProxyOFT
+  // burns on the source chain and mints on the target, and no contract locks msUSD, so all five supplies add up.
+  // On Ethereum: the vault that Metronome's AMO 0x82ed3fc9d93112124b04b6c7b35394a5aba8af39 minted into and owns 99.994% of
+  // (18,167,383.68 idle); the unlent part of the Morpho vault that a strategy of that vault owns 99.9999% of
+  // (5,162,101.00); a second strategy; and the DAO Safe, which governs the AMO and collects the fees. Elsewhere: the
+  // Safes that govern Metronome there, and on Base its recovery wallet. Borrowed msUSD stays counted, and so does
+  // msUSD in exchange pools, because Metronome does not list its positions. Two RPC operators agreed at Ethereum block
+  // 26702655, OP Mainnet 161272946, Base 74771549, Hemi 6023161 and Plasma 41168169.
+  // https://sourcify.dev/server/v2/contract/1/0xd33dfae3418fc666958dde0c8f7dee2562ab3ce0?fields=sources
+  // https://paragraph.com/@metronomedao/metronome-recovery-update
+  "msusd-metronome": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum", excludedHolders: [
+        "0x4c73f025a1947ec770327b9956fc61f535f72c22",
+        "0x5c9d6e4573fdc5262d1f398911ca59d7e7d9886e",
+        "0x603921f83443dff470410eca896c43626debc090",
+        "0xd1de3f9cd4ae2f23da941a67ca4c739f8dd9af33",
+      ] },
+      { chain: "optimism", excludedHolders: ["0xe01df4ac1e1e57266900e62c37f12c986495a618"] },
+      { chain: "base", excludedHolders: ["0xe01df4ac1e1e57266900e62c37f12c986495a618", "0x3132d5bae89d248deda77aba04a43255ef188264"] },
+      supplyProbeChain("plasma", { excludedHolders: ["0xe01df4ac1e1e57266900e62c37f12c986495a618"] }),
+      { chain: "hemi", rpcUrl: "https://rpc.hemi.network/rpc", fallbackRpcUrl: "https://hemi.drpc.org",
+        excludedHolders: ["0x468f87db090bc61c690cd86430b5407675b99242"] },
+    ],
+  },
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): Agora issues AUSD on each chain itself and holds part of it back. Its own
+  // feed gives total and circulating AUSD per chain and names no wallet. These wallets explain its figure to the last
+  // digit on Ethereum, Monad, Polygon, Arbitrum, Katana and Solana, and within 0.003 on Avalanche: key account 0x080f...9cf5,
+  // one Solana account, and four AUSD/USDC pairs from Agora's own factory
+  // 0x8468587af422ad440f58a57e955eca6a970b5375. The pairs give depositors no shares, and only Agora's roles can empty
+  // them. 0x4a4593c5d963473a95f0762bd6df4571542af651 has 5,933,912.55 AUSD on four chains and no known owner; Agora
+  // counts it as circulating, and so does this plan. Sui (105,995.65 circulating) needs a holder exclusion its reader
+  // does not have, Injective (55,762.62) has no reader, and AUSD0 on Plasma (1.5) is a third-party copy.
+  // https://api.agora.finance/v0/metrics
+  // https://github.com/agora-finance/stable-swap-examples
+  "ausd-agora": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum", excludedHolders: [AGORA_RESERVE_WALLET, "0xa19d9d64ece53a3a85e2c30725d31d09bec157a9"] },
+      supplyProbeChain("monad", { excludedHolders: [AGORA_RESERVE_WALLET, "0xf33286e3222d1c829daceac48c0ec651f6452470"] }),
+      { chain: "immutable-zkevm", rpcUrl: "https://rpc.immutable.com", fallbackRpcUrl: "https://immutable-zkevm.drpc.org" },
+      supplyProbeChain("mantle"),
+      { chain: "polygon", excludedHolders: [AGORA_RESERVE_WALLET, "0x1e0d1a788de8446aa17aa2f59927bf0b4d11c243"] },
+      { chain: "avalanche", excludedHolders: [AGORA_RESERVE_WALLET, "0x12a0d0f4ea75a01c69ed6bfd20aa7d1ef1550458"] },
+      { chain: "solana", excludedTokenAccounts: ["8TPqC5mkCQBz21aM2jEyW5nHAwEYsfos4hmGrisPzzrt"] },
+      supplyProbeChain("katana", { excludedHolders: [AGORA_RESERVE_WALLET] }),
+      { chain: "base" },
+      { chain: "arbitrum", excludedHolders: [AGORA_RESERVE_WALLET] },
+      { chain: "bsc" },
+      supplyProbeChain("plume", { allowZeroSupply: true }),
+      supplyProbeChain("fraxtal", { allowZeroSupply: true }),
+    ],
+    unreadableDeployments: [
+      { chain: "sui", address: "0x2053d08c1e2bd02791056171aab0fd12bd7cd7efad2ab8f6b9c8902f14df2ff2::ausd::AUSD" },
+      { chain: "injective", address: "factory/inj1n636d9gzrqggdk66n2f97th0x8yuhfrtx520e7/ausd" },
+      { chain: "plasma", address: "0x00000000efe302beaa2b3e6e1b18d08d69a9012a" },
     ],
   },
   // Reviewed 2026-12-24 (DEC-20261224-1, #2813): 14,211,413.21 of 18,967,740.33 MUSD belong to Mezo itself.
