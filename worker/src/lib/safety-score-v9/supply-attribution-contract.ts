@@ -397,9 +397,9 @@ function routeAddress(routeId: string): string | null {
 }
 
 /** Routes and contracts whose stock is additive. An escrowed copy is already counted in its canonical register. */
-export function additiveSupplyDeployments(
+export function additiveSupplyDeployments<Route extends { id: string }, Contract extends { chain: string; address: string }>(
   assetId: string,
-  meta: Pick<StablecoinMeta, "contracts" | "bridgeRouteRisk"> | undefined,
+  meta: { contracts?: readonly Contract[]; bridgeRouteRisk?: { routes?: readonly Route[] } } | undefined,
 ) {
   const escrowed = new Set((CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS[assetId] ?? [])
     .map(({ chain, address }) => normalizeDeploymentId(`${chain}:${address}`)));
