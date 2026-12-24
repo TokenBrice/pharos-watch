@@ -6488,6 +6488,17 @@
         "location": "Full page text",
         "excerpt": "Describes a planned replacement of token pools. Token addresses and holder balances do not change. The page reports no incident."
       }
+    },
+    {
+      "_order": 5009,
+      "id": "source:a17a33c2c17d9b63011ad732",
+      "value": {
+        "label": "LayerZero report on the KelpDAO incident",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-12-24T18:09:43Z",
+        "location": "Affected scope",
+        "excerpt": "Attack on KelpDAO rsETH, whose single verifier was LayerZero Labs; no other application, channel or transaction compromised. Breach from 2026-03-06."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -8406,6 +8417,15 @@
         "kind": "governance",
         "url": "https://research.lido.fi/t/misconfiguration-disclosure-ccip-direct-staking-paused-after-a-ccip-fee-change-user-funds-are-safe/12305",
         "finding": "Lido disclosed on 14 December 2026 that it had paused Direct Staking on Arbitrum, Base, Linea and Optimism. After a CCIP fee change, a WETH transfer from Base arrived short on 11 December 2026 and Lido's receiver stopped it. About 8.84 WETH was held and is recoverable, and Lido says its wstETH bridges were not affected. The page names no syrup token."
+      }
+    },
+    {
+      "_order": 2694,
+      "id": "surface:b7fbaa72e0a9334bea21b344",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "The final report on the April 2026 KelpDAO rsETH attack names one application whose only verifier was LayerZero Labs. It states that no other application, channel or transaction was compromised, with the breach starting on 2026-03-06."
       }
     }
   ]

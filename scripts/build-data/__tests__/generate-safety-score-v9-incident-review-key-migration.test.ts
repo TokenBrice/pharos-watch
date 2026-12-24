@@ -36,7 +36,7 @@ describe("incident review key migration", () => {
     expect(generated.counts.skipped).toBe(registry.negativeReviews.length - subjects.length);
     expect(generated.counts.total + generated.counts.skipped).toBe(registry.negativeReviews.length);
     expect(generated.counts.orphans).toBe(23);
-    expect(generated.counts.authoredRetired).toBe(99);
+    expect(generated.counts.authoredRetired).toBe(102);
     expect(generated.counts.orphans + generated.counts.authoredRetired).toBe(generated.counts.retired);
     expect(generated.counts.mapped + generated.counts.retired).toBe(generated.counts.total);
   });
@@ -59,7 +59,7 @@ describe("incident review key migration", () => {
       new Set(Object.keys(INCIDENT_REVIEW_ORPHAN_ADJUDICATIONS)),
     );
     expect(adjudicated).toHaveLength(23);
-    expect(retired).toHaveLength(122);
+    expect(retired).toHaveLength(125);
     expect(retired.filter((row) => row.collidesWithCurrentCandidate)).toHaveLength(11);
     expect(retired.every((row) => row.authored === null && row.reason.length > 0 && row.applied === "retired")).toBe(true);
     expect(retired.find((row) => row.reviewId === "i203-cngn-compliant-naira-3ed94b7a7d58976299ac-20261011"))
@@ -88,7 +88,7 @@ describe("incident review key migration", () => {
     const beforeRotation = (id: string) => /-w(?:clp|mxn|pen)-ripio-[a-f0-9]{20}-20261011$/u.test(id);
     expect(neg.filter((r) => beforeRotation(r.reviewId)).every((r) => r.retired)).toBe(true);
     // The committed mapping golden above names every retired review and its reason; the count makes a new one deliberate.
-    expect(authoredRetirements.filter((r) => !beforeRotation(r.reviewId))).toHaveLength(84);
+    expect(authoredRetirements.filter((r) => !beforeRotation(r.reviewId))).toHaveLength(87);
     // Only the adjudicated orphan rows keep the digest scope they were retired under.
     expect(legacyDigests).toHaveLength(adjudicatedRetirements.length);
     const deploymentScopedMint = authored.find((review) =>

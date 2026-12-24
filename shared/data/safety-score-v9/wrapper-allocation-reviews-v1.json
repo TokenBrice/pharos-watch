@@ -5695,13 +5695,13 @@
     {
       "assetId": "susdx-axis",
       "scopeKind": "whole-allocation",
-      "reviewedAt": "2026-10-15",
+      "reviewedAt": "2026-12-24",
       "expiresAt": "2027-01-01",
-      "reviewer": "Batch-64 review 2026-10-15 (Rev_SusdxAxis)",
+      "reviewer": "Batch-64 review 2026-10-15 (Rev_SusdxAxis); Claude control-drift review 2026-12-24",
       "custody": "fully-onchain-no-offchain-custodian",
       "localLeverage": "no-borrowing-surface",
       "capitalReuse": "none",
-      "rationale": "At Ethereum block 26197360 (2026-10-15T10:37:11Z), the exact V2 proxy resolves to 0x1d8191c20c06c5628f1a977bc6d6afe7dd541cf2 and pinned runtime bytecode matches the verified Blockscout implementation. The complete vault source and inherited ERC4626 sources hold USDx locally with no strategy, lending, approval or borrowing surface. Funded rewards and pending/claimable redemption buckets remain in-vault. USDx.balanceOf(vault) equals getVaultState.requiredAssets across every bucket, not totalAssets alone. rescueTokens can transfer only unrelated tokens or surplus USDx. This fully-onchain finding is contract-local; the catalog's whole-book custodyModel stays unknown, matching usdx-axis, because the parent USDx claim inherits offchain venue custody whose aggregate tier is unestablished. Upgrade, restrictions and permissioned servicing remain. Cancellations were paused at this pin; requests, claims, servicing and deposits were unpaused.",
+      "rationale": "At Ethereum block 26197360 (2026-10-15T10:37:11Z), the exact V2 proxy resolves to 0x1d8191c20c06c5628f1a977bc6d6afe7dd541cf2 and pinned runtime bytecode matches the verified Blockscout implementation. The complete vault source and inherited ERC4626 sources hold USDx locally with no strategy, lending, approval or borrowing surface. Funded rewards and pending/claimable redemption buckets remain in-vault. USDx.balanceOf(vault) equals getVaultState.requiredAssets across every bucket, not totalAssets alone. rescueTokens can transfer only unrelated tokens or surplus USDx. This fully-onchain finding is contract-local; the catalog's whole-book custodyModel stays unknown, matching usdx-axis, because the parent USDx claim inherits offchain venue custody whose aggregate tier is unestablished. Upgrade, restrictions and permissioned servicing remain. Cancellations were paused at this pin; requests, claims, servicing and deposits were unpaused. Update 2026-12-24: since block 26699098 the proxy uses 0x3b2d3e5ba6c90c5ec4c5002b6a131dbcef578b43, whose source is not published. Its runtime makes the same number of external calls as the verified version and the only selector it adds is one view function, so no strategy, lending or borrowing path was found. This is a bytecode reading, not a source review. At block 26701700 USDx.balanceOf(vault) again equals requiredAssets, and cancellations are open. The expiry date is unchanged.",
       "observations": [
         {
           "chain": "ethereum",
@@ -5709,11 +5709,18 @@
           "function": "asset()/totalAssets()/getVaultState()/USDx.balanceOf(vault)/EIP1967 implementation",
           "value": "asset=0xa1fa7777974312f7d801a8880714a218f76233f8; implementation=0x1d8191c20c06c5628f1a977bc6d6afe7dd541cf2; totalAssets=36018311186761451471271827; totalSupply=34697103474753935170938607; USDx balance=requiredAssets=45534526553486274453968047; pending=9494452838503114589099543; claimable=539148592078763963117; unvestedRewards=21223379629629629633560; solvent=true; cancelPaused=true; deployed implementation runtime matches verified source",
           "block": 26197360
+        },
+        {
+          "chain": "ethereum",
+          "address": "0xeb892628d1e58bc475a6dcb7f5dbc4f591632aa4",
+          "function": "asset()/totalAssets()/getVaultState()/USDx.balanceOf(vault)/EIP1967 implementation",
+          "value": "asset=0xa1fa7777974312f7d801a8880714a218f76233f8; implementation=0x3b2d3e5ba6c90c5ec4c5002b6a131dbcef578b43; totalAssets=34660423928814103707852941; totalSupply=32551982375356603914108833; USDx balance=requiredAssets=37896455719498902897915134; pending=2582335841082893154333218; claimable=595416465987208915502479; solvent=true; cancelPaused=false",
+          "block": 26701700
         }
       ],
       "sources": [
         {
-          "label": "Exact verified StakedUSDx implementation and complete inherited sources",
+          "label": "Verified StakedUSDx implementation before the 2026-12-24 upgrade, with inherited sources",
           "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x1d8191c20c06c5628f1a977bc6d6afe7dd541cf2"
         },
         {
@@ -5727,6 +5734,14 @@
         {
           "label": "Pinned Ethereum block 26197360, 2026-10-15T10:37:11Z",
           "url": "https://etherscan.io/block/26197360"
+        },
+        {
+          "label": "Current StakedUSDx implementation, no published source",
+          "url": "https://etherscan.io/address/0x3b2d3e5ba6c90c5ec4c5002b6a131dbcef578b43#code"
+        },
+        {
+          "label": "Pinned Ethereum block 26701700, 2026-12-24T17:23:35Z",
+          "url": "https://etherscan.io/block/26701700"
         }
       ]
     },
