@@ -556,6 +556,7 @@
     "thslvr-theo": "core-stablecoin",
     "adiusd-adi-foundation": "core-stablecoin",
     "usdinfra-dawn": "stablecoin-variant",
-    "argt-twin": "core-stablecoin"
+    "argt-twin": "core-stablecoin",
+    "roxusdcy-rockawayx": "stablecoin-variant"
   }
 }

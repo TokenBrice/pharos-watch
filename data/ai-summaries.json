@@ -7569,5 +7569,27 @@
         "factsAsOf": "2026-12-24"
       }
     ]
+  },
+  "roxusdcy-rockawayx": {
+    "title": "USDC lent against reinsurance and fund tokens",
+    "text": "RockawayX USDC Yield is a share in a Morpho vault on Ethereum that lends USDC and adds the interest to the share price. {{supplyUsd}} is outstanding, and RockawayX picks the markets. On December 24, 2026, about 40% of the vault was lent against OnRe's ONyc, a tokenized reinsurance product, or its Pendle principal token. Another 23% was lent against fxSAVE or its principal token, and 12% against Huma's PST. These tokens are priced from reported values rather than market trades, so a wrong value could hide a loan that lacks enough collateral. Unpaid loans lower the share price, and no insurance fund was found. Four of eight RockawayX signers can raise caps after three days, while four single-key accounts can move funds between approved markets at once. Its report card grade is {{grade}}. Ordinary withdrawals draw mainly on one ONyc market, which had about $1.0 million free that day, roughly 4% of the vault. Larger exits depend on borrowers repaying, new deposits or a 0.5% penalty to pull USDC from other markets.",
+    "updatedAt": "2026-12-24",
+    "authoredBy": "ai",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
+    "claimTokens": [
+      {
+        "token": "supplyUsd",
+        "placeholder": "{{supplyUsd}}",
+        "source": "stablecoin.circulating-usd",
+        "factsAsOf": "2026-12-24"
+      },
+      {
+        "token": "grade",
+        "placeholder": "{{grade}}",
+        "source": "report-card.grade",
+        "factsAsOf": "2026-12-24"
+      }
+    ]
   }
 }
