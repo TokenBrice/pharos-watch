@@ -8,6 +8,7 @@ import {
   CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS,
   CURATED_AGGREGATE_ESCROW_RESIDUALS,
   CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS,
+  isAdmittedCanonicalNativeSupplySource,
   getOnchainSupplyHoldReason,
   getStrictCanonicalNativePegBucket,
   hasReconciledStrictNativeSupplyPacket,
@@ -192,9 +193,12 @@ describe("curated on-chain supply paths", () => {
     for (const id of ["eurc-circle", "eurcv-societe-generale-forge", "brla-brla-digital", "zchf-frankencoin", "euri-banking-circle",
       "cadd-cad-digital", "krwq-iq", "xofm-mento", "zarm-mento", "tgbp-tokenised", "cadc-cad-coin", "jpym-mento", "strusd-tori", "asusdf-astherus",
       "usat-tether", "yousd-yield-optimizer", "usdat-saturn", "usdsc-startale", "usdx-hex-trust",
-      "apyusd-apyx", "chfm-mento", "brz-transfero", "eurau-allunity", "zaru-blocktower", "audx-aussie-dollar-token"]) {
+      "apyusd-apyx", "chfm-mento", "brz-transfero", "eurau-allunity", "zaru-blocktower", "audx-aussie-dollar-token",
+      "usdon-ondo", "money-defi-money", "lisusd-lista", "apxusd-apyx"]) {
       expect([prefersReviewedNativeFiatSupply(TRACKED_META_BY_ID.get(id)!), requiresOnchainSupplyStateClock(id)]).toEqual([true, true]);
     }
+    // A gross packet cannot be admitted or restored for a coin that leaves out reviewed stock.
+    expect(["lisusd-lista", "eurc-circle", "chfm-mento"].map((id) => isAdmittedCanonicalNativeSupplySource({ id }, "onchain-total-supply"))).toEqual([false, false, true]);
     expect(["buidl-blackrock", "kau-kinesis", "kag-kinesis", "susds-sky", "paxg-paxos", "wm-m0", "wtgxx-wisdomtree", "tbill-openeden",
       "cetes-etherfuse", "usyc-hashnote"].map(requiresOnchainSupplyStateClock)).toEqual([...Array(9).fill(true), false]);
     const krwq = CURATED_AGGREGATE_ESCROW_RESIDUALS["krwq-iq"]!;

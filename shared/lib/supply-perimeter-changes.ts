@@ -539,6 +539,35 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://docs.onre.finance/technical-resources/token-configuration-and-reference.md",
     marketWide: false,
   },
+  // Owner ruling DEC-20261224-1 (#2813): stock held by the issuer or the protocol leaves four supplies.
+  {
+    stablecoinId: "usdon-ondo",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "bsc", "solana"],
+    evidenceUrl: "https://docs.ondo.finance/addresses",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "money-defi-money",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["arbitrum", "optimism", "base"],
+    evidenceUrl: "https://docs.defi.money/welcome/protocol-components/peg-keepers",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "lisusd-lista",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["bsc"],
+    evidenceUrl: "https://docs.bsc.lista.org/for-developer/smart-contract",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "apxusd-apyx",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "base", "bsc", "monad", "solana"],
+    evidenceUrl: "https://docs.apyx.fi/resources/smart-contract-addresses",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

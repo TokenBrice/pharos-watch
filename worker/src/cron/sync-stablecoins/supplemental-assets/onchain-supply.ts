@@ -37,6 +37,7 @@ import {
   getOnchainSupplyHoldReason,
   isKinesisWrapperSupplyId,
   isOnchainSupplyPartitionExcluded,
+  leavesOutReviewedStock,
   requiresOnchainSupplyStateClock,
   selectCuratedAggregateOnchainSupplyProbeContracts,
   selectSupplementalOnchainSupplyProbeContract,
@@ -409,25 +410,29 @@ function contractChainLabel(contract: NonNullable<WorkerStablecoinMetaView["cont
 async function adjustOnChainSupplyForExcludedBalances(input: {
   meta: WorkerStablecoinMetaView;
   supplyContract: NonNullable<WorkerStablecoinMetaView["contracts"]>[number];
+  /** This leg's own reviewed holders; `excludedBalances` plans name theirs once for the coin. */
+  excludedHolders?: readonly string[];
   totalSupplyRaw: bigint;
   signal: AbortSignal;
   observedBlock?: EvmBlockHeader;
   rpcOptions?: EvmRpcOptions;
 }): Promise<{ raw: bigint; supplySource: SupplementalOnChainSupplySource } | null> {
   const exclusionConfig = CURATED_ONCHAIN_SUPPLY_EXCLUSIONS[input.meta.id];
-  if (!exclusionConfig) return null;
+  const holderAddresses = input.excludedHolders ?? exclusionConfig?.holderAddresses;
+  if (!holderAddresses) return null;
 
+  const exclusionChain = exclusionConfig?.chain ?? input.supplyContract.chain;
   if (
     onchainSupplyProbeFamily(input.supplyContract) !== "evm" ||
-    input.supplyContract.chain !== exclusionConfig.chain
+    input.supplyContract.chain !== exclusionChain
   ) {
     throw new OnchainSupplyValidationError(
-      `configured supply exclusions require ${exclusionConfig.chain}, selected ${input.supplyContract.chain}`,
+      `configured supply exclusions require an EVM deployment on ${exclusionChain}, selected ${input.supplyContract.chain}`,
     );
   }
 
   const balances = await mapWithConcurrency(
-    exclusionConfig.holderAddresses,
+    holderAddresses,
     EXCLUDED_BALANCE_READ_CONCURRENCY,
     (holderAddress) => {
       if (!input.observedBlock) throw new Error("excluded balances require a canonical supply block");
@@ -449,7 +454,7 @@ async function adjustOnChainSupplyForExcludedBalances(input: {
 
   return {
     raw: adjustedRaw,
-    supplySource: exclusionConfig.supplySource,
+    supplySource: exclusionConfig?.supplySource ?? "onchain-circulating-supply",
   };
 }
 
@@ -459,7 +464,7 @@ async function readClockedSolanaExcludedSupply(input: {
   excludedTokenAccounts: readonly string[];
   signal: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
-}): Promise<{ rawSupply: bigint; observedAt: number; supplySource: "onchain-circulating-supply" }> {
+}): Promise<{ rawSupply: bigint; excludedRaw: bigint; observedAt: number; supplySource: "onchain-circulating-supply" }> {
   const census = await fetchSolanaAccounts(
     [input.mintAddress, ...input.excludedTokenAccounts],
     input.signal,
@@ -471,7 +476,8 @@ async function readClockedSolanaExcludedSupply(input: {
   let excludedBalances: bigint[];
   try {
     mint = readSolanaMint(mintAccount, observedAt);
-    if (mint.decimals !== input.decimals || mint.scaledUi) {
+    // A scaled-UI mint whose multiplier is 1 displays exactly its raw amounts.
+    if (mint.decimals !== input.decimals || mint.multiplier !== 1) {
       throw new Error("Solana mint decimals or scaled-UI accounting mismatch");
     }
     excludedBalances = input.excludedTokenAccounts.map((accountAddress) =>
@@ -484,13 +490,15 @@ async function readClockedSolanaExcludedSupply(input: {
   if (adjustedRaw == null) {
     throw new OnchainSupplyValidationError("configured Solana excluded balances are greater than or equal to total supply");
   }
-  return { rawSupply: adjustedRaw, observedAt, supplySource: "onchain-circulating-supply" };
+  return { rawSupply: adjustedRaw, excludedRaw: mint.rawSupply - adjustedRaw, observedAt, supplySource: "onchain-circulating-supply" };
 }
 
 interface ContractOnChainMcapResult {
   mcap: number;
   nativeSupply?: number;
   rawSupply?: bigint;
+  /** Reviewed issuer or protocol stock already taken out of this leg, in token units. */
+  excludedSupply?: number;
   decimals?: number;
   supplySource: SupplementalOnChainSupplySource;
   observedAt: number;
@@ -517,6 +525,7 @@ async function fetchOnChainSupplyForContract(input: {
     hotwallet?: readonly string[];
     stellarAssetCode?: string;
     excludedTokenAccounts?: readonly string[];
+    excludedHolders?: readonly string[];
   };
   observedBlocks?: Map<string, EvmBlockHeader>;
   onFailure?: (reason: PartitionReadFailure) => void;
@@ -562,6 +571,7 @@ async function fetchOnChainSupplyForContract(input: {
     const needsShareRate = shareRateQuoteChain(input.meta.id) != null;
     const needsJoinedBlock = family === "evm" && (
       stateClockRequired || needsShareRate || !!CURATED_ONCHAIN_SUPPLY_EXCLUSIONS[input.meta.id] ||
+      !!input.curated?.excludedHolders ||
       (!!CURATED_AGGREGATE_ESCROW_RESIDUALS[input.meta.id] &&
         CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS[input.meta.id] === supplyContract.chain)
     );
@@ -587,7 +597,7 @@ async function fetchOnChainSupplyForContract(input: {
       ? `${input.curated.stellarAssetCode}-${supplyContract.address}`
       : supplyContract.address;
     const hasSolanaExcludedAccounts = family === "solana" && Boolean(input.curated?.excludedTokenAccounts?.length);
-    const clockedSupply: { rawSupply: bigint; observedAt: number; supplySource?: SupplementalOnChainSupplySource } | null | undefined =
+    const clockedSupply: { rawSupply: bigint; excludedRaw?: bigint; observedAt: number; supplySource?: SupplementalOnChainSupplySource } | null | undefined =
       hasSolanaExcludedAccounts
         ? await readClockedSolanaExcludedSupply({
           mintAddress: supplyContract.address,
@@ -662,6 +672,7 @@ async function fetchOnChainSupplyForContract(input: {
       ? await adjustOnChainSupplyForExcludedBalances({
         meta: input.meta,
         supplyContract: input.supplyContract,
+        excludedHolders: input.curated?.excludedHolders,
         totalSupplyRaw: raw,
         signal: supplySignal,
         observedBlock,
@@ -671,6 +682,7 @@ async function fetchOnChainSupplyForContract(input: {
     const supplyRaw = adjustment?.raw ?? raw;
     const supplySource = adjustment?.supplySource ?? clockedSupply?.supplySource ?? "onchain-total-supply";
     const supply = Number(supplyRaw) / 10 ** decimals;
+    const excludedRaw = adjustment ? raw - adjustment.raw : clockedSupply?.excludedRaw;
     const mcap = supply * input.priceUsd;
     let shareRateRaw: bigint | undefined;
     if (needsShareRate) {
@@ -690,7 +702,7 @@ async function fetchOnChainSupplyForContract(input: {
           `[fiat-cg] ${chainLabel} supply fallback for ${input.meta.symbol}: ${supply.toFixed(2)} units -> $${mcap.toFixed(2)} mcap`,
         );
       }
-      return { mcap, nativeSupply: supply, rawSupply: supplyRaw, decimals, supplySource, observedAt, stateClocked, observedBlock, shareRateRaw, chain: input.supplyContract.chain, chainLabel };
+      return { mcap, nativeSupply: supply, rawSupply: supplyRaw, ...(excludedRaw ? { excludedSupply: Number(excludedRaw) / 10 ** decimals } : {}), decimals, supplySource, observedAt, stateClocked, observedBlock, shareRateRaw, chain: input.supplyContract.chain, chainLabel };
     }
   } catch (err) {
     throwIfAborted(supplySignal);
@@ -762,6 +774,8 @@ export async function fetchOnChainMcap(
   onFailure?: (reason: PartitionReadFailure) => void,
 ): Promise<SingleContractOnChainMcapResult | null> {
   if (isKinesisWrapperSupplyId(meta.id) && !isKinesisWrapperSupplyCutoverActive(meta.id, Math.floor(Date.now() / 1000))) return null;
+  // This read knows no reviewed exclusions, so after a failed roster read it would publish the gross supply.
+  if (leavesOutReviewedStock(meta.id)) return null;
   const supplyContract = selectSupplementalOnchainSupplyProbeContract(meta);
   if (!supplyContract) {
     const holdReason = getOnchainSupplyHoldReason(meta.id);
@@ -873,6 +887,7 @@ export async function fetchCuratedAggregateOnChainMcap(
   const representations = new Map<string, ContractOnChainMcapResult>();
   let canonicalResult: ContractOnChainMcapResult | null = null;
   let representationMcap = 0;
+  let representationExcludedSupply = 0;
   const representationLegs: ContractOnChainMcapResult[] = [];
   // Read a bounded batch of legs before opening the next one; bodies drain
   // inside each reader. The first leg stays alone so an unreadable roster
@@ -918,6 +933,7 @@ export async function fetchCuratedAggregateOnChainMcap(
           canonicalResult = result;
         } else {
           representationMcap += result.mcap;
+          representationExcludedSupply += result.excludedSupply ?? 0;
           representationLegs.push(result);
           if (escrowRoutes) {
             if (representations.has(result.chain)) {
@@ -941,12 +957,14 @@ export async function fetchCuratedAggregateOnChainMcap(
   }
 
   if (canonicalSupplyChain) {
-    if (!canonicalResult || (!escrowRoutes && representationMcap >= canonicalResult.mcap)) {
+    // The canonical total also covers stock held on a representation's chain, so stock excluded
+    // there leaves the total too. Escrow residuals compare gross remote supply, which is no longer known then.
+    totalMcap = (canonicalResult?.mcap ?? 0) - representationExcludedSupply * priceUsd;
+    if (!canonicalResult || (residual && representationExcludedSupply > 0) || (!escrowRoutes && representationMcap >= totalMcap)) {
       onFailure?.("partition-invalid");
       return null;
     }
-    totalMcap = canonicalResult.mcap;
-    totalNativeSupply = canonicalResult.nativeSupply ?? Number.NaN;
+    totalNativeSupply = (canonicalResult.nativeSupply ?? Number.NaN) - representationExcludedSupply;
 
     if (residual) {
       const canonicalLeg = selectedContracts.find(({ config }) => config.chain === canonicalSupplyChain);
@@ -1029,7 +1047,7 @@ export async function fetchCuratedAggregateOnChainMcap(
       }
     } else {
       chainCirculating[canonicalResult.chainLabel] = {
-        current: canonicalResult.mcap - representationMcap,
+        current: totalMcap - representationMcap,
         chainId: canonicalResult.chain,
       };
     }

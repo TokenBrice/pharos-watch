@@ -26,6 +26,8 @@ export interface CuratedOnchainSupplyContractConfig {
   stellarAssetCode?: string;
   /** Issuer-documented Solana pre-mint/treasury SPL token accounts subtracted atomically at the same finalized slot. */
   excludedTokenAccounts?: readonly string[];
+  /** Issuer or protocol wallets identified by public evidence, subtracted from this EVM leg at its own pinned block. */
+  excludedHolders?: readonly string[];
   /**
    * Some reviewed native deployments are live with zero supply. Keep this
    * opt-in so ordinary aggregate paths still fail closed on empty reads.
@@ -223,6 +225,12 @@ export function hasValidOriginalSupplyObservedAt(
     && observedAt <= nowSec;
 }
 
+/** A plan that leaves out reviewed issuer or protocol stock never publishes or restores a gross total. */
+export function leavesOutReviewedStock(stablecoinId: string): boolean {
+  return REVIEWED_ONCHAIN_SUPPLY_PLANS[stablecoinId]?.aggregateContracts
+    ?.some((leg) => leg.excludedHolders != null || leg.excludedTokenAccounts != null) ?? false;
+}
+
 export function isAdmittedCanonicalNativeSupplySource(
   meta: Pick<StablecoinMeta, "id">,
   supplySource: string | null | undefined,
@@ -232,7 +240,7 @@ export function isAdmittedCanonicalNativeSupplySource(
   if (isPinnedNativeSharesWorkflow(meta)) return supplySource === "onchain-total-supply";
   // A provider row (an undated DefiLlama cap before cutover) is never a clocked native packet.
   if (isStateClockedPreferredNativePlan(meta)) {
-    return supplySource === "onchain-total-supply" || supplySource === "onchain-circulating-supply";
+    return supplySource === "onchain-circulating-supply" || (supplySource === "onchain-total-supply" && !leavesOutReviewedStock(meta.id));
   }
   if (prefersOnChainSupplyMcap(meta) && !isKinesisWrapperSupplyId(meta.id)) {
     return supplySource !== "coingecko-fallback" && supplySource !== "onchain-supply-withheld";
@@ -636,12 +644,85 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Reviewed issuer-native USDon deployments: each separately minted stock is
   // additive, not an Ethereum lockbox plus representation. The complete roster
   // repairs DefiLlama's omitted Solana leg without mixing a retained baseline.
+  // Ondo's own settlement stock left the count on 2026-12-24 (DEC-20261224-1, #2813). Both EVM
+  // wallets are Ondo Safes with the same six owners, and Ondo's converter contracts name them
+  // through wallet() (0x54f5eb3e…c813 and 0xc58584ff…a689). The Solana account is the usdon_vault
+  // of Ondo's program XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm.
   "usdon-ondo": {
+    preferMcap: true,
+    requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum", allowZeroSupply: true },
-      { chain: "bsc", allowZeroSupply: true },
-      { chain: "solana", allowZeroSupply: true },
+      { chain: "ethereum", excludedHolders: ["0x3312cc371fe0dd5171878630a1e5cf69778e8fa5"] },
+      { chain: "bsc", excludedHolders: ["0xb33a6bdf4192ebd826ee14967c48f08d3b889fad"] },
+      { chain: "solana", excludedTokenAccounts: ["CKeSkoxSU8uvyYU5Hoz3TxdPwQpYJDnApW8jNv57jvzs"] },
     ],
+  },
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): MONEY waiting in PegKeeper contracts belongs to
+  // the protocol, not to a holder. The three lists match peg_keepers(i) on each chain's regulator
+  // (Arbitrum 0xf2b12abe…1595, OP Mainnet 0xe7e7185c…c0c1, Base 0xf6fb5483…be3f); the controller
+  // that names those regulators is a MONEY minter. MONEY deposited in Curve pools stays counted.
+  // https://docs.defi.money/welcome/protocol-components/peg-keepers.md
+  "money-defi-money": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      {
+        chain: "arbitrum",
+        excludedHolders: [
+          "0x294e6a40b208c483ef35cdde4f133d042a68390f",
+          "0x26607ffbae7c5a875809204018b395e0679ccfe3",
+          "0x6ccb112795a8f93c7a484f3e8f9574f3ddff0757",
+          "0x5699e8dddfbde9faec5bdf45cbda561d54d30136",
+          "0x99415cea95ce59550ec6a4ea34ce056e5be8b651",
+        ],
+      },
+      {
+        chain: "optimism",
+        excludedHolders: [
+          "0x431ffcb43607528fa69856586bb3bdb26ab9161b",
+          "0x628eb94955bb58114ba1abf3762afe80470cbbf4",
+          "0x3fb1b9e302628dbf40d97a3dda1aa7bf137ef80e",
+          "0x102eb681f85e90f3fb8d8289df5cb90b2e761bb9",
+          "0x0a73f970db0015e2211d7d30011af72dbd721644",
+        ],
+      },
+      {
+        chain: "base",
+        excludedHolders: [
+          "0xfdddd327c82e2d3fc76171e9389678fd5fff7daa",
+          "0xbda03b4eb87a055028f22cf8703baf30502afb9e",
+          "0x828556448d2930e4476e5b170221369af95e79c2",
+          "0x8b73287d940cb643ae8473a5dc91bc02c50fba41",
+        ],
+      },
+    ],
+  },
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): lisUSD waiting in Lista's own PSM (USDT) belongs to
+  // the protocol, not to a holder. The lisUSD in the Lista Lending contract 0x8f73b65b…5d8c (2,071,405.94) stays counted:
+  // public evidence does not show who supplied it.
+  // https://docs.bsc.lista.org/for-developer/smart-contract.md
+  "lisusd-lista": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [{ chain: "bsc", excludedHolders: ["0xaa57f36dd5ef2ac471863ec46277f976f272ec0c"] }],
+  },
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): Ethereum locks every remote token in CCIP pool
+  // 0x0e9ca42b…5bb5. The excluded wallet is Apyx's Safe: it holds the mint role on Ethereum, and at
+  // the same address it owns the CCIP pools on Base, BNB Chain and Monad. On Solana it is the account
+  // of the Squads vault that can mint apxUSD there. Apyx also leaves its pool positions out of its
+  // own figure; no public list names them, so they stay counted.
+  // https://docs.apyx.fi/resources/smart-contract-addresses.md
+  "apxusd-apyx": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
+      { chain: "base", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
+      { chain: "bsc", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
+      supplyProbeChain("monad", { excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] }),
+      { chain: "solana", excludedTokenAccounts: ["HNSf85q5FVjJMfoZbXzaR5LFUuCdwhFe5zPwE7swSHLN"] },
+    ],
+    canonicalSupplyChain: "ethereum",
   },
   // Reviewed 2026-10-15: five independently deposit-backed Legacy sUSDC vaults.
   // Local held sUSDS equals each local sUSDC supply. These native liabilities

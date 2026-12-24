@@ -12,7 +12,7 @@ import * as nativeSupply from "../../../../lib/native-token-supply";
 import { TOTAL_SUPPLY_SELECTOR } from "../../../../lib/evm-selectors";
 import { CURATED_ONCHAIN_SUPPLY_EXCLUSIONS } from "../../../../lib/onchain-supply-exclusions";
 import { publicKeyBytes } from "../../../dex-liquidity/solana/program-address";
-import { SOLANA_TOKEN_PROGRAM, type SolanaAccount } from "../../../../lib/solana-observation";
+import { SOLANA_TOKEN_2022_PROGRAM, SOLANA_TOKEN_PROGRAM, type SolanaAccount } from "../../../../lib/solana-observation";
 import { restorePreferredNativeSupply } from "../../shared";
 
 const fetchEearnSuiSupplyMock = vi.hoisted(() => vi.fn());
@@ -48,6 +48,20 @@ import { fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, fetchOnChainSupplyP
 import { resolveCuratedAggregateSupplementalSupply } from "../shared";
 import * as xrplSupply from "../xrpl-supply";
 const BLOCK_HASH = `0x${"1".repeat(64)}` as const;
+const solanaMintAccount = (supply: bigint): SolanaAccount => {
+  const data = new Uint8Array(82);
+  new DataView(data.buffer).setBigUint64(36, supply, true);
+  data[44] = 6; // decimals
+  data[45] = 1; // initialized
+  return { owner: SOLANA_TOKEN_PROGRAM, data };
+};
+const solanaTokenAccount = (amount: bigint, mint: string): SolanaAccount => {
+  const data = new Uint8Array(165);
+  data.set(publicKeyBytes(mint), 0);
+  new DataView(data.buffer).setBigUint64(64, amount, true);
+  data[108] = 1; // initialized
+  return { owner: SOLANA_TOKEN_PROGRAM, data };
+};
 const expectWithheld = (warn: { mock: { calls: unknown[][] } }, metadata: Record<string, unknown>) => expect(warn.mock.calls.map(([line]) => JSON.parse(String(line))))
   .toContainEqual(expect.objectContaining({ event: "onchain-supply-contract-withheld", metadata: expect.objectContaining(metadata) }));
 beforeEach(() => {
@@ -1012,23 +1026,10 @@ describe("discovery native supply aggregates", () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const mintAddr = "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr";
     const premints = ["89LjSs8wP3EZNCKcs8aCxngQaEuyhUyGE4STkFwNgRT3", "HQHDva1bR4vqxvz6Y8yaLvqkD4AeWCDso8aJ9v5rfLHY", "A6sLLUWebvoUUnQoCiB45ktetd34iamfD8kwTsBSReAb"];
-    const makeMint = (supply: bigint): SolanaAccount => {
-      const data = new Uint8Array(82);
-      new DataView(data.buffer).setBigUint64(36, supply, true);
-      data[44] = 6; // decimals
-      data[45] = 1; // initialized
-      return { owner: SOLANA_TOKEN_PROGRAM, data };
-    };
-    const makeTokenAccount = (amount: bigint, mint = mintAddr): SolanaAccount => {
-      const data = new Uint8Array(165);
-      data.set(publicKeyBytes(mint), 0);
-      new DataView(data.buffer).setBigUint64(64, amount, true);
-      data[108] = 1; // initialized
-      return { owner: SOLANA_TOKEN_PROGRAM, data };
-    };
+    const makeTokenAccount = (amount: bigint, mint = mintAddr) => solanaTokenAccount(amount, mint);
     // The mint account, then the listed pre-mint token accounts in order.
     const solanaAccounts = (supply: bigint, ...held: (SolanaAccount | null)[]) =>
-      new Map<string, SolanaAccount | null>([[mintAddr, makeMint(supply)], ...held.map((account, i) => [premints[i], account] as const)]);
+      new Map<string, SolanaAccount | null>([[mintAddr, solanaMintAccount(supply)], ...held.map((account, i) => [premints[i], account] as const)]);
     const empty = makeTokenAccount(0n);
     const evmSupplies: Record<string, bigint> = {
       ethereum: 320_000_000_000_000n, base: 48_000_000_000_000n, avalanche: 3_600_000_000_000n,
@@ -1093,6 +1094,76 @@ describe("discovery native supply aggregates", () => {
     });
     await expect(fetchCuratedAggregateOnChainMcap(syntheticMeta, 1, buildChainRpcs()))
       .resolves.toMatchObject({ supplySource: "onchain-circulating-supply", nativeSupply: 90_000_000, observedAt: nowSec - 10 });
+
+    // A Token-2022 mint may carry the scaled-UI extension only while its multiplier is 1.
+    for (const [multiplier, nativeSupply] of [[1, 90_000_000], [2, undefined]] as const) {
+      const data = new Uint8Array(226);
+      data.set(solanaMintAccount(115_000_000_000_000n).data);
+      const view = new DataView(data.buffer);
+      data[165] = 1;
+      view.setUint16(166, 25, true);
+      view.setUint16(168, 56, true);
+      for (const offset of [202, 218]) view.setFloat64(offset, multiplier, true);
+      fetchSolanaAccountsMock.mockResolvedValueOnce({
+        accounts: new Map([[mintAddr, { owner: SOLANA_TOKEN_2022_PROGRAM, data }],
+          [premints[0], { ...makeTokenAccount(25_000_000_000_000n), owner: SOLANA_TOKEN_2022_PROGRAM }]]),
+        observedBlock: { chain: "solana", number: 472_979_267, timestamp: nowSec - 10 },
+      });
+      expect((await fetchCuratedAggregateOnChainMcap(syntheticMeta, 1, buildChainRpcs()))?.nativeSupply).toBe(nativeSupply);
+    }
+  });
+
+  it.each([
+    { label: "nets every holder on every chain", heldOnBase: 10n, failure: null },
+    { label: "withholds on a failed balance read", heldOnBase: null, failure: "legs-unreadable" },
+    { label: "withholds balances equal to supply", heldOnBase: 25n, failure: "partition-invalid" },
+    { label: "withholds balances above supply", heldOnBase: 26n, failure: "partition-invalid" },
+  ])("subtracts each chain's own reviewed holders: $label", async ({ heldOnBase, failure }) => {
+    const meta = TRACKED_META_BY_ID.get("money-defi-money")!;
+    const unit = 10n ** 18n;
+    const perHolder: Record<string, bigint | null> = { arbitrum: 2n, optimism: 4n, base: heldOnBase };
+    const pin = (chain: string | null | undefined) => `0x${chain === "arbitrum" ? "a" : chain === "base" ? "b" : "c"}${"1".repeat(63)}` as const;
+    vi.mocked(evmRpc.fetchEvmBlockHeader).mockImplementation(async (chain) =>
+      ({ number: 123, hash: pin(chain), timestamp: Math.floor(Date.now() / 1000) - 30 }) as never);
+    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (chain, _contract, data) => {
+      const held = perHolder[chain!];
+      return data === TOTAL_SUPPLY_SELECTOR ? 100n * unit : held && held * unit;
+    });
+    const onFailure = vi.fn();
+    const result = await fetchCuratedAggregateOnChainMcap(meta, 1, buildChainRpcs(), undefined, undefined, onFailure);
+    if (failure) {
+      expect(result).toBeNull();
+      expect(onFailure).toHaveBeenCalledWith(failure);
+      // The single-contract retry must not publish a one-chain coin's gross supply instead.
+      await expect(fetchOnChainMcap(TRACKED_META_BY_ID.get("lisusd-lista")!, 1, buildChainRpcs())).resolves.toBeNull();
+      return;
+    }
+    expect(result).toMatchObject({ nativeSupply: 230, supplySource: "onchain-circulating-supply", observedAtKind: "pinned-state" });
+    expect(Object.values(result!.chainCirculating!).map(({ current }) => current)).toEqual([90, 80, 60]);
+    const { calls } = vi.mocked(evmRpc.fetchEvmUint256AtBlock).mock;
+    for (const [chain, , , , options] of calls) expect(options?.stateBlockHash).toBe(pin(chain));
+    expect(calls.filter(([, , data]) => data !== TOTAL_SUPPLY_SELECTOR).map(([chain, , data]) => `${chain} 0x${data.slice(-40)}`).sort())
+      .toEqual(onchainSupplyProbe.REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id].aggregateContracts!
+        .flatMap(({ chain, excludedHolders }) => excludedHolders!.map((holder) => `${chain} ${holder}`)).sort());
+  });
+
+  it("takes stock held on a bridged chain out of that chain and out of the canonical total", async () => {
+    const meta = TRACKED_META_BY_ID.get("apxusd-apyx")!;
+    const legs = onchainSupplyProbe.selectCuratedAggregateOnchainSupplyProbeContracts(meta)!
+      .filter(({ config }) => ["ethereum", "base", "solana"].includes(config.chain));
+    vi.spyOn(onchainSupplyProbe, "selectCuratedAggregateOnchainSupplyProbeContracts").mockReturnValue(legs);
+    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (chain, _contract, data) =>
+      (chain === "ethereum" ? data === TOTAL_SUPPLY_SELECTOR ? 1000n : 200n : data === TOTAL_SUPPLY_SELECTOR ? 100n : 40n) * 10n ** 18n);
+    const { config, contract } = legs.at(-1)!;
+    fetchSolanaAccountsMock.mockReset().mockResolvedValue({
+      accounts: new Map([[contract.address, solanaMintAccount(50_000_000n)],
+        [config.excludedTokenAccounts![0], solanaTokenAccount(10_000_000n, contract.address)]]),
+      observedBlock: { chain: "solana", number: 1, timestamp: Math.floor(Date.now() / 1000) - 30 },
+    });
+    await expect(fetchCuratedAggregateOnChainMcap(meta, 1, buildChainRpcs())).resolves.toMatchObject({
+      mcap: 750, nativeSupply: 750,
+      chainCirculating: { Ethereum: { current: 650 }, Base: { current: 60 }, Solana: { current: 40 } },
+    });
   });
 
   it("enforces EIP-1898 clocks across BRLA's live EVM chains and steps back on 1s Polygon validator skew", async () => {
