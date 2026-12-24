@@ -224,6 +224,8 @@ describe("collectConfirmationEvidence DEX source grouping and freshness", () => 
   });
 });
 
+const dexQuote = (price: number, tvlUsd: number, protocol: string, sourceFamily: string) => ({ price, tvlUsd, protocol, sourceFamily });
+
 describe("collectConfirmationEvidence pool challenger status classification", () => {
   it("withholds pools, protocol votes and aggregates that overlap retained pending sources", async () => {
     const poolKey = poolAddress("1");
@@ -308,14 +310,14 @@ describe("collectConfirmationEvidence pool challenger status classification", ()
   });
 
   const poolCases = [
-    { label: "reports poolStatus='contradict' when at least one qualifying pool is opposite-direction above bar", values: [{ price: 0.997, tvlUsd: 5_000_000, protocol: "curve", sourceFamily: "curve" }, { price: 1.012, tvlUsd: 5_000_000, protocol: "uniswap", sourceFamily: "uniswap" }], status: "contradict", opposing: "pool:uniswap:uniswap", confirmations: 0 },
-    { label: "withholds a clocked high-TVL pool with legacy placeholder identity", values: [{ price: 0.98, tvlUsd: 6_000_000, protocol: "unknown", sourceFamily: "legacy-challenger-pools" }], status: "insufficient", confirmations: 0 },
-    { label: "reports poolStatus='confirm' with highTvl=true when a single qualifying pool has TVL >= $5M", values: [{ price: 0.98, tvlUsd: 6_000_000, protocol: "curve", sourceFamily: "curve" }], status: "confirm", confirmations: 1 },
-    { label: "reports poolStatus='recover' only when every qualifying pool is under the secondary bar", values: [{ price: 0.998, tvlUsd: 5_000_000, protocol: "curve", sourceFamily: "curve" }, { price: 0.999, tvlUsd: 5_000_000, protocol: "uniswap", sourceFamily: "uniswap" }], status: "recover", opposing: "pool:curve:curve", confirmations: 0 },
+    { label: "reports poolStatus='contradict' when at least one qualifying pool is opposite-direction above bar", values: [dexQuote(0.997, 5_000_000, "curve", "curve"), dexQuote(1.012, 5_000_000, "uniswap", "uniswap")], status: "contradict", opposing: "pool:uniswap:uniswap", confirmations: 0 },
+    { label: "withholds a clocked high-TVL pool with legacy placeholder identity", values: [dexQuote(0.98, 6_000_000, "unknown", "legacy-challenger-pools")], status: "insufficient", confirmations: 0 },
+    { label: "reports poolStatus='confirm' with highTvl=true when a single qualifying pool has TVL >= $5M", values: [dexQuote(0.98, 6_000_000, "curve", "curve")], status: "confirm", confirmations: 1 },
+    { label: "reports poolStatus='recover' only when every qualifying pool is under the secondary bar", values: [dexQuote(0.998, 5_000_000, "curve", "curve"), dexQuote(0.999, 5_000_000, "uniswap", "uniswap")], status: "recover", opposing: "pool:curve:curve", confirmations: 0 },
     // 2026-09-24 (vchf-vnx): two dormant diverging protocol groups (24h volume 0,
     // provider-reported reserves carrying a months-old price) must not confirm a
     // depeg while four independent protocols sit inside the bar.
-    { label: "withholds poolStatus='confirm' when two diverging groups are outvoted by four inside-bar groups", values: [{ price: 0.98, tvlUsd: 1_000_000, protocol: "uniswap-v3", sourceFamily: "cg_onchain" }, { price: 0.979, tvlUsd: 1_000_000, protocol: "kongswap", sourceFamily: "cg_onchain" }, { price: 0.997, tvlUsd: 1_000_000, protocol: "icpswap", sourceFamily: "cg_onchain" }, { price: 0.9975, tvlUsd: 1_000_000, protocol: "raydium", sourceFamily: "direct_api" }, { price: 0.998, tvlUsd: 1_000_000, protocol: "aerodrome", sourceFamily: "direct_api" }, { price: 0.9985, tvlUsd: 1_000_000, protocol: "meteora", sourceFamily: "cg_onchain" }], status: "insufficient", confirmations: 0 },
+    { label: "withholds poolStatus='confirm' when two diverging groups are outvoted by four inside-bar groups", values: [dexQuote(0.98, 1_000_000, "uniswap-v3", "cg_onchain"), dexQuote(0.979, 1_000_000, "kongswap", "cg_onchain"), dexQuote(0.997, 1_000_000, "icpswap", "cg_onchain"), dexQuote(0.9975, 1_000_000, "raydium", "direct_api"), dexQuote(0.998, 1_000_000, "aerodrome", "direct_api"), dexQuote(0.9985, 1_000_000, "meteora", "cg_onchain")], status: "insufficient", confirmations: 0 },
   ];
   it.each(poolCases)("$label", async ({ values, status, opposing, confirmations }) => {
     const evidence = await collect(noOffchain({ poolChallengers: pools(values.map((pool) => ({ ...pool, observedAt: NOW_SEC - 30 }))) }));
@@ -333,7 +335,7 @@ describe("collectConfirmationEvidence pool challenger status classification", ()
 
   it.each([0, 1, 2])("applies the opposing-group vote to a high-TVL confirmer against %s recovering groups", async (opposingCount) => {
     const values = [
-      { price: 0.8, tvlUsd: 6_000_000, protocol: "curve", sourceFamily: "curve" },
+      dexQuote(0.8, 6_000_000, "curve", "curve"),
       ...["uniswap", "aerodrome"].slice(0, opposingCount).map((protocol) => ({
         price: 1, tvlUsd: 6_000_000, protocol, sourceFamily: protocol,
       })),
@@ -450,7 +452,7 @@ describe("collectConfirmationEvidence recover and opposing classification", () =
   });
 
   it("ignores pool challengers with unusable prices instead of classifying them", async () => {
-    const evidence = await collect(noOffchain({ poolChallengers: pools([{ price: 0, tvlUsd: 6_000_000, protocol: "curve", sourceFamily: "curve" }]) }));
+    const evidence = await collect(noOffchain({ poolChallengers: pools([dexQuote(0, 6_000_000, "curve", "curve")]) }));
     expect(evidence.poolStatus).toBe("insufficient");
     expect(evidence.poolConfirmations).toEqual([]);
     expect(evidence.confirmingSources).toEqual([]);

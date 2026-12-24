@@ -340,6 +340,22 @@ describe("allocateDdrRunId", () => {
   });
 });
 
+const liveRedemptionRun = () => ({
+  match: "FROM redemption_backstop_runs",
+  rows: [
+    {
+      run_id: "run-live",
+      completed_at: NOW_SEC - 30,
+      expected_count: 1,
+      written_count: 1,
+      min_updated_at: NOW_SEC - 60,
+      max_updated_at: NOW_SEC - 60,
+      methodology_version: "4.07",
+      metadata_json: null,
+    },
+  ],
+});
+
 describe("loadDdrContext", () => {
   it.each([
     { priceSource: "coingecko", priceObservedAtMode: "nominal_reference", expected: null },
@@ -639,21 +655,7 @@ describe("loadDdrContext", () => {
           },
         ],
       },
-      {
-        match: "FROM redemption_backstop_runs",
-        rows: [
-          {
-            run_id: "run-live",
-            completed_at: NOW_SEC - 30,
-            expected_count: 1,
-            written_count: 1,
-            min_updated_at: NOW_SEC - 60,
-            max_updated_at: NOW_SEC - 60,
-            methodology_version: "4.07",
-            metadata_json: null,
-          },
-        ],
-      },
+      liveRedemptionRun(),
       {
         match: "FROM redemption_backstop_run_rows",
         rows: [
@@ -846,21 +848,7 @@ describe("loadDdrContext", () => {
     const db = mockResolverD1([
       ...publishedDewsConfigs(),
       stablecoinsCache(NOW_SEC),
-      {
-        match: "FROM redemption_backstop_runs",
-        rows: [
-          {
-            run_id: "run-live",
-            completed_at: NOW_SEC - 30,
-            expected_count: 1,
-            written_count: 1,
-            min_updated_at: NOW_SEC - 60,
-            max_updated_at: NOW_SEC - 60,
-            methodology_version: "4.07",
-            metadata_json: null,
-          },
-        ],
-      },
+      liveRedemptionRun(),
       {
         match: "FROM redemption_backstop_run_rows",
         rows: [],

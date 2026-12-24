@@ -95,22 +95,24 @@ describe("measured deployment policy registry", () => {
   });
 });
 
+const expectScoreEligible = (adapter: string, chain: string, eligible: boolean) => expect(isDexMeasuredExecutionDeploymentScoreEligible(adapter, chain)).toBe(eligible);
+
 describe("measured execution deployment registry", () => {
   it("activates the owner-ratified QuoterV2 cohorts", () => {
-    expect(isDexMeasuredExecutionDeploymentScoreEligible("uniswap-v3-quoter-v2", "ethereum")).toBe(true);
-    expect(isDexMeasuredExecutionDeploymentScoreEligible("uniswap-v3-quoter-v2", "Ethereum")).toBe(true);
-    expect(isDexMeasuredExecutionDeploymentScoreEligible("uniswap-v3-quoter-v2", "CeLo")).toBe(true);
-    expect(isDexMeasuredExecutionDeploymentScoreEligible("uniswap-v3-quoter-v2", "optimism")).toBe(false);
-    expect(isDexMeasuredExecutionDeploymentScoreEligible("pancakeswap-v3-quoter-v2", "bsc")).toBe(true);
-    expect(isDexMeasuredExecutionDeploymentScoreEligible("aerodrome-slipstream-quoter-v2", "base")).toBe(true);
+    expectScoreEligible("uniswap-v3-quoter-v2", "ethereum", true);
+    expectScoreEligible("uniswap-v3-quoter-v2", "Ethereum", true);
+    expectScoreEligible("uniswap-v3-quoter-v2", "CeLo", true);
+    expectScoreEligible("uniswap-v3-quoter-v2", "optimism", false);
+    expectScoreEligible("pancakeswap-v3-quoter-v2", "bsc", true);
+    expectScoreEligible("aerodrome-slipstream-quoter-v2", "base", true);
   });
 
   it("keeps unratified deployments shadow-only fail-closed", () => {
-    expect(isDexMeasuredExecutionDeploymentScoreEligible("uniswap-v3-quoter-v2", "linea")).toBe(false);
-    expect(isDexMeasuredExecutionDeploymentScoreEligible("uniswap-v3-quoter-v2", "bsc")).toBe(false);
-    expect(isDexMeasuredExecutionDeploymentScoreEligible("uniswap-v3-quoter-v2", "base")).toBe(false);
-    expect(isDexMeasuredExecutionDeploymentScoreEligible("raydium", "solana")).toBe(false);
-    expect(isDexMeasuredExecutionDeploymentScoreEligible("", "")).toBe(false);
+    expectScoreEligible("uniswap-v3-quoter-v2", "linea", false);
+    expectScoreEligible("uniswap-v3-quoter-v2", "bsc", false);
+    expectScoreEligible("uniswap-v3-quoter-v2", "base", false);
+    expectScoreEligible("raydium", "solana", false);
+    expectScoreEligible("", "", false);
   });
 
   it("keeps the retired Optimism Uniswap QuoterV2 lane unscheduled", () => {

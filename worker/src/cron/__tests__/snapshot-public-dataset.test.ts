@@ -172,6 +172,12 @@ function activeV9(updatedAt = NOW_SEC) {
   };
 }
 
+async function snapshotDegraded(db: D1Database) {
+  const result = await snapshotPublicDataset(db);
+  expect(result.status).toBe("degraded");
+  return result;
+}
+
 describe("snapshotPublicDataset", () => {
   it("quarantines invalid DEX coverage per row without discarding valid snapshot rows", async () => {
     const db = buildDb([
@@ -208,8 +214,7 @@ describe("snapshotPublicDataset", () => {
 
   it("degrades gracefully when the stablecoins cache is missing", async () => {
     const db = mockD1([{ match: "FROM cache WHERE key", rows: [] }]);
-    const result = await snapshotPublicDataset(db);
-    expect(result.status).toBe("degraded");
+    const result = await snapshotDegraded(db);
     expect(result.itemCount).toBe(0);
     expect(result.metadata).toContain("stablecoins_cache_unavailable");
 
@@ -495,9 +500,7 @@ describe("snapshotPublicDataset", () => {
       .mockResolvedValue(activeV9(NOW_SEC - SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC - 1));
     const db = buildDb();
 
-    const result = await snapshotPublicDataset(db);
-
-    expect(result.status).toBe("degraded");
+    const result = await snapshotDegraded(db);
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
       reason: "active_safety_score_unavailable",
       sourceReason: "stale-cache",
@@ -588,8 +591,7 @@ describe("snapshotPublicDataset", () => {
       { match: "FROM stability_index", rows: [], first },
     ]);
 
-    const result = await snapshotPublicDataset(db);
-    expect(result.status).toBe("degraded");
+    const result = await snapshotDegraded(db);
     expect(result.metadata).toContain(reason);
     expect(getInsertBinds(db)).toBeUndefined();
   });
@@ -609,8 +611,7 @@ describe("snapshotPublicDataset", () => {
       { match: "INSERT OR IGNORE INTO public_snapshots", rows: [] },
     ]);
 
-    const result = await snapshotPublicDataset(db);
-    expect(result.status).toBe("degraded");
+    const result = await snapshotDegraded(db);
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
       reason: "public_snapshot_section_read_failed",
       missingSections: ["dews"],
@@ -630,9 +631,7 @@ describe("snapshotPublicDataset", () => {
       { match: "SELECT stablecoin_id, total_tvl_usd", rows: DEX_ROWS },
     ]);
 
-    const result = await snapshotPublicDataset(db);
-
-    expect(result.status).toBe("degraded");
+    const result = await snapshotDegraded(db);
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
       reason: "public_snapshot_section_read_failed",
       missingSections: ["dews"],
@@ -660,9 +659,7 @@ describe("snapshotPublicDataset", () => {
       liquidityRows,
     ]);
 
-    const result = await snapshotPublicDataset(db);
-
-    expect(result.status).toBe("degraded");
+    const result = await snapshotDegraded(db);
     expect(JSON.parse(String(result.metadata))).toMatchObject({
       reason: "public_snapshot_section_read_failed",
       missingSections: [section],
@@ -673,9 +670,7 @@ describe("snapshotPublicDataset", () => {
 
   it("does not seal a day whose liquidity export is smaller than the published generation", async () => {
     const db = buildDb(DEX_ROWS, 1, { current_row_count: 2 });
-    const result = await snapshotPublicDataset(db);
-
-    expect(result.status).toBe("degraded");
+    const result = await snapshotDegraded(db);
     expect(JSON.parse(String(result.metadata))).toMatchObject({
       reason: "public_snapshot_section_incomplete",
       snapshotDate: ISO_DATE,
@@ -697,9 +692,7 @@ describe("snapshotPublicDataset", () => {
       { match: "SELECT stablecoin_id, total_tvl_usd", rows: [...DEX_ROWS] },
     ]);
 
-    const result = await snapshotPublicDataset(db);
-
-    expect(result.status).toBe("degraded");
+    const result = await snapshotDegraded(db);
     expect(JSON.parse(String(result.metadata))).toMatchObject({
       reason: "public_snapshot_section_incomplete",
       incompleteSections: [{ section: "dews", reason: "dews-generation-stale:4000s>3600s" }],

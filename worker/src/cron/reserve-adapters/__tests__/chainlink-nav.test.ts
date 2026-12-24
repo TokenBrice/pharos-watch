@@ -477,6 +477,14 @@ describe("chronicle-nav BUIDL binding", () => {
   });
 });
 
+const buidlFundShares = () => ({
+  navScope: "native-fund-share" as const,
+  consumerAddress: BUIDL_CONSUMER,
+  tokenAddress: BUIDL_TOKEN,
+  assetLabel: "BlackRock BUIDL fund shares",
+  assetRisk: "low" as const,
+});
+
 describe("adaptChronicleNavResponse", () => {
   it("rejects a zero NAV value", () => {
     expect(() => adaptChronicleNavResponse(
@@ -491,13 +499,7 @@ describe("adaptChronicleNavResponse", () => {
         tokenDecimals: 6,
         updatedAt: NOW_SEC,
       },
-      {
-        navScope: "native-fund-share",
-        consumerAddress: BUIDL_CONSUMER,
-        tokenAddress: BUIDL_TOKEN,
-        assetLabel: "BlackRock BUIDL fund shares",
-        assetRisk: "low",
-      },
+      buidlFundShares(),
     )).toThrow("zero or negative NAV");
   });
 
@@ -517,13 +519,7 @@ describe("adaptChronicleNavResponse", () => {
         tokenDecimals: 6,
         updatedAt: NOW_SEC,
       },
-      {
-        navScope: "native-fund-share",
-        consumerAddress: BUIDL_CONSUMER,
-        tokenAddress: BUIDL_TOKEN,
-        assetLabel: "BlackRock BUIDL fund shares",
-        assetRisk: "low",
-      },
+      buidlFundShares(),
     );
 
     expectWarningEffect(result, "mixed-supply-decimals", "degraded");
@@ -548,10 +544,7 @@ describe("adaptChronicleNavResponse", () => {
         ],
         omittedNonEvmChains: [], omittedNoRpcChains: [], omittedReadFailureChains: [],
       },
-    }, {
-      navScope: "native-fund-share", consumerAddress: BUIDL_CONSUMER, tokenAddress: BUIDL_TOKEN,
-      assetLabel: "BlackRock BUIDL fund shares", assetRisk: "low",
-    });
+    }, buidlFundShares());
     expect(result.metadata).toMatchObject({
       totalSupplyRaw: second === 0n ? "1000000" : "2000000",
       totalSupplyFormatted: second === 0n ? "1" : "2", tokenDecimals: 6,

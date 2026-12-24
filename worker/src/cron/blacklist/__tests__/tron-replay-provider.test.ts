@@ -231,6 +231,8 @@ describe("validateTronTransferPaginationUrl", () => {
   });
 });
 
+const fetchWindow = (ctx: TronReplayProviderContext, limit: number) => fetchTronTransferWindow(ctx, ACCOUNT, CONTRACT, WINDOW_START, WINDOW_END, limit);
+
 describe("fetchTronTransferWindow", () => {
   it.each([200, 201])("rejects %s raw terminal records without continuation even when none are transfers", async (length) => {
     const records = Array.from({ length }, (_, index) => ({
@@ -239,7 +241,7 @@ describe("fetchTronTransferWindow", () => {
     }));
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(transferPage(records)));
     const ctx = providerContext();
-    await expect(fetchTronTransferWindow(ctx, ACCOUNT, CONTRACT, WINDOW_START, WINDOW_END, 10))
+    await expect(fetchWindow(ctx, 10))
       .rejects.toMatchObject({ errorClass: "provider_null" });
     expect(ctx.pagesFetched.count).toBe(1);
   });
@@ -247,7 +249,7 @@ describe("fetchTronTransferWindow", () => {
   it("preserves explicit page-cap truncation when continuation exists", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(transferPage([], windowUrl("page2"))));
     const ctx = providerContext();
-    expect(await fetchTronTransferWindow(ctx, ACCOUNT, CONTRACT, WINDOW_START, WINDOW_END, 1))
+    expect(await fetchWindow(ctx, 1))
       .toMatchObject({ complete: false, stopped: false });
     expect(ctx.pagesFetched.count).toBe(1);
   });
@@ -263,7 +265,7 @@ describe("fetchTronTransferWindow", () => {
       .mockResolvedValueOnce(transferPage([]));
     vi.stubGlobal("fetch", fetch);
     const ctx = providerContext();
-    await expect(fetchTronTransferWindow(ctx, ACCOUNT, CONTRACT, WINDOW_START, WINDOW_END, 10))
+    await expect(fetchWindow(ctx, 10))
       .rejects.toMatchObject({ errorClass: "provider_null" });
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(ctx.pagesFetched.count).toBe(1);
@@ -277,7 +279,7 @@ describe("fetchTronTransferWindow", () => {
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [], meta: { at: first, links: { next: windowUrl("page2") } } }))
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [], meta: { at: second } })));
     const ctx = providerContext();
-    const window = await fetchTronTransferWindow(ctx, ACCOUNT, CONTRACT, WINDOW_START, WINDOW_END, 10);
+    const window = await fetchWindow(ctx, 10);
     expect(window).toMatchObject({ complete: true, stopped: false, watermarkMs: WINDOW_END - 1 });
     expect(ctx.pagesFetched.count).toBe(2);
   });
@@ -296,7 +298,7 @@ describe("fetchTronTransferWindow", () => {
     }));
 
     const ctx = providerContext();
-    const window = await fetchTronTransferWindow(ctx, ACCOUNT, CONTRACT, WINDOW_START, WINDOW_END, 10);
+    const window = await fetchWindow(ctx, 10);
     expect(window.complete).toBe(true);
     expect(window.stopped).toBe(false);
     expect(ctx.pagesFetched.count).toBe(2);
@@ -316,7 +318,7 @@ describe("fetchTronTransferWindow", () => {
     }));
 
     await expect(
-      fetchTronTransferWindow(ctx, ACCOUNT, CONTRACT, WINDOW_START, WINDOW_END, 10),
+      fetchWindow(ctx, 10),
     ).rejects.toThrow(/HTTP 400/);
     expect(ctx.pagesFetched.count).toBe(2);
   });
@@ -325,7 +327,7 @@ describe("fetchTronTransferWindow", () => {
     vi.stubGlobal("fetch", vi.fn(async () => transferPage([], windowUrl("fp1"))));
 
     const ctx = providerContext({ shouldStop: () => true });
-    const window = await fetchTronTransferWindow(ctx, ACCOUNT, CONTRACT, WINDOW_START, WINDOW_END, 10);
+    const window = await fetchWindow(ctx, 10);
     expect(window.complete).toBe(false);
     expect(window.stopped).toBe(true);
     expect(window.watermarkMs).toBe(0);

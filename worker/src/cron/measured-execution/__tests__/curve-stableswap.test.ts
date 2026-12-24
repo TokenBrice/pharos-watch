@@ -47,6 +47,21 @@ const BLOCK_NUMBER = 25_601_051;
 const BLOCK_TIMESTAMP = 1_784_877_491;
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
+const encodeCoins = (policy: typeof CURVE_3POOL_STABLESWAP_POLICY) => encodeFunctionResult({
+  abi: REGISTRY_ABI,
+  functionName: "get_coins",
+  result: [
+    policy.poolTokens[0].address,
+    policy.poolTokens[1].address,
+    policy.poolTokens[2].address,
+    ZERO_ADDRESS,
+    ZERO_ADDRESS,
+    ZERO_ADDRESS,
+    ZERO_ADDRESS,
+    ZERO_ADDRESS,
+  ],
+});
+
 function registryProof(): DexMeasuredExecutionRegistryBindingProof {
   const policy = CURVE_3POOL_STABLESWAP_POLICY;
   const lpTokenCallData = encodeFunctionData({
@@ -72,20 +87,7 @@ function registryProof(): DexMeasuredExecutionRegistryBindingProof {
       result: policy.lpTokenAddress,
     }).toLowerCase() as `0x${string}`,
     registryCoinsCallData,
-    registryCoinsReturnData: encodeFunctionResult({
-      abi: REGISTRY_ABI,
-      functionName: "get_coins",
-      result: [
-        policy.poolTokens[0].address,
-        policy.poolTokens[1].address,
-        policy.poolTokens[2].address,
-        ZERO_ADDRESS,
-        ZERO_ADDRESS,
-        ZERO_ADDRESS,
-        ZERO_ADDRESS,
-        ZERO_ADDRESS,
-      ],
-    }).toLowerCase() as `0x${string}`,
+    registryCoinsReturnData: encodeCoins(policy).toLowerCase() as `0x${string}`,
     poolCoinsProof: policy.poolTokens.map((token, index) => ({
       index,
       ...poolCoinProof(index, token.address),
@@ -273,20 +275,7 @@ describe("Curve legacy StableSwap 3pool policy", () => {
               functionName: "get_lp_token",
               result: policy.lpTokenAddress,
             })
-          : encodeFunctionResult({
-              abi: REGISTRY_ABI,
-              functionName: "get_coins",
-              result: [
-                policy.poolTokens[0].address,
-                policy.poolTokens[1].address,
-                policy.poolTokens[2].address,
-                ZERO_ADDRESS,
-                ZERO_ADDRESS,
-                ZERO_ADDRESS,
-                ZERO_ADDRESS,
-                ZERO_ADDRESS,
-              ],
-            });
+          : encodeCoins(policy);
       }
       if (address === policy.poolAddress) {
         const decoded = decodeFunctionData({ abi: POOL_ABI, data: callData as `0x${string}` });

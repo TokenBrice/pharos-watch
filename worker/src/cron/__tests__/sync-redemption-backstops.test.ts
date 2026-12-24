@@ -117,6 +117,13 @@ vi.mock("@shared/lib/redemption-backstops", async (importOriginal) => {
   };
 });
 
+async function runWithStatus(status: string) {
+  const { result, meta } = await runSync();
+
+  expect(result.status).toBe(status);
+  return meta;
+}
+
 describe("syncRedemptionBackstops", () => {
   beforeEach(() => {
     const now = Math.floor(Date.now() / 1000);
@@ -271,9 +278,7 @@ describe("syncRedemptionBackstops", () => {
     resolveRedemptionBackstopEntryMock.mockRejectedValue(new Error(
       `USDfr par observer: route state unavailable https://rpc.example/private-key token=private-token ${"x".repeat(400)}`,
     ));
-    const { result, meta } = await runSync();
-
-    expect(result.status).toBe("error");
+    const meta = await runWithStatus("error");
     expect(Object.keys(meta.sourceFailureReasons)).toEqual(configuredIdsMock.slice(0, 25));
     expect(meta.sourceFailureReasonsTruncated).toBe(true);
     for (const reason of Object.values(meta.sourceFailureReasons) as { code: string; message: string }[]) {
@@ -618,8 +623,7 @@ describe("syncRedemptionBackstops", () => {
 
   it("continues with degraded static rows when optional DEX preload fails", async () => {
     loadDexLiquidityScoresMock.mockRejectedValueOnce(new Error("dex unavailable"));
-    const { result, meta } = await runSync();
-    expect(result.status).toBe("degraded");
+    const meta = await runWithStatus("degraded");
     expect(resolveRedemptionBackstopEntryMock).toHaveBeenCalledWith(
       expect.anything(), expect.objectContaining({ id: "cusd-cap" }), null, expect.any(Number), expect.anything(),
     );
@@ -631,8 +635,7 @@ describe("syncRedemptionBackstops", () => {
   it.each(["accepted-reserve-view-unavailable", "accepted-reserve-view-invalid"] as const)("writes no run when accepted input is %s", async (reason) => {
     const { AcceptedReserveViewError } = await import("../../lib/accepted-reserve-generation");
     loadAcceptedReserveGenerationMock.mockRejectedValueOnce(new AcceptedReserveViewError(reason));
-    const { result, meta } = await runSync();
-    expect(result.status).toBe("error");
+    const meta = await runWithStatus("error");
     expect(meta.reason).toBe(reason);
     expect(resolveRedemptionBackstopEntryMock).not.toHaveBeenCalled();
     expect(upsertRedemptionBackstopSnapshotsMock).not.toHaveBeenCalled();
@@ -676,8 +679,7 @@ describe("syncRedemptionBackstops", () => {
     resolveRedemptionBackstopEntryMock.mockResolvedValueOnce(makeResolvedSnapshot("cusd-cap", now, {
       score: null, resolutionState: "impaired", routeStatus: "degraded", routeStatusSource: "market-implied", modelConfidence: "low",
     }));
-    const { result, meta } = await runSync();
-    expect(result.status).toBe("ok");
+    const meta = await runWithStatus("ok");
     expect(upsertRedemptionBackstopSnapshotsMock).toHaveBeenCalledOnce();
     expect(meta).toMatchObject({ resolved: 0, unresolved: 1, unresolvedCritical: 0, availabilityDegraded: 1 });
   });
@@ -708,8 +710,7 @@ describe("syncRedemptionBackstops", () => {
   it("errors when every configured route is absent from the active stablecoins cache", async () => {
     configuredIdsMock = ["iusd-infinifi"];
     mockStablecoins([makeAsset({ id: "cusd-cap", symbol: "CUSD", circulating: { peggedUSD: 10_000_000 } })]);
-    const { result, meta } = await runSync();
-    expect(result.status).toBe("error");
+    const meta = await runWithStatus("error");
     expect(upsertRedemptionBackstopSnapshotsMock).not.toHaveBeenCalled();
     expect(meta).toMatchObject({
       activeConfigured: 0, activeResolved: 0, coverageRatio: 0, cacheAbsentConfigured: 1, missingFromCache: ["iusd-infinifi"],
@@ -721,8 +722,7 @@ describe("syncRedemptionBackstops", () => {
     resolveRedemptionBackstopEntryMock
       .mockResolvedValueOnce(makeResolvedSnapshot("cusd-cap", now))
       .mockResolvedValueOnce(makeMissingCapacitySnapshot("iusd-infinifi", now, { dexLiquidityScore: 47, feeModelKind: "undisclosed-reviewed" }));
-    const { result, meta } = await runSync();
-    expect(result.status).toBe("ok");
+    const meta = await runWithStatus("ok");
     expect(meta).toMatchObject({
       resolved: 1, unresolved: 1, unresolvedMissingCapacity: 1, unresolvedCritical: 0, missingCapacityOkThreshold: 1,
       familyMissingCapacityBy: { "basket-redeem": 1 }, providerMissingCapacityBy: { "reserve-sync-metadata": 1 },
@@ -734,8 +734,7 @@ describe("syncRedemptionBackstops", () => {
     configuredIdsMock = ["cusd-cap"];
     mockStablecoins([makeAsset({ id: "cusd-cap", symbol: "CUSD", circulating: { peggedUSD: 10_000_000 } })], now);
     resolveRedemptionBackstopEntryMock.mockResolvedValueOnce(makeMissingCapacitySnapshot("cusd-cap", now));
-    const { result, meta } = await runSync();
-    expect(result.status).toBe("error");
+    const meta = await runWithStatus("error");
     expect(upsertRedemptionBackstopSnapshotsMock).not.toHaveBeenCalled();
     expect(meta).toMatchObject({ resolved: 0, unresolvedMissingCapacity: 1, unresolvedCritical: 0 });
   });
@@ -749,8 +748,7 @@ describe("syncRedemptionBackstops", () => {
     resolveRedemptionBackstopEntryMock.mockImplementation((_db: unknown, asset: { id: string }) =>
       Promise.resolve(unresolvedIds.has(asset.id) ? makeMissingCapacitySnapshot(asset.id, now) : makeResolvedSnapshot(asset.id, now)),
     );
-    const { result, meta } = await runSync();
-    expect(result.status).toBe("ok");
+    const meta = await runWithStatus("ok");
     expect(meta).toMatchObject({
       resolved: 98, unresolved: 3, unresolvedMissingCapacity: 3, unresolvedCritical: 0, missingCapacityOkThreshold: 2,
       familyMissingCapacityBy: { "basket-redeem": 3 }, providerMissingCapacityBy: { "reserve-sync-metadata": 3 },
@@ -774,8 +772,7 @@ describe("syncRedemptionBackstops", () => {
     resolveRedemptionBackstopEntryMock.mockImplementation((_db: unknown, asset: { id: string }) =>
       Promise.resolve(missing[asset.id] ? makeMissingCapacitySnapshot(asset.id, now, missing[asset.id]) : makeResolvedSnapshot(asset.id, now)),
     );
-    const { result, meta } = await runSync();
-    expect(result.status).toBe("ok");
+    const meta = await runWithStatus("ok");
     expect(meta).toMatchObject({
       unresolvedMissingCapacity: 7, structuralMissingCapacity: 6, missingCapacityOkThreshold: 1,
       structuralMissingCapacityBy: { "unquantified-model": 5, "settlement-bound-unproven": 1 },
@@ -799,8 +796,7 @@ describe("syncRedemptionBackstops", () => {
     resolveRedemptionBackstopEntryMock
       .mockResolvedValueOnce(makeResolvedSnapshot("cusd-cap", 1_700_000_000))
       .mockRejectedValueOnce(new Error("resolver blew up"));
-    const { result, meta } = await runSync();
-    expect(result.status).toBe("degraded");
+    const meta = await runWithStatus("degraded");
     expect(buildFailedRedemptionBackstopEntryMock).toHaveBeenCalledWith(
       "iusd-infinifi", expect.objectContaining({ routeFamily: "basket-redeem" }), expect.any(Number),
     );
@@ -821,8 +817,7 @@ describe("syncRedemptionBackstops", () => {
       map: { "cusd-cap": { liquidityScore: 29 }, "iusd-infinifi": { liquidityScore: 47 } },
       latestUpdatedAt: staleNow - 14_401,
     });
-    const { result, meta } = await runSync();
-    expect(result.status).toBe("degraded");
+    const meta = await runWithStatus("degraded");
     expect(resolveRedemptionBackstopEntryMock).toHaveBeenCalledWith(
       expect.anything(), expect.objectContaining({ id: "cusd-cap" }), 29, expect.any(Number),
       expect.not.objectContaining({ suppressEffectiveExitScore: expect.anything() }),
@@ -836,15 +831,13 @@ describe("syncRedemptionBackstops", () => {
       map: { "cusd-cap": { liquidityScore: 29 }, "iusd-infinifi": { liquidityScore: 47 } },
       latestUpdatedAt: now + 60,
     });
-    const { result, meta } = await runSync();
-    expect(result.status).toBe("degraded");
+    const meta = await runWithStatus("degraded");
     expect(meta).toMatchObject({ liquidityStale: true, reason: "liquidity-evidence-stale" });
   });
 
   it("marks missing DEX liquidity snapshots as stale", async () => {
     loadDexLiquidityScoresMock.mockResolvedValue({ map: {}, latestUpdatedAt: null });
-    const { result, meta } = await runSync();
-    expect(result.status).toBe("degraded");
+    const meta = await runWithStatus("degraded");
     expect(resolveRedemptionBackstopEntryMock).toHaveBeenCalledWith(
       expect.anything(), expect.objectContaining({ id: "cusd-cap" }), null, expect.any(Number), expect.anything(),
     );

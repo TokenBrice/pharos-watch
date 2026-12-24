@@ -28,6 +28,10 @@ function installDwellirHooks() {
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 }
 
+function endpointBase(network: string) {
+  return DWELLIR_NATIVE_ENDPOINTS.find(entry => entry.network === network)!.baseUrl;
+}
+
 describe("native Dwellir supported-operation preference", () => {
   installDwellirHooks();
 
@@ -110,7 +114,7 @@ describe("native Dwellir supported-operation preference", () => {
   });
 
   it("tries Dwellir Starknet first, then configured and PublicNode fallbacks with unchanged block semantics", async () => {
-    const base = DWELLIR_NATIVE_ENDPOINTS.find(entry => entry.network === "starknet")!.baseUrl;
+    const base = endpointBase("starknet");
     const fetcher = mockFetch([
       { match: base, body: { result: ["bad", "0x0"] } },
       { match: "https://starknet.example", body: { error: { message: "unavailable" } } },
@@ -127,7 +131,7 @@ describe("native Dwellir supported-operation preference", () => {
   });
 
   it("stops on Dwellir Starknet success, and retains incumbent-only reads without admission", async () => {
-    const base = DWELLIR_NATIVE_ENDPOINTS.find(entry => entry.network === "starknet")!.baseUrl;
+    const base = endpointBase("starknet");
     const fetcher = mockFetch([
       { match: base, body: { result: ["0x1", "0x0"] } },
       { match: "https://starknet-rpc.publicnode.com", body: { result: ["0x2", "0x0"] } },
@@ -139,7 +143,7 @@ describe("native Dwellir supported-operation preference", () => {
   });
 
   it("tries Dwellir constant reads before TronGrid without forwarding provider credentials", async () => {
-    const base = DWELLIR_NATIVE_ENDPOINTS.find(entry => entry.network === "tron")!.baseUrl;
+    const base = endpointBase("tron");
     const fetcher = mockFetch([
       { match: `${base}/wallet/triggerconstantcontract`, body: { result: { result: false } } },
       { match: "https://api.trongrid.io/wallet/triggerconstantcontract", body: { result: { result: true }, constant_result: ["0a"] } },
@@ -151,7 +155,7 @@ describe("native Dwellir supported-operation preference", () => {
   });
 
   it("stops on Dwellir TRON success, retains unadmitted reads, and refuses pinned TRON", async () => {
-    const base = DWELLIR_NATIVE_ENDPOINTS.find(entry => entry.network === "tron")!.baseUrl;
+    const base = endpointBase("tron");
     const fetcher = mockFetch([
       { match: base, body: { result: { result: true }, constant_result: ["01"] } },
       { match: "https://api.trongrid.io", body: { result: { result: false } } },
@@ -182,7 +186,7 @@ describe("native Dwellir supported-operation preference", () => {
   });
 
   it("meters error responses and sanitizes provider bodies without exposing keyed URLs", async () => {
-    const base = DWELLIR_NATIVE_ENDPOINTS.find(entry => entry.network === "starknet")!.baseUrl;
+    const base = endpointBase("starknet");
     const fetcher = mockFetch([{ match: base, outcomes: [
       { body: "unavailable", status: 503 }, { body: KEY, status: 200 },
     ] }], { requireMatch: true });
@@ -237,7 +241,7 @@ describe("native RPC error credential redaction", () => {
   installDwellirHooks();
 
   it("redacts a credential echoed in a Starknet RPC error before reader diagnostics", async () => {
-    const base = DWELLIR_NATIVE_ENDPOINTS.find(entry => entry.network === "starknet")!.baseUrl;
+    const base = endpointBase("starknet");
     mockFetch([
       { match: "https://starknet-rpc.publicnode.com", body: { error: { message: "unavailable" } } },
       { match: base, body: { error: { message: `unauthorized ${KEY}` } } },
@@ -253,7 +257,7 @@ describe("curated native endpoint preservation", () => {
   installDwellirHooks();
 
   it("keeps an explicitly configured Dwellir Starknet URL keyless without supplemental admission", async () => {
-    const base = DWELLIR_NATIVE_ENDPOINTS.find(entry => entry.network === "starknet")!.baseUrl;
+    const base = endpointBase("starknet");
     const fetcher = mockFetch([{ match: base, body: { result: ["0x2", "0x0"] } }], { requireMatch: true });
     expect(await fetchStarknetTotalSupply({ contract: ADDRESS, signal: SIGNAL, rpcUrl: base })).toBe(2n);
     expect(fetcher.getHistory()).toHaveLength(1);

@@ -11,6 +11,10 @@ import type { BlacklistRow } from "../../../lib/blacklist/shared";
 import { processFetchedBlacklistRows } from "../post-fetch";
 import { ethereumConfig } from "./balance.test-support";
 
+const mapEventRow = (row: BlacklistRow) => mapBlacklistEventRow({
+  ...row, methodology_version: row.methodology_version ?? null, suppression_reason: row.suppression_reason ?? null,
+});
+
 describe("blacklist execution evidence", () => {
   it.each(["ethereum", "tron"])("repairs an older %s duplicate using all relevant retained execution evidence", async (chain) => {
     const sqlite = new DatabaseSync(":memory:");
@@ -50,9 +54,7 @@ describe("blacklist execution evidence", () => {
     for (const permutation of [rows, [...rows].reverse()]) {
       const latest = buildLatestBlacklistRows(permutation);
       expect(latest).toEqual([]);
-      const records = buildBlacklistActiveRecords(permutation.map((row) => mapBlacklistEventRow({
-        ...row, methodology_version: row.methodology_version ?? null, suppression_reason: row.suppression_reason ?? null,
-      })));
+      const records = buildBlacklistActiveRecords(permutation.map(mapEventRow));
       expect(records).toMatchObject([{ orderAmbiguityReason: "tron-cross-transaction-order" }]);
     }
   });
@@ -63,9 +65,7 @@ describe("blacklist execution evidence", () => {
       block_number: index === 0 ? 9 : 10, event_type,
     }) as BlacklistRow);
     expect(buildLatestBlacklistRows(rows)).toEqual([]);
-    expect(buildBlacklistActiveRecords(rows.map((row) => mapBlacklistEventRow({
-      ...row, methodology_version: row.methodology_version ?? null, suppression_reason: row.suppression_reason ?? null,
-    })))).toMatchObject([
+    expect(buildBlacklistActiveRecords(rows.map(mapEventRow))).toMatchObject([
       { orderAmbiguityReason: "tron-cross-transaction-order" },
     ]);
   });
@@ -124,9 +124,7 @@ describe("blacklist execution evidence", () => {
     for (const permutation of [rows, [...rows].reverse(), [rows[1], rows[2], rows[0]]]) {
       expect([...permutation].sort(compareBlacklistEvents).map((row) => row.id)).toEqual(sqlIds);
       expect(buildLatestBlacklistRows(permutation)[0].event_type).toBe("unblacklist");
-      expect(buildBlacklistActiveRecords(permutation.map((row) => mapBlacklistEventRow({
-        ...row, methodology_version: row.methodology_version ?? null, suppression_reason: row.suppression_reason ?? null,
-      })))).toEqual([]);
+      expect(buildBlacklistActiveRecords(permutation.map(mapEventRow))).toEqual([]);
     }
     sqlite.close();
   });
@@ -143,9 +141,7 @@ describe("blacklist execution evidence", () => {
       event_type, timestamp: 100, block_number: 10, chain_id: "ethereum", tx_hash: "0xaa",
       id: `ethereum-0xaa-0x${(15 + index).toString(16)}`,
     }) as BlacklistRow);
-    const records = buildBlacklistActiveRecords(rows.reverse().map((row) => mapBlacklistEventRow({
-      ...row, methodology_version: row.methodology_version ?? null, suppression_reason: row.suppression_reason ?? null,
-    })));
+    const records = buildBlacklistActiveRecords(rows.reverse().map(mapEventRow));
     if (expected === "released") expect(records).toEqual([]);
     else {
       expect(records).toHaveLength(1);

@@ -220,6 +220,19 @@ function curveSlice(pct: number) {
   };
 }
 
+const pairCapacity = (capacityUsd: number, routeStatus: string, holderEligibility: string, reUsdOraclePrice: number) => ({
+  capacityUsd,
+  capacityKind: "live-direct-bounded",
+  freshnessKind: "same-run-onchain",
+  routeStatus,
+  routeStatusSource: "onchain",
+  holderEligibility,
+  settlementDelaySec: 0,
+  guardEnabled: true,
+  reUsdOraclePrice,
+  permissionlessPriceThreshold: 0.985,
+});
+
 describe("resupply-pairs adapter", () => {
   function runWithFraxDecimals(decimals: bigint | null, scale: bigint, vaultAsset?: string) {
     return runResupply({
@@ -280,18 +293,7 @@ describe("resupply-pairs adapter", () => {
       freshnessMode: "not-applicable",
       totalBorrowUsd: 100,
       totalCollateralAssetsUsd: 200,
-      redemption: {
-        capacityUsd: 80,
-        capacityKind: "live-direct-bounded",
-        freshnessKind: "same-run-onchain",
-        routeStatus: "open",
-        routeStatusSource: "onchain",
-        holderEligibility: "any-holder",
-        settlementDelaySec: 0,
-        guardEnabled: true,
-        reUsdOraclePrice: 0.97,
-        permissionlessPriceThreshold: 0.985,
-      },
+      redemption: pairCapacity(80, "open", "any-holder", 0.97),
       pairCount: 3,
       activePairCount: 2,
       details: {
@@ -381,18 +383,7 @@ describe("resupply-pairs adapter", () => {
     expect(result.metadata).toMatchObject({
       totalBorrowUsd: 100,
       totalCollateralAssetsUsd: 100,
-      redemption: {
-        capacityUsd: 75,
-        capacityKind: "live-direct-bounded",
-        freshnessKind: "same-run-onchain",
-        routeStatus: "cohort-limited",
-        routeStatusSource: "onchain",
-        holderEligibility: "whitelisted-primary",
-        settlementDelaySec: 0,
-        guardEnabled: true,
-        reUsdOraclePrice: 0.99,
-        permissionlessPriceThreshold: 0.985,
-      },
+      redemption: pairCapacity(75, "cohort-limited", "whitelisted-primary", 0.99),
       pairCount: 3,
       activePairCount: 2,
     });

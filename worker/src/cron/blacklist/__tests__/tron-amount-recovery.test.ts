@@ -497,6 +497,16 @@ describe("recoverTronFreezeAmountForRow", () => {
   });
 });
 
+async function expectNoReplayAttempt(row: TronReplayRow, backfill: (db: D1Database) => Promise<unknown>) {
+  const db = replayQueueDb([row]);
+
+  const result = await backfill(db);
+
+  expect(result).toMatchObject({ attempted: 0, resolved: 0, retried: 0, parked: 0 });
+  expect(db.getHistory().some((entry) => entry.sql.includes("amount_attempt_count = COALESCE"))).toBe(false);
+  return db;
+}
+
 describe("backfillTronBlacklistAmounts", () => {
   const backfill = (db: D1Database) => backfillTronBlacklistAmounts(db, {
     trongridApiKey: "tron-key",
@@ -708,12 +718,7 @@ describe("backfillTronBlacklistAmounts", () => {
     await stubPreFreezeInflow(4_500_000n, {
       settleFlows: [{ timestampMs: ANCHOR_MS + 1_000, value: BigInt(5), direction: "in" }],
     });
-    const db = replayQueueDb([row]);
-
-    const result = await backfill(db);
-
-    expect(result).toMatchObject({ attempted: 0, resolved: 0, retried: 0, parked: 0 });
-    expect(db.getHistory().some((entry) => entry.sql.includes("amount_attempt_count = COALESCE"))).toBe(false);
+    await expectNoReplayAttempt(row, backfill);
     expect(vi.mocked(recordOutcomeSafe)).not.toHaveBeenCalled();
   });
 
@@ -721,12 +726,7 @@ describe("backfillTronBlacklistAmounts", () => {
     const row = await makeRow();
     await stubEvidence(IN_THEN_OUT_3M);
     vi.mocked(fetchTronDestroyWindowClear).mockResolvedValue(destroyResult("state_raced"));
-    const db = replayQueueDb([row]);
-
-    const result = await backfill(db);
-
-    expect(result).toMatchObject({ attempted: 0, resolved: 0, retried: 0, parked: 0 });
-    expect(db.getHistory().some((entry) => entry.sql.includes("amount_attempt_count = COALESCE"))).toBe(false);
+    await expectNoReplayAttempt(row, backfill);
     expect(vi.mocked(recordOutcomeSafe)).not.toHaveBeenCalled();
   });
 
@@ -822,12 +822,7 @@ describe("backfillTronBlacklistAmounts", () => {
       // admitted at the scan's 15-minute margin has less runway at replay time.
       anchorTimestampMs: FREEZE_MS + 10 * 60_000,
     });
-    const db = replayQueueDb([row]);
-
-    const result = await backfill(db);
-
-    expect(result).toMatchObject({ attempted: 0, resolved: 0, retried: 0, parked: 0 });
-    expect(db.getHistory().some((entry) => entry.sql.includes("amount_attempt_count = COALESCE"))).toBe(false);
+    const db = await expectNoReplayAttempt(row, backfill);
     expect(db.getHistory().some((entry) => entry.sql.includes("blacklist-amount-repair-queue-finish"))).toBe(false);
   });
 

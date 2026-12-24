@@ -27,6 +27,11 @@ function makeOpenRow(overrides: Parameters<typeof makeDepegRow>[0] & { reviewed_
   return { ...makeDepegRow(rest), confirmation_sources: null, pending_reason: null, reviewed_disputed };
 }
 
+function expectRepaired(result: ReturnType<typeof buildDuplicateOpenEventRepair>, key: string, bps: number, price: number) {
+  expect(result.openEvents.get(key)).toMatchObject({ id: 1, peak_deviation_bps: bps, peak_price: price });
+  expect(result.commands).toEqual([{ type: "delete-event", id: 2 }, { type: "update-peak", id: 1, peakDeviationBps: bps, peakPrice: price }]);
+}
+
 describe("buildDuplicateOpenEventRepair", () => {
   it.each(["first", "current", "link"] as const)("retains a duplicate referenced by an unsealed incident's %s reference", async (reference) => {
     const { sqlite, db } = sqliteFixtures.open();
@@ -129,8 +134,7 @@ describe("buildDuplicateOpenEventRepair", () => {
       makeOpenRow({ id: 1, stablecoin_id: "pht-pht", symbol: "PHT", peg_type: "peggedPHP", direction: "below", peak_deviation_bps: -159, peak_price: 0.9841, peg_reference: 1, started_at: 100 }),
       makeOpenRow({ id: 2, stablecoin_id: "pht-pht", symbol: "PHT", peg_type: "peggedPHP", direction: "below", peak_deviation_bps: -400, peak_price: 0.0162, peg_reference: 0.016472576, started_at: 200 }),
     ]);
-    expect(result.openEvents.get("pht-pht")).toMatchObject({ id: 1, peak_deviation_bps: -159, peak_price: 0.9841 });
-    expect(result.commands).toEqual([{ type: "delete-event", id: 2 }, { type: "update-peak", id: 1, peakDeviationBps: -159, peakPrice: 0.9841 }]);
+    expectRepaired(result, "pht-pht", -159, 0.9841);
   });
 
   it("keeps the deeper paired gold peak and its receipt across a change in opening reference", async () => {
@@ -156,8 +160,7 @@ describe("buildDuplicateOpenEventRepair", () => {
       makeOpenRow({ id: 1, stablecoin_id: "kag-kinesis", symbol: "KAG", peg_type: "peggedGOLD", direction: "below", peak_deviation_bps: -632, peak_price: 58.42, peg_reference: 58.797, started_at: 100 }),
       makeOpenRow({ id: 2, stablecoin_id: "kag-kinesis", symbol: "KAG", peg_type: "peggedGOLD", direction: "below", peak_deviation_bps: -1190, peak_price: 55.42, peg_reference: 62.52, started_at: 200 }),
     ]);
-    expect(result.openEvents.get("kag-kinesis")).toMatchObject({ id: 1, peak_deviation_bps: -632, peak_price: 58.42 });
-    expect(result.commands).toEqual([{ type: "delete-event", id: 2 }, { type: "update-peak", id: 1, peakDeviationBps: -632, peakPrice: 58.42 }]);
+    expectRepaired(result, "kag-kinesis", -632, 58.42);
   });
 
   it("does not absorb a peak when either row has no usable reference", () => {
@@ -165,8 +168,7 @@ describe("buildDuplicateOpenEventRepair", () => {
       makeOpenRow({ id: 1, peak_deviation_bps: -150, peak_price: 0.985, peg_reference: 0, started_at: 100 }),
       makeOpenRow({ id: 2, peak_deviation_bps: -300, peak_price: 0.97, peg_reference: 1, started_at: 200 }),
     ]);
-    expect(result.openEvents.get("usdt-tether")).toMatchObject({ id: 1, peak_deviation_bps: -150, peak_price: 0.985 });
-    expect(result.commands).toEqual([{ type: "delete-event", id: 2 }, { type: "update-peak", id: 1, peakDeviationBps: -150, peakPrice: 0.985 }]);
+    expectRepaired(result, "usdt-tether", -150, 0.985);
   });
 
   it("closes stale opposite-direction rows instead of absorbing their peak", () => {

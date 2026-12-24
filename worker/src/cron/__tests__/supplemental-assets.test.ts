@@ -69,6 +69,14 @@ describe("computeExcludedBalanceAdjustedSupplyRaw", () => {
   });
 });
 
+const bbqusdcMeta = () => makeMeta([
+  {
+    chain: "ethereum",
+    address: "0xBEEfFF209270748ddd194831b3fa287a5386f5bC",
+    decimals: 18,
+  },
+], "bbqusdc-steakhouse");
+
 describe("resolveSupplementalPrice", () => {
   it("rejects stale supplemental CoinGecko rows with upstream timestamps", () => {
     const nowSec = Math.floor(Date.now() / 1000);
@@ -140,13 +148,7 @@ describe("resolveSupplementalPrice", () => {
 
   it("resolves a fresh DefiLlama exact-contract quote for no-gecko supplemental assets", () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const meta = makeMeta([
-      {
-        chain: "ethereum",
-        address: "0xBEEfFF209270748ddd194831b3fa287a5386f5bC",
-        decimals: 18,
-      },
-    ], "bbqusdc-steakhouse");
+    const meta = bbqusdcMeta();
 
     expect(getSupplementalDefiLlamaContractPriceKey(meta)).toBe(
       "ethereum:0xbeefff209270748ddd194831b3fa287a5386f5bc",
@@ -181,13 +183,7 @@ describe("resolveSupplementalPrice", () => {
 
   it("rejects DefiLlama exact-contract quotes without matching symbol and confidence", () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const meta = makeMeta([
-      {
-        chain: "ethereum",
-        address: "0xBEEfFF209270748ddd194831b3fa287a5386f5bC",
-        decimals: 18,
-      },
-    ], "bbqusdc-steakhouse");
+    const meta = bbqusdcMeta();
     const key = "ethereum:0xbeefff209270748ddd194831b3fa287a5386f5bc";
 
     expect(resolveSupplementalContractPrice(
@@ -208,13 +204,7 @@ describe("resolveSupplementalPrice", () => {
 
   it("rejects unreasonable DefiLlama exact-contract quotes", () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const meta = makeMeta([
-      {
-        chain: "ethereum",
-        address: "0xBEEfFF209270748ddd194831b3fa287a5386f5bC",
-        decimals: 18,
-      },
-    ], "bbqusdc-steakhouse");
+    const meta = bbqusdcMeta();
 
     expect(resolveSupplementalContractPrice(
       {
@@ -354,13 +344,7 @@ describe("fetchSupplementalPriceData", () => {
           },
         },
       } }]);
-    const meta = makeMeta([
-      {
-        chain: "ethereum",
-        address: "0xBEEfFF209270748ddd194831b3fa287a5386f5bC",
-        decimals: 18,
-      },
-    ], "bbqusdc-steakhouse");
+    const meta = bbqusdcMeta();
 
     await expect(fetchSupplementalPriceData([meta], "supplemental-test")).resolves.toEqual({
       coins: {

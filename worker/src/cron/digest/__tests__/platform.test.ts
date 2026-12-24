@@ -91,6 +91,17 @@ describe("digest LLM configuration", () => {
   });
 });
 
+const messageStart = () => ({
+  event: "message_start",
+  data: {
+    type: "message_start",
+    message: {
+      model: "claude-opus-5",
+      usage: { input_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
+    },
+  },
+});
+
 describe("requestDigestCopy refusals", () => {
   const db = {} as D1Database;
 
@@ -108,16 +119,7 @@ describe("requestDigestCopy refusals", () => {
     }]],
   ])("returns a refusal %s without recording a circuit outcome", async (_label, textEvents) => {
     vi.mocked(fetchWithRetry).mockResolvedValueOnce(anthropicSseResponse([
-      {
-        event: "message_start",
-        data: {
-          type: "message_start",
-          message: {
-            model: "claude-opus-5",
-            usage: { input_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
-          },
-        },
-      },
+      messageStart(),
       ...textEvents,
       {
         event: "message_delta",
@@ -153,16 +155,7 @@ describe("requestDigestCopy refusals", () => {
     vi.mocked(fetchWithRetry)
       .mockResolvedValueOnce(new Response("overloaded", { status: 529 }))
       .mockResolvedValueOnce(anthropicSseResponse([
-        {
-          event: "message_start",
-          data: {
-            type: "message_start",
-            message: {
-              model: "claude-opus-5",
-              usage: { input_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
-            },
-          },
-        },
+        messageStart(),
         {
           event: "content_block_delta",
           data: {

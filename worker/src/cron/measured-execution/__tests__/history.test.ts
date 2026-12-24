@@ -82,6 +82,14 @@ function measured(
   };
 }
 
+const failedRun = (generationId: string, publishedAt: number, operationalFailure: boolean) => ({
+  generationId,
+  publishedAt,
+  status: "failed" as const,
+  operationalFailure,
+  profile: null,
+});
+
 describe("summarizeDexMeasuredExecutionHistory", () => {
   it("uses the pointwise minimum across complete successful cycles", () => {
     const result = summarizeDexMeasuredExecutionHistory({
@@ -139,13 +147,7 @@ describe("summarizeDexMeasuredExecutionHistory", () => {
       nowSec: 2_000,
       freshnessMaxSec: 1_000,
       cycles: [
-        {
-          generationId: "g3",
-          publishedAt: 1_900,
-          status: "failed",
-          operationalFailure: true,
-          profile: null,
-        },
+        failedRun("g3", 1_900, true),
         measured("g2", 1_700, [100_000, 1_000_000, 8_000_000, 10_000_000]),
         measured("g1", 1_500, [100_000, 900_000, 7_000_000, 9_000_000]),
       ],
@@ -177,10 +179,7 @@ describe("summarizeDexMeasuredExecutionHistory", () => {
     const fresh = measured("fresh", 20_000, [100_000, 100_000, 100_000, 100_000]);
     const expired = measured("expired", 19_000, [1_000, 1_000, 1_000, 1_000]);
     expired.profile!.quotedAt = 9_200;
-    const interruption: DexMeasuredExecutionHistoryCycle = {
-      generationId: "outage", publishedAt: 19_500, status: "failed",
-      operationalFailure: true, profile: null,
-    };
+    const interruption: DexMeasuredExecutionHistoryCycle = failedRun("outage", 19_500, true);
     const summarize = (nowSec: number) => summarizeDexMeasuredExecutionHistory({
       nowSec, freshnessMaxSec: 10_800, cycles: [fresh, interruption, expired],
     });
@@ -226,13 +225,7 @@ describe("summarizeDexMeasuredExecutionHistory", () => {
         nowSec: 2_000,
         freshnessMaxSec: 300,
         cycles: [
-          {
-            generationId: "g1",
-            publishedAt: 1_900,
-            status: "failed",
-            operationalFailure: true,
-            profile: null,
-          },
+          failedRun("g1", 1_900, true),
         ],
       }),
     ).toBeNull();
@@ -244,13 +237,7 @@ describe("summarizeDexMeasuredExecutionHistory", () => {
       freshnessMaxSec: 1_000,
       cycles: [
         measured("g3", 1_900, [100_000, 900_000, 8_000_000, 9_000_000]),
-        {
-          generationId: "g2",
-          publishedAt: 1_700,
-          status: "failed",
-          operationalFailure: false,
-          profile: null,
-        },
+        failedRun("g2", 1_700, false),
         measured("g1", 1_500, [50_000, 500_000, 5_000_000, 5_000_000]),
       ],
     });
