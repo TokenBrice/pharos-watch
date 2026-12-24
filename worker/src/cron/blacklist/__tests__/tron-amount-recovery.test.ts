@@ -241,6 +241,12 @@ afterEach(() => {
 /** Replays the default freeze row through the default config and provider. */
 const recoverDefaultRow = async () => recoverTronFreezeAmountForRow(await makeRow(), config, provider());
 
+async function expectUnresolved(errorClass: string) {
+  const recovery = await recoverDefaultRow();
+  expect(recovery.amount).toBeNull();
+  expect(recovery.lastErrorClass).toBe(errorClass);
+}
+
 describe("proven-zero repair queue", () => {
   it("closes proved zeroes without re-enqueuing them as legacy derived zeroes", async () => {
     const sqlite = new DatabaseSync(":memory:");
@@ -359,17 +365,13 @@ describe("recoverTronFreezeAmountForRow", () => {
   it("keeps a zero unresolved when a later destroy cannot be excluded", async () => {
     await stubEvidence(IN_THEN_OUT_3M);
     vi.mocked(fetchTronDestroyWindowClear).mockResolvedValue(destroyResult("evidence_mismatch"));
-    const recovery = await recoverDefaultRow();
-    expect(recovery.amount).toBeNull();
-    expect(recovery.lastErrorClass).toBe("evidence_mismatch");
+    await expectUnresolved("evidence_mismatch");
   });
 
   it("keeps a destroy-window index race uncounted as a state race", async () => {
     await stubEvidence(IN_THEN_OUT_3M);
     vi.mocked(fetchTronDestroyWindowClear).mockResolvedValue(destroyResult("state_raced"));
-    const recovery = await recoverDefaultRow();
-    expect(recovery.amount).toBeNull();
-    expect(recovery.lastErrorClass).toBe("state_raced");
+    await expectUnresolved("state_raced");
   });
 
   it.each([
@@ -436,9 +438,7 @@ describe("recoverTronFreezeAmountForRow", () => {
     // flows still cancel at the current-balance checkpoint (net 3M), but the
     // duplicated pre-freeze inflow would inflate the derived freeze balance.
     await stubEvidence([base, matchedIn, matchedOut, matchedIn, matchedOut]);
-    const recovery = await recoverDefaultRow();
-    expect(recovery.amount).toBeNull();
-    expect(recovery.lastErrorClass).toBe("evidence_mismatch");
+    await expectUnresolved("evidence_mismatch");
   });
 
   it("reports an unprovable settle window as a state race", async () => {
@@ -471,20 +471,14 @@ describe("recoverTronFreezeAmountForRow", () => {
       blockNumber: FREEZE_BLOCK + 2,
       timestampMs: FREEZE_MS + 60_000,
     });
-    const recovery = await recoverDefaultRow();
-    expect(recovery.amount).toBeNull();
-    // Too-young index evidence is a transient state race, never a counted
-    // evidence failure (docs/process/blacklist-sync-architecture.md#event-and-coverage-rules).
-    expect(recovery.lastErrorClass).toBe("state_raced");
+    await expectUnresolved("state_raced");
   });
 
   it("classifies provider failures without writing an amount", async () => {
     vi.mocked(fetchTronTransactionInfo).mockRejectedValue(
       new TronReplayProviderError("provider_http_error", "HTTP 503"),
     );
-    const recovery = await recoverDefaultRow();
-    expect(recovery.amount).toBeNull();
-    expect(recovery.lastErrorClass).toBe("provider_http_error");
+    await expectUnresolved("provider_http_error");
   });
 
   it("meters pages consumed before a failing read", async () => {

@@ -141,6 +141,11 @@ const USDT_TARGET: AaveV3RateTarget = {
   get usdPriceEvidence() { return priceEvidence(); },
 };
 
+function mockHealthyReserves() {
+  mockFetchEvmCallHexAtBlock.mockResolvedValue(buildGetReserveDataHex(RAY / 20n));
+  mockFetchEvmUint256AtBlock.mockResolvedValue(1_000_000_000_000n);
+}
+
 describe("fetchAaveV3SupplyRates", () => {
   it("admits original composite quotes in the producer tail, not the old :25 slot", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -154,8 +159,7 @@ describe("fetchAaveV3SupplyRates", () => {
       value: JSON.stringify({ peggedAssets: ACTIVE_STABLECOINS.map((coin) => ({ ...quote, id: coin.id, symbol: coin.symbol })) }),
       updatedAt: generationAt,
     });
-    mockFetchEvmCallHexAtBlock.mockResolvedValue(buildGetReserveDataHex(RAY / 20n));
-    mockFetchEvmUint256AtBlock.mockResolvedValue(1_000_000_000_000n);
+    mockHealthyReserves();
     vi.setSystemTime((generationAt + 588) * 1000);
     const delayed = await loadSupplementalSourceFamilies({
       db: {} as D1Database, startSec: generationAt + 588,
@@ -218,8 +222,7 @@ describe("fetchAaveV3SupplyRates", () => {
     { id: "eurc-circle", symbol: "EURC", quote: 1.2, expected: 1_200_000 },
     { id: "usdc-circle", symbol: "USDC", quote: 0.98, expected: 980_000 },
   ])("values $symbol underlying quantity in USD at its observed quote", async ({ id, symbol, quote, expected }) => {
-    mockFetchEvmCallHexAtBlock.mockResolvedValue(buildGetReserveDataHex(RAY / 20n));
-    mockFetchEvmUint256AtBlock.mockResolvedValue(1_000_000_000_000n);
+    mockHealthyReserves();
     const target = { ...USDC_TARGET, stablecoinId: id, symbol, assetDecimals: 6, usdPriceEvidence: priceEvidence(quote) };
     const { results } = await fetchAaveV3SupplyRates([target], undefined, makeChainRpcs());
     expect(results[0]?.sourceTvlUsd).toBe(expected);
@@ -228,8 +231,7 @@ describe("fetchAaveV3SupplyRates", () => {
   it.each(["coingecko", "redstone", "coingecko+redstone"])("uses the source registry's inclusive quote budget for %s", async (source) => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(1_800_000_000_000);
-    mockFetchEvmCallHexAtBlock.mockResolvedValue(buildGetReserveDataHex(RAY / 20n));
-    mockFetchEvmUint256AtBlock.mockResolvedValue(1_000_000_000_000n);
+    mockHealthyReserves();
     const budget = Math.min(...source.split("+").map((part) => getPricingSourceRegistryEntry(part)!.maxTrustedAgeSec!));
     const now = Math.floor(Date.now() / 1000);
     for (const age of [budget, budget + 1]) {
@@ -258,8 +260,7 @@ describe("fetchAaveV3SupplyRates", () => {
     { priceSource: "missing" },
     { priceSource: "" },
   ])("withholds measured USD TVL when quote evidence is unadmitted: %j", async (fault) => {
-    mockFetchEvmCallHexAtBlock.mockResolvedValue(buildGetReserveDataHex(RAY / 20n));
-    mockFetchEvmUint256AtBlock.mockResolvedValue(1_000_000_000_000n);
+    mockHealthyReserves();
     const target = { ...USDC_TARGET, usdPriceEvidence: fault ? { ...priceEvidence(), ...fault } : undefined };
     const { results, telemetry } = await fetchAaveV3SupplyRates([target], undefined, makeChainRpcs());
     expect(results).toEqual([]);

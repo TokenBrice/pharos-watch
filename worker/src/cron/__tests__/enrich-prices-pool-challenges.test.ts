@@ -21,6 +21,7 @@ import { makePeggedAsset } from "../sync-stablecoins/__tests__/_fixtures";
 
 import { selectDexPriceChallengerRowsFromPools } from "../dex-liquidity/challenger-publish";
 import type { PoolEntry } from "../dex-liquidity/types";
+import type { PrimaryPriceResult } from "../sync-stablecoins/enrich-prices-shared";
 
 function ethereumPool(price: number, tvlUsd: number, protocol: string, observedAt?: number) {
   return { price, tvlUsd, protocol, chain: "ethereum", ...(observedAt === undefined ? {} : { observedAt }) };
@@ -31,6 +32,14 @@ function challenge(input: Parameters<typeof makePoolChallengeInputs>[0]) {
   const { results, pools, pegTypes, stats } = makePoolChallengeInputs(input);
   const downgrades = applyPoolChallenge(results, pools, pegTypes, stats);
   return { results, pools, pegTypes, stats, downgrades };
+}
+
+function expectPoolFallback(result: PrimaryPriceResult, price: number, digits: number, observedAt: number) {
+  expect(result.confidence).toBe("low");
+  expect(result.source).toBe("pool-tvl-weighted");
+  expect(result.price).toBeCloseTo(price, digits);
+  expect(result.allPrices).toEqual({ "pool-tvl-weighted": result.price });
+  expect(result.observedAt).toBe(observedAt);
 }
 
 describe("pool challenge — soft-only high confidence downgrade", () => {
@@ -464,11 +473,7 @@ describe("applyPoolChallenge", () => {
     });
 
     expect(downgrades).toBe(1);
-    expect(result.confidence).toBe("low");
-    expect(result.source).toBe("pool-tvl-weighted");
-    expect(result.price).toBeCloseTo(0.9096446090435735, 9);
-    expect(result.allPrices).toEqual({ "pool-tvl-weighted": result.price });
-    expect(result.observedAt).toBe(1_780_760_659);
+    expectPoolFallback(result, 0.9096446090435735, 9, 1_780_760_659);
   });
 
   it("replaces recovered soft consensus when multiple high-TVL DEX protocols directionally corroborate a depeg", () => {
@@ -497,11 +502,7 @@ describe("applyPoolChallenge", () => {
     const result = results.get("apxusd-apyx")!;
 
     expect(downgrades).toBe(1);
-    expect(result.confidence).toBe("low");
-    expect(result.source).toBe("pool-tvl-weighted");
-    expect(result.price).toBeCloseTo(0.9344, 6);
-    expect(result.allPrices).toEqual({ "pool-tvl-weighted": result.price });
-    expect(result.observedAt).toBe(1_780_700_000);
+    expectPoolFallback(result, 0.9344, 6, 1_780_700_000);
   });
 
   it("ignores incoherent high-TVL outliers when coherent DEX protocols directionally corroborate a depeg", () => {
@@ -529,11 +530,7 @@ describe("applyPoolChallenge", () => {
     const result = results.get("dusd-test")!;
 
     expect(downgrades).toBe(1);
-    expect(result.confidence).toBe("low");
-    expect(result.source).toBe("pool-tvl-weighted");
-    expect(result.price).toBeCloseTo(0.985, 6);
-    expect(result.allPrices).toEqual({ "pool-tvl-weighted": result.price });
-    expect(result.observedAt).toBe(1_780_700_000);
+    expectPoolFallback(result, 0.985, 6, 1_780_700_000);
   });
 
   it("does not replace with high-TVL DEX protocols that disagree directionally or incoherently", () => {

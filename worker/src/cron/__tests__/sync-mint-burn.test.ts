@@ -165,6 +165,12 @@ function makeReceiptLog(txHash: string, topics: string[]) {
 
 const mockUsdtBlockTimestamp = () => vi.mocked(resolveBlockTimestamps).mockResolvedValueOnce(new Map([[22_000_000, 1_718_650_752]]));
 
+async function runMintBurn(db: D1Database) {
+  const result = await syncMintBurn(db, "alchemy-key");
+  const meta = JSON.parse(result.metadata);
+  return { meta, result };
+}
+
 describe("syncMintBurn", () => {
   beforeEach(() => {
     resetMintBurnMocks();
@@ -603,8 +609,7 @@ describe("syncMintBurn", () => {
 
     mockUsdtBlockTimestamp();
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
     const usdt = (meta.configSamples as Array<Record<string, unknown>>).find((row) => row.symbol === "USDT");
 
     expect(usdt?.failedEventDefs).toBeTruthy();
@@ -623,8 +628,7 @@ describe("syncMintBurn", () => {
 
     mockUsdtBlockTimestamp();
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
     const usdt = (meta.configSamples as Array<Record<string, unknown>>).find((row) => row.symbol === "USDT");
 
     expect(usdt?.advancedTo).toBe(21_960_000);
@@ -645,8 +649,7 @@ describe("syncMintBurn", () => {
 
     mockUsdtBlockTimestamp();
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
     const usdt = (meta.configSamples as Array<Record<string, unknown>>).find((row) => row.symbol === "USDT");
 
     expect(usdt?.missingTimestampCount).toBe(1);
@@ -776,8 +779,7 @@ describe("syncMintBurn", () => {
           }])),
     );
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
 
     expect(meta.burnClassification.bridgeBurns).toBe(1);
     expect(meta.burnClassification.effectiveBurns).toBe(1);
@@ -794,8 +796,7 @@ describe("syncMintBurn", () => {
     mockUsdtBlockTimestamp();
     vi.mocked(getAlchemyTransactionContextBatchMany).mockResolvedValueOnce(new Map());
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta, result } = await runMintBurn(db);
     const usdt = meta.configSamples.find((entry: { symbol: string }) => entry.symbol === "USDT");
 
     expect(result.status).toBe("ok");
@@ -838,8 +839,7 @@ describe("syncMintBurn", () => {
     const db = makeDb({ runState: { degradedStreak: 2 } });
     vi.mocked(createBudget).mockImplementation(() => ({ count: 190, limit: 200 }));
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta, result } = await runMintBurn(db);
 
     expect(result.status).toBe("ok");
     expect(meta.criticalCoverage.contractsEnabled).toBe(1);
@@ -859,8 +859,7 @@ describe("syncMintBurn", () => {
       .mockResolvedValueOnce(mintBurnScanResult(22_000_000))
       .mockResolvedValueOnce(mintBurnScanResult(22_000_000));
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
     const fetchedContracts = vi.mocked(fetchAlchemyLogs).mock.calls.map((call) => call[1] as string);
 
     expect(fetchedContracts[0]).toBe("0xdac17f958d2ee523a2206206994597c13d831ec7");
@@ -877,8 +876,7 @@ describe("syncMintBurn", () => {
       return mintBurnScanResult(22_000_000);
     });
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
     const usdc = (meta.configSamples as Array<Record<string, unknown>>).find((row) => row.symbol === "USDC");
 
     expect(meta.runtimeBudgetHit).toBe(true);
@@ -900,8 +898,7 @@ describe("syncMintBurn", () => {
       .mockResolvedValueOnce(mintBurnScanResult(22_000_000));
     vi.mocked(resolveBlockTimestamps).mockResolvedValueOnce(new Map([[21_960_000, 1_718_650_752]]));
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
     const usdt = meta.configSamples.find((entry: { symbol: string }) => entry.symbol === "USDT");
 
     expect(usdt?.requestBudgetLimit).toBe(150);
@@ -1020,8 +1017,7 @@ describe("syncMintBurn", () => {
 
     mockUsdtBlockTimestamp();
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
 
     expect(meta.nullPriceBacklogRecent).toBe(12);
     expect(meta.nullPriceBacklogHistorical).toBe(45);
@@ -1033,8 +1029,7 @@ describe("syncMintBurn", () => {
   it("emits budgetUsed and budgetLimit in metadata via withBudgetMetadata", async () => {
     const db = makeDb();
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta } = await runMintBurn(db);
 
     expect(meta.budgetLimit).toBe(200);
     expect(typeof meta.budgetUsed).toBe("number");
@@ -1059,8 +1054,7 @@ describe("syncMintBurn", () => {
 
     vi.mocked(recalcAffectedHours).mockRejectedValueOnce(new Error("D1 timeout during hourly recalc"));
 
-    const result = await syncMintBurn(db, "alchemy-key");
-    const meta = JSON.parse(result.metadata);
+    const { meta, result } = await runMintBurn(db);
 
     expect(vi.mocked(recalcAffectedHours)).toHaveBeenCalledTimes(1);
     expect(result.status).toBe("degraded");

@@ -68,6 +68,10 @@ function postFetchOptions(
   };
 }
 
+const mockBalanceSync = (updated: number, skippedDueBudget: number, budgetExhausted: boolean) => vi.mocked(syncCurrentBalanceCacheForRows).mockResolvedValue({
+  updated, failed: 0, skippedDueBudget, budgetExhausted, deferredToDebt: 0,
+});
+
 describe("processFetchedBlacklistRows", () => {
   beforeEach(() => {
     vi.mocked(enrichRowBalances).mockReset();
@@ -89,9 +93,7 @@ describe("processFetchedBlacklistRows", () => {
       const db = mockD1([{ match: "SELECT id FROM blacklist_events WHERE id IN", rows: [] }]);
       vi.mocked(enrichRowBalances).mockResolvedValue({ attempted: 0, succeeded: 0, failed: 0 });
       vi.mocked(insertBlacklistRows).mockResolvedValue(1);
-      vi.mocked(syncCurrentBalanceCacheForRows).mockResolvedValue({
-        updated: 0, failed: 0, skippedDueBudget: 0, budgetExhausted: false, deferredToDebt: 0,
-      });
+      mockBalanceSync(0, 0, false);
       await processFetchedBlacklistRows(postFetchOptions(db, [row]));
       expect(row.suppression_reason).toBe(amountSource === "event" ? "circle_mirror_zero_balance" : null);
       expect(row.amount_status).toBe(amountSource === "event" ? "permanently_unavailable" : "resolved");
@@ -147,13 +149,7 @@ describe("processFetchedBlacklistRows", () => {
       matchRows("SELECT id FROM blacklist_events WHERE id IN", [{ id: duplicateRow.id }]),
       matchRows("SELECT * FROM blacklist_events", [duplicateRow as unknown as Record<string, unknown>]),
     ]);
-    vi.mocked(syncCurrentBalanceCacheForRows).mockResolvedValue({
-      updated: 1,
-      failed: 0,
-      skippedDueBudget: 0,
-      budgetExhausted: false,
-      deferredToDebt: 0,
-    });
+    mockBalanceSync(1, 0, false);
 
     const result = await processFetchedBlacklistRows(postFetchOptions(db, [duplicateRow]));
 
@@ -225,13 +221,7 @@ describe("processFetchedBlacklistRows", () => {
       { match: "SELECT id FROM blacklist_events WHERE id IN", rows: [{ id: duplicateRow.id }] },
       { match: "SELECT * FROM blacklist_events", rows: [duplicateRow as unknown as Record<string, unknown>] },
     ]);
-    vi.mocked(syncCurrentBalanceCacheForRows).mockResolvedValue({
-      updated: 0,
-      failed: 0,
-      skippedDueBudget: 1,
-      budgetExhausted: true,
-      deferredToDebt: 0,
-    });
+    mockBalanceSync(0, 1, true);
 
     const result = await processFetchedBlacklistRows(postFetchOptions(db, [duplicateRow]));
 
@@ -262,13 +252,7 @@ describe("processFetchedBlacklistRows", () => {
       }
       return originalBatch(statements);
     }) as D1Database["batch"];
-    vi.mocked(syncCurrentBalanceCacheForRows).mockResolvedValue({
-      updated: 0,
-      failed: 0,
-      skippedDueBudget: 0,
-      budgetExhausted: false,
-      deferredToDebt: 0,
-    });
+    mockBalanceSync(0, 0, false);
 
     const result = await processFetchedBlacklistRows(postFetchOptions(db, duplicateRows));
 
@@ -300,13 +284,7 @@ describe("processFetchedBlacklistRows", () => {
       matchRows("SELECT id FROM blacklist_events WHERE id IN", [{ id: blacklistRow.id }, { id: unblacklistRow.id }]),
       matchRows("SELECT * FROM blacklist_events", [unblacklistRow as unknown as Record<string, unknown>]),
     ]);
-    vi.mocked(syncCurrentBalanceCacheForRows).mockResolvedValue({
-      updated: 0,
-      failed: 0,
-      skippedDueBudget: 0,
-      budgetExhausted: false,
-      deferredToDebt: 0,
-    });
+    mockBalanceSync(0, 0, false);
 
     const result = await processFetchedBlacklistRows(postFetchOptions(db, [blacklistRow, unblacklistRow]));
 
@@ -338,13 +316,7 @@ describe("processFetchedBlacklistRows", () => {
     ]);
     vi.mocked(enrichRowBalances).mockResolvedValue({ attempted: 0, succeeded: 0, failed: 0 });
     vi.mocked(insertBlacklistRows).mockResolvedValue(2);
-    vi.mocked(syncCurrentBalanceCacheForRows).mockResolvedValue({
-      updated: 1,
-      failed: 0,
-      skippedDueBudget: 0,
-      budgetExhausted: false,
-      deferredToDebt: 0,
-    });
+    mockBalanceSync(1, 0, false);
 
     const result = await processFetchedBlacklistRows(postFetchOptions(db, [blacklistRow, unblacklistRow]));
 

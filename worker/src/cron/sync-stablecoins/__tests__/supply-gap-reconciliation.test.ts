@@ -194,6 +194,12 @@ beforeEach(() => {
   vi.mocked(fetchCuratedAggregateOnChainMcap).mockReset();
 });
 
+async function reconcileExpecting(asset: PeggedAsset, totalReconciled: number) {
+  const result = await reconcileOne(asset);
+  expect(result.totalReconciled).toBe(totalReconciled);
+  return result;
+}
+
 describe("supply-gap reconciliation ordering", () => {
   it("admits blocking zero-supply collapses before the bounded missing-chain tail", () => {
     const candidates = [
@@ -333,8 +339,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
       response: { ok: true },
       body: JSON.stringify(points.map(([date, cap]) => ({ date, totalCirculatingUSD: { peggedTRY: cap * 100_000 } }))),
     });
-    const result = await reconcileOne(asset);
-    expect(result.totalReconciled).toBe(0);
+    const result = await reconcileExpecting(asset, 0);
     expect(result.assets).toEqual([]);
     expect(result.gapFillRejections).toEqual([{ id: asset.id, reason: "current-observation-future", ratio: null }]);
     expect(asset).toEqual(before);
@@ -371,9 +376,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     const asset = makeAsset();
     mockCoinGeckoHistory(historyPoints(nowMs, 75, 110, 95));
 
-    const result = await reconcileOne(asset);
-
-    expect(result.totalReconciled).toBe(1);
+    const result = await reconcileExpecting(asset, 1);
     expect(asset.supplySource).toBe("coingecko-gap-fill");
     // Every aggregate bucket comes from the admitted CoinGecko series.
     expect(asset.circulating).toEqual({ peggedEUR: 130 });
@@ -450,9 +453,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     const observedChains = structuredClone(asset.chainCirculating);
     mockCoinGeckoHistory(historyPoints(nowMs, 75, 110, 95));
 
-    const result = await reconcileOne(asset);
-
-    expect(result.totalReconciled).toBe(1);
+    const result = await reconcileExpecting(asset, 1);
     expect(result.gapFillRejections).toEqual([]);
     expect(asset.circulating).toEqual({ peggedEUR: 130 });
     expect(asset.circulatingPrevDay).toEqual({ peggedEUR: 95 });
@@ -479,9 +480,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
       const observedChains = structuredClone(asset.chainCirculating);
       mockCoinGeckoAt(130);
 
-      const result = await reconcileOne(asset);
-
-      expect(result.totalReconciled).toBe(1);
+      await reconcileExpecting(asset, 1);
       expect(asset.circulating).toEqual({ peggedEUR: 130 });
       expect(asset[field]).toEqual({ peggedEUR: key === "day" ? 90 : key === "week" ? 80 : 70 });
       expect(asset.chainCirculating["XRP Ledger"][field]).toBeNull();
@@ -501,9 +500,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     asset.chainCirculating.Stellar.circulatingPrevMonth = null;
     mockCoinGeckoAt(130);
 
-    const result = await reconcileOne(asset);
-
-    expect(result.totalReconciled).toBe(1);
+    await reconcileExpecting(asset, 1);
     expect(asset.chainCirculating["XRP Ledger"]).toEqual({
       chainId: "xrpl", current: 30, circulatingPrevDay: null, circulatingPrevWeek: null, circulatingPrevMonth: null,
     });
@@ -532,9 +529,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     asset.chainCirculating.Ethereum.circulatingPrevDay = 54 * scale - discrepancy;
     mockCoinGeckoHistory(historyPoints(nowMs, 75 * scale, 110 * scale, 95 * scale, 130 * scale), 130 * scale);
 
-    const result = await reconcileOne(asset);
-
-    expect(result.totalReconciled).toBe(1);
+    await reconcileExpecting(asset, 1);
     expect(asset.circulatingPrevDay).toEqual({ peggedEUR: 95 * scale });
     expect(asset.chainCirculating["XRP Ledger"].circulatingPrevDay).toBe(withheld ? null : 5 * scale);
     expect(asset.supplyGapFill?.withheldHistoricalBuckets).toEqual(withheld ? ["day"] : undefined);
@@ -612,9 +607,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     const before = structuredClone(asset);
     mockCoinGeckoHistory(historyPoints(nowMs, bucket === "month" ? 1 : 70, bucket === "week" ? 1 : 80, bucket === "day" ? 1 : 90));
 
-    const result = await reconcileOne(asset);
-
-    expect(result.totalReconciled).toBe(0);
+    const result = await reconcileExpecting(asset, 0);
     expect(result.gapFillRejections).toEqual([{ id: asset.id, reason: "history-below-baseline", ratio: 1.3 }]);
     expect(asset).toEqual(before);
   });
@@ -624,9 +617,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     asset.circulatingPrevDay = {};
     mockCoinGeckoAt(130);
 
-    const result = await reconcileOne(asset);
-
-    expect(result.totalReconciled).toBe(1);
+    await reconcileExpecting(asset, 1);
     expect(asset.circulatingPrevDay).toBeNull();
     expect(asset.circulatingPrevWeek).toEqual({ peggedEUR: 80 });
     expect(asset.chainCirculating?.["XRP Ledger"]).toEqual({ chainId: "xrpl", current: 30, circulatingPrevDay: null, circulatingPrevWeek: 0, circulatingPrevMonth: 0 });
@@ -872,9 +863,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
       { date: nowMs - DAY_MS, totalCirculatingUSD: { peggedTRY: 15_220_000 } },
     ]);
 
-    const result = await reconcileOne(asset);
-
-    expect(result.totalReconciled).toBe(0);
+    const result = await reconcileExpecting(asset, 0);
     expect(result.byReason["defillama-history-gap-fill"]).toBe(0);
     expect(asset).toEqual(before);
   });
@@ -913,9 +902,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
       { date: Math.floor(nowMs / 1000), totalCirculatingUSD: { peggedTRY: 15_260_000 } },
     ]);
 
-    const result = await reconcileOne(asset);
-
-    expect(result.totalReconciled).toBe(1);
+    const result = await reconcileExpecting(asset, 1);
     expect(asset).toMatchObject({
       supplySource: "defillama-history-gap-fill",
       circulating: { peggedTRY: 15_260_000 },
@@ -1047,9 +1034,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     const before = structuredClone(asset);
     mockHistoryResponse([]);
 
-    const result = await reconcileOne(asset);
-
-    expect(result.totalReconciled).toBe(0);
+    await reconcileExpecting(asset, 0);
     expect(fetchCuratedAggregateOnChainMcap).not.toHaveBeenCalled();
     expect(asset).toEqual(before);
   });
@@ -1060,9 +1045,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     const before = structuredClone(asset);
     mockCoinGeckoHistory(historyPoints(nowMs, 65, 110, 85), 130, Math.floor((nowMs - 3 * DAY_MS) / 1000));
 
-    const result = await reconcileOne(asset);
-
-    expect(result.totalReconciled).toBe(0);
+    await reconcileExpecting(asset, 0);
     expect(fetchTextWithRetryMock).toHaveBeenCalledTimes(1);
     expect(asset).toEqual(before);
   });
@@ -1078,9 +1061,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
       [pointMs, 130],
     ]);
 
-    const result = await reconcileOne(asset);
-
-    expect(result.totalReconciled).toBe(1);
+    const result = await reconcileExpecting(asset, 1);
     expect(result.assets[0].observedAt).toBe(Math.floor(pointMs / 1000));
     expect(result.assets[0].observedAgeSec).toBeGreaterThanOrEqual(47 * 60 * 60);
     expect(asset.supplyObservedAt).toBe(Math.floor(pointMs / 1000));
@@ -1097,9 +1078,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
       [nowMs - (30 * DAY_MS), 80],
     ]);
 
-    const result = await reconcileOne(asset);
-
-    expect(result.totalReconciled).toBe(0);
+    await reconcileExpecting(asset, 0);
     expect(asset).toEqual(before);
   });
 
@@ -1111,9 +1090,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
       null, {}, [nowMs - 30 * DAY_MS], ...historyPoints(nowMs, 75, 110, 95), [nowMs, "not-a-number"],
     ], 130, Math.floor(nowMs / 1000));
 
-    const result = await reconcileOne(asset);
-
-    expect(result.totalReconciled).toBe(1);
+    await reconcileExpecting(asset, 1);
     expect(asset.supplySource).toBe("coingecko-gap-fill");
     expect(asset.circulating).toEqual({ peggedEUR: 130 });
   });
@@ -1125,9 +1102,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     const before = structuredClone(asset);
     mockCoinGeckoHistory(historyPoints(nowMs, 65, 110, 85));
 
-    const result = await reconcileOne(asset);
-
-    expect(result.totalReconciled).toBe(0);
+    const result = await reconcileExpecting(asset, 0);
     expect(result.baselineMismatches).toEqual([{
       id: asset.id,
       expectedCurrent: 100,

@@ -31,6 +31,19 @@ function activityTable(rows: Record<string, unknown>[] = []) {
   };
 }
 
+const quietActivityDb = () => mockD1(
+  [
+    rowCountTable(100_000),
+    activityTable([{
+      stablecoin_id: activeConfig.stablecoinId,
+      chain_id: activeConfig.chain.chainId,
+      recent_events: 0,
+      baseline_events: MINT_BURN_ACTIVITY_MIN_BASELINE_EVENTS,
+    }]),
+  ],
+  { strictSql: false },
+);
+
 describe("runMintBurnGrowthWatchdog", () => {
   it("counts current retained events below the threshold", async () => {
     const db = mockD1(
@@ -72,18 +85,7 @@ describe("runMintBurnGrowthWatchdog", () => {
   });
 
   it("reports an enabled leg whose 30-day baseline records no events for a week", async () => {
-    const db = mockD1(
-      [
-        rowCountTable(100_000),
-        activityTable([{
-          stablecoin_id: activeConfig.stablecoinId,
-          chain_id: activeConfig.chain.chainId,
-          recent_events: 0,
-          baseline_events: MINT_BURN_ACTIVITY_MIN_BASELINE_EVENTS,
-        }]),
-      ],
-      { strictSql: false },
-    );
+    const db = quietActivityDb();
 
     const result = await runMintBurnGrowthWatchdog(db);
 
@@ -108,18 +110,7 @@ describe("runMintBurnGrowthWatchdog", () => {
   });
 
   it("does not report a runtime-disabled leg as collapsed", async () => {
-    const db = mockD1(
-      [
-        rowCountTable(100_000),
-        activityTable([{
-          stablecoin_id: activeConfig.stablecoinId,
-          chain_id: activeConfig.chain.chainId,
-          recent_events: 0,
-          baseline_events: MINT_BURN_ACTIVITY_MIN_BASELINE_EVENTS,
-        }]),
-      ],
-      { strictSql: false },
-    );
+    const db = quietActivityDb();
 
     const result = await runMintBurnGrowthWatchdog(db, undefined, {
       disabledIds: [activeConfig.stablecoinId],

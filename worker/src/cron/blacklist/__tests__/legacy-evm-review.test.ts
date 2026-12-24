@@ -46,6 +46,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+async function openLegacyRows(count: number) {
+  const { db, sqlite } = fixtures.open();
+  await insertBlacklistRows(db, Array.from({ length: count }, (_, index) =>
+    legacyRow({ id: `ethereum-${tx}-0x${(index + 1).toString(16)}` })));
+  return { sqlite, db };
+}
+
 describe("legacy EVM event-time re-review", () => {
   it.each([0, 25])("automatically resolves an unchanged legacy generation to %s without mirror suppression", async (amount) => {
     const { db, sqlite } = fixtures.open();
@@ -142,9 +149,7 @@ describe("legacy EVM event-time re-review", () => {
   });
 
   it("stops paging when no event CAS applies", async () => {
-    const { db, sqlite } = fixtures.open();
-    await insertBlacklistRows(db, Array.from({ length: 130 }, (_, index) =>
-      legacyRow({ id: `ethereum-${tx}-0x${(index + 1).toString(16)}` })));
+    const { sqlite, db } = await openLegacyRows(130);
     vi.mocked(recoverEvmBracketAmount).mockImplementation(async ({ row }) => {
       sqlite.prepare("UPDATE blacklist_events SET provenance_source = 'operator-refresh' WHERE id = ?").run(row.id);
       return { amount: null, lastErrorClass: "provider_null", lastProvider: "chain_rpc" };
@@ -157,9 +162,7 @@ describe("legacy EVM event-time re-review", () => {
   });
 
   it("stops at the subrequest reserve and leaves deferred rows queued", async () => {
-    const { db, sqlite } = fixtures.open();
-    await insertBlacklistRows(db, Array.from({ length: 10 }, (_, index) =>
-      legacyRow({ id: `ethereum-${tx}-0x${(index + 1).toString(16)}` })));
+    const { sqlite, db } = await openLegacyRows(10);
     const reserved = { ...runBudget(), subrequestBudget: { count: 748, limit: 900 } };
     vi.mocked(recoverEvmBracketAmount).mockImplementation(async () => {
       reserved.subrequestBudget.count++;
@@ -173,9 +176,7 @@ describe("legacy EVM event-time re-review", () => {
   });
 
   it("stops admitting rows when the runtime deadline is reached", async () => {
-    const { db, sqlite } = fixtures.open();
-    await insertBlacklistRows(db, Array.from({ length: 10 }, (_, index) =>
-      legacyRow({ id: `ethereum-${tx}-0x${(index + 1).toString(16)}` })));
+    const { sqlite, db } = await openLegacyRows(10);
     const wide = { ...runBudget(), subrequestBudget: { count: 0, limit: 900 } };
     const now = vi.spyOn(Date, "now");
     vi.mocked(recoverEvmBracketAmount).mockImplementation(async () => {
@@ -190,9 +191,7 @@ describe("legacy EVM event-time re-review", () => {
   });
 
   it("stops at its repair deadline without reporting maintenance exhaustion", async () => {
-    const { db, sqlite } = fixtures.open();
-    await insertBlacklistRows(db, Array.from({ length: 130 }, (_, index) =>
-      legacyRow({ id: `ethereum-${tx}-0x${(index + 1).toString(16)}` })));
+    const { sqlite, db } = await openLegacyRows(130);
     let nowMs = Date.now();
     vi.spyOn(Date, "now").mockImplementation(() => nowMs);
     const wide = { ...runBudget(), subrequestBudget: { count: 0, limit: 900 } };
@@ -211,9 +210,7 @@ describe("legacy EVM event-time re-review", () => {
   });
 
   it("keeps the 500-row runaway ceiling even when mocked proofs spend no budget", async () => {
-    const { db, sqlite } = fixtures.open();
-    await insertBlacklistRows(db, Array.from({ length: 520 }, (_, index) =>
-      legacyRow({ id: `ethereum-${tx}-0x${(index + 1).toString(16)}` })));
+    const { sqlite, db } = await openLegacyRows(520);
     const wide = { ...runBudget(), subrequestBudget: { count: 0, limit: 900 } };
 
     expect(await backfillAmounts(db, null, limiter, wide)).toMatchObject({ attempted: 500, retried: 500 });

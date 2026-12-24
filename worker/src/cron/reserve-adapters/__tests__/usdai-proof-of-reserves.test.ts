@@ -21,6 +21,7 @@ import {
   fetchUsdAiProofOfReserves,
   parseUsdAiProofOfReserves,
 } from "../usdai-proof-of-reserves";
+import type { AdapterResult } from "../types";
 
 const OCTOBER_RAW_PAYLOAD = readGzipTextFixture(new URL("./fixtures/usdai-oct7-2026.json.gz", import.meta.url));
 const CORROBORATED_RAW_PAYLOAD = readGzipTextFixture(new URL("./fixtures/usdai-oct24-2026.json.gz", import.meta.url));
@@ -40,6 +41,13 @@ function expectPyusdAndGpuLoanSlices(result: { slices: unknown }): void {
       expect.closeTo(5.6, 10), "high",
     ),
   ]);
+}
+
+function expectUnverified(result: AdapterResult, reason: string) {
+  expect(result.metadata?.details).toMatchObject({
+    anchor: { compositionCorroboration: { status: "unverified", reason } },
+  });
+  expectWarningEffect(result, "usdai-composition-unverified", "degraded");
 }
 
 describe("USD.AI captured full-book boundary", () => {
@@ -643,10 +651,7 @@ describe("USD.AI on-chain composition corroboration", () => {
       "loan-router-balances": abiWords(PENDING * 102n / 100n, ACCRUED),
     });
     expect(result.metadata?.freshnessMode).toBe("unverified");
-    expect(result.metadata?.details).toMatchObject({
-      anchor: { compositionCorroboration: { status: "unverified", reason: "deal-principal-mismatch" } },
-    });
-    expectWarningEffect(result, "usdai-composition-unverified", "degraded");
+    expectUnverified(result, "deal-principal-mismatch");
   });
 
   it("rejects accounted deposits the vault's observed USDai does not hold", async () => {
@@ -670,18 +675,12 @@ describe("USD.AI on-chain composition corroboration", () => {
     expect(result.slices.map(({ sourceKey }) => sourceKey)).toEqual([
       "usdai-proof-of-reserves:pyusd", "usdai-proof-of-reserves:deal",
     ]);
-    expect(result.metadata?.details).toMatchObject({
-      anchor: { compositionCorroboration: { status: "unverified", reason: "vault-total-assets-unreconciled" } },
-    });
-    expectWarningEffect(result, "usdai-composition-unverified", "degraded");
+    expectUnverified(result, "vault-total-assets-unreconciled");
   });
 
   it("never reads unreadable vault balances as an empty vault", async () => {
     const { result } = await runCorroboration({ "deposit-timelock": null });
-    expect(result.metadata?.details).toMatchObject({
-      anchor: { compositionCorroboration: { status: "unverified", reason: "vault-balances-unreadable" } },
-    });
-    expectWarningEffect(result, "usdai-composition-unverified", "degraded");
+    expectUnverified(result, "vault-balances-unreadable");
   });
 
   it("keeps composition unverified when share weights disagree with corroborated amounts", async () => {
@@ -694,10 +693,7 @@ describe("USD.AI on-chain composition corroboration", () => {
       return row;
     });
     const { result } = await runCorroboration({}, JSON.stringify(tampered));
-    expect(result.metadata?.details).toMatchObject({
-      anchor: { compositionCorroboration: { status: "unverified", reason: "share-weights-mismatch" } },
-    });
-    expectWarningEffect(result, "usdai-composition-unverified", "degraded");
+    expectUnverified(result, "share-weights-mismatch");
   });
 
   it("keeps composition unverified when a share-bearing deal drops its remaining principal", async () => {
@@ -707,10 +703,7 @@ describe("USD.AI on-chain composition corroboration", () => {
       return rest;
     });
     const { result } = await runCorroboration({}, JSON.stringify(stripped));
-    expect(result.metadata?.details).toMatchObject({
-      anchor: { compositionCorroboration: { status: "unverified", reason: "deal-remaining-amount-missing" } },
-    });
-    expectWarningEffect(result, "usdai-composition-unverified", "degraded");
+    expectUnverified(result, "deal-remaining-amount-missing");
   });
 
   it("never treats an unreadable loan-principal read as zero outstanding loans", async () => {

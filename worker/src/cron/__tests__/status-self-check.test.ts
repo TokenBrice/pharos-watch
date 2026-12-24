@@ -167,6 +167,21 @@ function mockNoDivergence(): void {
   }));
 }
 
+async function importFreshSelfCheck() {
+  vi.resetModules();
+  // Re-import to rebuild the module's cached probe cohort for this population.
+  const { runStatusSelfCheck: run } = await import("../status-self-check");
+  vi.useFakeTimers();
+  return run;
+}
+
+const runStagingSelfCheck = () => runStatusSelfCheck({} as D1Database, { selfUrl: "https://staging.api.pharos.watch" });
+
+const mockSlowProbes = (durations: number[]) => fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) => {
+  vi.setSystemTime(Date.now() + durations.shift()!);
+  return buildProbeResponse(input, "healthy", init);
+});
+
 describe("runStatusSelfCheck", () => {
   it("emits D1 costs without changing status SQL results", async () => {
     const rows = [{ id: "status-evidence" }];
@@ -282,16 +297,10 @@ describe("runStatusSelfCheck", () => {
 
   it("publishes the averaged middle pair for four deterministic probe durations", async () => {
     adminProbePaths.splice(0);
-    vi.resetModules();
-    // Re-import to rebuild the module's cached probe cohort for this population.
-    const { runStatusSelfCheck: run } = await import("../status-self-check");
-    vi.useFakeTimers();
+    const run = await importFreshSelfCheck();
     vi.setSystemTime(1_777_000_000_000);
     const durations = [10, 20, 30, 40];
-    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) => {
-      vi.setSystemTime(Date.now() + durations.shift()!);
-      return buildProbeResponse(input, "healthy", init);
-    });
+    mockSlowProbes(durations);
     const result = await run({} as D1Database);
     expect(durations).toHaveLength(0);
     expect(JSON.parse(result.metadata!).latencySummary).toEqual({
@@ -312,16 +321,10 @@ describe("runStatusSelfCheck", () => {
   ] as const)("classifies the second-slowest of twenty samples as %s at %sms", async (status, p95Ms) => {
     adminProbePaths.splice(0);
     publicProbePaths.splice(0, publicProbePaths.length, "/api/health", ...Array.from({ length: 48 }, (_, i) => `/api/fixture-${i}`));
-    vi.resetModules();
-    // Re-import to rebuild the module's cached probe cohort for this population.
-    const { runStatusSelfCheck: run } = await import("../status-self-check");
-    vi.useFakeTimers();
+    const run = await importFreshSelfCheck();
     vi.setSystemTime(1_777_000_000_000);
     const durations = [...Array<number>(18).fill(10), p95Ms, STATUS_PROBE_THRESHOLDS.degradedLatencyMaxMs + 100];
-    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) => {
-      vi.setSystemTime(Date.now() + durations.shift()!);
-      return buildProbeResponse(input, "healthy", init);
-    });
+    mockSlowProbes(durations);
     const result = await run({} as D1Database);
     const metadata = JSON.parse(result.metadata!);
     expect(durations).toHaveLength(0);
@@ -335,16 +338,10 @@ describe("runStatusSelfCheck", () => {
   it("does not let one cold probe mark the transport plane slow", async () => {
     adminProbePaths.splice(0);
     publicProbePaths.splice(0, publicProbePaths.length, "/api/health", ...Array.from({ length: 45 }, (_, i) => `/api/fixture-${i}`));
-    vi.resetModules();
-    // Nineteen samples: nearest-rank p95 is the maximum, so one cold probe used to decide it.
-    const { runStatusSelfCheck: run } = await import("../status-self-check");
-    vi.useFakeTimers();
+    const run = await importFreshSelfCheck();
     vi.setSystemTime(1_777_000_000_000);
     const durations = [...Array<number>(18).fill(10), STATUS_PROBE_THRESHOLDS.degradedLatencyMaxMs + 100];
-    fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) => {
-      vi.setSystemTime(Date.now() + durations.shift()!);
-      return buildProbeResponse(input, "healthy", init);
-    });
+    mockSlowProbes(durations);
     const result = await run({} as D1Database);
     const metadata = JSON.parse(result.metadata!);
     expect(durations).toHaveLength(0);
@@ -600,7 +597,7 @@ describe("runStatusSelfCheck", () => {
     });
     mockProbeFailures(1);
 
-    const result = await runStatusSelfCheck({} as D1Database, { selfUrl: "https://staging.api.pharos.watch" });
+    const result = await runStagingSelfCheck();
     const metadata = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
     const latestProbeWriteCall = writeStatusProbeRunMock.mock.calls[writeStatusProbeRunMock.mock.calls.length - 1] as
       unknown[] | undefined;
@@ -792,7 +789,7 @@ describe("runStatusSelfCheck", () => {
     mockNoDivergence();
     mockProbeFailures(3);
 
-    const result = await runStatusSelfCheck({} as D1Database, { selfUrl: "https://staging.api.pharos.watch" });
+    const result = await runStagingSelfCheck();
     const metadata = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
 
     expect(metadata.probeFailureStreak).toBe(3);
@@ -806,10 +803,7 @@ describe("runStatusSelfCheck", () => {
     const unselectedPath = probePaths.find((path) => !selected.paths.includes(path));
     if (!unselectedPath) throw new Error("fixture must leave one deep path unselected");
     publicProbePaths.splice(0, publicProbePaths.length, ...probePaths);
-    vi.resetModules();
-    // Re-import to rebuild the module's cached probe cohort for this population.
-    const { runStatusSelfCheck: run } = await import("../status-self-check");
-    vi.useFakeTimers();
+    const run = await importFreshSelfCheck();
     vi.setSystemTime(nowSec * 1000);
 
     const persistentFailure = {
@@ -1075,7 +1069,7 @@ describe("health probe semantic classification", () => {
   it("classifies invalid-health-payload (unparseable JSON) as stale semantic status", async () => {
     mockHealthBody("not-json");
 
-    await runStatusSelfCheck({} as D1Database, { selfUrl: "https://staging.api.pharos.watch" });
+    await runStagingSelfCheck();
 
     const latestProbeWriteCall = writeStatusProbeRunMock.mock.calls[writeStatusProbeRunMock.mock.calls.length - 1] as
       unknown[] | undefined;
@@ -1086,7 +1080,7 @@ describe("health probe semantic classification", () => {
   it("classifies invalid-health-status (unknown status value) as stale", async () => {
     mockHealthBody({ status: "weird" });
 
-    await runStatusSelfCheck({} as D1Database, { selfUrl: "https://staging.api.pharos.watch" });
+    await runStagingSelfCheck();
 
     const latestProbeWriteCall = writeStatusProbeRunMock.mock.calls[writeStatusProbeRunMock.mock.calls.length - 1] as
       unknown[] | undefined;
@@ -1095,7 +1089,7 @@ describe("health probe semantic classification", () => {
     // The status enum is checked first, and only a valid hold marker suppresses semantics (ADR-42).
     for (const [status, held, probe] of [["weird", HELD, "stale"], ["degraded", "garbage", "degraded"], ["degraded", {}, "degraded"]]) {
       mockHealthBody({ status, components: [{ id: "blacklist", held }] });
-      await runStatusSelfCheck({} as D1Database, { selfUrl: "https://staging.api.pharos.watch" });
+      await runStagingSelfCheck();
       expect((writeStatusProbeRunMock.mock.lastCall as unknown[])[2]).toMatchObject({ status: probe });
     }
   });
@@ -1103,7 +1097,7 @@ describe("health probe semantic classification", () => {
   it("forces overall probeStatus to at least stale when health endpoint semantically broken", async () => {
     mockHealthBody("not-json");
 
-    const result = await runStatusSelfCheck({} as D1Database, { selfUrl: "https://staging.api.pharos.watch" });
+    const result = await runStagingSelfCheck();
     const metadata = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
     expect(metadata.probeStatus).not.toBe("healthy");
     expect(metadata.probeStatus).toBe("stale");

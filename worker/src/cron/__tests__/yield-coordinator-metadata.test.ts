@@ -38,6 +38,12 @@ function makeEnvelopeRejection(index: number): YieldEnvelopeRejection {
   };
 }
 
+const cacheTelemetry = () => ({
+  cacheValueChars: 812_345, yieldDataRowsChars: 120_000, historyRowsChars: 90_000,
+  decisionRowsChars: 60_000, decisionAlternativeRowsChars: 10_000,
+  largestPayloadChars: 812_345, oversize: false, pysInputsPersistedCount: 154, pysInputsNullCount: 3,
+});
+
 describe("buildComparisonAnchorFreshnessMeta", () => {
   it("summarizes anchored and stale comparison anchors using the shared stale threshold", () => {
     const meta = buildComparisonAnchorFreshnessMeta({
@@ -385,11 +391,7 @@ describe("buildYieldSyncMetadata", () => {
         cacheWriteSkipped: false,
         comparisonAnchorFreshness,
         previousTvlRowsTruncated: true,
-        publicationStats: {
-          cacheValueChars: 812_345, yieldDataRowsChars: 120_000, historyRowsChars: 90_000,
-          decisionRowsChars: 60_000, decisionAlternativeRowsChars: 10_000,
-          largestPayloadChars: 812_345, oversize: false, pysInputsPersistedCount: 154, pysInputsNullCount: 3,
-        },
+        publicationStats: cacheTelemetry(),
       }),
     ) as {
       quality: { degraded: boolean; reasons: string[]; advisoryReasons: string[] };
@@ -437,17 +439,7 @@ describe("buildYieldSyncMetadata", () => {
     ]);
     expect(metadata.sourceCoverage.optionalSourceFailureCount).toBe(2);
     expect(metadata.sourceCoverage.stablecoinSupplyMapState).toBe("ok");
-    expect(metadata.publicationStats).toEqual({
-      cacheValueChars: 812_345,
-      yieldDataRowsChars: 120_000,
-      historyRowsChars: 90_000,
-      decisionRowsChars: 60_000,
-      decisionAlternativeRowsChars: 10_000,
-      largestPayloadChars: 812_345,
-      oversize: false,
-      pysInputsPersistedCount: 154,
-      pysInputsNullCount: 3,
-    });
+    expect(metadata.publicationStats).toEqual(cacheTelemetry());
     expect(metadata.sourceCoverage.safetySnapshot).toMatchObject({
       source: "safety-score-v9-publication",
       publicationGenerationId: "report-cards:v9:accepted",

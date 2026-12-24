@@ -107,6 +107,29 @@ function makeRunBudget() {
   });
 }
 
+async function scanWithDwellir(chainRpcs: Map<string, ChainRpcConfig>) {
+  const fetchMock = mockFetch([{
+    match: () => true,
+    respond: rpcRespond((method) => ({ result: method === "eth_getLogs" ? [] : BSC_CHAIN_HEAD_QUANTITY })),
+  }], { requireMatch: true });
+
+  const result = await fetchEvmEventsIncremental(
+    mockD1(),
+    bscBlacklistConfig(),
+    null,
+    BSC_FROM_BLOCK,
+    new Map(),
+    makeRunBudget(),
+    limiter,
+    undefined,
+    chainRpcs,
+  );
+
+  expect(result.usedRpcLogs).toBe(true);
+  const logScans = fetchMock.getHistory().filter(({ body }) => body?.includes("eth_getLogs"));
+  return { logScans, fetchMock };
+}
+
 describe("blacklist log scan", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -119,25 +142,7 @@ describe("blacklist log scan", () => {
       expect.stringContaining(DWELLIR_HOST_SUFFIX),
     ]);
 
-    const fetchMock = mockFetch([{
-      match: () => true,
-      respond: rpcRespond((method) => ({ result: method === "eth_getLogs" ? [] : BSC_CHAIN_HEAD_QUANTITY })),
-    }], { requireMatch: true });
-
-    const result = await fetchEvmEventsIncremental(
-      mockD1(),
-      bscBlacklistConfig(),
-      null,
-      BSC_FROM_BLOCK,
-      new Map(),
-      makeRunBudget(),
-      limiter,
-      undefined,
-      chainRpcs,
-    );
-
-    expect(result.usedRpcLogs).toBe(true);
-    const logScans = fetchMock.getHistory().filter(({ body }) => body?.includes("eth_getLogs"));
+    const { logScans, fetchMock } = await scanWithDwellir(chainRpcs);
     expect(logScans.length).toBeGreaterThan(1);
     expect(logScans.every(({ body }) => {
       const range = JSON.parse(body!).params[0] as { fromBlock: string; toBlock: string };
@@ -154,25 +159,7 @@ describe("blacklist log scan", () => {
     const bsc = getChainRpc(chainRpcs, "bsc")!;
     expect((bsc?.endpoints.filter((endpoint) => endpoint.position === "supplemental") ?? [])).toHaveLength(0);
 
-    const fetchMock = mockFetch([{
-      match: () => true,
-      respond: rpcRespond((method) => ({ result: method === "eth_getLogs" ? [] : BSC_CHAIN_HEAD_QUANTITY })),
-    }], { requireMatch: true });
-
-    const result = await fetchEvmEventsIncremental(
-      mockD1(),
-      bscBlacklistConfig(),
-      null,
-      BSC_FROM_BLOCK,
-      new Map(),
-      makeRunBudget(),
-      limiter,
-      undefined,
-      chainRpcs,
-    );
-
-    expect(result.usedRpcLogs).toBe(true);
-    const logScans = fetchMock.getHistory().filter(({ body }) => body?.includes("eth_getLogs"));
+    const { logScans, fetchMock } = await scanWithDwellir(chainRpcs);
     expect(logScans).toHaveLength(1);
     expect(scanWindowOf(logScans[0]!)).toBe(BSC_FROM_BLOCK + RPC_LOG_SCAN_WINDOWS.bsc!.fallback - 1);
     expect([...new Set(hostsOf(fetchMock))]).toEqual([registryHosts(bsc)[0]!]);

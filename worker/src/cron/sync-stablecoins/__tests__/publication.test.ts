@@ -64,6 +64,11 @@ function publicationInput(path: "main" | "fallback", db: D1Database, assets: Peg
   } } };
 }
 
+const activeAssetWithSupply = (supplyUsd: number) => (meta: { id: string; name: string; symbol: string }) => makePeggedAsset({
+  id: meta.id, name: meta.name, symbol: meta.symbol, price: 1, priceSource: "coingecko",
+  pegMechanism: "fiat-backed", circulating: { peggedUSD: supplyUsd }, chainCirculating: {}, chains: [],
+});
+
 describe("publication path authority", () => {
   it.each(["main", "fallback"] as const)("preserves %s operational labels, terminal metadata and circuit bookkeeping", async (path) => {
     vi.spyOn(Date, "now").mockReturnValue(1_800_000_900_000);
@@ -71,10 +76,7 @@ describe("publication path authority", () => {
     const assets = [makePeggedAsset({
       id: "fixture-usd", price: 1, pegMechanism: "fiat-backed",
       circulating: { peggedUSD: 100 }, chainCirculating: {}, chains: [],
-    }), ...WORKER_ACTIVE_STABLECOINS.map((meta) => makePeggedAsset({
-      id: meta.id, name: meta.name, symbol: meta.symbol, price: 1, priceSource: "coingecko",
-      pegMechanism: "fiat-backed", circulating: { peggedUSD: 100 }, chainCirculating: {}, chains: [],
-    }))];
+    }), ...WORKER_ACTIVE_STABLECOINS.map(activeAssetWithSupply(100))];
     vi.spyOn(phase, "fillMissingSupplyHistory").mockResolvedValue(0);
     vi.spyOn(notices, "queueTrackedAdditionsNotice").mockResolvedValue(undefined);
     const census = {
@@ -116,10 +118,7 @@ describe("publication path authority", () => {
       const { db } = fixtures.open();
       const controller = new AbortController();
       const error = new Error("notice interrupted");
-      const assets = WORKER_ACTIVE_STABLECOINS.map((meta) => makePeggedAsset({
-        id: meta.id, name: meta.name, symbol: meta.symbol, price: 1, priceSource: "coingecko",
-        pegMechanism: "fiat-backed", circulating: { peggedUSD: 100 }, chainCirculating: {}, chains: [],
-      }));
+      const assets = WORKER_ACTIVE_STABLECOINS.map(activeAssetWithSupply(100));
       vi.spyOn(phase, "fillMissingSupplyHistory").mockResolvedValue(0);
       const depeg = vi.spyOn(post, "runDepegPipeline");
       vi.spyOn(notices, "queueTrackedAdditionsNotice").mockImplementation(async () => {
@@ -178,10 +177,7 @@ async function publishSupplyPacket(asset: PeggedAsset, path: "main" | "fallback"
     circulating: { peggedUSD: 100 }, chainCirculating: {}, chains: [], supplySource: "coingecko", supplyObservedAt: now,
   }), { circulatingNative: 100, valuationPriceUsd: 1 });
   const healthy = WORKER_ACTIVE_STABLECOINS.filter((meta) => meta.id !== asset.id && meta.id !== ordinary.id)
-    .map((meta) => makePeggedAsset({
-      id: meta.id, name: meta.name, symbol: meta.symbol, price: 1, priceSource: "coingecko",
-      pegMechanism: "fiat-backed", circulating: { peggedUSD: 1000 }, chainCirculating: {}, chains: [],
-    }));
+    .map(activeAssetWithSupply(1000));
   const assets = [...healthy, ordinary, asset];
   const date = new Date();
   for (const row of [ordinary, asset]) {

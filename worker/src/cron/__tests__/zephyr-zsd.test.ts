@@ -48,19 +48,21 @@ function makeZysMeta(): StablecoinMeta {
   } as StablecoinMeta;
 }
 
+const zsdStats = (supply: number, mcapPrice: number, mcap: number, priceReported: boolean) => ({
+  supply,
+  mcapPrice,
+  mcap,
+  observedAt: null,
+  observedAtRejected: false,
+  priceReported,
+});
+
 describe("parseZephyrZsdStats", () => {
   it("uses official zsd_circ and reasonable live zsd_price for fallback price metadata", () => {
     expect(parseZephyrZsdStats({
       zsd_circ: 385_038.0963333748,
       zsd_price: 1.003,
-    })).toEqual({
-      supply: 385_038.0963333748,
-      mcapPrice: 1.003,
-      mcap: 386_193.2106223749,
-      observedAt: null,
-      observedAtRejected: false,
-      priceReported: true,
-    });
+    })).toEqual(zsdStats(385_038.0963333748, 1.003, 386_193.2106223749, true));
   });
 
   it("carries the upstream scanner observation time instead of fetch time", () => {
@@ -123,40 +125,19 @@ describe("parseZephyrZsdStats", () => {
     expect(parseZephyrZsdStats({
       zsd_circ: 12_345,
       zsd_price: "1000000000000",
-    })).toEqual({
-      supply: 12_345,
-      mcapPrice: 1,
-      mcap: 12_345,
-      observedAt: null,
-      observedAtRejected: false,
-      priceReported: false,
-    });
+    })).toEqual(zsdStats(12_345, 1, 12_345, false));
 
     expect(parseZephyrZsdStats({
       zsd_circ: 12_345,
       zsd_price: "0.000001",
-    })).toEqual({
-      supply: 12_345,
-      mcapPrice: 1,
-      mcap: 12_345,
-      observedAt: null,
-      observedAtRejected: false,
-      priceReported: false,
-    });
+    })).toEqual(zsdStats(12_345, 1, 12_345, false));
   });
 
   it("falls back to a 1.0 USD peg market-cap price when zsd_price is unavailable", () => {
     expect(parseZephyrZsdStats({
       zsd_circ: "385038.0963333748",
       zsd_price: 0,
-    })).toEqual({
-      supply: 385_038.0963333748,
-      mcapPrice: 1,
-      mcap: 385_038.0963333748,
-      observedAt: null,
-      observedAtRejected: false,
-      priceReported: false,
-    });
+    })).toEqual(zsdStats(385_038.0963333748, 1, 385_038.0963333748, false));
   });
 
   it("rejects payloads without an official ZSD circulation", () => {
@@ -179,14 +160,7 @@ describe("parseZephyrZysStats", () => {
     expect(parseZephyrZysStats({
       zys_circ: 165_587.3320289986,
       zys_price: 1.9068,
-    })).toEqual({
-      supply: 165_587.3320289986,
-      mcapPrice: 1.9068,
-      mcap: 315_741.9247128945,
-      observedAt: null,
-      observedAtRejected: false,
-      priceReported: true,
-    });
+    })).toEqual(zsdStats(165_587.3320289986, 1.9068, 315_741.9247128945, true));
   });
 
   it("rejects ZYS payloads without a positive share price", () => {

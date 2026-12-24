@@ -35,6 +35,7 @@ import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { syncFxRates } from "../sync-fx-rates";
 import { loadExchangeRateApiPayload, loadFrankfurterPayload, loadSecondaryCurrencyCandidate } from "../sync-fx-rates-sources";
 import { buildFxCacheStatus, getFxReferenceTypeFromState, hydrateFxRateState } from "../../lib/fx-rate-state";
+import type { MockD1Database } from "@shared/test-utils/mock-d1";
 
 interface CachedFxMeta {
   usableSyncAt?: number;
@@ -187,6 +188,12 @@ function mockZeroUsableOxr() {
 function resetFetchRetryMocks(): void {
   fetchRetryMocks.fetchWithRetry.mockReset().mockImplementation(fetchRetryMocks.passthrough);
   vi.mocked(fetchJsonWithRetry).mockClear();
+}
+
+async function expectPartialFallback(db: MockD1Database) {
+  const result = await syncFxRates(db);
+  expect(result.status).toBe("degraded");
+  expect(parseMeta(result)).toMatchObject({ reason: "partial-live-fallback-coverage", sources: { fawazahmed0: "partial" } });
 }
 
 describe("syncFxRates", () => {
@@ -472,9 +479,7 @@ describe("syncFxRates", () => {
     }));
     const db = makePrevFxDb(prev, makeFxRatesMeta(prev, { usableSyncAt: now - 60, updatedAt: now - 48 * 3600 }), now - 60);
 
-    const result = await syncFxRates(db);
-    expect(result.status).toBe("degraded");
-    expect(parseMeta(result)).toMatchObject({ reason: "partial-live-fallback-coverage", sources: { fawazahmed0: "partial" } });
+    await expectPartialFallback(db);
     const rates = readRates(db);
     expect(rates).toMatchObject({ ...prev, peggedREAL: 1 / 5.1 });
     expect(rates.peggedEUR).toBe(prev.peggedEUR);
@@ -497,9 +502,7 @@ describe("syncFxRates", () => {
       usableSyncAt: staleAt, updatedAt: staleAt, cadence: "calendar-daily", date: "2025-06-05",
     }), staleAt);
 
-    const result = await syncFxRates(db);
-    expect(result.status).toBe("degraded");
-    expect(parseMeta(result)).toMatchObject({ reason: "partial-live-fallback-coverage", sources: { fawazahmed0: "partial" } });
+    await expectPartialFallback(db);
     expect(readRates(db).peggedARS).toBe(prev.peggedARS);
   });
 
@@ -519,9 +522,7 @@ describe("syncFxRates", () => {
     }));
     const db = makePrevFxDb(prev, prevMeta, now - 900);
 
-    const result = await syncFxRates(db);
-    expect(result.status).toBe("degraded");
-    expect(parseMeta(result)).toMatchObject({ reason: "partial-live-fallback-coverage", sources: { fawazahmed0: "partial" } });
+    await expectPartialFallback(db);
     expect(readMeta(db).sources.fawazahmed0).toBe("partial");
   });
 

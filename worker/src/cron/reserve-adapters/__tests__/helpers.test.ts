@@ -63,6 +63,21 @@ function solanaSupplyResponse(amount?: string) {
   });
 }
 
+const expectSolanaPost = (signal: AbortSignal, url: string) => expect(vi.mocked(fetchWithRetry)).toHaveBeenNthCalledWith(
+  1,
+  url,
+  expect.objectContaining({ method: "POST", signal }),
+  2,
+  {
+    timeoutMs: 10_000,
+    maxResponseBytes: 2 * 1024 * 1024,
+    returnFinalResponse: true,
+    throwOnFinalNetworkError: true,
+    onResponse: undefined,
+    onBodyRead: expect.any(Function),
+  },
+);
+
 describe("buildRedemptionSnapshotMetadata", () => {
   it("nests fee telemetry inside redemption metadata without a legacy top-level field", () => {
     expect(buildRedemptionSnapshotMetadata({
@@ -745,20 +760,7 @@ describe("fetchJsonWithRetry", () => {
       "https://api.mainnet.solana.com",
       "https://solana-rpc.publicnode.com",
     ]);
-    expect(vi.mocked(fetchWithRetry)).toHaveBeenNthCalledWith(
-      1,
-      "https://solana-mainnet.g.alchemy.com/v2/alchemy-key",
-      expect.objectContaining({ method: "POST", signal }),
-      2,
-      {
-        timeoutMs: 10_000,
-        maxResponseBytes: 2 * 1024 * 1024,
-        returnFinalResponse: true,
-        throwOnFinalNetworkError: true,
-        onResponse: undefined,
-        onBodyRead: expect.any(Function),
-      },
-    );
+    expectSolanaPost(signal, "https://solana-mainnet.g.alchemy.com/v2/alchemy-key");
   });
 
   it("attaches the registered Alchemy auth header to keyed Solana RPC POSTs", async () => {
@@ -824,20 +826,7 @@ describe("fetchJsonWithRetry", () => {
       "https://runtime-fallback.example/solana",
       "https://explicit.example/solana",
     ]);
-    expect(vi.mocked(fetchWithRetry)).toHaveBeenNthCalledWith(
-      1,
-      "https://runtime.example/solana",
-      expect.objectContaining({ method: "POST", signal }),
-      2,
-      {
-        timeoutMs: 10_000,
-        maxResponseBytes: 2 * 1024 * 1024,
-        returnFinalResponse: true,
-        throwOnFinalNetworkError: true,
-        onResponse: undefined,
-        onBodyRead: expect.any(Function),
-      },
-    );
+    expectSolanaPost(signal, "https://runtime.example/solana");
   });
 });
 

@@ -12,6 +12,8 @@ import { makePeggedAsset } from "../sync-stablecoins/__tests__/_fixtures";
 import { DEX_PRICE_CHECK_FRESHNESS_SEC } from "../../lib/dex-cron-constants";
 
 
+const tetherAssets = () => [makePeggedAsset({ id: "usdt-tether", name: "Tether", symbol: "USDT", geckoId: "tether" })];
+
 describe("fetchPrimaryPrices", () => {
   beforeEach(() => {
     // Let Coinbase's /book to /ticker fallback run through the real pacer.
@@ -195,7 +197,7 @@ describe("fetchPrimaryPrices", () => {
   });
 
   it("downgrades CG+DL-only consensus to single-source (DESIGN-4)", async () => {
-    const assets = [makePeggedAsset({ id: "usdt-tether", name: "Tether", symbol: "USDT", geckoId: "tether" })];
+    const assets = tetherAssets();
 
     installPrimaryPriceRoutes({ coingecko: { body: { tether: freshCgQuote(1.0001) } } });
 
@@ -215,7 +217,7 @@ describe("fetchPrimaryPrices", () => {
   });
 
   it("returns single-source when CG is the only source (no DL list price)", async () => {
-    const assets = [makePeggedAsset({ id: "usdt-tether", name: "Tether", symbol: "USDT", geckoId: "tether" })];
+    const assets = tetherAssets();
 
     installPrimaryPriceRoutes({ coingecko: { body: { tether: freshCgQuote(1.0001) } } });
 
@@ -267,7 +269,7 @@ describe("fetchPrimaryPrices", () => {
   it("keeps fresh CoinGecko simple-price upstream observation timestamps", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const observedAt = nowSec - 60;
-    const assets = [makePeggedAsset({ id: "usdt-tether", name: "Tether", symbol: "USDT", geckoId: "tether" })];
+    const assets = tetherAssets();
 
     installPrimaryPriceRoutes({ coingecko: { body: { tether: { usd: 1.0001, last_updated_at: observedAt } } } });
 
@@ -283,7 +285,7 @@ describe("fetchPrimaryPrices", () => {
 
   it("includes Kraken and Bitstamp in the consensus cluster when they agree", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const assets = [makePeggedAsset({ id: "usdt-tether", name: "Tether", symbol: "USDT", geckoId: "tether" })];
+    const assets = tetherAssets();
 
     installPrimaryPriceRoutes({
       coingecko: { body: { tether: freshCgQuote(1.0001) } },
@@ -301,7 +303,7 @@ describe("fetchPrimaryPrices", () => {
   });
 
   it("returns low confidence when CG and DL list prices diverge beyond 50bps", async () => {
-    const assets = [makePeggedAsset({ id: "usdt-tether", name: "Tether", symbol: "USDT", geckoId: "tether" })];
+    const assets = tetherAssets();
 
     installPrimaryPriceRoutes({ coingecko: { body: { tether: freshCgQuote(0.99) } } });
 
@@ -365,7 +367,7 @@ describe("fetchPrimaryPrices", () => {
   });
 
   it("returns single-source when DL list is the only source", async () => {
-    const assets = [makePeggedAsset({ id: "usdt-tether", name: "Tether", symbol: "USDT", geckoId: "tether" })];
+    const assets = tetherAssets();
 
     installPrimaryPriceRoutes({ coingecko: { body: {} } });
 

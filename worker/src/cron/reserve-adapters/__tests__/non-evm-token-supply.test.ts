@@ -24,6 +24,9 @@ function signal(): AbortSignal {
   return new AbortController().signal;
 }
 
+const mockLedger = (clock: number, chainId: number) => vi.mocked(fetchJsonWithRetry)
+  .mockResolvedValueOnce({ chain_id: chainId, ledger_version: "100", ledger_timestamp: String(clock * 1_000_000) });
+
 describe("fetchStarknetTotalSupply", () => {
   beforeEach(() => {
     vi.mocked(fetchJsonPostWithRetry).mockReset();
@@ -137,8 +140,7 @@ describe("pinned Move fungible-asset census reads", () => {
   });
 
   it.each([undefined, 131072])("preserves Move transport defaults unless a census body cap is explicit (%s)", async maxResponseBytes => {
-    vi.mocked(fetchJsonWithRetry)
-      .mockResolvedValueOnce({ chain_id: 1, ledger_version: "100", ledger_timestamp: String(clock * 1_000_000) })
+    mockLedger(clock, 1)
       .mockResolvedValueOnce({ type: "0x1::fungible_asset::ConcurrentSupply", data: { current: { value: "123" } } })
       .mockResolvedValueOnce({ type: "0x1::fungible_asset::Metadata", data: { decimals: 6 } });
     expect(await fetchMoveFungibleAssetSupply(metadataAddress, signal(), base, undefined, {
@@ -153,8 +155,7 @@ describe("pinned Move fungible-asset census reads", () => {
   });
 
   it("returns unresolved for malformed ConcurrentSupply.current instead of converting it to zero", async () => {
-    vi.mocked(fetchJsonWithRetry)
-      .mockResolvedValueOnce({ chain_id: 1, ledger_version: "100", ledger_timestamp: String(clock * 1_000_000) })
+    mockLedger(clock, 1)
       .mockResolvedValueOnce({ type: "0x1::fungible_asset::ConcurrentSupply", data: { current: {} } })
       .mockResolvedValueOnce({ type: "0x1::fungible_asset::Metadata", data: { decimals: 6 } });
     expect(await fetchMoveFungibleAssetSupply(metadataAddress, signal(), base, undefined, {
@@ -163,8 +164,7 @@ describe("pinned Move fungible-asset census reads", () => {
   });
 
   it("authenticates the deployed OFT package metadata and all mint/burn/transfer refs at the same ledger", async () => {
-    vi.mocked(fetchJsonWithRetry)
-      .mockResolvedValueOnce({ chain_id: 126, ledger_version: "100", ledger_timestamp: String(clock * 1_000_000) })
+    mockLedger(clock, 126)
       .mockResolvedValueOnce({ type: `${packageAddress}::oft_fa::OftImpl`, data: {
         metadata: { inner: metadataAddress },
         mint_ref: { metadata: { inner: metadataAddress } },
@@ -183,8 +183,7 @@ describe("pinned Move fungible-asset census reads", () => {
   });
 
   it.each(["wrong-type", "wrong-ref", "missing-ref"])("rejects unauthenticated OFT metadata: %s", async failure => {
-    vi.mocked(fetchJsonWithRetry)
-      .mockResolvedValueOnce({ chain_id: 1, ledger_version: "100", ledger_timestamp: String(clock * 1_000_000) })
+    mockLedger(clock, 1)
       .mockResolvedValueOnce({ type: failure === "wrong-type" ? "foreign::oft_fa::OftImpl" : `${packageAddress}::oft_fa::OftImpl`, data: {
         metadata: { inner: metadataAddress },
         mint_ref: { metadata: { inner: metadataAddress } },
@@ -211,8 +210,7 @@ describe("pinned Move fungible-asset census reads", () => {
 
   it.each(["wrong identity", "wrong decimals", "exact bigint"])("binds economic metadata and decimals: %s", async failure => {
     const amount = "123456789012345678901234567890123456";
-    vi.mocked(fetchJsonWithRetry)
-      .mockResolvedValueOnce({ chain_id: 1, ledger_version: "100", ledger_timestamp: String(clock * 1_000_000) })
+    mockLedger(clock, 1)
       .mockResolvedValueOnce({ type: "0x1::fungible_asset::ConcurrentSupply", data: { current: { value: amount } } })
       .mockResolvedValueOnce({ type: "0x1::fungible_asset::Metadata", data: { decimals: failure === "wrong decimals" ? 18 : 6 } })
       .mockResolvedValueOnce({ type: "0x1::object::ObjectCore", data: { transfer_events: {
@@ -229,8 +227,7 @@ describe("pinned Move fungible-asset census reads", () => {
   });
 
   it("rejects a package resolving to a different reviewed metadata object", async () => {
-    vi.mocked(fetchJsonWithRetry)
-      .mockResolvedValueOnce({ chain_id: 1, ledger_version: "100", ledger_timestamp: String(clock * 1_000_000) })
+    mockLedger(clock, 1)
       .mockResolvedValueOnce({ type: `${packageAddress}::oft_fa::OftImpl`, data: {
         metadata: { inner: metadataAddress },
         ...Object.fromEntries(["mint_ref", "burn_ref", "transfer_ref"].map(name => [name, { metadata: { inner: metadataAddress } }])),

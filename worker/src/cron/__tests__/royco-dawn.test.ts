@@ -27,6 +27,14 @@ vi.mock("@shared/lib/stablecoins/registry", () => {
 import { fetchRoycoDawnSources } from "../yield-sync/sources-optional-royco";
 import { resolveYieldRowSafety } from "@shared/lib/yield-opportunity-risk";
 
+const snusdVault = (address: string, apy: number, tvlUsd: number) => makeVault({
+  address,
+  apy,
+  tvlUsd,
+  depositAddress: "0x08EFCC2F3e61185D0EA7F8830B3FEc9Bfa2EE313",
+  depositSymbol: "sNUSD",
+});
+
 describe("fetchRoycoDawnSources", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -145,20 +153,8 @@ describe("fetchRoycoDawnSources", () => {
         coverage: { currentRatio: 0.08, requiredRatio: 0.07 },
         utilization: { currentRatio: 0.79, requiredRatio: 0.9 },
         juniorRedemptionDelay: 86_400,
-        seniorVault: makeVault({
-          address: "0x2222222222222222222222222222222222222222",
-          apy: 0.045,
-          tvlUsd: 1_100_000,
-          depositAddress: "0x08EFCC2F3e61185D0EA7F8830B3FEc9Bfa2EE313",
-          depositSymbol: "sNUSD",
-        }),
-        juniorVault: makeVault({
-          address: "0x3333333333333333333333333333333333333333",
-          apy: 0.087,
-          tvlUsd: 900_000,
-          depositAddress: "0x08EFCC2F3e61185D0EA7F8830B3FEc9Bfa2EE313",
-          depositSymbol: "sNUSD",
-        }),
+        seniorVault: snusdVault("0x2222222222222222222222222222222222222222", 0.045, 1_100_000),
+        juniorVault: snusdVault("0x3333333333333333333333333333333333333333", 0.087, 900_000),
       }),
     ]);
 
@@ -182,13 +178,7 @@ describe("fetchRoycoDawnSources", () => {
           address: "0x5555555555555555555555555555555555555555",
           tvlUsd: 1_200_000,
         }),
-        juniorVault: makeVault({
-          address: "0x6666666666666666666666666666666666666666",
-          apy: 0.09,
-          tvlUsd: 800_000,
-          depositAddress: "0x08EFCC2F3e61185D0EA7F8830B3FEc9Bfa2EE313",
-          depositSymbol: "sNUSD",
-        }),
+        juniorVault: snusdVault("0x6666666666666666666666666666666666666666", 0.09, 800_000),
       }),
     ]);
 
