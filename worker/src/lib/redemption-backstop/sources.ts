@@ -5,6 +5,7 @@ import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtim
 import { getExecutableRedemptionObserver, observeExecutableRedemptionRoute } from "../redemption-backstop-capacity/observers/executable-redemption-observers";
 import { createStacksReadClient } from "../redemption-backstop-capacity/observers/stacks-read-client";
 import { resolveCoinContractAddress } from "../reserve-observation/evm";
+import { decimalNumberFromBigInt } from "../bigint";
 import type { ExitProviderFailure } from "../exit-execution/erc4626-instant";
 import { observeReviewedExitExecutionRoutes } from "../exit-execution/runtime";
 import { selectAdmittedRedemptionBackstopRun } from "../redemption-backstops-store";
@@ -422,9 +423,9 @@ export async function buildRedemptionBackstopEntry(
       }
     : undefined;
   // Every observer pays a dollar coin and is valued at that coin's price. The exit lane charges
-  // the payout discount itself, so its curve needs the amount before that price, up to all issued coins.
-  const grossObservedCapacityUsd = observerModel && executableObserverValuation && capacity.scoringCapacityUsd != null
-    ? Math.min(capacity.scoringCapacityUsd / executableObserverValuation.priceUsd, supplyUsd ?? Infinity) : null;
+  // the payout discount itself, so its curve needs the coins paid, up to all issued coins.
+  const grossObservedCapacityUsd = directObservation && capacity.scoringCapacityUsd != null
+    ? Math.min(decimalNumberFromBigInt(directObservation.capacityRaw, directObservation.underlyingDecimals), supplyUsd ?? Infinity) : null;
   const exitRouteObservation = liveMetadata.v9SfrxusdCrosschainRouteState
     ? buildSfrxusdCrosschainV9ExitRouteObservation({
         state: liveMetadata.v9SfrxusdCrosschainRouteState,

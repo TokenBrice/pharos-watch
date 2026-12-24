@@ -622,7 +622,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     expect(result.diversificationBonus).toBe(0);
   });
 
-  it.each([[0, 2e6], [-100, 2e6], [-100, 8_000]])("charges a %s bps USDC discount once on the USDh reserve with %s USDh issued", async (bps, issued) => {
+  it.each([[0, 2e6], [-100, 2e6], [-100, 8_000], [100, 8_000]])("charges a %s bps USDC price once on the USDh reserve with %s USDh issued", async (bps, issued) => {
     const id = "usdh-hermetica", priceUsd = 1 + bps / 10_000;
     const row = await buildRedEntry({} as D1Database, id, getCfg(id)!, issued, null, V9_CLK, {
       executableRedemptionObservation: { capacityRaw: 8_547_877_507n, capacitySource: "reserve", capacityState: "measured", outputAssetKeys: [USDC],
@@ -636,7 +636,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     });
     const trace = evalExit({ circulatingUsd: 2e6, routes: comp.exitRoutes.map(projExit), gaps: comp.gaps }, POL).routes.find(r => r.lane === RED)!;
     expect(row.immediateCapacityUsd).toBeCloseTo(Math.min(8_547.877507 * priceUsd, issued), 1);
-    expect(trace.capacityPoint!.executableUsd).toBeCloseTo(Math.min(8_547.877507, issued) * priceUsd, 1);
+    expect(trace.capacityPoint!.executableUsd).toBeCloseTo(Math.min(8_547.877507, issued) * Math.min(priceUsd, 1), 1);
   });
 
   it.each([0, 1])("charges the reviewed lisUSD fee on legacy points with %s bp payout loss", loss => withCfg("lisusd-lista", { reviewedAt: "2026-07-01" }, () => {
