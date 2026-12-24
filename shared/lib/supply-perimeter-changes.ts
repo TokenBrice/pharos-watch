@@ -39,8 +39,8 @@ export const MARKET_PERIMETER_MARKERS: readonly MarketPerimeterMarker[] = [
  * one from an earlier UTC day than the deploy counts a daily row of the old quantity as new.
  */
 const RELEASE_2026_12_24_CHANGED_AT = Date.parse("2026-12-24T23:30:00Z") / 1000;
-/** The same for the release after it (#2813). Provisional in the same way: nobody has set it to a real merge time yet. */
-const RELEASE_2026_12_25_CHANGED_AT = Date.parse("2026-12-25T12:00:00Z") / 1000;
+/** The same for the release after it (#2813), planned for a merge at 04:25 UTC. */
+const RELEASE_2026_12_25_CHANGED_AT = Date.parse("2026-12-25T04:30:00Z") / 1000;
 
 /**
  * changedAt is first publication of the redefined quantity; evidence may have been read earlier.
