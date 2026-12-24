@@ -251,7 +251,7 @@ describe("runPostEnrichmentPricePipeline", () => {
         priceSource: "defillama-contract", priceConfidence: "fallback", priceObservedAtMode: "upstream",
         agreeSources: ["defillama-contract"], consensusSources: ["defillama-contract"] });
       expect(fillResult).toMatchObject({ priceCacheEntries: [], priceObservationEffectiveness: { publication: {
-        alreadyPriced: 2, assetAbsent: 0, policyRejected: 7, selected: 3, notNeededAfterSelection: 0,
+        alreadyPriced: 1, assetAbsent: 0, policyRejected: 8, selected: 3, notNeededAfterSelection: 0,
       } } });
     } finally {
       guard.mockRestore();
@@ -428,6 +428,32 @@ describe("runPostEnrichmentPricePipeline", () => {
       clock.mockRestore();
       sqlite.close();
     }
+  });
+
+  it.each([
+    ["iusd-initia", "defillama-contract", null],
+    ["iusd-initia", "protocol-redeem", null],
+    ["usdr-rise", "defillama-contract", null],
+    ["alusdb-alchemix", "defillama-contract", 0.99907],
+  ] as const)("replays a stored %s %s quote only while this release still collects it", async (id, source, expected) => {
+    const now = 1_800_000_000;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
+    const quote = { price: 0.99907, observedAt: now - 420, observedAtMode: "upstream" as const };
+    try {
+      for (const store of source === "protocol-redeem" ? ["cached"] : ["cached", "staged"]) {
+        const { sqlite, db } = makeCacheDb();
+        if (store === "staged") await writePriceCorroborationObservations(db, [{ id, source, ...quote }], now - 60);
+        const asset = makeAsset({ id, pegType: "peggedUSD", circulating: { peggedUSD: 1_449_615 }, price: null, priceSource: undefined, priceConfidence: null });
+        const result = await runPostEnrichmentPricePipeline({
+          ...pipelineInput(asset, db), syncStartSec: now,
+          priceCache: new Map(store === "cached" ? [[id, { ...quote, updatedAt: now - 420, source, confidence: "single-source", syncedAt: now - 420,
+            hasExplicitClocks: true, agreeSources: [source], consensusSources: [source] }]] : []),
+        }, "");
+        sqlite.close();
+        expect([store, asset.price ?? null]).toEqual([store, expected]);
+        if (store === "staged") expect(result).toMatchObject({ priceObservationEffectiveness: { publication: { policyRejected: expected == null ? 1 : 0 } } });
+      }
+    } finally { clock.mockRestore(); }
   });
 
   it.each([

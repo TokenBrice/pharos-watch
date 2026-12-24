@@ -87,6 +87,11 @@ const AUTHORITATIVE_PRICE_PROVIDERS: PriceSourceProvider[] = [
   idleCdoTrancheProvider,
 ];
 
+/** False once a coin's protocol route is retired. */
+export function hasAuthoritativePriceRoute(stablecoinId: string): boolean {
+  return AUTHORITATIVE_PRICE_PROVIDERS.some((provider) => provider.matches(stablecoinId));
+}
+
 export const AUTHORITATIVE_LIVE_OVERRIDE_BUDGET_MS = 10_000;
 export const AUTHORITATIVE_LIVE_CANDIDATE_TIMEOUT_MS = 2_500;
 
