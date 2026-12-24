@@ -1520,11 +1520,12 @@ describe("chain dropout guard", () => {
 
     async function run(asset: Asset, now: number, state = emptyState(), price: number | null = 1, publication = fromPublication()) {
       mocks.contractSupply.mockClear();
-      const unreconciledAssets = await addReviewedMissingLegs({ assets: [asset], listObservations: new Map([[asset, { usd: null, price }]]),
+      const observation = { usd: null, price }, listObservations = new Map([[asset, observation]]);
+      const unreconciledAssets = await addReviewedMissingLegs({ assets: [asset], listObservations,
         ...publication, hasGuardBaseline: (id, chain) => hasChainDropoutBaseline(state, id, chain), now });
       const result = await runGuard(asset, { now, state, unreconciledAssets, ...publication });
-      settleMissingLegProvenance([asset]);
-      return { state: result.state, seen: [mocks.contractSupply.mock.calls.length, currentSupply(asset), asset.supplyRestored] };
+      settleMissingLegProvenance([asset], listObservations);
+      return { state: result.state, listed: observation.usd, seen: [mocks.contractSupply.mock.calls.length, currentSupply(asset), asset.supplyRestored] };
     }
 
     it("counts Polygon USDm once through every provider and read state", async () => {
@@ -1562,6 +1563,15 @@ describe("chain dropout guard", () => {
         mockLeg(1.6e6);
         expect((await run(usdm(), START + 2 * DAY, emptyState(), 1, fromPublication(publish(asset) as Asset))).seen).toEqual([1, 6.6e6, undefined]);
       }
+    });
+
+    it.each([[200e6, 200e6, undefined], [84e6, 84e6, undefined], [60e6, 63.2e6, true]])("takes a rejected read out before the gap is judged ($%s)", async (listed, published, restored) => {
+      mockLeg(1e5);
+      const asset = usdm({ Celo: leg(listed) }, listed);
+      const settled = await run(asset, START + DAY, savedState(USDM, baseline("polygon", 3.2e6, START)));
+      expect(settled.seen).toEqual([1, published, restored]);
+      if (!restored) expect(settled.listed).toBe(listed);
+      expect(asset.supplyMissingLegs).toBeUndefined();
     });
 
     it("starts wARS only with both chains and adopts the provider's Hyperliquid L1 row", async () => {

@@ -691,7 +691,7 @@ export async function loadStablecoinsIntake(
     signal: input.signal,
   });
 
-  settleMissingLegProvenance(assets);
+  settleMissingLegProvenance(assets, listObservations);
 
   // B2 final admission: a carried supply value is published only with the clock
   // of the read that produced it. Anything else is withheld, never re-dated.
