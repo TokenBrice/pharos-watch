@@ -371,6 +371,8 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     )).toMatchObject({ chunks: [["root-a"], ["scc-1", "scc-2"], ["leaf-b"]], exportedUpstreamsByChunk: [["root-a"], ["scc-1"], []], requiredPriorChunksByChunk: [[], [0], [1]] });
     expect(() => partitionV9DependencyChunks({ topologicalOrder: ["a", "b"], cyclicComponents: [], serialPaths: [{ assetId: "a", upstreamAssetId: "b" }], basketPaths: [], exitPaths: [], controlPaths: [], oracleNavPaths: [] } as never, new Map(), 1)).toThrow(/topological order/);
     expect(() => partitionV9DependencyChunks({} as never, new Map(), 71)).toThrow(/Invalid V9 maxChunkAssets/);
+    expect(() => partitionV9DependencyChunks({ topologicalOrder: [], cyclicComponents: [] } as never, new Map())).toThrow(/at least one asset/);
+    await expect(seedChunkedV9Evaluation({ workerVersion: " " } as never)).rejects.toThrow(/non-empty workerVersion/);
     expect(await resumeActiveChunkedV9Evaluation({ db: chunk.db, sourceInvocationId: "test:idle", options: { workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deadlineMs: Date.now() + 60_000 } })).toBeNull();
   }, 45_000);
 

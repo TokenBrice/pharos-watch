@@ -355,6 +355,20 @@ describe("XAUT representation-group supply observer", () => {
     transport.assertAllRoutesUsed();
   });
 
+  it("withholds a Tenet registry with an unreviewed lockbox and a rejected quantity", async () => {
+    const network = { name: "Zero", chainId: 33002, lzEid: "1",
+      contracts: ["Token", "OFT", "OFT Adapter"].map(name => ({ name, address: OFT })) };
+    mockFetchStrict([
+      { match: "https://app.tether.to/transparency.json", body: {} }, { match: "https://gold.tether.to/api/stats", body: {} },
+      { match: "https://docs.tenet.network/api/deployments", body: { xaut0: { native: [network, network], legacyMesh: [] } } },
+    ]);
+    vi.spyOn(observer, "readXautLockMintState").mockRejectedValue(new Error("offline"));
+    const result = await readAttributionEvidence({ clockSec: BLOCK_TIME_SEC, signal: new AbortController().signal, observations: [{
+      deploymentKey: `ethereum:${XAUT_CANONICAL_TOKEN_ADDRESS}`, status: "rejected", rejectionCode: "x" } as never] });
+    expect(result.blockers).toEqual(expect.arrayContaining(["tenet-payload-invalid", "quantity-rejected"]));
+    expect(result.tenetStock.destinationStockRaw).toBeNull();
+  });
+
   it("rejects stale finalized state and a changed confirmation hash", async () => {
     const stale = observerDependencies();
     const scoringClockSec = BLOCK_TIME_SEC + XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC + 1;

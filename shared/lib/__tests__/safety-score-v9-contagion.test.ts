@@ -242,6 +242,7 @@ describe("hypothetical V9 contagion reruns", () => {
     g.gaps.push(gap); certifyCauseAGap(g, gap);
     g.reserveStatus = { ...g.reserveStatus, observationState: "missing", evidenceRefIds: [], gapIds: [gap.gapId] };
     g.reserveExposures = [];
+    g.mechanismRiskReview = { status: g.reserveStatus, review: null };
     const row = evaluateV9ContagionScenario({ ...input, rawCompileInput: core }, { id: "s", shocks: [{ kind: "score-limit", assetId: "gamma", dimension: "backing", limit: 20 }] }).rows.find((r) => r.coinId === "beta")!;
     expect(row).toMatchObject({ failure: null, scenarioPillars: { backing: { score: 20 } } });
     expect(row.changedDimensions).toContain("backing");

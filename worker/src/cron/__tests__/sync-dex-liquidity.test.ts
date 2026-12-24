@@ -739,9 +739,9 @@ describe("dex liquidity stage same-hour recovery", () => {
 
   it("surfaces Curve identity R4 telemetry and Option F2 <2h hold", async () => {
     const now = Math.floor(schedMs / 1e3), src = "defillama-curve-identities";
-    for (const [status, n, id, age, prev, hold] of [["partial", 3, "", 0, "", false], ["unavailable", 0, "g1", 3600, "ok", true], ["unavailable", 0, "g2", 7200, "ok", false], ["unavailable", 0, "g3", 1800, "unavailable", false]] as const) {
+    for (const [status, n, id, age, prev, hold] of [["partial", 3, "", 0, "", false], ["unavailable", 0, "g1", 3600, "ok", true], ["unavailable", 0, "g2", 7200, "ok", false], ["unavailable", 0, "g3", 1800, "unavailable", false], ["unavailable", 0, "g4", 1800, "old", false]] as const) {
       h.sqlite.exec("DELETE FROM dex_liquidity_publication_generations;DELETE FROM dex_liquidity_scoring_stage_chunks;DELETE FROM dex_liquidity_scoring_stages;");
-      if (id) { const t = now - age; h.sqlite.prepare("INSERT INTO dex_liquidity_publication_generations(generation_id,started_at,published_at,state,expected_row_count,created_at,metadata_json)VALUES(?,?,?,'published',2,?,?)").run(id, t, t, t, js({ methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION, curveIdentityStatus: prev })); }
+      if (id) { const t = now - age; h.sqlite.prepare("INSERT INTO dex_liquidity_publication_generations(generation_id,started_at,published_at,state,expected_row_count,created_at,metadata_json)VALUES(?,?,?,'published',2,?,?)").run(id, t, t, t, js({ methodologyVersion: prev === "old" ? "7.55" : LIQUIDITY_METHODOLOGY_VERSION, curveIdentityStatus: prev })); }
       vm(persistScores).mockClear();
       fx.reset({ primary: fx.primary({ curveIdentityAttachment: { status, curvePoolCount: 4, attachedPoolCount: n, unmatchedPoolCount: 4 - n } }) });
       await stageHr();

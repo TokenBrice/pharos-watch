@@ -217,7 +217,7 @@ interface SolanaRpcOptions {
   readonly blockTimeSec?: number;
   readonly slot?: number;
   readonly slots?: number[] | null;
-  readonly blockHash?: string;
+  readonly blockHash?: string | null;
   readonly accounts?: (SolanaAccountFixture | null)[];
   readonly calls?: [string, unknown[]][];
 }
@@ -253,6 +253,7 @@ function solanaRpc(options: SolanaRpcOptions = {}): SafetyScoreV9SolanaRpcFetche
     }
     if (method === "getBlocks") return (options.slots === undefined ? [slot - 1] : options.slots) as T;
     if (method === "getBlock") {
+      if (options.blockHash === null) return null;
       return {
         blockTime: options.blockTimeSec ?? CLOCK - 60,
         blockhash: options.blockHash ?? SOLANA_BLOCK_HASH,
@@ -957,6 +958,7 @@ describe("Solana finalized-slot census", () => {
       [solanaMint({ owner: "NotATokenProgram" }), solanaTarget("MintA"), "read-unavailable"],
       [solanaMint({ parsedType: "account" }), solanaTarget("MintA"), "read-unavailable"],
       [solanaMint({ supply: "01" }), solanaTarget("MintA"), "read-unavailable"],
+      [solanaMint({ supply: "1".repeat(79) }), solanaTarget("MintA"), "read-unavailable"],
       [solanaMint({ decimals: 9 }), solanaTarget("MintA"), "route-unreviewed"],
       [solanaMint({ owner: TOKEN_PROGRAM }), solanaTarget("MintA", { programOwner: TOKEN_2022_PROGRAM }), "route-unreviewed"],
     ];
@@ -972,6 +974,7 @@ describe("Solana finalized-slot census", () => {
       [{ slots: [] }, "missing-block-pin"],
       [{ slots: [499], blockHash: "not-a-blockhash" }, "missing-block-pin"],
       [{ slots: null }, "read-unavailable"],
+      [{ blockHash: null }, "read-unavailable"],
     ];
     for (const [opts, expected] of cases) {
       const res = measured(await readSolana(opts));

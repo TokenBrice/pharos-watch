@@ -461,6 +461,8 @@ describe("persistDewsResults", () => {
         [buildDewsRow("usdt-tether"), buildDewsRow("usdc-circle")],
         snapshotDate,
       )).rejects.toThrow("daily history seal failed");
+      await expect(reconcileDailyDewsHistorySnapshot(db, [buildDewsRow("usdt-tether"), buildDewsRow("usdt-tether")], snapshotDate))
+        .rejects.toThrow("duplicate stablecoin identities");
       expect(readDailyHistoryIds(sqlite, snapshotDate)).toEqual(["legacy-a", "legacy-b"]);
     } finally {
       sqlite.close();

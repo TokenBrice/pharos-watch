@@ -862,7 +862,7 @@ describe("Safety Score v9 fact evaluation", () => {
   });
 
   it("keeps a shared upgrade-control ceiling adverse when one member is bounded-unknown", () => {
-    const run = (boundedUnknownAssetId: string | null) => {
+    const run = (boundedUnknownAssetId: string | null, controllerAssetId?: string) => {
       const input = coreFixture();
       const assets = input.assets as unknown as V9AssetFactsV2[];
       const controlTemplate = structuredClone(assets[0]!.controls.find((c) => c.controlKey === "control:admin")!);
@@ -884,6 +884,7 @@ describe("Safety Score v9 fact evaluation", () => {
         }
         asset.controls.push({
           ...controlTemplate, controlKey, deploymentKey, status, failureDomains: [sharedDomain],
+          ...(controllerAssetId ? { controllerAssetId } : {}),
           ...(isBounded ? {
             authority: { authorityKey: `programdata:${asset.assetId}`, model: "unknown" as const, threshold: null },
             capSemantics: { kind: "unknown" as const, bound: null }, claimImpairment: "unknown" as const,
@@ -894,6 +895,9 @@ describe("Safety Score v9 fact evaluation", () => {
       }
       return evalInput(input);
     };
+
+    const attributed = run(null, "alpha");
+    expect(["alpha", "beta"].map((id) => depSignal(attributed, id, "upgrade-control:platform:fixture")?.severity)).toEqual(["low", "high"]);
 
     const allKnown = run(null);
     const degraded = run("gamma");

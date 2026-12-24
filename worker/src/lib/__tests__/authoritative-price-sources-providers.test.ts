@@ -494,6 +494,11 @@ describe("Wave 2 authoritative adapters", () => {
     evmBatch.mockReset().mockResolvedValueOnce(wave2Head(WAVE2_NOW - 301));
     const c = ctxOf(musd); expect(await run(unpricedChild("m-m0"), c)).toBeNull();
     expect(c.lastRejectionReason).toBe("m0-extension:head-stale-or-invalid");
+    for (const hash of ["0x12", `0x${"0".repeat(64)}`]) {
+      evmBatch.mockReset().mockResolvedValueOnce(wave2Head(undefined, hash));
+      expect(await run(unpricedChild("m-m0"), c)).toBeNull();
+      expect(c.lastRejectionReason).toBe("m0-extension:head-invalid");
+    }
   });
 
   it("nusdSynapsePoolProvider quotes pinned NexusPool USDC exit and fails closed", async () => {

@@ -65,6 +65,8 @@ describe("V10 scoped report admission", () => {
       expect(result.admitted).toBe(admitted);
       expect(result.currentLiabilityShare).toBe(admitted ? 0.2 : null);
       if (!admitted) expect(result.rejectionCodes).toContain(accessedAtSec > clockSec ? "future-evidence" : "checkpoint-mismatch");
+      changed.coverage!.currentBookPartition!.books[0].exclusions[0].currentAmountUsd = 26;
+      if (admitted) expect(admit(changed)).toMatchObject({ currentLiabilityShare: null, rejectionCodes: ["exclusion-unresolved"] });
     },
   );
 
