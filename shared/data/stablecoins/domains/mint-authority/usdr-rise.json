@@ -324,8 +324,8 @@
           "controlRef": "USDR token ProxyAdmin owner",
           "question": "Independent human control, operational key custody and signing policy of the identified USDR token ProxyAdmin owner at rise:0xc588c10a90c942ee3476877c4bac3d798e724856 are not publicly established; enumerated owners/threshold or a codeless EOA do not certify these safeguards.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Refine07 calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "RISE Dollar product documentation (accessed 2026-10-02)",
@@ -336,10 +336,6 @@
               "url": "https://explorer.risechain.com/api/v2/smart-contracts/0xf9733d0bf530b02929ab81cf78e7d0befd3a2d7b"
             },
             {
-              "label": "Pinned rise RPC at block 23375290",
-              "url": "https://rpc.risechain.com"
-            },
-            {
               "label": "M0 published platform deployments",
               "url": "https://docs.m0.org/resources/addresses/m0-platform"
             },
@@ -348,7 +344,7 @@
               "url": "https://docs.m0.org/build/accessing-liquidity"
             },
             {
-              "label": "Exact Safe getOwners/getThreshold/modules pagination + guard/fallback storage at block 23405374, 2026-10-03",
+              "label": "Rise block 30505409, 2026-12-24T11:19:28Z, the chain's own RPC (no second public operator found): still ProxyAdmin owner; 4-of-8 Safe with the same owners, no modules, no guard. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
               "url": "https://rpc.risechain.com"
             }
           ]
@@ -357,8 +353,8 @@
           "controlRef": "USDR operational DEFAULT_ADMIN Safe",
           "question": "Independent human control, operational key custody and signing policy of the identified USDR operational DEFAULT_ADMIN Safe at rise:0xb0ea3203b80d67c58f6709779c5fbac641aab769 are not publicly established; enumerated owners/threshold or a codeless EOA do not certify these safeguards.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Refine07 calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "RISE Dollar product documentation (accessed 2026-10-02)",
@@ -369,10 +365,6 @@
               "url": "https://explorer.risechain.com/api/v2/smart-contracts/0xf9733d0bf530b02929ab81cf78e7d0befd3a2d7b"
             },
             {
-              "label": "Pinned rise RPC at block 23375290",
-              "url": "https://rpc.risechain.com"
-            },
-            {
               "label": "M0 published platform deployments",
               "url": "https://docs.m0.org/resources/addresses/m0-platform"
             },
@@ -381,7 +373,7 @@
               "url": "https://docs.m0.org/build/accessing-liquidity"
             },
             {
-              "label": "Exact Safe getOwners/getThreshold/modules pagination + guard/fallback storage at block 23405374, 2026-10-03",
+              "label": "Rise block 30505409, 2026-12-24T11:19:28Z, the chain's own RPC (no second public operator found): still DEFAULT_ADMIN_ROLE, ASSET_CAP_MANAGER_ROLE, FREEZE_MANAGER_ROLE, PAUSER_ROLE, YIELD_RECIPIENT_MANAGER_ROLE; 2-of-3 Safe with the same owners, no modules, no guard. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
               "url": "https://rpc.risechain.com"
             }
           ]

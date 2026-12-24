@@ -273,8 +273,8 @@
           "controlRef": "base:0x0f963a8a8c01042b69054e787e5763abbb0646a3",
           "question": "For Spark current curator Safe (base:0x0f963a8a8c01042b69054e787e5763abbb0646a3): Safe signer independence and offchain key custody are not publicly established.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement Refine11",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Exact current Safe controller",
@@ -283,6 +283,10 @@
             {
               "label": "Exact vault source and native authorization",
               "url": "https://base.blockscout.com/api/v2/smart-contracts/0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a"
+            },
+            {
+              "label": "Base block 74603977, 2026-12-24T11:19:31Z, two RPC operators: still curator; 2-of-2 Safe with the same owners, no modules, no guard.",
+              "url": "https://basescan.org/block/74603977"
             }
           ]
         }

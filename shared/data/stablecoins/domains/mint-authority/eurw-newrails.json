@@ -129,28 +129,34 @@
           "controlRef": "Newrails EURW ADMIN_ROLE EOA",
           "question": "Which independently verifiable human-independence, key-custody, MPC/HSM and signing-policy arrangements protect the identified administrator EOA and its immediate role-grant and upgrade-reactivation powers?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos refinement Refine02 primary-source and RPC review",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {"label": "Hacken Newrails code audit, March 12, 2026", "url": "https://cmpl-docs.newrails.xyz/docs/Hacken_Newrails_SCA_Newrails_Stablecoin_Feb2026_P_2026_2028_2_20260312.pdf"},
-            {"label": "Monad mainnet role and account reads", "url": "https://rpc.monad.xyz"}
+            {"label": "Monad block 133573230, 2026-12-24T11:19:30Z, two RPC operators: still ADMIN_ROLE, UPGRADER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.", "url": "https://monadscan.com/block/133573230"}
           ]
         },
         {
           "controlRef": "Newrails EURW MINTER_ROLE EOA",
           "question": "Which independently verifiable human-independence, key-custody, MPC/HSM and signing-policy arrangements protect the identified direct-minter EOA?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos refinement Refine02 primary-source and RPC review",
-          "sources": [{"label": "Monad mainnet exact role and authority-account reads", "url": "https://rpc.monad.xyz"}, {"label": "Newrails EURW whitepaper", "url": "https://cmpl-docs.newrails.xyz/docs/Newrails%20EURW%20WP%202026-05-26.xhtml"}]
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
+          "sources": [
+            {"label": "Newrails EURW whitepaper", "url": "https://cmpl-docs.newrails.xyz/docs/Newrails%20EURW%20WP%202026-05-26.xhtml"},
+            {"label": "Monad block 133573230, 2026-12-24T11:19:30Z, two RPC operators: still minter allowance above zero, MINTER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.", "url": "https://monadscan.com/block/133573230"}
+          ]
         },
         {
           "controlRef": "Newrails EURW MINTER_APPROVER_ROLE EOA",
           "question": "Which independently verifiable human-independence, key-custody, MPC/HSM and signing-policy arrangements protect the identified allowance-approver EOA?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos refinement Refine02 primary-source and RPC review",
-          "sources": [{"label": "Monad mainnet exact role and authority-account reads", "url": "https://rpc.monad.xyz"}, {"label": "Newrails EURW whitepaper", "url": "https://cmpl-docs.newrails.xyz/docs/Newrails%20EURW%20WP%202026-05-26.xhtml"}]
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
+          "sources": [
+            {"label": "Newrails EURW whitepaper", "url": "https://cmpl-docs.newrails.xyz/docs/Newrails%20EURW%20WP%202026-05-26.xhtml"},
+            {"label": "Monad block 133573230, 2026-12-24T11:19:30Z, two RPC operators: still MINTER_APPROVER_ROLE, BLACKLISTER_ROLE, PAUSER_ROLE, RESCUER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.", "url": "https://monadscan.com/block/133573230"}
+          ]
         }
       ]
     }

@@ -231,33 +231,33 @@
           "controlRef": "Maple GovernorTimelock",
           "question": "What human signer independence, signing policy and key-custody assurance support the identified governor role holders, including the 4-of-7 proposer Safe and operational executor Safe/EOA? Current role census, thresholds and scheduling do not establish those custody facts.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine13)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {"label": "Identified GovernorTimelock role semantics", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b"},
-            {"label": "Pinned identified role holders and Safe census", "url": "https://etherscan.io/block/26110183"}
+            {"label": "Ethereum block 26699621, 2026-12-24T10:24:23Z, two RPC operators: governor() is still this timelock; the proposer, executor and canceller accounts are unchanged; proposer Safe 4-of-7, executor Safe 3-of-5.", "url": "https://etherscan.io/block/26699621"}
           ]
         },
         {
           "controlRef": "Maple security-admin Safe",
           "question": "What human signer independence, signing policy and key-custody assurance support the identified 3-of-6 security-admin Safe owners? Its verified threshold, empty modules and zero guard do not establish independent custody for the immediate authorized upgrade branch.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine13)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {"label": "Exact security-admin Safe", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x6b1a78c1943b03086f7ee53360f9b0672bd60818"},
-            {"label": "Pinned identified security-admin signer census", "url": "https://etherscan.io/block/26110183"}
+            {"label": "Ethereum block 26699621, 2026-12-24T10:24:23Z, two RPC operators: securityAdmin() is still this 3-of-6 Safe with the same owners, no modules and no guard; it is also the timelock canceller.", "url": "https://etherscan.io/block/26699621"}
           ]
         },
         {
           "controlRef": "Maple syrupUSDG pool delegate",
           "question": "What signing policy and key-custody assurance support the identified pool-delegate EOA, which still administers pool parameters? Its verified address and empty code do not establish MPC/HSM protection or operational custody.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine13)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {"label": "Current PoolManager implementation and delegate powers", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x47feaa096efe5d44ed9378a29705c47c60ffc3b5"},
-            {"label": "Pinned identified delegate and delay", "url": "https://etherscan.io/block/26110183"}
+            {"label": "Ethereum block 26699621, 2026-12-24T10:24:23Z, two RPC operators: poolDelegate() is still this account, which has no code.", "url": "https://etherscan.io/block/26699621"}
           ]
         }
       ],

@@ -770,16 +770,16 @@
           "controlRef": "ethereum:0x331d9c769185ae25233314859d53c2b9203a1204",
           "question": "For this exact controller, KPK states the four curator EOA signers are different KPK team members, one curation-only hardware-wallet key each (questionnaire Q1.1–Q1.3, issuer statements). What address-bound custody, signing/recovery policy and actual human/operator-control evidence can be admitted? §A offers signed per-address/Safe attestations but none has been received. Keep custody/independence unresolved; neither the public signing-practice page nor on-chain quorum proves independent human control or stronger key custody.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol mint-authority calibration v2 2026-10-03 (Refine09)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
               "url": "https://blue-api.morpho.org/graphql"
             },
             {
-              "label": "ethereum RPC role/code census at block 26110242; credentials omitted",
-              "url": "https://ethereum-rpc.publicnode.com"
+              "label": "Ethereum block 26699888, 2026-12-24T11:18:23Z, two RPC operators: still allocator; the account has no code.",
+              "url": "https://etherscan.io/block/26699888"
             }
           ]
         },
@@ -787,16 +787,16 @@
           "controlRef": "ethereum:0xaf150c6d108d0c2c96bbfc3cef9b4848b5d99440",
           "question": "For this exact controller, KPK states the four curator EOA signers are different KPK team members, one curation-only hardware-wallet key each (questionnaire Q1.1–Q1.3, issuer statements). What address-bound custody, signing/recovery policy and actual human/operator-control evidence can be admitted? §A offers signed per-address/Safe attestations but none has been received. Keep custody/independence unresolved; neither the public signing-practice page nor on-chain quorum proves independent human control or stronger key custody.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol mint-authority calibration v2 2026-10-03 (Refine09)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
               "url": "https://blue-api.morpho.org/graphql"
             },
             {
-              "label": "ethereum RPC role/code census at block 26110242; credentials omitted",
-              "url": "https://ethereum-rpc.publicnode.com"
+              "label": "Ethereum block 26699888, 2026-12-24T11:18:23Z, two RPC operators: still allocator; the account has no code.",
+              "url": "https://etherscan.io/block/26699888"
             }
           ]
         },
@@ -804,16 +804,16 @@
           "controlRef": "ethereum:0xf0cf1e3ec6264b03241826f5b2abda17b4352a75",
           "question": "For this exact controller, KPK states the four curator EOA signers are different KPK team members, one curation-only hardware-wallet key each (questionnaire Q1.1–Q1.3, issuer statements). What address-bound custody, signing/recovery policy and actual human/operator-control evidence can be admitted? §A offers signed per-address/Safe attestations but none has been received. Keep custody/independence unresolved; neither the public signing-practice page nor on-chain quorum proves independent human control or stronger key custody.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol mint-authority calibration v2 2026-10-03 (Refine09)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Morpho VaultV2 exact deployment/control inventory, read 2026-10-03",
               "url": "https://blue-api.morpho.org/graphql"
             },
             {
-              "label": "ethereum RPC role/code census at block 26110242; credentials omitted",
-              "url": "https://ethereum-rpc.publicnode.com"
+              "label": "Ethereum block 26699888, 2026-12-24T11:18:23Z, two RPC operators: still allocator; the account has no code.",
+              "url": "https://etherscan.io/block/26699888"
             }
           ]
         },
