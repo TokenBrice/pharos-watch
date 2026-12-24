@@ -71,6 +71,17 @@ const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
     },
   },
   "saturn-susdat": { ...NUMERIC_CORPUS_FIXTURES["saturn-susdat"], expected: SATURN_SUSDAT_EXPECTED },
+  "maple-syrup-pool": {
+    ...NUMERIC_CORPUS_FIXTURES["maple-syrup-pool"],
+    expected: {
+      slices: [["loans", 46.41131055], ["rlusd", 26.19332956, "rlusd-ripple"], ["ustb", 14.81472375, "ustb-superstate"],
+        ["aave", 11.16596668, "usdc-circle"], ["dex-liquidity", 1.40292818], ["usdc", 0.01174128, "usdc-circle"]].map(([key, pct, coinId]) =>
+        expect.objectContaining({ sourceKey: `maple-syrup-pool:${key}`, pct: expect.closeTo(pct as number, 6), ...(coinId ? { coinId } : {}) })),
+      metadata: { freshnessMode: "not-applicable", totalReserveUsd: 641515375.52752, unknownExposurePct: expect.closeTo(1.40292818, 6),
+        redemption: { capacityUsd: 130.009191, capacityKind: "live-direct" } },
+      warnings: [], absentMetadata: ["sourceTimestamp"],
+    },
+  },
   "monetrix-hypercore": {
     ...NUMERIC_CORPUS_FIXTURES["monetrix-hypercore"],
     expected: {

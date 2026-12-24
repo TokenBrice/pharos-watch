@@ -70,6 +70,7 @@ const ADAPTER_KEYS = [
   "m0-wrapper-underlying",
   "m0-solana-wrapper",
   "makina-strategy",
+  "maple-syrup-pool",
   "megausd-custody",
   "megausd-custody-onchain",
   "mento",

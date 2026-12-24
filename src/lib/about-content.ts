@@ -67,7 +67,7 @@ export const DATA_SOURCE_GROUPS = [
     label: "Reserve transparency",
     summary: "Issuer and protocol reserve APIs, third-party attestations, proof-of-reserve feeds, and direct on-chain vault reads.",
     sources:
-      "Issuer and protocol reserve APIs, dashboards, proof-of-reserve feeds, independent accounting examinations, and direct on-chain vault reads including Circle, Tether, Paxos/KPMG, Ripple/Deloitte, First Digital Labs, SG-FORGE, Sky/MakerDAO, Ethena, Frax, Aave GHO, OpenEden, Origin, Reserve Protocol, Chainlink PoR/NAV oracles, Chronicle Proof of Asset, Morpho vaults, Saturn sUSDat vault accounting, Spark, Curve, Pendle, Accountable, Axis, MegaUSD, Coinbase ONED, Wyoming FRNT, SEC EDGAR Form N-MFP3 filings, and direct bridge/custodian balance reads.",
+      "Issuer and protocol reserve APIs, dashboards, proof-of-reserve feeds, independent accounting examinations, and direct on-chain vault reads including Circle, Tether, Paxos/KPMG, Ripple/Deloitte, First Digital Labs, SG-FORGE, Sky/MakerDAO, Ethena, Frax, Aave GHO, OpenEden, Origin, Reserve Protocol, Chainlink PoR/NAV oracles, Chronicle Proof of Asset, Morpho vaults, Maple syrupUSDC pool strategies and wallets, Saturn sUSDat vault accounting, Spark, Curve, Pendle, Accountable, Axis, MegaUSD, Coinbase ONED, Wyoming FRNT, SEC EDGAR Form N-MFP3 filings, and direct bridge/custodian balance reads.",
   },
   {
     label: "On-chain reads & events",

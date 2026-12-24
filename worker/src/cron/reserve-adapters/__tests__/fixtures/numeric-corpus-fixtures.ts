@@ -512,7 +512,36 @@ export const monetrixNetwork = (borrowed = 76455887490667n): AdapterNetworkSpec 
   [hypercore("807", 0n)]: 483560n,
 } });
 
+// Ethereum 26702762, publicnode and mevblocker, 2026-12-24 20:57:47 UTC.
+const mapleBlock = { number: 26702762, timestamp: 1798145867, hash: "0x5a009a5982ca2d0aacc59576e92767184bdb6e1c981b434707443de2500f5306" };
+const mapleStrategies = [
+  ["0x083ae322f060777bcf5a2801c5c13a8e3ec54ec1", "0x331601031b6781531c3dc20e15c4c11814ae02d5", 71631393086845n, 0n],
+  ["0x019b109329fb69047d2f7420b641b103306f0d4e", "0xa129ce4e20897c4ef57d1d0b24b8537109ec324b", 168080322925611n, 168034236504983n],
+  ["0xe8c04874b1332a95ba15961c5e4a13f28ba65c3c", "0x973a4d8605592525f5029c3ab989304a186561df", 95067836362639n, 95038730700000n],
+  ["0x32b84210deab0a44e48e4da8c98f82620df9bec2", "0x4454815d04aec6c69585aaba8373a316ebcf7649", 9000000000000n, 9000000000000n],
+  ["0xfd0c3501be98a21be893fffc288fa267b41a1acc", "0x79c3461594f7c319e63b6d0227eb41c01ab1b993", 0n, 0n],
+  ["0x0ba365b4059db87dda04575ebeca5ae1a9881180", "0x25d73704b0df8f84839461da0399627bec91c495", 0n, 0n],
+] as const;
+export const mapleNetwork = (ustb: bigint | null = 8393929504797n): AdapterNetworkSpec => ({ block: mapleBlock, rpc: {
+  "asset()": usdc, "manager()": "0x7ad5ffa5fdf509e30186f4609c2f6269f4b6158f", "decimals()": 6n,
+  "strategyList(uint256)": ({ data }) => ["0x6aceb4caba81fa6a8065059f3a944fb066a10fac", ...[3, 1, 4, 2, 5, 0].map((i) => mapleStrategies[i][0])][Number(`0x${data.slice(10)}`)],
+  "totalAssets()": 641515375527520n, "totalSupply()": 534769448137287n, "unrealizedLosses()": 0n,
+  "assetsUnderManagement()": 297735693143234n, [`${usdc}:balanceOf(address)`]: 130009191n,
+  "0x8292bb45bf1ee4d140127049757c2e0ff06317ed:balanceOf(address)": 168545923001870000000007000n,
+  "0x8292bb45bf1ee4d140127049757c2e0ff06317ed:decimals()": 18n,
+  "0x43415eb6ff9db7e26a15b704e7a3edce97d31c4e:balanceOf(address)": ustb,
+  "latestRoundData()": hypercoreWords(1n, 11325101n, 1798121963n, 1798121963n, 1n),
+  ...Object.fromEntries(mapleStrategies.flatMap(([manager, underlying, share, deployed]) => [
+    [`${manager}:underlyingStrategy()`, underlying], [`${manager}:assetsOf(address)`, share],
+    [`${underlying}:totalDeployedAssets()`, deployed], [`${underlying}:deployedAssetsOf(address)`, deployed],
+  ])),
+} });
+
 export const NUMERIC_CORPUS_FIXTURES = {
+  "maple-syrup-pool": {
+    coinId: "syrupusdc-maple", nowSec: mapleBlock.timestamp, network: mapleNetwork(),
+    drift: { label: "the USTB left the wallet", outcome: "degraded" as const, network: mapleNetwork(0n) },
+  },
   "monetrix-hypercore": {
     coinId: "usdm-monetrix", nowSec: monetrixBlock.timestamp, network: monetrixNetwork(),
     drift: { label: "the borrowed USDC no longer matches the accountant total", outcome: "error" as const, error: /do not add up/,

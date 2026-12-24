@@ -3010,6 +3010,10 @@ const ADAPTER_DECLARATIONS = {
     preferredFreshnessMode: "verified",
     validation: VERIFIED_ONLY_VALIDATION,
   }),
+  "maple-syrup-pool": declareAdapter(noParamsSchema, ONCHAIN_DYNAMIC_MIX_DIRECT_CAPACITY_V1, {
+    sourceOriginClass: "onchain-observation",
+    validation: LATEST_STATE_WITH_UNKNOWN_CAP_VALIDATION,
+  }),
   "saturn-susdat": declareAdapter(noParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
     preferredFreshnessMode: "verified",
     validation: VERIFIED_ONLY_VALIDATION,

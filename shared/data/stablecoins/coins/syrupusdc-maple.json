@@ -134,31 +134,19 @@
   "custodyModel": "institutional-unregulated",
   "governanceQuality": "wrapper",
   "liveReservesConfig": {
-    "adapter": "erc4626-single-asset",
+    "adapter": "maple-syrup-pool",
     "version": 1,
-    "semantics": "single-asset",
+    "semantics": "collateral-mix",
     "breakerScope": "syrupusdc-maple",
     "display": {
-      "url": "https://app.maple.finance/earn",
-      "label": "Maple App"
+      "url": "https://maple.finance/transparency/products/syrupusdc",
+      "label": "Maple transparency page"
     },
     "inputs": {
       "primary": {
         "kind": "onchain-evm",
         "chain": "ethereum",
         "rpcMode": "alchemy"
-      }
-    },
-    "params": {
-      "slice": {
-        "name": "Maple syrupUSDC pooled loans and strategy claim",
-        "risk": "medium",
-        "expectedAssetAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
-      },
-      "pooledClaim": {
-        "basis": "Reviewed whole-token pooled claim on Maple loans and strategies; USDC denomination and pool cash are not a reconciled underlying-asset allocation",
-        "reviewedAt": "2026-10-01",
-        "sourceUrl": "https://docs.maple.finance/legal/syrupusdc-product-disclosures-and-disclaimers.md"
       }
     }
   },

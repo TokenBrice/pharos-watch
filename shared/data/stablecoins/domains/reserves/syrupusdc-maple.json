@@ -2,19 +2,77 @@
   "id": "syrupusdc-maple",
   "reserves": [
     {
-      "sourceKey": "erc4626-single-asset:ethereum:0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b:pooled-claim",
-      "name": "Maple syrupUSDC pooled loans and strategy claim",
-      "pct": 100,
+      "sourceKey": "maple-syrup-pool:loans",
+      "name": "Collateralized Maple loans to institutions",
+      "pct": 46.411311,
       "risk": "medium",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "Maple International Operations SPC, Secured Loan Segregated Portfolio 1",
-      "riskFactors": ["credit", "liquidity", "counterparty", "legal", "concentration", "smart-contract"],
+      "assetClass": "private-credit",
+      "issuerOrObligor": "Borrowers of Maple International Operations SPC, Secured Loan Segregated Portfolio 1 (not named)",
+      "riskFactors": ["credit", "liquidity", "counterparty", "legal", "concentration"],
       "liquidityHorizon": "over-seven-days"
+    },
+    {
+      "sourceKey": "maple-syrup-pool:rlusd",
+      "name": "RLUSD in a wallet run by Maple",
+      "pct": 26.19333,
+      "risk": "medium",
+      "coinId": "rlusd-ripple",
+      "depType": "collateral",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Ripple USD issuer and its reserve custodians",
+      "riskFactors": ["counterparty", "custody", "liquidity"],
+      "liquidityHorizon": "one-day"
+    },
+    {
+      "sourceKey": "maple-syrup-pool:ustb",
+      "name": "USTB fund shares in a wallet linked to the pool",
+      "pct": 14.814724,
+      "risk": "medium",
+      "coinId": "ustb-superstate",
+      "depType": "collateral",
+      "assetClass": "fund-share",
+      "issuerOrObligor": "Invesco Short Duration U.S. Government Securities Fund",
+      "riskFactors": ["counterparty", "duration", "liquidity", "custody"],
+      "liquidityHorizon": "one-day"
+    },
+    {
+      "sourceKey": "maple-syrup-pool:aave",
+      "name": "Aave V3 USDC supply",
+      "pct": 11.165967,
+      "risk": "medium",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Aave V3 USDC market / Circle Internet Financial",
+      "riskFactors": ["smart-contract", "counterparty", "liquidity"],
+      "liquidityHorizon": "immediate"
+    },
+    {
+      "sourceKey": "maple-syrup-pool:dex-liquidity",
+      "name": "Exchange liquidity run by Maple (at cost)",
+      "pct": 1.402928,
+      "risk": "high",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Exchange pools chosen by Maple (not named)",
+      "riskFactors": ["smart-contract", "market", "custody", "liquidity"],
+      "liquidityHorizon": "unknown"
+    },
+    {
+      "sourceKey": "maple-syrup-pool:usdc",
+      "name": "Idle USDC in the pool and its strategies",
+      "pct": 0.01174,
+      "risk": "low",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Circle Internet Financial",
+      "riskFactors": ["counterparty"],
+      "liquidityHorizon": "immediate"
     }
   ],
   "reserveReview": {
     "reviewedAt": "2026-12-24",
-    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
+    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818, DEC-20261224-8)",
     "confidence": "verified",
     "sources": [
       {
@@ -62,22 +120,41 @@
         "url": "https://sourcify.dev/server/v2/contract/1/0x010fce31660aac02930ffb11af3a51af0de0e2f8?fields=sources"
       },
       {
-        "label": "Pool, strategy and wallet reads at Ethereum block 26702159 (2026-12-24T18:56:23Z), two RPC operators",
-        "url": "https://etherscan.io/block/26702159"
+        "label": "Pool, strategy, wallet and USTB NAV reads at Ethereum block 26702762 (2026-12-24T20:57:47Z), two RPC operators",
+        "url": "https://etherscan.io/block/26702762"
+      },
+      {
+        "label": "The $95M USTB strategy pays the wallet on Maple's list, 2026-12-05",
+        "url": "https://etherscan.io/tx/0x1e457340a23c652f66e14c80453e6ff4f44f5807f226fde88edaf122dcbe3ad0"
+      },
+      {
+        "label": "That wallet sends the same 95,000,000 USDC to the wallet that holds the USTB, 2026-12-05",
+        "url": "https://etherscan.io/tx/0x15100b749743dcd9bc2dd2b0ea82150d7537424b270849b48584d3992826adda"
+      },
+      {
+        "label": "Largest USTB mint to that wallet, 4,423,231.02 USTB",
+        "url": "https://etherscan.io/tx/0xbfb39edea74cc1093d68b3741cde17a633ff58221560f6c6a5899cd69c0b33b0"
       }
     ],
-    "rationale": "Maple documents a USDC-denominated claim on a segregated portfolio of institutional loans and supporting yield strategies. The legal risk disclosure states that FIFO withdrawals depend on available liquidity and have no guaranteed maximum period, although the FAQ and the withdrawal guide still mention 30 days. At Ethereum block 26702159 (2026-12-24T18:56:23Z) the pool held $641.26M: $297.73M in the open-term loan manager (46.43%), $343.53M in six strategy contracts (53.57%) and $100 in cash. Unrealized losses were zero. The strategies were traced to what they hold. $168.08M (26.21%) sits as 168,545,923 RLUSD in the wallet 0x0f6b3ead281c44c4f4571ab494836f9001827a11, although the contract labels the strategy U.S. Treasuries. $95.07M (14.83%) went into USTB on December 5: 8,393,929.50 USTB, worth $95.06M at the fund's NAV of $11.325101, sit in the wallet 0x1fcc47ee0f19ca0f07f8b987f0ad32ac204c03a7. $71.38M (11.13%) is supplied to Aave v3. $9.00M (1.40%) is with a wallet that provides DEX liquidity. The last two strategies are empty apart from about $2. Maple's own page names the same assets. The row stays one pooled claim, because the live reader publishes one and the mix changes daily.",
-    "compositionBasis": "Whole-token pooled claim; pool accounting at Ethereum block 26702159 matches cash, the loan manager and the six strategies to totalAssets within seven dollars, with strategy assets traced to wallets at the same block",
+    "rationale": "Maple documents a USDC-denominated claim on a segregated portfolio of institutional loans and supporting yield strategies. The legal risk disclosure states that FIFO withdrawals depend on available liquidity and have no guaranteed maximum period, although the FAQ and the withdrawal guide still mention 30 days. The rows follow the pool's own accounting and the wallets behind it. At Ethereum block 26702762 (2026-12-24T20:57:47Z) the pool held $641.52M, and cash, loans and strategies add up to that total exactly. $297.74M (46.41%) is in the open-term loan manager. $168.03M (26.19%) sits as RLUSD in the wallet 0x0f6b3ead281c44c4f4571ab494836f9001827a11, although the contract labels the strategy U.S. Treasuries. $95.04M (14.81%) is in USTB: 8,393,929.50 USTB, worth $95.06M at the fund's NAV of $11.325101, sit in the wallet 0x1fcc47ee0f19ca0f07f8b987f0ad32ac204c03a7. $71.63M (11.17%) is supplied to Aave v3. $9.00M (1.40%) is with a wallet that provides exchange liquidity. The rest is idle USDC. A holding counts only up to the amount the pool booked for it. Unrealized losses were zero. The loans keep the medium rating of the former single row: Maple reports 167.4% collateral but names no borrower.",
+    "compositionBasis": "Pool accounting at Ethereum block 26702762: cash, the loan manager and the strategies equal totalAssets; strategy money is shown as the RLUSD, USTB and Aave position found in the wallets, at most at the amount booked",
     "scope": "full-composition",
-    "knownUnknownExposure": "Maple operates the wallets that take money out of the allocation strategies. Its documentation says the contract then has no custody of the assets and no view of them, so the contract shows the amount taken out, not what it bought, and the holdings can change without a trace there. The RLUSD and USTB above were found in wallets at one block. The USTB wallet is not on Maple's on-chain list of managed wallets; the transfers of December 5 link it to the pool. The $9.00M of DEX liquidity was not valued independently. Maple also lists a $5.02M liquidity position on Solana, which by its size sits in the loan manager; this was not confirmed. Borrowers are not named, and the loan collateral is reported by Maple.",
-    "knownUnknownExposurePct": 100,
+    "knownUnknownExposure": "Maple operates the wallets that take money out of the strategies, and its contracts cannot see what those wallets buy. The live reader follows the wallets below; money that leaves them shows up as not traced. The USTB wallet is not on Maple's on-chain list of managed wallets. Dated transfers link it to the pool: on December 5 the strategy paid 95,000,000 USDC to a wallet on the list, that wallet sent the same amount on, and 8,404,137 USTB were minted to the receiving wallet within 102 blocks. The $9.00M of exchange liquidity is shown at the amount taken out and was not valued. Maple also lists a $5.02M liquidity position on Solana, which by its size sits in the loan manager; this was not confirmed. Borrowers are not named, and the loan collateral is reported by Maple.",
+    "knownUnknownExposurePct": 1.402928,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "Maple syrupUSDC pooled loans and strategy claim",
-        "pct": 100,
+        "reserveName": "Collateralized Maple loans to institutions",
+        "pct": 46.411311,
+        "disposition": "untracked-exogenous-asset",
+        "rationale": "Claims on borrowers of the segregated portfolio. The loans are repaid in USDC, but they are not a tracked stablecoin, and their collateral is not itemised for this pool."
+      },
+      {
+        "reserveIndex": 4,
+        "reserveName": "Exchange liquidity run by Maple (at cost)",
+        "pct": 1.402928,
         "disposition": "basket-needs-split",
-        "rationale": "The pooled claim is identified and its strategies are traced at one block, but the live reader does not measure them. Keep one row until it reads the strategy holdings."
+        "rationale": "The USDC was taken out by a wallet that Maple runs. The pools and tokens it holds were not itemised or valued."
       }
     ]
   },

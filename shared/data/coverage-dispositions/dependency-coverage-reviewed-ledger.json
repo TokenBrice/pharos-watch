@@ -3160,6 +3160,49 @@
       ],
       "nextReviewTrigger": "Tenbin publishing the asset mix or an independent per-token figure for the tBRL off-chain balance, or the next tBRL reserve renewal.",
       "factsClosed": 1
+    },
+    {
+      "claimGroupId": "DRAIN20261207:syrupusdc-maple",
+      "taskIds": [
+        "#2818"
+      ],
+      "dependentId": "syrupusdc-maple",
+      "upstreamId": "rlusd-ripple",
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "resolved",
+      "decision": "evidence-refreshed",
+      "deferState": null,
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
+      "evidence": [
+        {
+          "url": "https://ethereum-rpc.publicnode.com",
+          "accessedAt": "2026-12-24",
+          "sourceAsOf": "2026-12-24T20:57:47Z",
+          "block": 26702762,
+          "blockHash": "0x5a009a5982ca2d0aacc59576e92767184bdb6e1c981b434707443de2500f5306"
+        },
+        {
+          "url": "https://rpc.mevblocker.io",
+          "accessedAt": "2026-12-24",
+          "sourceAsOf": "2026-12-24T20:57:47Z",
+          "block": 26702762,
+          "blockHash": "0x5a009a5982ca2d0aacc59576e92767184bdb6e1c981b434707443de2500f5306"
+        }
+      ],
+      "rationale": "Reopened because the pool can now be split without Maple publishing it: a live reader follows the strategies to the wallets. At Ethereum block 26702762 the parts equal totalAssets(). 26.19333% links to rlusd-ripple, 14.814724% to ustb-superstate and 11.177707% to usdc-circle (Aave supply and idle cash), all with collateral depType. The loans (46.411311%) stay unlinked private credit, and 1.402928% of exchange liquidity stays unlinked and unvalued.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/reserves/syrupusdc-maple.json",
+        "worker/src/cron/reserve-adapters/maple-syrup-pool.ts"
+      ],
+      "sentinels": [
+        "The USTB wallet is not on Maple's on-chain list; transfers of 2026-12-05 link it to the pool.",
+        "Maple can move the holdings at any time; money that leaves the known wallets becomes an unlinked, untraced row."
+      ],
+      "nextReviewTrigger": "An untraced share above 5%, a new strategy or wallet, or the next syrupUSDC reserve renewal.",
+      "factsClosed": 1
     }
   ]
 }
