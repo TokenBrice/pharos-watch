@@ -74,16 +74,7 @@ export interface ReviewedSupplyCarry {
 }
 
 /** Operational acknowledgement only; publication and its carry ceiling are unchanged. */
-export const REVIEWED_SUPPLY_CARRIES: readonly ReviewedSupplyCarry[] = [
-  {
-    stablecoinId: "said-gaib",
-    reviewedAt: Date.UTC(2026, 11, 16, 17, 10) / 1000,
-    expiresAt: Date.UTC(2026, 11, 30, 17, 10) / 1000,
-    owner: "ops",
-    reason: "nav-parent-price-gap",
-    evidence: "Re-reviewed 2026-12-16 17:10 UTC. The live publication (https://api.pharos.watch/api/stablecoins) carries $13,819,700.83 of sAID onchain-total-supply with supplyRestored true and supplyObservedAt 2026-12-14T16:16:12Z. Parent AID still publishes a $0.998655 protocol-redeem fallback (priceObservedAt 2026-12-16T16:46:10Z, priceConfidence fallback), which fails the ERC-4626 NAV parent trust gate and leaves the carry active; ops status still lists said-gaib under supply_carry_reviews_acknowledged. Ops rechecks the carry when AID sustains an eligible NAV parent quote or by expiry.",
-  },
-];
+export const REVIEWED_SUPPLY_CARRIES: readonly ReviewedSupplyCarry[] = [];
 
 /**
  * A review covers only the carry mechanism it was written for: a chain-dropout
