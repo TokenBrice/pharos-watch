@@ -551,8 +551,9 @@ export function createSafetyScoreV9BaselineExtensionSource(
             confidence: confidenceForResearch(assuranceReport.confidence),
             sources: assuranceReport.sources,
             payload: assuranceReport,
-            maxAgeSec:
-              V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.assuranceReportMaxAgeSec,
+            // A weak reading has no age limit; an evidence clock would turn it stale.
+            maxAgeSec: assuranceFact?.quality === "weak" ? null
+              : V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.assuranceReportMaxAgeSec,
           });
         }
         admissionPath = "reserveClassifications";

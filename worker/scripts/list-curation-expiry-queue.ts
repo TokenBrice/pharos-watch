@@ -751,8 +751,10 @@ function enumerateProjections(
           if (components[scope] != null || (profileReview && projectV9MechanismProfile(profileReview).components[scope] != null)) return;
         }
       }
-      const { observedAtSec, publishedAtSec, maxAgeSec } = evidence;
-      if (publishedAtSec === null || maxAgeSec === null) throw new Error("assurance-report-clock-missing");
+      const { observedAtSec, publishedAtSec } = evidence;
+      // A kept weak reading has no limit of its own, but its report is still due.
+      const maxAgeSec = evidence.maxAgeSec ?? POLICY.semantic.evidence.evidenceExpiry.assuranceReportMaxAgeSec;
+      if (publishedAtSec === null) throw new Error("assurance-report-clock-missing");
       projections.push({
         family: "assurance-report", assetId, scope, source: evidence.sourceId,
         clocks: { periodEnd: isoSec(observedAtSec), publishedAt: isoSec(publishedAtSec) },

@@ -214,6 +214,7 @@ describe("buildCurationExpiryReport evidence families", () => {
   it.each([
     ["gusd-gemini", "2027-02-07"],
     ["usdc-circle", "2027-03-10"],
+    ["gdlr-doma", "2027-02-03"],
     ["pyusd-paypal", null],
   ] as const)("queues only report-derived assurance for %s (last admitted %s)", (assetId, date) => {
     const metaById = new Map([[assetId, ACTIVE_META_BY_ID.get(assetId)!]]);

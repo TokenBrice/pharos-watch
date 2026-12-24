@@ -157,6 +157,12 @@ describe("mechanism component evidence clocks and diagnostic history", () => {
     expect(recovery.status.evidenceRefIds).toEqual(expect.arrayContaining(rep.map((r) => r.evidenceId)));
   });
 
+  it.each([["self-verification", "known", "weak"], ["examination", "stale", null]] as const)("reads an overdue %s report as %s", (assuranceMethod, observationState, quality) => {
+    const m = expiredMeta(), p = m.proofOfReserves!, fixed = mkFixed({ assetId: AID, clockSec: EXP_CLK, reserves: [] });
+    const asset = comp0(fixed, buildBaseExt(fixed, mMap(AID, { ...m, proofOfReserves: { ...p, latestReport: { ...p.latestReport!, assuranceMethod } } })));
+    expect(asset.mechanismRiskReview.review).toMatchObject({ assuranceAndReconciliation: { quality, status: { observationState } } });
+  });
+
   it("rebinds each admitted scoped assurance fragment to its own evidence clock", () => {
     const c = NO_HIST_CLK, fixed = mkFixed({ assetId: AID, clockSec: c, reserves: [] }), ext = mkExt({ clockSec: c, registryFingerprint: fixed.registryFingerprint }), ea = ext.assets[0]!;
     if (ea.mechanismRiskReview!.archetype !== "fiat-cash") throw new Error("Expected fiat-cash fixture");

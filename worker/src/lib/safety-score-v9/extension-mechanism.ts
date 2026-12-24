@@ -137,7 +137,10 @@ function assuranceFact(
     fixedInput.clockSec,
     `${meta.id}:assurance-report-period-end`,
   );
+  const quality = assuranceQuality(report);
+  // A weak reading outlives the age limit, so a late report never raises Backing (DEC-20261224-5).
   if (
+    quality !== "weak" &&
     fixedInput.clockSec - reportPeriodEndSec >
     V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.assuranceReportMaxAgeSec
   ) {
@@ -147,7 +150,7 @@ function assuranceFact(
       failureDomains: [],
     };
   }
-  return knownFact("assurance-and-reconciliation", assuranceQuality(report));
+  return knownFact("assurance-and-reconciliation", quality);
 }
 
 function hasReserveEvidence(fixedInput: Readonly<SafetyScoreV9CompilerInput>, meta: MechanismMeta): boolean {
