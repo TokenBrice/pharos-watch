@@ -2,7 +2,9 @@ import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { encodeFunctionResult, pad, parseAbi, toHex } from "viem/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as evmRpc from "../../../../lib/evm-rpc";
+import * as solana from "../../../../lib/native-token-supply";
 import { fetchCuratedAggregateOnChainMcap } from "../onchain-supply";
+import * as stellar from "../stellar-supply";
 import { fetchXprSupply } from "../xpr-supply";
 
 const URLS = ["https://a.test", "https://b.test"];
@@ -94,5 +96,28 @@ describe("Cardano supply", () => {
   it.each([["zero", ["0"]], ["a stale tip", ["5000000", 301]], ["another asset", ["5000000", 30, "00"]]] as const)(
     "withholds the whole coin on %s", async (_label, args) => {
       expect(await usdrf(...(args as [string, number?, string?]))).toBeNull();
+    });
+});
+
+describe("Sui supply", () => {
+  const E18 = 10n ** 18n;
+  const xaum = (supply: string | null, decimals = 9, age = 5) => {
+    vi.spyOn(solana, "observeSolanaTokenSupply").mockResolvedValue({ rawSupply: 10n ** 9n, slot: 1, observedAt: nowSec() - 30 });
+    vi.spyOn(stellar, "observeStellarSupply").mockResolvedValue({ rawSupply: 10n ** 9n, observedAt: nowSec() - 30 });
+    // Ten tokens on each EVM chain, one of them with the issuer's operator on the two chains that leave it out.
+    return readPlan("xaum-matrixdock", (address, data) => (address === hyperevm ? 10n ** 10n : (data.startsWith("0x70a08231") ? 1n : 10n) * E18),
+      vi.fn(async () => Response.json({ data: { coinMetadata: { decimals, supply, symbol: "XAUM" },
+        checkpoint: { sequenceNumber: 359498055, timestamp: new Date((nowSec() - age) * 1000).toISOString() } } })));
+  };
+  const hyperevm = TRACKED_META_BY_ID.get("xaum-matrixdock")!.contracts!.find(({ chain }) => chain === "hyperevm")!.address;
+
+  it("adds XAUm's Sui stock to its seven other chains", async () => {
+    expect(await xaum("2633260017595")).toMatchObject({ nativeSupply: 2683.260017595, supplySource: "onchain-circulating-supply",
+      observedAtKind: "pinned-state", chainCirculating: { Sui: { current: 2633.260017595 }, Ethereum: { current: 9 }, Arc: { current: 10 } } });
+  });
+
+  it.each([["zero", ["0"]], ["no supply", [null]], ["other decimals", ["2633260017595", 6]], ["a stale checkpoint", ["2633260017595", 9, 301]]] as const)(
+    "withholds the whole coin on %s", async (_label, args) => {
+      expect(await xaum(...(args as [string | null, number?, number?]))).toBeNull();
     });
 });

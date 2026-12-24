@@ -134,6 +134,7 @@ Reviewed 2026-12-24 ([#2813](https://github.com/TokenBrice/pharos-watch/issues/2
 | `xmd-metal-dollar` | $795,690 | $2.07M | 2,150,119.55 on XPR Network and 328.05 on Ethereum, [each with its own treasury](https://metaldollar.com/networks). |
 | `kgst-kyrgyz-som` | $8.62M | $9.31M | 764,362,948 on BNB Chain, without the 1,998 the issuer's Safe holds, and 61,460,952 on Tron, issued apart. |
 | `usdrf-realfi` | $5.08M | $6.61M | 5,056,588.95 on Cardano and 1,503,922.72 on Ethereum, issued apart. |
+| `xaum-matrixdock` | $63.4M | $64.8M | 17,711.32 on eight chains. [Matrixdock's page](https://www.matrixdock.com/xaum) shows 17,713.54, with 2.22 in its operator wallet. |
 
 ## Provider perimeters
 

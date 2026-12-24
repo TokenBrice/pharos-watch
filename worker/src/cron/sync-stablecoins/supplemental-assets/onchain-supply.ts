@@ -33,6 +33,7 @@ import {
   NAV_SUPPLY_LEDGER_FRESHNESS,
   REVIEWED_ONCHAIN_SUPPLY_PLANS,
   SFRAX_STOCK_PERIMETER,
+  XAUM_SUI_COIN_TYPE,
   reviewedOnchainSupplyReader,
   onchainSupplyProbeFamily,
   getOnchainSupplyHoldReason,
@@ -63,6 +64,7 @@ import {
 } from "../../../lib/onchain-supply-exclusions";
 import { ERC4626_CONVERT_TO_ASSETS_SELECTOR } from "../../reserve-adapters/erc4626";
 import { createKoiosReader } from "../../reserve-adapters/koios";
+import { fetchSuiCoinSupply } from "../../reserve-adapters/matrixdock-frs";
 import { fetchTronStateBoundErc20TotalSupply } from "../../reserve-adapters/onchain";
 import {
   fetchErc20TotalSupply,
@@ -515,13 +517,20 @@ interface ContractOnChainMcapResult {
 }
 
 /** Chains whose newest ledger may carry a time slightly ahead of this clock. */
-const LEDGER_CLOCK_SKEW_FAMILIES: ReadonlySet<OnchainSupplyProbeFamily> = new Set(["solana", "stellar", "xpr", "cardano"]);
+const LEDGER_CLOCK_SKEW_FAMILIES: ReadonlySet<OnchainSupplyProbeFamily> = new Set(["solana", "stellar", "xpr", "cardano", "sui"]);
 
 /** The tip is read before the asset, so the count is never older than its date. */
 async function readClockedCardanoSupply(address: string, signal: AbortSignal, koiosUrl: string) {
   const koios = await createKoiosReader(koiosUrl, signal);
   const [asset] = await koios.assetInfo([[address.slice(0, 56), address.slice(56)]]);
   return { rawSupply: asset!.totalSupply, observedAt: koios.tip.blockTimeSec };
+}
+
+/** Supply, decimals and checkpoint time come from one query. */
+async function readClockedSuiSupply(coinType: string, decimals: number, signal: AbortSignal) {
+  const state = await fetchSuiCoinSupply(coinType, signal);
+  if (state.decimals !== decimals) throw new OnchainSupplyValidationError("sui coin decimals differ from the catalog");
+  return { rawSupply: state.supplyRaw, observedAt: Math.floor(state.checkpointTimestamp) };
 }
 
 async function readClockedTronSupply(address: string, decimals: number, signal: AbortSignal, rpcUrls: readonly (string | undefined)[]) {
@@ -637,7 +646,9 @@ async function fetchOnChainSupplyForContract(input: {
                   ? await readClockedTronSupply(supplyContract.address, decimals, supplySignal, [rpcUrl, fallbackRpcUrl])
                   : family === "cardano" && rpcUrl
                     ? await readClockedCardanoSupply(supplyContract.address, supplySignal, rpcUrl)
-                    : undefined;
+                    : supplyContract.address === XAUM_SUI_COIN_TYPE
+                      ? await readClockedSuiSupply(supplyContract.address, decimals, supplySignal)
+                      : undefined;
     if (clockedSupply === null) return reject("state-clock-unavailable", undefined, "legs-unreadable");
     const stateClocked = observedBlock != null || clockedSupply != null;
     // A reviewed state-clocked leg never falls back to a run-clocked read.

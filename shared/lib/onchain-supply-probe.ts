@@ -78,6 +78,7 @@ const ICP_CANISTER_ID_RE = /^[a-z2-7]{5}(-[a-z2-7]{5}){3}-[a-z2-7]{3}$/;
  * fail-closed curated aggregates instead of poisoning them.
  */
 export const EEARN_SUI_COIN_TYPE = "0x34469c8accdd673df02600265cbbad3688577f0e716866e257f88d448d463492::eearn::EEARN";
+export const XAUM_SUI_COIN_TYPE = "0x9d297676e7a4b771ab023291377b2adfaa4938fb9080b8d12430e4b108b836a9::xaum::XAUM";
 
 export type OnchainSupplyProbeFamily = "evm" | "solana" | "movement" | "aptos" | "starknet" | "icp" | "sui" | "stellar" | "xrpl" | "xpr" | "tron" | "cardano";
 
@@ -1563,6 +1564,27 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     requireStateClock: true,
     aggregateContracts: [{ chain: "cardano", rpcUrl: "https://api.koios.rest/api/v1" }, { chain: "ethereum" }],
   },
+  // XAUm, reviewed 2026-12-24 (#2813): Matrixdock mints on seven chains, and HyperEVM only through a
+  // messenger that burns on the source chain, so all eight stocks add up. 17,713.54 in all, the figure on
+  // https://www.matrixdock.com/xaum: Ethereum 4,823.77 (block 26701401), BNB Chain 5,584.92 (141248044),
+  // Sui 2,633.26 (checkpoint 359498055), Arc 1,703.84 (38072531), Solana 1,575.24 (slot 485463235),
+  // Stellar 1,382.36, Plume 6.09 (114475235) and HyperEVM 4.05 (54770027). Two operators each except Sui.
+  // The wallet that both EVM tokens name as operator() holds 2.22, which is not counted (DEC-20261224-1).
+  // CoinGecko's cap was short by 353.63.
+  "xaum-matrixdock": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum", excludedHolders: ["0x89bb23e4a82e04a253d9f11767fedf321c127799"] },
+      { chain: "bsc", excludedHolders: ["0x89bb23e4a82e04a253d9f11767fedf321c127799"] },
+      { chain: "sui" },
+      supplyProbeChain("plume", { allowZeroSupply: true }),
+      { chain: "solana" },
+      { chain: "stellar" },
+      { chain: "hyperevm", allowZeroSupply: true, fallbackRpcUrl: HYPEREVM_HISTORY_RPC_URL },
+      supplyProbeChain("arc"),
+    ],
+  },
   // PAXG is issuer-native on Ethereum, Solana, Base and Robinhood Chain. The Ethereum LayerZero
   // OFTWrapper 0xd09ede557ef195983c9544a5724046fbd6e8a3c6 is a burn/mint
   // SupplyController (approvalRequired false; balanceOf 0), so Ethereum
@@ -2235,7 +2257,7 @@ export function onchainSupplyProbeFamily(
   contract: OnchainSupplyContract,
   stellarAssetCode?: string,
 ): OnchainSupplyProbeFamily | null {
-  if (contract.chain === "sui") return contract.address === EEARN_SUI_COIN_TYPE ? "sui" : null;
+  if (contract.chain === "sui") return contract.address === EEARN_SUI_COIN_TYPE || contract.address === XAUM_SUI_COIN_TYPE ? "sui" : null;
   switch (NON_EVM_PROBE_FAMILY_BY_CHAIN[contract.chain]) {
     case "solana":
       return contract.address.length > 0 ? "solana" : null;

@@ -96,7 +96,7 @@ function readParams(config: LiveReservesConfig): MatrixdockFrsParams {
 
 /** Bounded single-query read of a Sui coin's total supply plus the latest
  *  checkpoint, used to aggregate XAGm supply across its Ethereum and Sui legs. */
-async function fetchSuiCoinSupply(
+export async function fetchSuiCoinSupply(
   coinType: string,
   signal: AbortSignal,
   ctx?: AdapterContext,

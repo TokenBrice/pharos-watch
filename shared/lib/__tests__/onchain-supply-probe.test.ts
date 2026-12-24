@@ -155,6 +155,7 @@ describe("curated on-chain supply paths", () => {
     { id: "xmd-metal-dollar", chains: ["xpr", "ethereum"], zero: ["ethereum"] },
     { id: "kgst-kyrgyz-som", chains: ["bsc", "tron"], zero: ["tron"] },
     { id: "usdrf-realfi", chains: ["cardano", "ethereum"], zero: [] },
+    { id: "xaum-matrixdock", chains: ["ethereum", "bsc", "sui", "plume", "solana", "stellar", "hyperevm", "arc"], zero: ["plume", "hyperevm"] },
     { id: "idrx-idrx", chains: ["polygon", "base", "bsc", "celo", "klaytn", "monad", "gnosis", "etherlink", "worldchain", "solana", "solana"], zero: ["etherlink"] },
   ])("requires the complete reviewed NAV roster and accounting policy for $id", ({ id, chains, zero, canonical }) => {
     const meta = TRACKED_META_BY_ID.get(id)!;
