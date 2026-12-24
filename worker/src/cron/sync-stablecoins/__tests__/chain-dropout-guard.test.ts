@@ -23,11 +23,15 @@ import { normalizeStablecoinsPayload } from "../shared";
 import { overlayCanonicalDetail } from "../../../api/stablecoin-detail/price";
 import type { PeggedAsset as Asset } from "../enrich-prices-shared";
 
-const mocks = vi.hoisted(() => ({ chart: vi.fn(), onchain: vi.fn(), solana: vi.fn(), nativeAggregate: vi.fn(), stellar: vi.fn(), contractSupply: vi.fn(), getCache: vi.fn(), setCache: vi.fn() }));
+const mocks = vi.hoisted(() => ({ chart: vi.fn(), onchain: vi.fn(), solana: vi.fn(), nativeAggregate: vi.fn(), stellar: vi.fn(), contractSupply: vi.fn(), header: vi.fn(), getCache: vi.fn(), setCache: vi.fn() }));
 vi.mock(import("../../../lib/fetch-retry"), async (importOriginal) => ({ ...(await importOriginal()), fetchTextWithRetry: mocks.chart }));
 vi.mock(import("../../reserve-adapters/onchain"), async (importOriginal) => ({ ...(await importOriginal()), fetchErc20TotalSupply: mocks.onchain }));
+vi.mock(import("../../../lib/evm-rpc"), async (importOriginal) => ({
+  ...(await importOriginal()), fetchEvmBlockNumber: async () => 100 + mocks.header.mock.calls.length, fetchEvmBlockHeader: mocks.header,
+  fetchEvmUint256AtBlock: (chain, address, _data, _block, options) => mocks.onchain({ chain }, address, options?.stateBlockHash),
+}));
 vi.mock(import("../../../lib/chain-observation"), async (importOriginal) => ({ ...(await importOriginal()), fetchSolanaTokenSupply: mocks.solana }));
-vi.mock(import("../supplemental-assets/stellar-supply"), async (importOriginal) => ({ ...(await importOriginal()), fetchStellarSupply: mocks.stellar }));
+vi.mock(import("../supplemental-assets/stellar-supply"), async (importOriginal) => ({ ...(await importOriginal()), fetchStellarSupply: mocks.stellar, observeStellarSupply: async () => ({ rawSupply: await mocks.stellar(), observedAt: NOW - 9 }) }));
 vi.mock(import("../../../lib/db-cache"), async (importOriginal) => ({ ...(await importOriginal()), getCache: mocks.getCache, setCacheIfNewer: mocks.setCache }));
 vi.mock(import("../supplemental-assets/onchain-supply"), async (importOriginal) => ({
   ...(await importOriginal()), fetchCuratedAggregateOnChainMcap: mocks.nativeAggregate, fetchOnChainSupplyForContract: mocks.contractSupply,
@@ -181,6 +185,7 @@ beforeEach(() => {
   vi.spyOn(Date, "now").mockReturnValue(NOW * 1000);
   for (const read of [mocks.onchain, mocks.solana, mocks.chart, mocks.stellar, mocks.nativeAggregate, mocks.getCache]) read.mockResolvedValue(null);
   mocks.setCache.mockResolvedValue({ written: true, skippedBecauseNewer: false });
+  mocks.header.mockImplementation(async (_chain, number) => ({ number, hash: `0x${number}`, timestamp: NOW - 30 }));
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -1482,6 +1487,16 @@ describe("chain dropout guard", () => {
       expectSupply(asset, 5e6 + held);
       expectPair(result, pairKey(id, chain), { baselineUsd: held, quarantinedSince: NOW - DAY });
     }
+  });
+
+  it.each([["supply moves between two contracts", 30], ["the head is stale", 301]])("keeps the hold when %s", async (_name, age) => {
+    mocks.header.mockImplementation(async (_chain, number) => ({ number, hash: `0x${number}`, timestamp: NOW - age }));
+    // Only a read at the first contract's block still finds $4M in the second one.
+    const first = ACTIVE_META_BY_ID.get("alusd-alchemix")!.contracts!.find((entry) => entry.chain === "ethereum")!.address;
+    mocks.onchain.mockImplementation(async (_input, address, block) => (address === first ? 2n : age === 30 && block === "0x100" ? 4n : 0n) * 10n ** 24n);
+    const result = await runGuard(usdAsset(7e6, { Other: leg(5e6), Ethereum: { current: 2e6 } }, "alusd-alchemix"),
+      { state: savedState("alusd-alchemix", baseline("ethereum", 6e6, NOW - DAY, NOW - DAY)) });
+    expectQuarantine(result, ["alusd-alchemix"]);
   });
 
   it("reads at most four chains a run, one at a time, and starts at another coin next run", async () => {

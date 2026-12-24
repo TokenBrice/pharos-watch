@@ -564,6 +564,8 @@ export async function fetchOnChainSupplyForContract(input: {
     excludedDeposits?: CuratedOnchainSupplyContractConfig["excludedDeposits"];
   };
   observedBlocks?: Map<string, EvmBlockHeader>;
+  /** Refuse a read without its own fresh chain clock, whatever the coin's plan asks. */
+  requireStateClock?: boolean;
   onFailure?: (reason: PartitionReadFailure) => void;
 }): Promise<ContractOnChainMcapResult | null> {
   const supplyContract = input.supplyContract;
@@ -603,7 +605,7 @@ export async function fetchOnChainSupplyForContract(input: {
     if (!isFixedDecimalDeployment(supplyContract)) return reject("amount-encoding-unavailable");
     const decimals = supplyContract.decimals;
     const rpcOptions = joinedSupplyRpcOptions({ ...input, signal: supplySignal });
-    const stateClockRequired = requiresOnchainSupplyStateClock(input.meta.id);
+    const stateClockRequired = input.requireStateClock || requiresOnchainSupplyStateClock(input.meta.id);
     const needsShareRate = shareRateQuoteChain(input.meta.id) != null;
     const needsJoinedBlock = family === "evm" && (
       stateClockRequired || needsShareRate || !!CURATED_ONCHAIN_SUPPLY_EXCLUSIONS[input.meta.id] ||
@@ -870,8 +872,8 @@ export async function fetchOnChainMcap(
 
 /**
  * USD supply of every contract the catalog lists for one coin on one chain, an empty contract included. Null unless
- * each of them is read, and on a chain whose reviewed plan names a contract that cannot be read. Evidence for the
- * dropout guard, never a published number: raw supply can include bridge or issuer stock.
+ * each of them is read from one fresh chain state, and on a chain whose reviewed plan names a contract that cannot be
+ * read. Evidence for the dropout guard, never a published number: raw supply can include bridge or issuer stock.
  */
 export async function fetchListedChainSupplyUsd(
   meta: WorkerStablecoinMetaView,
@@ -882,10 +884,13 @@ export async function fetchListedChainSupplyUsd(
 ): Promise<number | null> {
   if (REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.unreadableDeployments?.some(({ chain }) => chain === chainId)) return null;
   const contracts = meta.contracts?.filter(({ chain }) => chain === chainId) ?? [];
+  const observedBlocks = new Map<string, EvmBlockHeader>();
   let totalUsd: number | null = null;
   for (const supplyContract of contracts) {
-    const read = await fetchOnChainSupplyForContract({ meta, supplyContract, priceUsd, chainRpcs, signal, curated: { allowZeroSupply: true } });
-    if (!read) return null;
+    const read = await fetchOnChainSupplyForContract({ meta, supplyContract, priceUsd, chainRpcs, signal, observedBlocks,
+      requireStateClock: true, curated: { allowZeroSupply: true } });
+    // Only EVM reads share a block. Several contracts elsewhere have a clock each and may count one token twice or never.
+    if (!read || (contracts.length > 1 && !read.observedBlock)) return null;
     totalUsd = (totalUsd ?? 0) + read.mcap;
   }
   return totalUsd;
