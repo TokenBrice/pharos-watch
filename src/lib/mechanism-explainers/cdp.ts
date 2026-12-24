@@ -91,7 +91,7 @@ export const content: ArchetypeContent = {
     "Active depeg cap on the Safety Score. Severe active depegs hard-cap the grade; for CDPs this is the most common failure mode.",
     "Chain, deployment, bridge, and oracle evidence in the V10 report card. Unresolved or weak infrastructure evidence can constrain the affected pillar or publication instead of receiving a generic Decentralization penalty.",
     "Redemption Backstop route family. CDPs usually show collateral redemption or a PSM swap. Liquity-style forks expose live Liquity v1 and v2 branch adapters with on-chain capacity.",
-    "V10 dependency exposure via PSMs. DAI ↔ USDC, GHO ↔ USDC/USDT, and USDS ↔ USDC are tracked as mechanism dependencies. The stablecoins a PSM holds count as reserves in Backing; a limit from another coin's score applies only when at least 99% of the reserves are claims on that one coin.",
+    "V10 dependency exposure via PSMs. DAI ↔ USDC, GHO ↔ USDC/USDT, and USDS ↔ USDC are tracked as mechanism dependencies. The stablecoins a PSM holds count as reserves in Backing. The concentrated-collateral limit applies only when at least 99% of a coin's admitted direct reserves are stablecoin or fund-share claims on one scored coin; wrapper tokens have a separate limit from the coins they wrap.",
     "Economic Control evidence. Review the actual upgrade, mint, freeze, governance, timelock, and key-custody surfaces; V10 does not award a generic governance-label band.",
     "Live Reserve view. Systems with live-reserve telemetry (Maker, Liquity v1/v2, GHO, crvUSD) show the 4-hourly vault and PSM composition instead of a quarterly snapshot.",
   ],

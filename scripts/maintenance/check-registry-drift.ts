@@ -24,9 +24,15 @@ const COINGECKO_API = "https://api.coingecko.com/api/v3";
 const DEFILLAMA_LIST = "https://stablecoins.llama.fi/stablecoins?includePrices=true";
 const REQUEST_HEADERS = { Accept: "application/json", "User-Agent": "registry-drift-check/1" };
 
-export interface Finding { key: string; text: string }
-interface Comparison { compared: number; note?: string; findings: Finding[] }
-export interface Section extends Comparison { check: RegistryDriftCheck; accepted: number; unavailable?: string }
+export interface Finding { key: string; text: string; /** Carried over from the open issue, not confirmed by this run. */ kept?: true }
+interface Comparison {
+  compared: number;
+  note?: string;
+  findings: Finding[];
+  /** True for a finding key, or the coin id before its colon, that this run could not judge. */
+  unread?: (subject: string) => boolean;
+}
+export interface Section extends Omit<Comparison, "unread"> { check: RegistryDriftCheck; accepted: number; unavailable?: string }
 
 export interface RegistryCoin {
   id: string;
@@ -41,6 +47,8 @@ export interface RegistryCoin {
 interface CemeteryEntry { name: string; symbol: string; llamaId?: string; geckoId?: string }
 
 const isActive = (coin: RegistryCoin) => (coin.status ?? "active") === "active";
+/** Outside text is untrusted: one bounded line without backticks stays inert inside a Markdown code span. */
+const inert = (value: string) => value.replace(/[`\p{C}\s]+/gu, " ").trim().slice(0, 400);
 const amount = (value: number) => value.toLocaleString("en-US", { maximumSignificantDigits: 4 });
 
 /** Contract id that Stellar derives from a classic asset, so both spellings of one token compare equal. */
@@ -78,18 +86,18 @@ function addressKey(chain: string, address: string, symbol: string): string {
 }
 
 export function compareDeployments(coins: readonly RegistryCoin[], list: unknown, platforms: unknown): Comparison {
-  if (!Array.isArray(list) || !Array.isArray(platforms)) throw new Error("coingecko-response-invalid");
+  if (!Array.isArray(list) || !Array.isArray(platforms) || !platforms.length) throw new Error("coingecko-response-invalid");
   const chainByPlatform = new Map(platforms.filter(isRecord).map((row) => [String(row.id),
     (typeof row.chain_identifier === "number" ? resolveDeploymentChainId(String(row.chain_identifier)) : null)
       ?? resolveDeploymentChainId(String(row.id).replace(/-hashgraph$/, "")) ?? resolveDeploymentChainId(String(row.name))]));
   const listed = new Map(list.filter(isRecord).map((row) => [row.id, row.platforms]));
   const findings: Finding[] = [];
   let compared = 0;
-  let absent = 0;
+  const absent = new Set<string>();
   for (const coin of coins) {
     if (!isActive(coin) || !coin.geckoId) continue;
     const rows = listed.get(coin.geckoId);
-    if (!isRecord(rows)) { absent += 1; continue; }
+    if (!isRecord(rows)) { absent.add(coin.id); continue; }
     compared += 1;
     const contracts = coin.contracts ?? [];
     for (const [platform, address] of Object.entries(rows)) {
@@ -101,10 +109,14 @@ export function compareDeployments(coins: readonly RegistryCoin[], list: unknown
       if (!known) findings.push({ key: `${coin.id}:${platform}`, text: `CoinGecko lists ${address}` });
     }
   }
-  return { compared, note: absent ? `${absent} CoinGecko ids are missing from its list` : undefined, findings };
+  return {
+    compared, findings, unread: (id) => absent.has(id),
+    note: absent.size ? `${absent.size} CoinGecko ids are missing from its list` : undefined,
+  };
 }
 
-interface PublishedCoin { id: string; native: number | null; usd: number | null }
+/** `native` is undefined when the supply is not read on chain, null when it could not be read. */
+interface PublishedCoin { id: string; native: number | null | undefined; usd: number | null }
 
 export function readPublishedCoins(data: unknown): PublishedCoin[] {
   if (!isRecord(data) || !Array.isArray(data.peggedAssets) || !isRecord(data._meta)) throw new Error("published-list-invalid");
@@ -116,7 +128,7 @@ export function readPublishedCoins(data: unknown): PublishedCoin[] {
     return {
       id: coin.id,
       usd: current ? getCirculatingRawOrNull(coin) : null,
-      native: current && coin.supplySource?.startsWith("onchain-") ? coin.circulatingNative ?? null : null,
+      native: !current ? null : coin.supplySource?.startsWith("onchain-") ? coin.circulatingNative ?? null : undefined,
     };
   });
 }
@@ -128,38 +140,46 @@ export function compareSupply(coins: readonly RegistryCoin[], published: readonl
   const reported = new Map(markets.filter(isRecord).map((row) => [row.id, positive(row.circulating_supply) ?? positive(row.total_supply)]));
   const nativeById = new Map(published.map((row) => [row.id, row.native]));
   const findings: Finding[] = [];
+  const unread = new Set<string>();
   let compared = 0;
   let missing = 0;
   for (const coin of coins) {
-    const native = nativeById.get(coin.id);
-    if (!isActive(coin) || !coin.geckoId || !native) continue;
+    const native = nativeById.has(coin.id) ? nativeById.get(coin.id) : null;
+    if (!isActive(coin) || !coin.geckoId || native === undefined) continue;
     const other = reported.get(coin.geckoId);
-    if (!other) { missing += 1; continue; }
+    if (!native || !other) {
+      unread.add(coin.id);
+      if (native) missing += 1;
+      continue;
+    }
     compared += 1;
     if (Math.abs(other / native - 1) > SUPPLY_BAND) {
       findings.push({ key: coin.id, text: `published ${amount(native)} tokens from chain, CoinGecko ${amount(other)}` });
     }
   }
-  return { compared, note: missing ? `${missing} coins have no CoinGecko supply` : undefined, findings };
+  return { compared, note: missing ? `${missing} coins have no CoinGecko supply` : undefined, findings, unread: (id) => unread.has(id) };
 }
 
 export function compareYieldSources(rankings: unknown, published: readonly PublishedCoin[]): Comparison {
-  if (!isRecord(rankings)) throw new Error("yield-rankings-invalid");
+  if (!isRecord(rankings) || !isRecord(rankings._meta)) throw new Error("yield-rankings-invalid");
+  if (rankings._meta.status !== "fresh") throw new Error(`yield-rankings-${String(rankings._meta.status)}`);
   const { id, sourceTvlUsd, sourceRole } = YieldRankingsResponseSchema.shape.rankings.element.shape;
   const rows = z.array(z.object({ id, sourceTvlUsd, sourceRole })).min(1).parse(rankings.rankings);
   const usdById = new Map(published.map((row) => [row.id, row.usd]));
   const findings: Finding[] = [];
+  const judged = new Set<string>();
   let compared = 0;
   for (const row of rows) {
     const supply = usdById.get(row.id);
     if (row.sourceRole !== "canonical-holder" || row.sourceTvlUsd === null || !supply) continue;
+    judged.add(row.id);
     compared += 1;
     const ratio = row.sourceTvlUsd / supply;
     if (ratio < YIELD_TVL_RATIO.min || ratio > YIELD_TVL_RATIO.max) {
       findings.push({ key: row.id, text: `yield source holds $${amount(row.sourceTvlUsd)}, coin supply is $${amount(supply)}` });
     }
   }
-  return { compared, findings };
+  return { compared, findings, unread: (id) => !judged.has(id) };
 }
 
 export function findUntrackedSupply(coins: readonly RegistryCoin[], cemetery: readonly CemeteryEntry[], list: unknown): Comparison {
@@ -169,11 +189,13 @@ export function findUntrackedSupply(coins: readonly RegistryCoin[], cemetery: re
   const llamaIds = new Set(known.flatMap((row) => row.llamaId ?? []));
   const geckoIds = new Set(known.flatMap((row) => row.geckoId ?? []));
   const findings: Finding[] = [];
+  const judged = new Set(known.flatMap((row) => row.llamaId ? [`defillama-${row.llamaId}`] : []));
   let compared = 0;
   let unpriced = 0;
   for (const row of list.peggedAssets.filter(isRecord)) {
     const usd = getCirculatingRawOrNull(row as Parameters<typeof getCirculatingRawOrNull>[0]);
     if (usd === null) { unpriced += 1; continue; }
+    judged.add(`defillama-${row.id}`);
     if (usd < UNTRACKED_MIN_USD) continue;
     compared += 1;
     if (llamaIds.has(String(row.id)) || (typeof row.gecko_id === "string" && geckoIds.has(row.gecko_id))) continue;
@@ -181,7 +203,7 @@ export function findUntrackedSupply(coins: readonly RegistryCoin[], cemetery: re
     const twins = coins.filter((coin) => coin.symbol === row.symbol).map((coin) => coin.id);
     findings.push({ key: `defillama-${row.id}`, text: `${row.name} (${row.symbol}), $${amount(usd)}${twins.length ? `; same symbol as ${twins.join(", ")}` : ""}` });
   }
-  return { compared, note: unpriced ? `${unpriced} DefiLlama rows have no supply` : undefined, findings };
+  return { compared, note: unpriced ? `${unpriced} DefiLlama rows have no supply` : undefined, findings, unread: (key) => !judged.has(key) };
 }
 
 export type LinkProbe = (url: string) => Promise<"live" | "dead" | "unverified">;
@@ -222,6 +244,7 @@ export async function checkLinks(coins: readonly RegistryCoin[], probe: LinkProb
     note: `${count("unverified")} links refused the check or failed and are not counted as dead`,
     findings: suspects.filter((url) => verdicts.get(url) === "dead")
       .map((url) => ({ key: url, text: `dead link on ${[...ownersByUrl.get(url)!].join(", ")}` })),
+    unread: (url) => verdicts.get(url) === "unverified",
   };
 }
 
@@ -230,22 +253,28 @@ export async function runSection(
   read: () => Promise<Comparison>,
   now = Date.now(),
   accepted: readonly RegistryDriftAcceptance[] = REGISTRY_DRIFT_ACCEPTED,
+  earlier: readonly Finding[] = [],
 ): Promise<Section> {
+  const rows = new Map(accepted.filter((row) => row.check === check).map((row) => [inert(row.key), row]));
+  const hidden = (key: string) => now < Date.parse(rows.get(key)?.expiresAt ?? "");
+  const kept = (unread: (subject: string) => boolean) => earlier
+    .filter(({ key }) => !hidden(key) && (unread(key) || unread(key.split(":")[0]!)))
+    .map((finding) => ({ ...finding, kept: true as const }));
   try {
-    const result = await read();
-    const rows = new Map(accepted.filter((row) => row.check === check).map((row) => [row.key, row]));
-    const findings = result.findings.flatMap((finding) => {
+    const { compared, note, findings: found, unread = () => false } = await read();
+    if (!compared) throw new Error("nothing-compared");
+    const findings = found.map((finding) => ({ key: inert(finding.key), text: inert(finding.text) })).flatMap((finding) => {
       const row = rows.get(finding.key);
       if (!row) return [finding];
-      return now < Date.parse(row.expiresAt) ? [] : [{ ...finding, text: `${finding.text}; accepted until ${row.expiresAt}: ${row.reason}` }];
+      return hidden(finding.key) ? [] : [{ ...finding, text: `${finding.text}; accepted until ${row.expiresAt}: ${inert(row.reason)}` }];
     });
-    return { ...result, check, findings, accepted: result.findings.length - findings.length };
+    return { check, compared, note, findings: [...findings, ...kept(unread)], accepted: found.length - findings.length };
   } catch (error) {
-    return { check, compared: 0, accepted: 0, findings: [], unavailable: error instanceof Error ? error.message : "read-failed" };
+    return { check, compared: 0, accepted: 0, findings: kept(() => true), unavailable: inert(error instanceof Error ? error.message : "read-failed") };
   }
 }
 
-/** An unread section can neither open nor close the issue. */
+/** An unread section can neither open nor close the issue; it keeps what the open issue already lists. */
 export function driftStatus(sections: readonly Section[]): "clean" | "findings" | "unavailable" {
   if (sections.some((section) => section.findings.length)) return "findings";
   return sections.some((section) => section.unavailable) ? "unavailable" : "clean";
@@ -267,12 +296,19 @@ export function renderDriftReport(sections: readonly Section[], checkedAt: strin
     ...sections.flatMap((section) => [
       `## ${TITLES[section.check]}`,
       section.unavailable
-        ? `Not read this time (\`${section.unavailable.slice(0, 200)}\`). Earlier findings may still stand.`
+        ? `Not read this time (\`${section.unavailable}\`). Earlier findings stay listed.`
         : `${section.compared} compared, ${section.findings.length} to review, ${section.accepted} accepted.${section.note ? ` ${section.note}.` : ""}`,
-      ...section.findings.map((finding) => `- \`${finding.key}\`: ${finding.text}`),
+      ...section.findings.map(({ key, text, kept }) => `- \`${key}\`: \`${text}\`${kept ? " (not rechecked)" : ""}`),
       "",
     ]),
   ].join("\n");
+}
+
+/** The findings of a report that `renderDriftReport` wrote, read back from the open issue. */
+export function parseDriftFindings(body: string): Record<RegistryDriftCheck, Finding[]> {
+  const sections = body.split(/^## /m);
+  return Object.fromEntries(CHECKS.map((check) => [check, [...(sections.find((section) => section.startsWith(TITLES[check])) ?? "")
+    .matchAll(/^- `([^`]+)`: `([^`]+)`/gm)].map(([, key, text]) => ({ key, text }))])) as Record<RegistryDriftCheck, Finding[]>;
 }
 
 async function fetchJson(url: string, headers: Record<string, string> = {}): Promise<unknown> {
@@ -285,7 +321,7 @@ async function fetchJson(url: string, headers: Record<string, string> = {}): Pro
   }
 }
 
-async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: string): Promise<Section[]> {
+async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: string, openIssue: string): Promise<Section[]> {
   const readLocal = <T>(path: string) => JSON.parse(readFileSync(path, "utf8")) as T;
   const coins = readLocal<RegistryCoin[]>("shared/data/stablecoins/coins.generated.json");
   const cemetery = readLocal<CemeteryEntry[]>("shared/data/dead-stablecoins.json");
@@ -309,26 +345,33 @@ async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: 
     "untracked-supply": async () => findUntrackedSupply(coins, cemetery, await fetchJson(DEFILLAMA_LIST)),
     links: () => checkLinks(coins),
   };
+  const earlier = parseDriftFindings(openIssue);
   const sections: Section[] = [];
-  for (const check of checks) sections.push(await runSection(check, readers[check]));
+  for (const check of checks) sections.push(await runSection(check, readers[check], Date.now(), REGISTRY_DRIFT_ACCEPTED, earlier[check]));
   return sections;
 }
 
-const usage = "Usage: npm run check:registry-drift -- [--only <check>] [--report <json-path>] [--body <markdown-path>]\n"
+const usage = "Usage: npm run check:registry-drift -- [--only <check>] [--report <json-path>] [--body <markdown-path>] [--open-issue <markdown-path>]\n"
   + `Checks: ${CHECKS.join(", ")}. supply and yield need PHAROS_API_KEY.\n`
+  + "Prints counts only; findings go to --body and --report. --open-issue keeps its findings that could not be read again.\n"
   + "Read-only. Exits 0 when clean or with findings, 1 when nothing was found but a read failed, 2 on usage errors.";
 
 runDirectCli(import.meta.url, async () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: {
     help: { type: "boolean", short: "h" }, only: { type: "string" }, report: { type: "string" }, body: { type: "string" },
+    "open-issue": { type: "string" },
   } });
   if (values.help) { console.log(usage); return; }
   const only = CHECKS.find((check) => check === values.only);
   if (values.only !== undefined && !only) throw new CliUsageError(`Unknown check: ${String(values.only)}`);
-  const sections = await readRegistryDrift(only ? [only] : CHECKS, process.env.PHAROS_API_KEY ?? "");
+  const openIssue = values["open-issue"];
+  const sections = await readRegistryDrift(only ? [only] : CHECKS, process.env.PHAROS_API_KEY ?? "",
+    typeof openIssue === "string" ? readFileSync(openIssue, "utf8") : "");
   const status = driftStatus(sections);
   const body = renderDriftReport(sections, new Date().toISOString());
-  console.log(body);
+  for (const { check, compared, findings, accepted, unavailable } of sections) {
+    console.log(`${check}: ${unavailable ? "not read" : `${compared} compared`}, ${findings.length} to review, ${accepted} accepted`);
+  }
   if (typeof values.report === "string") writeFileResolved(values.report, `${JSON.stringify({ status, sections }, null, 2)}\n`);
   if (typeof values.body === "string") writeFileResolved(values.body, body);
   if (status === "unavailable") process.exitCode = 1;

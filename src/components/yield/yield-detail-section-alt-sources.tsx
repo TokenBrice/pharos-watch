@@ -83,6 +83,7 @@ export function YieldDetailSectionAltSources({
       yieldType: source.yieldType,
       sourceRole: source.sourceRole,
       sourceTvlUsd: source.sourceTvlUsd,
+      sourceTvlBasis: source.sourceTvlBasis,
     }),
   }));
 
@@ -152,7 +153,7 @@ export function YieldDetailSectionAltSources({
                     <span className="font-mono text-2xs tabular-nums text-muted-foreground">
                       TVL {source.sourceTvlUsd !== null
                         ? formatCurrency(source.sourceTvlUsd)
-                        : isNativeYieldSource(source.sourceRole, source.yieldType) ? "Native" : "—"}
+                        : isNativeYieldSource(source.sourceRole, source.yieldType, source.sourceTvlBasis) ? "Native" : "—"}
                     </span>
                     {confidence ? (
                       <span className="text-2xs text-muted-foreground">{confidence}</span>
@@ -324,7 +325,7 @@ export function YieldDetailSectionAltSources({
                 <TableCell className="px-0 py-2 text-right font-mono tabular-nums text-muted-foreground">
                   {source.sourceTvlUsd !== null
                     ? formatCurrency(source.sourceTvlUsd)
-                    : isNativeYieldSource(source.sourceRole, source.yieldType) ? "Native" : "—"}
+                    : isNativeYieldSource(source.sourceRole, source.yieldType, source.sourceTvlBasis) ? "Native" : "—"}
                 </TableCell>
                 <TableCell className="px-0 py-2 text-center">
                   <button

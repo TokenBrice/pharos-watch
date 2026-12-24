@@ -366,16 +366,16 @@ describe("pinned native yield", () => {
   });
 
   it.each([
-    ["hangs", 60_000, 0],
-    ["refuses at once and its fallback needs 3.8 s", 0, 3_800],
-  ])("answers inside the 12 s source budget when every primary XPR host %s", async (_case, primaryMs, fallbackMs) => {
+    ["hangs", 60_000],
+    ["refuses at once", 0],
+  ])("answers inside the 12 s source budget when every primary XPR host %s and each fallback needs 3.8 s", async (_case, primaryMs) => {
     vi.useFakeTimers();
     const down = (url: string) => url.startsWith("https://proton.greymass.com") || url.startsWith(primary) ? 429 : undefined;
     const respond = serve({}, down).getMockImplementation()!;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       await new Promise((resolve, reject) => {
         init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason));
-        setTimeout(resolve, down(String(input)) ? primaryMs : fallbackMs);
+        setTimeout(resolve, down(String(input)) ? primaryMs : 3_800);
       });
       return respond(input, init);
     });

@@ -1632,13 +1632,14 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
   });
 
   it.each([
-    ["defers", FRED_DATE, 0],
-    ["runs", "2026-06-18", 1],
-  ] as const)("%s a retained JPY retry after a catch-up when its record is dated %s", async (_, recordDate, requests) => {
+    ["defers", FRED_DATE, 23, 0],
+    ["runs", "2026-06-18", 1, 1],
+    ["runs", FRED_DATE, 25, 1],
+  ] as const)("%s a retained JPY retry after a catch-up when its record is dated %s and %s hours old", async (_, recordDate, hours, requests) => {
     const healthy = usdEntry(FROZEN_SEC - 3600);
     seedRegistry({
       ...Object.fromEntries(YIELD_BENCHMARK_KEY_VALUES.filter(key => key !== "SGD").map(key => [key, { ...healthy, key }])),
-      JPY: { ...usdEntry(FROZEN_SEC - 3600, recordDate), key: "JPY", isFallback: true, fallbackMode: "jpy-call-rate-failed-retained" },
+      JPY: { ...usdEntry(FROZEN_SEC - hours * 3600, recordDate), key: "JPY", isFallback: true, fallbackMode: "jpy-call-rate-failed-retained" },
     }, FROZEN_SEC - 3600);
     const calls = trackRequests();
     const result = await runAfterCatchUp();
@@ -1649,14 +1650,16 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
   it.each([
     ["newer Treasury", TREASURY_XML_SNIPPET, "treasury-yield-xml", FRED_DATE],
     ["same-date Treasury", TREASURY_XML_SNIPPET.replaceAll("06-24-2026", "06-21-2026"), FRED_USD, NEAR_BOUND_DATE],
-    ["unavailable Treasury", null, FRED_USD, NEAR_BOUND_DATE],
-  ])("compares a FRED print nearing its bound with a %s print", async (_, xml, source, recordDate) => {
+    ["held Treasury", null, "treasury-yield-xml", FRED_DATE, FROZEN_SEC - 7_200],
+    ["held but expired Treasury", null, FRED_USD, NEAR_BOUND_DATE, FROZEN_SEC - 176_400],
+  ])("compares a FRED print nearing its bound with a %s print", async (_, xml, source, recordDate, heldAt = 0) => {
+    if (heldAt) seedRegistry({ USD: { ...usdEntry(heldAt), lastMarketSource: "treasury-yield-xml" } }, heldAt);
     mockFeeds({
       "id=DGS3MO": new Response(`DATE,DGS3MO\n${NEAR_BOUND_DATE},3.70\n`, { status: 200 }),
       [TREASURY_HOST]: xml === null ? null : new Response(xml, { status: 200 }),
     });
     await runDaily();
-    expectRate("USD", { source, recordDate, isFallback: false });
+    expectRate("USD", { source, recordDate, isFallback: false, ...(source !== FRED_USD && { fetchedAt: heldAt || FROZEN_SEC }) });
     expectOutcome("USD", true);
   });
 

@@ -39,7 +39,7 @@ Inspect the rankings prefix with the [shared cache SELECT](./yield-health.md#rea
 ## Common Causes
 
 - FRED, Treasury.gov, ECB, SIX, or central-bank benchmark fetches failed during the daily `0 8 * * *` lane.
-- FRED DGS3MO/DFF's latest valid row falls outside its five-day observation bound or one-day parser future-skew allowance. USD can try Treasury.gov, which it also reads when FRED's record is within one day of its bound; USD_EFFR tries NYFed then FRED, then retained evidence.
+- FRED DGS3MO/DFF's latest valid row falls outside its five-day observation bound or one-day parser future-skew allowance. USD can try Treasury.gov, which it also reads when FRED's record is within one day of its bound; an older print never replaces a newer admitted one that is still current; USD_EFFR tries NYFed then FRED, then retained evidence.
 - The GBP SONIA source family (FRED graph CSV, ALFRED graph CSV, and BoE IADB `IUDZOS2`) failed on consecutive daily runs, so `fetch-tbill-rate` retained the last GBP market benchmark and fired the repeated-fallback alert. HTTP 520 from both St. Louis Fed graph hosts can indicate that their required contact-bearing Worker user agent drifted.
 - BCB SGS `11` or `1178` can time out without response bytes, or return HTTP200 with an error envelope or HTML instead of observations. SGS1178 is a sequential same-authority fallback for the same effective Selic, not a cure for a host-wide outage. If both direct reads fail, the Worker tries the GitHub Actions relay. If that also fails and prior market evidence exists, it reports `brl:bcb-selic-failed-retained` with original `fetchedAt`, `recordDate` and `lastMarket*`.
 - `fetch-tbill-rate` retained the last market-derived rate after an upstream outage.

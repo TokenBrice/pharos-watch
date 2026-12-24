@@ -9,7 +9,7 @@
     "pegCurrency": "MXN",
     "governance": "centralized"
   },
-  "collateral": "Mexican peso reserves held through segregated custodial accounts and reported as bank-account balances in the quarterly valuations (the whitepaper also permits short-term Mexican government securities); beginning April 8, 2026, MXNB is issued by Nvio Pagos El Salvador, S.A. de C.V.",
+  "collateral": "Mexican peso reserves held through segregated custodial accounts and reported as bank-account balances in the quarterly valuations (the whitepaper also permits short-term Mexican government securities); Juno's disclosure document of May 5, 2026 names Nvio Pagos El Salvador, S.A. de C.V. as issuer, CNAD's register read on December 24, 2026 lists Frama Digital Assets, S.A. de C.V. under the same registration numbers, and the relationship between the two is unresolved",
   "pegMechanism": "1:1 MXN fiat-collateralized stablecoin; Juno/MXNB materials describe reserve parity, token burn/redemption through issuer rails, and quarterly third-party attestations confirming reserves exceed circulating supply",
   "mechanismArchetype": "fiat-cash",
   "detailProvider": "coingecko",

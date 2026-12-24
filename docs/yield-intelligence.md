@@ -8,7 +8,7 @@ Risk-adjusted yield tracking and ranking for yield-bearing stablecoins and curat
 
 ## Methodology Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-yield-methodology -->`v8.73`<!-- GENERATED-END: methodology-version-yield-methodology -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-yield-methodology -->`v8.74`<!-- GENERATED-END: methodology-version-yield-methodology -->
 - **Public changelog page:** `/methodology/yield-changelog/`
 - **Canonical source:** `shared/lib/methodology-versions/registry.ts`
 
@@ -522,7 +522,7 @@ Client display resolution keeps each finite rate with its actual benchmark ident
 
 Two-hourly benchmark catch-up refreshes when the newest registry market fetch or the USD market fetch is missing/older than 24 hours, or once a USD, USD_EFFR, EUR, or GBP observation is within one day of its record-age bound or past it, even with a younger fetch, to catch the next print before expiry. This holds even when the supplemental catch-up ran in the same slot. Other keys' observation ages do not trigger catch-up.
 
-A retained or unavailable supported descriptor is also eligible once the last registry attempt is at least one hour old, through its existing credential/circuit policies, preserving healthy siblings (including successful proxies) and their observation clocks. After a supplemental catch-up this retry waits for the next slot unless one of those benchmarks is missing, expired or within one day of its bound. Unavailable descriptors remain eligible after the last retained sibling recovers, so a recovered sibling cannot clear their unresolved failures or present carried failures as this run's observations. Untouched USD/GBP monitor counters and evidence clocks are carried into the new generation without advancing. `resolveBenchmarkRefreshNeed` in `worker/src/cron/tbill-sources/metadata.ts` owns this policy; freshness TTLs are unchanged.
+A retained or unavailable supported descriptor is also eligible once the last registry attempt is at least one hour old, through its existing credential/circuit policies, preserving healthy siblings (including successful proxies) and their observation clocks. After a supplemental catch-up this retry waits for the next slot unless one of those benchmarks is missing, or its own market fetch (48-hour TTL) or observation is expired or within one day of expiring. Unavailable descriptors remain eligible after the last retained sibling recovers, so a recovered sibling cannot clear their unresolved failures or present carried failures as this run's observations. Untouched USD/GBP monitor counters and evidence clocks are carried into the new generation without advancing. `resolveBenchmarkRefreshNeed` in `worker/src/cron/tbill-sources/metadata.ts` owns this policy; freshness TTLs are unchanged.
 
 **Usage:** The two-hourly core yield sync resolves `excessYield` from 30-day average APY and rate-derived APY against each row's selected benchmark. Detail cards, hero chips, and history charts render that row-level label. The `/yield` scatter plot always keeps a benchmark frame visible: homogeneous scopes use the shared visible benchmark, while mixed scopes use the default USD benchmark as an orientation frame and rely on row-level tags for the exact hurdle. The plot renders the full filter-visible ranking universe; APY outlier capping changes only vertical placement and never removes opportunities.
 

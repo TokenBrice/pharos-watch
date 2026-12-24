@@ -398,6 +398,7 @@ export default function YieldDetailSection({ stablecoinId }: YieldDetailSectionP
         sourceLabel={view.sourceExplorer.selectedSource.displayLabel}
         sourceRisk={view.sourceExplorer.selectedSource.sourceRisk}
         sourceTvlUsd={view.sourceExplorer.selectedSource.sourceTvlUsd}
+        sourceTvlBasis={view.sourceExplorer.selectedSource.sourceTvlBasis}
         sourceDepthLens={view.sourceExplorer.selectedSource.depthLens}
         yieldType={view.sourceExplorer.selectedSource.yieldType}
         sourceRole={view.sourceExplorer.selectedSource.sourceRole}

@@ -31,8 +31,7 @@ import {
 import type { ResolvedYield } from "./types";
 import { buildHistoryKey, pickHistoryRowsForSource } from "./history-evidence";
 import { resolveDependencyConcentration } from "@shared/lib/yield-source-risk-registry";
-import { EXTERNAL_OPPORTUNITY_YIELD_TYPES, resolveYieldRowSafety } from "@shared/lib/yield-opportunity-risk";
-import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
+import { isCoinSupplyTvlSource, resolveYieldRowSafety } from "@shared/lib/yield-opportunity-risk";
 import { resolveYieldBenchmarkDependencies } from "../../lib/yield-config/yield-benchmark-dependencies";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
 import type {
@@ -103,12 +102,6 @@ export function resolveEvidenceClass(source: ResolvedYield): YieldEvidenceClass 
 
 const LOW_SOURCE_TVL_USD = 250_000;
 
-/** The rate is paid on a separate deposit of the coin; the coin held alone earns nothing. */
-const DEPOSIT_ONLY_SOURCE_KEYS: ReadonlySet<string> = new Set([
-  OPTIONAL_YIELD_SOURCES.ybold.sourceKey,
-  OPTIONAL_YIELD_SOURCES.hbd.sourceKey,
-]);
-
 /**
  * A coin that earns the yield itself is its own venue, so its TVL is its
  * published supply on all chains, not the one vault or pool the rate was
@@ -121,11 +114,8 @@ function withPublishedTvl(
   yieldType: YieldType,
   supplyById: ReadonlyMap<string, number> | undefined,
 ): ResolvedYield {
-  const coinEarnsYield = WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.flags.yieldBearing === true
-    && !EXTERNAL_OPPORTUNITY_YIELD_TYPES.has(yieldType)
-    && source.dataSource !== "price-derived"
-    && !DEPOSIT_ONLY_SOURCE_KEYS.has(source.sourceKey);
-  if (!coinEarnsYield) return source;
+  const { dataSource, sourceKey } = source;
+  if (!isCoinSupplyTvlSource(WORKER_TRACKED_META_BY_ID.get(stablecoinId), { yieldType, dataSource, sourceKey })) return source;
   return {
     ...source,
     sourceTvlUsd: supplyById?.get(stablecoinId) ?? null,

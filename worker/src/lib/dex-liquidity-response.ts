@@ -55,6 +55,9 @@ const TREND_7D_TOLERANCE_SEC = 36 * 3600;
  */
 export const DEX_TVL_NULL_EFFECTIVE_SEC = 1_798_934_400;
 
+/** Cache limit of a response built before that second, so no cache serves its numbers afterwards. */
+export const dexTvlCacheValidUntil = (nowSec: number): number | undefined =>
+  nowSec < DEX_TVL_NULL_EFFECTIVE_SEC ? DEX_TVL_NULL_EFFECTIVE_SEC : undefined;
 
 export interface DexHistoryRow {
   stablecoin_id: string;

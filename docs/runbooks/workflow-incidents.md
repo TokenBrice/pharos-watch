@@ -24,7 +24,7 @@ GitHub starts this repository's `schedule` runs hours after their cron time, con
 
 - A finding is a lead. Confirm it at the primary source, then correct the registry or add a dated row to `scripts/lib/registry-drift-accepted.ts` with the reason. The weekly digest lists rows that are about to expire. Whether to list an untracked token is the owner's decision.
 - Only HTTP 404, HTTP 410 or a name that does not resolve counts as a dead link. A refusal such as 403 or 429 proves nothing.
-- A failed read is reported as not read. If nothing else was found, the run turns red and the issue stays as it is. Rerun one part with `npm run check:registry-drift -- --only <check>`.
+- A failed read is reported as not read. If nothing else was found, the run turns red and the issue stays as it is. A finding the run could not check again stays listed as "not rechecked"; once you have settled it at the source, close the issue by hand to drop it. Logs show counts only. Rerun one part with `npm run check:registry-drift -- --only <check> --body <path>`.
 - The check cannot judge coins whose published supply already comes from CoinGecko, and it does not re-read control or proxy contracts.
 
 ## Response and verification

@@ -53,7 +53,7 @@
     "reserveDisclosureUrl": "https://mxnb.mx/transparency",
     "redemptionPolicyPresent": true,
     "monthlyAttestationPresent": false,
-    "notes": "CNAD's public register, read on 2026-12-24, lists Frama Digital Assets, S.A. de C.V. as stablecoin issuer EME-0005 and as the issuer of MXNB, which is eligible for trading. The 2026-10-07 review recorded EME-0005 under the name Nvío Pagos El Salvador, S.A. de C.V., and no reviewed document explains the change of name. That foreign authorization is not a U.S. GENIUS approval or foreign-issuer exception registration. No token-specific U.S. GENIUS permitted-issuer approval, state-qualified approval, official application, or registered foreign-issuer exception was found; foreign-exception status remains unknown. Treasury identifies January 18, 2027 as the expected Act effective date and July 18, 2028 as the later general DASP offer/sale restriction date. The September 30 SCRC interim rule concerns procedures and states certifications are not yet accepted pending Paperwork Reduction Act approval. Neither local licensing nor reserve disclosure establishes U.S. GENIUS authorization. The public reporting cadence is quarterly, not monthly. The opened Q2 BDO report is a financial valuation engagement and expressly does not confirm reserve accounts with banks; it is not an independent reserve assurance opinion. Its EM EX EN CI addressee does not justify changing the issuerEntity recorded in the 2026-10-07 review.",
+    "notes": "CNAD's public register, read on 2026-12-24, lists Frama Digital Assets, S.A. de C.V. as stablecoin issuer EME-0005 (dated 2026-04-28) and as the issuer of MXNB, ME-0007 (dated 2026-05-15), which is eligible for trading. Juno's disclosure document dated 2026-05-05, which CNAD's MXNB entry links to, names Nvío Pagos El Salvador, S.A. de C.V. as issuer under the same two numbers, and the 2026-10-07 review recorded that name. The relationship between the two companies is unresolved. That foreign authorization is not a U.S. GENIUS approval or foreign-issuer exception registration. No token-specific U.S. GENIUS permitted-issuer approval, state-qualified approval, official application, or registered foreign-issuer exception was found; foreign-exception status remains unknown. Treasury identifies January 18, 2027 as the expected Act effective date and July 18, 2028 as the later general DASP offer/sale restriction date. The September 30 SCRC interim rule concerns procedures and states certifications are not yet accepted pending Paperwork Reduction Act approval. Neither local licensing nor reserve disclosure establishes U.S. GENIUS authorization. The public reporting cadence is quarterly, not monthly. The opened Q2 BDO report is a financial valuation engagement and expressly does not confirm reserve accounts with banks; it is not an independent reserve assurance opinion. Its EM EX EN CI addressee does not justify changing the issuerEntity recorded in the 2026-10-07 review.",
     "references": [
       {
         "label": "OCC GENIUS Act regulations proposed rule",
@@ -86,13 +86,20 @@
         "url": "https://cnad.gob.sv/en/registro-publico-emisores/",
         "sourceKind": "foreign-regulator",
         "sourceDate": "2026-04-28",
-        "accessedAt": "2026-10-07"
+        "accessedAt": "2026-12-24"
       },
       {
         "label": "CNAD stablecoins eligible for trading",
         "url": "https://cnad.gob.sv/en/monedas-estables/",
         "sourceKind": "foreign-regulator",
-        "accessedAt": "2026-10-07"
+        "accessedAt": "2026-12-24"
+      },
+      {
+        "label": "Juno MXNB disclosure document naming Nvio Pagos El Salvador as issuer",
+        "url": "https://buildwithjuno.com/Nvio_El%20Salvador_DIR_%2005.05.2026.pdf",
+        "sourceKind": "issuer-disclosure",
+        "sourceDate": "2026-05-05",
+        "accessedAt": "2026-12-24"
       },
       {
         "label": "MXNB transparency page",

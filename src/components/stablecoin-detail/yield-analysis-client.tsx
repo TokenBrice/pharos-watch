@@ -665,6 +665,7 @@ export default function YieldAnalysisClient({ id, staticCoin: initialCoin, logoS
         sourceLabel={readyModel.sourceExplorer.selectedSource.displayLabel}
         sourceRisk={readyModel.sourceExplorer.selectedSource.sourceRisk}
         sourceTvlUsd={readyModel.sourceExplorer.selectedSource.sourceTvlUsd}
+        sourceTvlBasis={readyModel.sourceExplorer.selectedSource.sourceTvlBasis}
         sourceDepthLens={readyModel.sourceExplorer.selectedSource.depthLens}
         yieldType={readyModel.sourceExplorer.selectedSource.yieldType}
         sourceRole={readyModel.sourceExplorer.selectedSource.sourceRole}

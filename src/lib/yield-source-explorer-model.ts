@@ -33,6 +33,7 @@ export interface YieldSourceExplorerSource {
   sourceRole: YieldSourceRole | null;
   apy30d: number;
   sourceTvlUsd: number | null;
+  sourceTvlBasis?: YieldRanking["sourceTvlBasis"];
   dataSource: string;
   confidenceTier: YieldSourceConfidenceTier | null;
   sourceRisk: YieldRanking["sourceRisk"];
@@ -122,6 +123,7 @@ export function buildYieldSourceExplorerModel(
       sourceRole: ranking.sourceRole ?? null,
       apy30d: ranking.apy30d,
       sourceTvlUsd: ranking.sourceTvlUsd,
+      sourceTvlBasis: ranking.sourceTvlBasis,
       dataSource: ranking.dataSource,
       confidenceTier: ranking.provenance?.confidenceTier ?? inferLaneConfidenceTier(ranking.dataSource),
       sourceRisk: ranking.sourceRisk ?? null,
@@ -137,6 +139,7 @@ export function buildYieldSourceExplorerModel(
       sourceRole: source.sourceRole ?? null,
       apy30d: source.apy30d,
       sourceTvlUsd: source.sourceTvlUsd,
+      sourceTvlBasis: source.sourceTvlBasis,
       dataSource: source.dataSource,
       confidenceTier: source.confidenceTier ?? inferLaneConfidenceTier(source.dataSource),
       sourceRisk: source.sourceRisk ?? null,

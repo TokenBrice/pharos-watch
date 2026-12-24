@@ -51,9 +51,10 @@ function buildFallbackBenchmarkMetadata(benchmarks: ParsedYieldBenchmarkRegistry
  * the next print as soon as it is published instead of first crossing the bound.
  *
  * `urgent` separates a refresh that protects published scores (every full
- * refresh: a record in the last day of its bound, or a market fetch in the last
- * day of the 48h fetch TTL) from a retained-descriptor retry whose evidence is
- * still comfortably current. Only the latter may wait behind the catch-up.
+ * refresh, and the retry of any missing or retained benchmark that is in the
+ * last day of its record bound or of the 48h fetch TTL, or past either) from a
+ * retained-descriptor retry whose evidence is still comfortably current. Only
+ * the latter may wait behind the catch-up.
  */
 export function resolveBenchmarkRefreshNeed(params: {
   registry: ParsedYieldBenchmarkRegistry;
@@ -95,10 +96,15 @@ export function resolveBenchmarkRefreshNeed(params: {
   const retainedRetryKeys = !refreshAll && params.lastAttemptAtSec != null
     && nowSec - params.lastAttemptAtSec >= YIELD_BENCHMARK_RETAINED_RETRY_SEC
     ? getBenchmarkRetryKeys(registry) : [];
+  // Each benchmark expires on its own clocks: a fresh USD fetch says nothing about a retained CAD one.
+  const isExpiring = (key: YieldBenchmarkKey) => {
+    const fetchAgeSec = assessFreshnessTimestamp(nowSec, registry[key]?.lastMarketFetchedAt ?? null).ageSeconds;
+    return fetchAgeSec == null || fetchAgeSec > minRegistryAgeSec
+      || isBenchmarkRecordNearingBound(key, registry[key]?.lastMarketRecordDate, nowSec);
+  };
   return {
     refresh: refreshAll || retainedRetryKeys.length > 0,
-    urgent: refreshAll || retainedRetryKeys.some((key) => registry[key] == null
-      || isBenchmarkRecordNearingBound(key, registry[key]?.lastMarketRecordDate, nowSec)),
+    urgent: refreshAll || retainedRetryKeys.some(isExpiring),
     retainedRetryKeys,
     newestMarketAgeSec,
     usdMarketAgeSec,

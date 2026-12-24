@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  checkLinks, compareDeployments, compareSupply, compareYieldSources, driftStatus, findUntrackedSupply, probeLink,
-  readPublishedCoins, runSection, type RegistryCoin,
+  checkLinks, compareDeployments, compareSupply, compareYieldSources, driftStatus, findUntrackedSupply, parseDriftFindings, probeLink,
+  readPublishedCoins, renderDriftReport, runSection, type RegistryCoin,
 } from "../check-registry-drift";
 
 const NOW = Date.parse("2026-12-24");
@@ -35,10 +35,14 @@ describe("registry drift", () => {
     expect(() => published([], "stale")).toThrow("published-list-stale");
   });
 
-  it("flags the old sGHO source size and ignores outside venues", () => {
+  it("flags the old sGHO source size and clears it only on a fresh holder comparison", () => {
     const supply = published([{ id: "sgho", circulating: { peggedUSD: 204e6 } }]);
-    const check = (sourceTvlUsd: number, sourceRole: string) => keys(compareYieldSources({ rankings: [{ id: "sgho", sourceTvlUsd, sourceRole }] }, supply));
-    expect([check(7_769_125, "canonical-holder"), check(203_652_244, "canonical-holder"), check(7_769_125, "external-opportunity")]).toEqual([["sgho"], [], []]);
+    const check = (sourceTvlUsd: number, sourceRole = "canonical-holder", status = "fresh") => {
+      const result = compareYieldSources({ _meta: { status }, rankings: [{ id: "sgho", sourceTvlUsd, sourceRole }] }, supply);
+      return [...keys(result), result.unread!("sgho")];
+    };
+    expect([check(7_769_125), check(203_652_244), check(7_769_125, "degraded-canonical")]).toEqual([["sgho", false], [false], [true]]);
+    expect(() => check(1, undefined, "stale")).toThrow("yield-rankings-stale");
   });
 
   it("reports only large DefiLlama tokens outside the registry and the cemetery", () => {
@@ -66,9 +70,18 @@ describe("registry drift", () => {
     const section = (now: number) => runSection("supply", async () => ({ compared: 1, findings: [{ key: "a", text: "differs" }] }), now,
       [{ check: "supply", key: "a", reason: "reviewed", reviewedAt: "2026-12-01", expiresAt: "2026-12-24" }]);
     const [hidden, expired] = [await section(NOW - 1), await section(NOW)];
-    const failed = await runSection("links", async () => { throw new Error("no-link-answered"); });
-    expect([hidden.findings, hidden.accepted, failed.unavailable]).toEqual([[], 1, "no-link-answered"]);
+    const failed = await runSection("supply", async () => compareSupply([], [], []));
+    expect([hidden.findings, hidden.accepted, failed.unavailable]).toEqual([[], 1, "nothing-compared"]);
     expect(expired.findings[0].text).toBe("differs; accepted until 2026-12-24: reviewed");
     expect([[hidden], [hidden, failed], [expired, failed]].map(driftStatus)).toEqual(["clean", "unavailable", "findings"]);
+  });
+
+  it("keeps a finding until it is judged and renders outside text inert", async () => {
+    const urls = ["https://slow.test/", "https://up.test/"];
+    const first = await runSection("links", async () => ({ compared: 2, findings: urls.map((key) => ({ key, text: "a\n::error::`@x`" })) }));
+    const { links } = parseDriftFindings(renderDriftReport([first], ""));
+    const next = await runSection("links", () => checkLinks([coin("a", { links: urls.map((url) => ({ url })) })], async (url) => url === urls[1] ? "live" : "unverified"), NOW, [], links);
+    expect(next.findings).toEqual([{ key: urls[0], text: "a ::error:: @x", kept: true }]);
+    expect((await runSection("links", () => Promise.reject(), NOW, [], links)).findings).toHaveLength(2);
   });
 });

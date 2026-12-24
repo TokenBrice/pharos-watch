@@ -16,6 +16,7 @@ import {
   admitDexPriceRow,
   boundCacheControlMaxAge,
   DEX_TVL_NULL_EFFECTIVE_SEC,
+  dexTvlCacheValidUntil,
   buildDexLiquidityWarning,
   getDexTvlObservedAt,
   getDexLiquidityTrendTolerances,
@@ -162,11 +163,13 @@ export const handleDexLiquidity = async (
         cacheControl,
         datasetUpdatedAt,
         API_FRESHNESS_MAX_AGE_SEC.dexLiquidity,
+        { cacheValidUntil: dexTvlCacheValidUntil(nowSec) },
       )
     : stablecoinId ? { "Cache-Control": CACHE_PROFILES.noStore } : buildCronFreshnessHeaders(
         await getLatestSuccessfulCronTimestampResult(db, "sync-dex-liquidity"),
         API_FRESHNESS_MAX_AGE_SEC.dexLiquidity,
         cacheControl,
+        { cacheValidUntil: dexTvlCacheValidUntil(nowSec) },
       );
   if (tableProjection) {
     const table: DexLiquidityTableMap = {};

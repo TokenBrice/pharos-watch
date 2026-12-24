@@ -257,6 +257,8 @@ function buildStablecoinSupplyMapsFromCacheValue(value: string) {
     const prevWeekSupplyUsd = getPrevWeekRawOrNull(asset as Parameters<typeof getPrevWeekRawOrNull>[0]);
     if (prevWeekSupplyUsd !== null) prevWeekSupplyById.set(id, prevWeekSupplyUsd);
   }
+  // A measured zero is an observation; a list without any admitted supply is no supply evidence.
+  if (supplyById.size === 0) throw new Error("Stablecoins cache carries no admitted supply");
 
   return { supplyById, prevWeekSupplyById };
 }
