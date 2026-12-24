@@ -164,7 +164,7 @@
       "searchedSurfacesRefs": [
         "surface:0c6bd2f885fec506229181f4",
         "surface:ab7f36e5a7b709ebe7e76619",
-        "surface:8ff9fe71afafc2cb2cebf096",
+        "surface:faffbecafeb4804fd9c74bd0",
         "surface:8b2e74f4e165b345f7ef2553",
         "surface:b58df31aeca57055eab41360",
         "surface:3ae1e47f1975ae0a19165e8a",
@@ -624,11 +624,11 @@
     },
     {
       "_order": 2702,
-      "id": "surface:8ff9fe71afafc2cb2cebf096",
+      "id": "surface:faffbecafeb4804fd9c74bd0",
       "value": {
         "kind": "explorer-events",
         "url": "https://andromeda.metis.io/?owner=1088",
-        "finding": "All logs of the token and its ProxyAdmin from creation at block 16273890 through block 23588830 were read. One upgrade exists (block 16795900, 2024-04-25). The ProxyAdmin never left the single key. No mint, burn, transfer or admin event followed 2026-11-15, and supply was the same before and after the December 2026 chain incident. At block 23588830 exchangesPaused() is false. The LayerZero minter has no paused() function. A separate Connext bridge contract, which still holds a 500,000 alUSD limit, has been paused since 2025-09-04."
+        "finding": "All logs of the token and its ProxyAdmin from creation at block 16273890 through block 23588830 were read. One upgrade exists (block 16795900, 2024-04-25). The ProxyAdmin never left the single key. The last token event is one transaction with two transfers on 2026-12-01 (block 23481814). No mint, burn, transfer or admin event followed it, and supply was the same before and after the December 2026 chain incident. At block 23588830 exchangesPaused() is false. The LayerZero minter has no paused() function. A separate Connext bridge contract, which still holds a 500,000 alUSD limit, has been paused since 2025-09-04."
       }
     },
     {
