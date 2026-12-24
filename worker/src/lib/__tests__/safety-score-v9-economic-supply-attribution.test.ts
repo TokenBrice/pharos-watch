@@ -37,6 +37,7 @@ import { holdingObservation, pendingDeployment, pendingSupplyPlan } from "./safe
 import { chainRpcs } from "./safety-score-v9-supply-observation.test-support";
 import { createSupplyAttributionJournalV1 } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { sha256Hex } from "@shared/lib/sha256";
+import { selectCuratedAggregateOnchainSupplyProbeContracts } from "@shared/lib/onchain-supply-probe";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import type { SafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
 import type * as SupplyAttributionGeneration from "../safety-score-v9/supply-attribution-generation";
@@ -821,7 +822,12 @@ describe("reviewed same-chain provider partition", () => {
       })),
     })?.map(row => row.supplyUsd);
     const hashes = [`0x${"a".repeat(64)}`, "1".repeat(44)];
-    if (review.chainId === "solana") hashes.reverse();
+    if (review.chainId === "solana") {
+      hashes.reverse();
+      // A holder exclusion on these legs would break the reviewed sum, which no run compares.
+      expect(new Set(selectCuratedAggregateOnchainSupplyProbeContracts(ACTIVE_META_BY_ID.get(id)!)!.map(({ config }) => config).filter(({ chain }) => chain === "solana")))
+        .toEqual(new Set(review.deployments.map(({ address }) => ({ chain: "solana", address }))));
+    }
     expect(hashes.map(split)).toEqual([[20, 80], undefined]);
   });
 
