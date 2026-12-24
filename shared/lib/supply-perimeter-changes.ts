@@ -440,6 +440,16 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://github.com/DefiLlama/peggedassets-server/pull/1061",
     marketWide: false,
   },
+  // PR #1072 (merged 01:48 UTC) leaves out Quantoz's Ethereum treasury and the contract owner. The treasury sent the owner
+  // 5,000,000 USDQ on 2026-10-30, burned on 2026-11-03. Block 26702134: 2,000,000 less 1,546,006.18. Held since 15:15:36 UTC.
+  {
+    stablecoinId: "usdq-quantoz",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum"],
+    reviewedChainUsdRange: [350_000, 600_000],
+    evidenceUrl: "https://github.com/DefiLlama/peggedassets-server/pull/1072",
+    marketWide: false,
+  },
   // === 2026-12-24 settled supply plans (#2807, #2813) ===
   // GLDY leaves a frozen CoinGecko cap for the Base total (about +24% in units) and shows its Solana part.
   // svZCHF adds three native vaults (about +38% in units). spUSDC and spUSDT value each chain by its own
