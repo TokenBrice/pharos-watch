@@ -83,6 +83,10 @@ function reviewedBlockIntervalSec(chainId: string): number {
  * `usdt-tether.json` (plasma, megaeth), and `usde-ethena.json` (robinhood). Public pin provenance: onchain-supply-probe.ts and
  * public-rpc-registry.ts. The 2026-10-15 reviewed public pins for Celo, XDC and Arc each matched Dwellir's numeric state and ten-block log
  * identities in three serial reads; see the provider-parity API documentation.
+ * Robinhood returned to PublicNode on 2026-12-24, after the official RPC answered HTTP 429 in all
+ * 12 stored runs: at 10:33Z both matched on state, block hash and ten-block log identities in three
+ * serial reads. PublicNode refuses state and logs older than about 100 blocks there (HTTP 403,
+ * roughly 12 s), which the probe's near-head common block stays inside.
  */
 /** 2026-10-05T19:15Z: every target's H1/Multicall3/ArbSys/H2 domain was probed.
  * Only arbitrum/robinhood returned L1-numbered Multicall3 and local ArbSys
@@ -121,7 +125,7 @@ export const RPC_PARITY_TARGETS: readonly RpcParityTarget[] = [
   { chainId: "unichain", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x078d782b760474a361dda0af3839290b0ef57ad6", blockTimeSec: 1, comparator: { source: "pin", url: "https://mainnet.unichain.org" } },
   { chainId: "xdc", latestStateProbe: "state-bracket", coinId: "usdc-circle", contract: "0xfa2958cb79b0491cc627c1557f441ef849ca8eb1", blockTimeSec: 2, comparator: { source: "pin", url: "https://erpc.xinfin.network" } },
   { chainId: "manta", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0xb73603c5d87fa094b7314c74ace2e64d165016fb", blockTimeSec: 12, comparator: { source: "pin", url: "https://pacific-rpc.manta.network/http" } },
-  { chainId: "robinhood", latestStateProbe: "arbsys-block-number", coinId: "usde-ethena", contract: "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34", blockTimeSec: 1, comparator: { source: "pin", url: "https://rpc.mainnet.chain.robinhood.com" } },
+  { chainId: "robinhood", latestStateProbe: "arbsys-block-number", coinId: "usde-ethena", contract: "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34", blockTimeSec: 1, comparator: { source: "pin", url: "https://robinhood-rpc.publicnode.com" } },
   { chainId: "arc", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x3600000000000000000000000000000000000000", blockTimeSec: 1, comparator: { source: "pin", url: "https://arc-rpc.publicnode.com" } },
   // Numeric USDC state and logs live-verified in the 2026-10-05 chain harness.
   { chainId: "etherlink", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x796ea11fa2dd751ed01b53c372ffdb4aaa8f00f9", blockTimeSec: 1, comparator: { source: "pin", url: "https://node.mainnet.etherlink.com" } },
