@@ -861,10 +861,13 @@ export function isAgeOnlyRejection(rejection: V9ReserveCompositionAdmission | un
   return rejection?.age !== undefined && rejection.reasons.length === 1 && rejection.reasons[0] === "beyond-age-budget";
 }
 
-/** When a composition rejected for age alone lapsed. */
+/**
+ * When a composition rejected for age alone lapsed. Undefined for one dated before the Unix epoch: no evidence row can
+ * carry that date, so it is never read as if in date and keeps its fallback.
+ */
 export function compositionLapsedAtSec(rejection: V9ReserveCompositionAdmission | undefined): number | undefined {
   const age = isAgeOnlyRejection(rejection) ? rejection?.age : undefined;
-  return age ? age.compositionAsOfSec + age.maxAgeSec + 1 : undefined;
+  return age && age.compositionAsOfSec >= 0 ? age.compositionAsOfSec + age.maxAgeSec + 1 : undefined;
 }
 
 /** Admission with a composition that lapsed for age alone at or after `sinceSec` still in date (#2785). */
