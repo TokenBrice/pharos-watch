@@ -9,7 +9,7 @@ import { CHF_INTRADAY_REFERENCE_SUFFIX, admitExitExecutionCertificate, exitExecu
 import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import reviewedModels from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import { observeSecuritizeOffRampExit } from "./securitize-offramp";
-import { Erc4626CanonicalAttemptError, observeErc4626InstantExit } from "./erc4626-instant";
+import { Erc4626CanonicalAttemptError, observeErc4626InstantExit, type ExitProviderFailure } from "./erc4626-instant";
 import type { EvmRpcOptions } from "../evm-rpc";
 import { loadStablecoinsCache, type StablecoinsCacheLoadResult } from "../stablecoins-cache";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
@@ -54,6 +54,7 @@ export async function observeReviewedExitExecutionRoutes(args: {
   gates?: ExitExecutionCertificate["gates"];
   signal?: AbortSignal;
   rpcOptions?: EvmRpcOptions;
+  onProviderFailure?: (failure: ExitProviderFailure) => void;
   blockNumber?: number;
 }) {
   if (!args.reviews && reviewedModels.reviews.length === 0) return {
@@ -254,7 +255,7 @@ export async function observeReviewedExitExecutionRoutes(args: {
         // Only the canonical request is published/admitted. Bounded fallback
         // simulations prove this holder's receipt without probing every grid
         // notional on the shared serial redemption producer.
-        ? await observeErc4626InstantExit({ review, inputReference, outputReference, refreshInputFromOutput, requests: [request], blockNumber: args.blockNumber, rpcOptions: { ...args.rpcOptions, signal: args.signal } })
+        ? await observeErc4626InstantExit({ review, inputReference, outputReference, refreshInputFromOutput, requests: [request], blockNumber: args.blockNumber, rpcOptions: { ...args.rpcOptions, signal: args.signal }, onProviderFailure: args.onProviderFailure })
         : await observeSecuritizeOffRampExit({ review, inputReference: inputReference!, outputReference, nativeReference: args.nativeReference, requests, holderAddress: args.holderAddress, rpcOptions: { ...args.rpcOptions, signal: args.signal } });
       if ("inputReference" in observed) inputReference = observed.inputReference;
       if (!inputReference) throw new Error("execution-price-reference-unavailable");

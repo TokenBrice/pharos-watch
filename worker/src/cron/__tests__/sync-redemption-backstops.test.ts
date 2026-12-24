@@ -526,6 +526,20 @@ describe("syncRedemptionBackstops", () => {
     expect(meta).toMatchObject({ manifestHashEncoding: "stable-json-v1", v4ScoringParametersHash: "5e1ad540" });
   });
 
+  it("counts vault exits lost to RPC providers by provider and reason", async () => {
+    const fail = (provider: string, reason: string, exhausted: boolean) => ({ provider, reason, exhausted });
+    resolveRedemptionBackstopEntryMock.mockImplementationOnce(async (_db: unknown, asset: { id: string }, _dex: unknown, now: number, options: { onExitProviderFailure: (failure: unknown) => void }) => {
+      for (const event of [fail("b.example", "no-answer", false), fail("a.example", "rpc-error:-32000", false), fail("a.example", "rpc-error:-32000", true)]) options.onExitProviderFailure(event);
+      return makeResolvedSnapshot(asset.id, now, { executionRouteFailures: [{ modelId: "erc4626-instant", reason: "erc4626-read-unavailable:0x38d52e0f", responsibility: "producer-failed" }] });
+    });
+    const { meta } = await runSync();
+    expect(meta).toMatchObject({
+      exitExecutionProviderExhausted: 1, exitExecutionFailures: { "producer-failed": 1 },
+      exitExecutionFailureReasons: { "erc4626-read-unavailable:0x38d52e0f": 1 },
+    });
+    expect(Object.entries(meta.exitExecutionProviderFailures as object)).toEqual([["a.example rpc-error:-32000", 2], ["b.example no-answer", 1]]);
+  });
+
   it("hashes registry config content independently of row order without changing producer order", async () => {
     const forward = [...configuredIdsMock];
     const first = await runSync();

@@ -46,6 +46,7 @@ import { mapWithConcurrency } from "../lib/concurrency";
 import { fnv1aHash } from "../lib/hash";
 import type { EvmRpcOptions } from "../lib/evm-rpc";
 import { safeErrorMessage } from "../lib/safe-error-message";
+import type { ExitProviderFailure } from "../lib/exit-execution/erc4626-instant";
 import { withExitExecutionTiming } from "../lib/exit-execution/runtime";
 import { EvmCodeIdentityError } from "../lib/evm-code-identity-error";
 
@@ -148,6 +149,10 @@ function cappedList<K extends string>(
 ): Record<string, string[] | boolean> {
   return ids.length > 0 ? { [key]: capStringList(ids), [`${key}Truncated`]: ids.length > METADATA_LIST_CAP } : {};
 }
+
+/** Compaction keeps the first entries of a map, so the largest counts lead. */
+const byCountDescending = (counts: Record<string, number>) =>
+  Object.fromEntries(Object.entries(counts).sort(([, left], [, right]) => right - left));
 
 function buildRegistryMetadata(
   configuredIds: readonly string[],
@@ -294,6 +299,14 @@ export async function syncRedemptionBackstops(
   let lastReportedCount = 0;
   let lastProgressAtMs = Date.now();
   let progressReporting = Promise.resolve();
+  const exitProviderFailures: Record<string, number> = {};
+  let exitProviderExhausted = 0;
+  const onExitProviderFailure = ({ provider, reason, exhausted }: ExitProviderFailure) => {
+    // Flat "<host> <reason>" keys survive cron metadata compaction; nested maps do not.
+    const key = `${provider} ${reason}`;
+    exitProviderFailures[key] = (exitProviderFailures[key] ?? 0) + 1;
+    if (exhausted) exitProviderExhausted += 1;
+  };
 
   await reportProgress?.({ stage: "resolving-redemption-backstops", itemsDone: 0, itemsTotal: configuredIds.length });
   const resolveRoute = async (stablecoinId: string) => {
@@ -324,7 +337,7 @@ export async function syncRedemptionBackstops(
           ...reserveOptions,
           routeAvailability,
           rpcOptions,
-          stablecoinsCache, exitExecutionEnvelope, exitExecutionReviews,
+          stablecoinsCache, exitExecutionEnvelope, exitExecutionReviews, onExitProviderFailure,
           onDirectObserverExecution,
         });
       } else {
@@ -335,7 +348,7 @@ export async function syncRedemptionBackstops(
             ...reserveOptions,
             routeAvailability,
             rpcOptions,
-            stablecoinsCache, exitExecutionEnvelope, exitExecutionReviews,
+            stablecoinsCache, exitExecutionEnvelope, exitExecutionReviews, onExitProviderFailure,
             onDirectObserverExecution,
           });
         }
@@ -411,13 +424,16 @@ export async function syncRedemptionBackstops(
   const coverageOutcomeCounts: Record<string, number> = {};
   const sourceFailures: Record<string, number> = {};
   const exitExecutionFailures: Record<string, number> = {};
+  const exitExecutionFailureReasons: Record<string, number> = {};
   for (const { failureReason } of results) {
     if (failureReason) sourceFailures[failureReason.code] = (sourceFailures[failureReason.code] ?? 0) + 1;
   }
   for (const { resolutionState, executionRouteFailures } of snapshots) {
     coverageOutcomeCounts[resolutionState] = (coverageOutcomeCounts[resolutionState] ?? 0) + 1;
-    for (const { responsibility } of executionRouteFailures ?? []) {
+    for (const { responsibility, reason } of executionRouteFailures ?? []) {
       exitExecutionFailures[responsibility] = (exitExecutionFailures[responsibility] ?? 0) + 1;
+      const label = reason.slice(0, 80);
+      exitExecutionFailureReasons[label] = (exitExecutionFailureReasons[label] ?? 0) + 1;
     }
   }
   const failedIds = configuredIds.filter((_id, index) => results[index].failed);
@@ -532,7 +548,10 @@ export async function syncRedemptionBackstops(
     latencySummary,
     coverageOutcomeCounts,
     sourceFailures,
-    ...(Object.keys(exitExecutionFailures).length > 0 ? { exitExecutionFailures } : {}),
+    ...(Object.keys(exitExecutionFailures).length > 0
+      ? { exitExecutionFailures, exitExecutionFailureReasons: byCountDescending(exitExecutionFailureReasons) } : {}),
+    exitExecutionProviderExhausted: exitProviderExhausted,
+    ...(Object.keys(exitProviderFailures).length > 0 ? { exitExecutionProviderFailures: byCountDescending(exitProviderFailures) } : {}),
     directObserverAttemptedCount,
     // Bound direct evidence retains its source clock even if a market incident overrides the status.
     directObserverSucceededCount: results.filter((result) =>

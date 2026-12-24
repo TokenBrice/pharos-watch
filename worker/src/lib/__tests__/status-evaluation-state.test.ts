@@ -699,6 +699,7 @@ describe("status cause text", () => {
       runtimeMissingCapacity: 6,
       missingCapacityOkThreshold: 1,
       activeConfigured: 90,
+      exitProviderExhausted: null,
     });
     // A failed run without coverage fields proves nothing (R2), and an older
     // clean generation must not stand in for the one actually served.
@@ -722,6 +723,7 @@ describe("status cause text", () => {
           structuralMissingCapacity: 55,
           missingCapacityOkThreshold: 4,
           activeConfigured: 361,
+          exitExecutionProviderExhausted: 3,
         },
       },
     ])).toEqual({
@@ -731,6 +733,7 @@ describe("status cause text", () => {
       runtimeMissingCapacity: 2,
       missingCapacityOkThreshold: 4,
       activeConfigured: 361,
+      exitProviderExhausted: 3,
     });
   });
 
@@ -742,6 +745,7 @@ describe("status cause text", () => {
       runtimeMissingCapacity,
       missingCapacityOkThreshold: 2,
       activeConfigured: 120,
+      exitProviderExhausted: 0,
     });
     const atBudget = evaluateDataQuality({
       redemptionCapacityCoverage: coverage(2),
@@ -776,6 +780,19 @@ describe("status cause text", () => {
     expect(mixedCause).toMatchObject({ value: 5, threshold: 2 });
     expect(mixedCause?.message).toContain("5 runtime missing-capacity route(s)");
     expect(mixedCause?.message).toContain("44 structural evidence-limit route(s) excluded from the floor");
+  });
+
+  it("warns about vault exits every RPC provider failed to read, without grading the status", () => {
+    const evidence = readRedemptionCapacityCoverage([{ startedAt: 1_700_000_000, status: "ok",
+      metadata: { unresolvedMissingCapacity: 0, missingCapacityOkThreshold: 1, exitExecutionProviderExhausted: 2 } }])!;
+    const lost = evaluateDataQuality({ redemptionCapacityCoverage: evidence });
+    expect(lost.status).toBe("healthy");
+    expect(lost.causes).toEqual([expect.objectContaining({
+      code: "redemption_exit_provider_failures", severity: "warning", value: 2, threshold: 1, subjects: ["sync-redemption-backstops"],
+    })]);
+    for (const exitProviderExhausted of [0, null]) {
+      expect(evaluateDataQuality({ redemptionCapacityCoverage: { ...evidence, exitProviderExhausted } }).causes).toEqual([]);
+    }
   });
 
   it("emits a distinct warning cause for DDR repair debt", () => {

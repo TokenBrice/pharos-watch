@@ -56,6 +56,8 @@ export interface EvmRpcOptions {
   timeoutMs?: number;
   /** Observation-local preference, updated only after a result or batch passes admission. */
   rpcAffinity?: { url?: string };
+  /** Pin every read to this one endpoint with no failover; the caller owns the next attempt. */
+  onlyRpcUrl?: string;
   /** Optional streamed response-body ceiling; omitted callers retain the fetch helper's default. */
   maxResponseBytes?: number;
   /** Absolute wall-clock deadline. Each retry/fallback caps its timeout to the remaining time. */
@@ -153,7 +155,7 @@ export function isSplittableLogRangeError(signal: LogRangeErrorSignal): boolean 
   return LOG_RANGE_LIMIT_PATTERNS.some((pattern) => pattern.test(message));
 }
 
-function isRpcExecutionRevertError(error: { code?: number; message?: string }): boolean {
+export function isRpcExecutionRevertError(error: { code?: number; message?: string }): boolean {
   return error.code === 3 || /\brevert/i.test(error.message ?? "");
 }
 
@@ -356,6 +358,7 @@ function resolveMulticallBatchSize(callsLength: number, rawBatchSize: number | u
 interface BuildRpcUrlsOptions {
   requirements: readonly EvmRpcReadRequirement[];
   excludeSupplementalRpc?: boolean;
+  onlyRpcUrl?: string;
 }
 
 /**
@@ -520,7 +523,20 @@ function buildRpcUrls(
       ? endpoints.filter(endpoint => endpoint.operator !== "dwellir" && endpoint.position === "supplemental").map(endpoint => endpoint.url)
       : []),
   ];
-  return [...new Set(urls.filter(url => typeof url === "string" && url.length > 0 && eligible(url)))];
+  return [...new Set(urls.filter(url => typeof url === "string" && url.length > 0 && eligible(url) &&
+    (options.onlyRpcUrl === undefined || url === options.onlyRpcUrl)))];
+}
+
+/** Endpoints that can serve every one of these reads, in routing order, for a caller that pins one per attempt. */
+export function evmRpcUrlsForCalls(
+  chainId: string | undefined,
+  calls: readonly EvmRpcBatchCall[],
+  options?: EvmRpcOptions,
+): string[] {
+  return buildRpcUrls(chainId, options?.extraRpcUrls, options?.chainRpcs, {
+    requirements: calls.map(call => rpcReadRequirement(call, options)),
+    excludeSupplementalRpc: options?.excludeSupplementalRpc, onlyRpcUrl: options?.onlyRpcUrl,
+  });
 }
 
 /** Page sizing starts with the first eligible provider, independent of archive state. */
@@ -546,7 +562,7 @@ function requestRpcUrls(
       finalizedTag: blockTag === "finalized", observedHeadBlock: options?.observedHeadBlock }
     : stateReadRequirement(stateBlockSelector(blockTag as number | "latest", options), options);
   return buildRpcUrls(chainId, options?.extraRpcUrls, options?.chainRpcs, {
-    requirements: [requirement], excludeSupplementalRpc: options?.excludeSupplementalRpc,
+    requirements: [requirement], excludeSupplementalRpc: options?.excludeSupplementalRpc, onlyRpcUrl: options?.onlyRpcUrl,
   });
 }
 
@@ -864,10 +880,7 @@ async function runEvmRpcBatch<Value>(
   if ((chainId === "tron" || (chainId && options?.chainRpcs?.get(chainId)?.type === "tron")) &&
       calls.some(call => requiresHistoricalEvmState(call.method, call.params))) return null;
   const requirements = calls.map(call => rpcReadRequirement(call, options));
-  const urls = buildRpcUrls(chainId, options?.extraRpcUrls, options?.chainRpcs, {
-    requirements,
-    excludeSupplementalRpc: options?.excludeSupplementalRpc,
-  });
+  const urls = evmRpcUrlsForCalls(chainId, calls, options);
   if (urls.length === 0 || calls.length === 0) return null;
 
   const configuredTimeoutMs = options?.timeoutMs ?? 10_000;

@@ -30,7 +30,8 @@ const state = vi.hoisted(() => ({ liquidity: 1_000_000_000_000_000n, idleLiquidi
   deferIlliquid: false, escrow: false, optimisticMax: false, corruptOnlyFunded: false, zeroPreviewAt: 0n, preview: "ok",
   totalSupply: 1_000_000_000_000_000n, totalSupplyReadFails: false,
   feeGetter: "feeRecipient", feeRecipient: 3n, feeGetterChanged: false, feeBalanceFails: false, holderBurnMismatch: false, inverseOffset: 0n, outputDust: 0n,
-  blockTimestamp: null as number | null }));
+  blockTimestamp: null as number | null,
+  urls: [] as (string | undefined)[], faults: {} as Record<string, "ignored-override" | { code: number; message: string } | undefined> }));
 const initialState = { ...state };
 const word = (value: bigint) => `0x${value.toString(16).padStart(64, "0")}` as `0x${string}`;
 vi.mock("@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json", () => ({
@@ -39,14 +40,19 @@ vi.mock("@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json", () 
 vi.mock("../evm-rpc", async (importOriginal) => ({
   ...(await importOriginal<typeof EvmRpcModule>()),
   MULTICALL3_ADDRESS: "0xca11bde05977b3631167028862be2a173976ca11",
-  fetchEvmBlockNumber: async () => 100,
+  fetchEvmBlockNumber: async (_chain: string, options?: EvmRpcModule.EvmRpcOptions) => { state.urls.push(options?.onlyRpcUrl); return 100; },
   fetchEvmBlockHeader: async () => ({ number: 100, hash: state.reorg && state.headers++ > 0 ? `0x${"2".repeat(64)}` : HASH, timestamp: state.blockTimestamp ?? CLOCK }),
-  fetchEvmCodeAtBlock: async () => state.code ? "0x6001" : "0x6000",
+  fetchEvmCodeAtBlock: async (_chain: string, _address: string, _block: number, options?: EvmRpcModule.EvmRpcOptions) => {
+    state.urls.push(options?.onlyRpcUrl); return state.code ? "0x6001" : "0x6000";
+  },
   fetchEvmStorageAtBlock: async () => word(0n),
-  fetchEvmRpcBatchDetailed: async (_chain: string, calls: { method: string; params: unknown[] }[]) => {
+  fetchEvmRpcBatchDetailed: async (_chain: string, calls: { method: string; params: unknown[] }[], options?: EvmRpcModule.EvmRpcOptions) => {
     const results: unknown[] = []; const errors: { index: number }[] = [];
+    state.urls.push(options?.onlyRpcUrl);
+    const fault = state.faults[options?.onlyRpcUrl ?? ""];
     for (const [index, call] of calls.entries()) {
       if (call.method === "eth_chainId") { results.push("0x1"); continue; }
+      if (typeof fault === "object") { errors.push({ index, ...fault }); results.push(undefined); continue; }
       const tx = call.params[0] as { data: `0x${string}`; to: string };
       const override = call.params[2] as Record<string, { stateDiff: Record<string, string> }> | undefined;
       const shares = override ? BigInt(Object.values(override[VAULT]!.stateDiff)[0]!) : 0n;
@@ -103,7 +109,7 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
         [toFunctionSelector("asset()")]: state.identity ? 3n : 2n,
         [toFunctionSelector("decimals()")]: 6n,
         [toFunctionSelector("totalSupply()")]: state.totalSupply,
-        [toFunctionSelector("balanceOf(address)")]: tx.to === TOKEN ? state.idleLiquidity ?? state.liquidity : state.override === "ignored" ? 0n : shares,
+        [toFunctionSelector("balanceOf(address)")]: tx.to === TOKEN ? state.idleLiquidity ?? state.liquidity : state.override === "ignored" || fault === "ignored-override" ? 0n : shares,
         [toFunctionSelector("maxRedeem(address)")]: state.nonBinding ? 0n : quotedMaximum,
         [toFunctionSelector("maxWithdraw(address)")]: state.nonBinding ? 0n : quotedMaximum,
         [toFunctionSelector("convertToAssets(uint256)")]: amount === state.zeroPreviewAt ? 0n : amount,
@@ -226,7 +232,7 @@ function compileObservedRoute(
   return { asset, route, projected, evaluated };
 }
 
-beforeEach(() => { Object.assign(state, initialState); vi.useFakeTimers(); vi.setSystemTime(CLOCK * 1000); });
+beforeEach(() => { Object.assign(state, initialState, { urls: [] }); vi.useFakeTimers(); vi.setSystemTime(CLOCK * 1000); });
 afterEach(() => vi.useRealTimers());
 
 const expectRealizedOutputInconsistent = (callArgs: Parameters<typeof observeErc4626InstantExit>[0] = args) =>
@@ -361,6 +367,36 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
   it.each(["unsupported", "ignored"])("rejects %s state override instead of relabelling a quote as a lower bound", async (mode) => {
     state.override = mode;
     await expect(observeErc4626InstantExit(args)).rejects.toThrow("erc4626-state-override-unsupported");
+  });
+  describe("provider failover", () => {
+    const [a, b, c, d] = ["a", "b", "c", "d"].map((host) => `https://${host}.example/key`) as [string, string, string, string];
+    const headerMissing = { code: -32000, message: "header not found" };
+    const observe = async (faults: typeof state.faults, rpcOptions: EvmRpcModule.EvmRpcOptions = {}) => {
+      state.faults = faults;
+      const failures: unknown[] = [];
+      const outcome = await observeErc4626InstantExit({ ...args, rpcOptions: { extraRpcUrls: [a, b, c, d], ...rpcOptions }, onProviderFailure: (failure) => failures.push(failure) })
+        .then((result) => result.points[0]!.certification, (error: Error) => error.message);
+      return { outcome, failures, providers: state.urls.filter((url, index) => url !== state.urls[index - 1]) };
+    };
+    it.each([
+      ["rpc-error:-32000", headerMissing], ["state-override-ignored", "ignored-override"],
+    ] as const)("repeats the whole observation on the next provider after %s", async (reason, fault) => {
+      expect(await observe({ [a]: fault })).toEqual({
+        outcome: "exact-complete", failures: [{ provider: "a.example", reason, exhausted: false }], providers: [a, b],
+      });
+    });
+    it("never retries a contract revert away", async () => {
+      expect(await observe({ [a]: { code: 3, message: "execution reverted" } }))
+        .toEqual({ outcome: "erc4626-read-reverted:0x38d52e0f", failures: [], providers: [a] });
+    });
+    it("stops after three providers, or at the caller's deadline", async () => {
+      const faults = { [a]: headerMissing, [b]: headerMissing, [c]: headerMissing };
+      expect(await observe(faults)).toMatchObject({
+        outcome: "erc4626-read-unavailable:0x38d52e0f", failures: [{ exhausted: false }, { exhausted: false }, { provider: "c.example", exhausted: true }], providers: [a, b, c],
+      });
+      state.urls = [];
+      expect(await observe(faults, { deadlineMs: Date.now() })).toMatchObject({ failures: [{ exhausted: true }], providers: [a] });
+    });
   });
   it("quantifies a 50bps withdrawal fee in output units exactly once", async () => {
     state.feeBps = 50n;

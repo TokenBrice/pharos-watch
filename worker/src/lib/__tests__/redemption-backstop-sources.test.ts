@@ -151,6 +151,11 @@ describe("buildRedemptionBackstopEntry", () => {
     const ent = await build(id, c, 2e7, null, { stablecoinsCache, exitExecutionEnvelope: env, exitExecutionReviews: [review] });
     expect(ent.score).toBe(base.score);
     expect(ent.capacityProfile).toEqual(base.capacityProfile);
+    const onExitProviderFailure = vi.fn();
+    const freshPrices = { ...stablecoinsCache, payload: { peggedAssets: stablecoinsCache.payload.peggedAssets.map((asset) => ({ ...asset, priceObservedAt: now })) } };
+    const unread = await build(id, c, 2e7, null, { stablecoinsCache: freshPrices, exitExecutionEnvelope: env, exitExecutionReviews: [review], onExitProviderFailure });
+    expect(unread.executionRouteFailures).toEqual([{ modelId: "erc4626-instant", reason: "erc4626-read-unavailable:eth_blockNumber", responsibility: "producer-failed" }]);
+    expect(onExitProviderFailure.mock.calls).toEqual([[{ provider: "none", reason: "no-answer", exhausted: true }]]);
     const { sqlite, db } = createLatestSchemaSqlite();
     try {
       await upsertSnaps(db, [ent], { runId: "redemption:withheld-price" });

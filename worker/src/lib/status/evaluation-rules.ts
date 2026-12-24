@@ -174,6 +174,8 @@ export interface RedemptionCapacityCoverageEvidence {
   runtimeMissingCapacity: number;
   missingCapacityOkThreshold: number;
   activeConfigured: number | null;
+  /** Vault exits no RPC provider could read in this run; null on generations that do not report it. */
+  exitProviderExhausted: number | null;
 }
 
 export function readRedemptionCapacityCoverage(
@@ -198,6 +200,7 @@ export function readRedemptionCapacityCoverage(
     Math.min(structuralMissingCapacity ?? 0, unresolved);
   const activeConfigured = typeof metadata.activeConfigured === "number"
     && Number.isFinite(metadata.activeConfigured) ? metadata.activeConfigured : null;
+  const exhausted = metadata.exitExecutionProviderExhausted;
   return {
     startedAt: run.startedAt,
     unresolvedMissingCapacity: unresolved,
@@ -205,6 +208,7 @@ export function readRedemptionCapacityCoverage(
     runtimeMissingCapacity,
     missingCapacityOkThreshold: threshold,
     activeConfigured,
+    exitProviderExhausted: typeof exhausted === "number" && Number.isFinite(exhausted) ? exhausted : null,
   };
 }
 
@@ -954,6 +958,22 @@ function evaluateReserveOperationalDiagnostics(input: DataQualityEvaluationInput
         metric: "redemptionRuntimeMissingCapacity",
         value: redemption.runtimeMissingCapacity,
         threshold: redemption.missingCapacityOkThreshold,
+        subjects: ["sync-redemption-backstops"],
+      },
+    ));
+  }
+  if (redemption?.exitProviderExhausted) {
+    causes.push(makeCause(
+      "data-quality",
+      "redemption_exit_provider_failures",
+      "warning",
+      `sync-redemption-backstops run at ${new Date(redemption.startedAt * 1000).toISOString()} could not measure `
+        + `${redemption.exitProviderExhausted} vault exit(s) because every RPC provider it tried failed. `
+        + "The previous reading expires before the next run; exitExecutionProviderFailures in the run metadata names each provider and reason.",
+      {
+        metric: "redemptionExitProviderExhausted",
+        value: redemption.exitProviderExhausted,
+        threshold: 1,
         subjects: ["sync-redemption-backstops"],
       },
     ));
