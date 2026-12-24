@@ -2865,33 +2865,33 @@
   },
   "tgbp-tokenised": {
     "title": "Sterling token with unidentified bonds",
-    "text": "tGBP is BCP Technologies' pound stablecoin, issued under an FCA cryptoasset registration and redeemed through a direct off-chain GBP workflow. Andersen's monthly agreed-upon-procedures report breaks the reserve into asset classes: the August 2026 table put about three-fifths in GBP money market funds, just over a fifth in bonds and the rest in bank cash. Those are factual findings rather than an audit opinion, and the bond slice names no issuer, instrument or maturity, while the banks and fund managers holding the rest are undisclosed, so Pharos treats those slices as bounded unknowns rather than assuming gilts. {{term:redemption}}Redemption{{/term}} runs through the issuer's sterling rails. The token is deployed on nine chains, seven of them connected by an externally validated LayerZero OFT mesh (Avalanche and Gnosis peers have been removed), yet a single externally owned key can mint, pause, ban and upgrade the contract on every EVM deployment. The report card carries a {{grade}} overall grade. The durable constraint is the unnamed bond book: until BCP identifies it, that slice stays unclassified.",
-    "updatedAt": "2026-12-22",
+    "text": "tGBP is BCP Technologies' pound stablecoin, issued under an FCA cryptoasset registration and redeemed through a direct off-chain GBP workflow. Andersen's monthly agreed-upon-procedures report breaks the reserve into asset classes: the November 2026 table put about 85% in bonds and the rest in bank cash. Money market funds, about three-fifths of the reserve in August, were at zero. Those are factual findings rather than an audit opinion. The report names no issuer, instrument or maturity for the bonds, and no bank, so Pharos leaves the bonds unclassified rather than assuming gilts. {{term:redemption}}Redemption{{/term}} runs through the issuer's sterling rails. The token is deployed on nine chains, seven of them connected by an externally validated LayerZero OFT mesh (Avalanche and Gnosis peers have been removed), yet a single externally owned key can mint, pause, ban and upgrade the contract on every EVM deployment. The report card carries a {{grade}} overall grade. The durable constraint is the unnamed bond book: until BCP identifies it, most of the reserve stays unclassified.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-12-07"
+        "factsAsOf": "2026-12-24"
       }
     ]
   },
   "eurau-allunity": {
     "title": "Licensed reserves, unnamed banks",
-    "text": "EURAU is AllUnity's MiCA-licensed euro stablecoin, issued by a BaFin-supervised EMI and backed one-for-one by euro reserves held in segregated accounts at EU credit institutions, with direct 1:1 {{term:redemption}}redemption{{/term}} through AllUnity. The regulatory packaging is complete; the disclosure is not. The trust center lists monthly Deloitte independent auditor reports on AllUnity's reserves from July 2026, but Pharos has not confirmed what they cover for EURAU, and neither the white paper nor the site names the current banks, publishes allocations or a cash-versus-HQLA split, or defines what happens if a reserve bank fails, which is why backing grades in the middle of the card rather than at the top. The {{grade}} overall grade is dragged down by exit, the weakest pillar: redemption is eligibility-gated and secondary-market coverage is thin, with a single-source price feed and no depeg episode on record. Distribution now spans ten issuer-native deployments, including Solana, Stellar, Tempo, Arc and BSC alongside the EVM majors, moved by AllUnity's own burn-and-mint mapping bridge; the announced Chainlink CCIP integration was not yet registered on any chain at the last check. On the EVM lanes the minter and admin are single externally owned accounts with no cap and no delay, so the reserve claim and the supply control both rest on AllUnity's backend. Until those reports are assessed, backing is graded on the issuer's word.",
-    "updatedAt": "2026-12-22",
+    "text": "EURAU is AllUnity's MiCA-licensed euro stablecoin, issued by a BaFin-supervised EMI, with direct 1:1 {{term:redemption}}redemption{{/term}} through AllUnity. Deloitte's reasonable-assurance report for October 31, 2026 shows euro reserves equal to the EURAU in circulation, all held as deposits in segregated accounts. AllUnity does not name the banks, their shares or the deposit terms, or define what happens if a reserve bank fails, so Pharos records how quickly the deposits could be withdrawn as unknown. On the {{grade}} card, the exit pillar reflects limited access: redemption is eligibility-gated and secondary-market coverage is thin, with a single-source price feed and no depeg episode on record. Distribution now spans ten issuer-native deployments, including Solana, Stellar, Tempo, Arc and BSC alongside the EVM majors, moved by AllUnity's own burn-and-mint mapping bridge; the announced Chainlink CCIP integration was not yet registered on any chain at the last check. On the EVM lanes the minter and admin are single externally owned accounts with no cap and no delay. The monthly reports can show whether reserves matched supply on a past date, while AllUnity's backend alone controls new issuance.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "claude-fable-5-1",
-    "factsAsOf": "2026-12-22",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-09-07"
+        "factsAsOf": "2026-12-24"
       }
     ]
   },
@@ -4018,17 +4018,17 @@
   },
   "chfau-allunity": {
     "title": "BaFin-licensed franc, thin reserve detail",
-    "text": "CHFAU extends AllUnity from the euro to the Swiss franc: the same DWS, Galaxy, and Flow Traders joint venture behind EURAU, issuing under the same BaFin e-money license as a MiCA e-money token. Reserves are stated as CHF held 1:1 in segregated accounts at CRR credit institutions, and the published policy offers par {{term:redemption}}redemption{{/term}} subject to identity, AML, and banking checks. Direct minting is limited to institutional and professional accounts, and the token pays no {{term:yield-bearing}}yield{{/term}}. The footprint is wider than the float: AllUnity issues natively on six chains, yet Pharos's direct supply reads place all but a sliver of tokens on Ethereum. AllUnity's trust center lists monthly Deloitte independent auditor reports on its reserves from July 2026, but Pharos has not confirmed what they cover for CHFAU; without that, or a cash-versus-HQLA split on the issuer's own pages, backing is the weakest of the three pillars behind the {{grade}} overall grade. The peg record has been clean since the February 2026 launch. Bank identities, allocations, and successor-custody mechanics are not published on AllUnity's pages or in the white paper, so until those reports are assessed the 1:1 claim rests on the issuer's own disclosure.",
-    "updatedAt": "2026-12-22",
+    "text": "CHFAU extends AllUnity from the euro to the Swiss franc: the same DWS, Galaxy, and Flow Traders joint venture behind EURAU, issuing under the same BaFin e-money license as a MiCA e-money token. Deloitte's reasonable-assurance report for October 31, 2026 shows Swiss franc reserves equal to the CHFAU in circulation, all held as deposits in segregated accounts. Pharos's chain reads for that date match the reported circulation. The published policy offers par {{term:redemption}}redemption{{/term}} subject to identity, AML, and banking checks. Direct minting is limited to institutional and professional accounts, and the token pays no {{term:yield-bearing}}yield{{/term}}. The footprint is wider than the float: AllUnity issues natively on six chains, yet Pharos's direct supply reads place all but a sliver of tokens on Ethereum. The peg record has been clean since the February 2026 launch, and the report card reads {{grade}}. AllUnity does not publish the bank names, their shares, the deposit terms or successor-custody mechanics, so the reports confirm the size of the reserve but leave open which banks holders depend on.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-12-22",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-24"
       }
     ]
   },
@@ -5698,17 +5698,17 @@
   },
   "qcad-stablecorp": {
     "title": "Regulated CAD stablecoin",
-    "text": "QCAD is Stablecorp's Canadian-dollar stablecoin, minted and redeemed at 1 CAD by qualified holders through Stablecorp or authorized partners. Its regulatory scaffolding is heavier than most small fiat tokens carry: FINTRAC registration, an Ontario Securities Commission order creating the QCAD Digital Trust, and monthly reasonable-assurance {{term:attestation}}attestations{{/term}} from Davidson & Company. Stablecorp's balances API also gives Pharos live supply and reserve totals. The gaps sit in the fine print. Tokens issued before November 20, 2025 fall outside the trust and hold reserves separately, and the reviewed attestations cover only the trust's Ethereum book, not the Base and Solana deployments, so Pharos cannot yet tell how much of the circulating supply the trust wrapper covers. No source publishes instrument weights for the reserve basket, and Pharos maps no exit that handles size at par beyond the issuer, so the report card reads {{grade}}. Control on the EVM chains runs through two layers: 3-of-6 Safes own the contracts, their upgrades and the pause, while a single externally owned key can mint without an on-chain cap and block addresses. The owner Safe can replace that key.",
-    "updatedAt": "2026-12-22",
+    "text": "QCAD is Stablecorp's Canadian-dollar stablecoin, minted and redeemed at 1 CAD by qualified holders through Stablecorp or authorized partners. Its regulatory scaffolding is heavier than most small fiat tokens carry: FINTRAC registration, an Ontario Securities Commission order creating the QCAD Digital Trust, and monthly reasonable-assurance {{term:attestation}}attestations{{/term}} from Davidson & Company. The report for September 30, 2026 shows the trust's reserve held entirely in Canadian dollars, and its circulation figure equals the supply Pharos reads on Ethereum, Arc and Base for that moment. A small Solana balance sits outside the report, so its backing stays unclassified. Tokens issued before November 20, 2025 also fall outside the trust and hold reserves separately. Stablecorp's balances API gives Pharos live supply and reserve totals between reports. Pharos maps no exit that handles size at par beyond the issuer, and the report card reads {{grade}}. Control on the EVM chains runs through two layers: 3-of-6 Safes own the contracts, their upgrades and the pause, while a single externally owned key can mint without an on-chain cap and block addresses. The owner Safe can replace that key.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
-    "factsAsOf": "2026-12-22",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-12-22"
+        "factsAsOf": "2026-12-24"
       }
     ]
   },
@@ -6962,11 +6962,11 @@
   },
   "usdau-allunity": {
     "title": "AllUnity's dollar token awaits market data",
-    "text": "USDAU extends AllUnity's regulated e-money model to the US dollar. AllUnity announced public availability on six chains on September 30, 2026, with direct minting and redemption for onboarded institutional clients. Holders have a statutory par redemption right subject to identity, compliance and banking checks. The reserve model permits USD cash and eligible USD liquid assets in separate accounts at EU credit institutions. Banking Circle is named as a reserve-banking partner, but current allocations and USDAU-specific independent report coverage remain unverified. The issuer also reserves address-blocking powers, while the current control paths across the deployments need further review. Pharos retains USDAU as launched but outside live monitoring because neither a price lane nor an aggregate supply lane is admitted. A public deployment establishes identity; active tracking still requires usable market data.",
-    "updatedAt": "2026-11-15",
+    "text": "USDAU extends AllUnity's regulated e-money model to the US dollar. AllUnity announced public availability on six chains on September 30, 2026, with direct minting and redemption for onboarded institutional clients. Holders have a statutory par redemption right subject to identity, compliance and banking checks. The reserve model permits USD cash and eligible USD liquid assets in separate accounts at EU credit institutions. Deloitte's reasonable-assurance report for October 31, 2026 covers USDAU and shows only bank deposits, but the balance was USD 0.50, so it says little about how a larger reserve would be held. Banking Circle is named as a reserve-banking partner, without a disclosed share. The issuer also reserves address-blocking powers, while the current control paths across the deployments need further review. Pharos retains USDAU as launched but outside live monitoring because neither a price lane nor an aggregate supply lane is admitted. A public deployment establishes identity; active tracking still requires usable market data.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "GPT-6",
-    "factsAsOf": "2026-11-15"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24"
   },
   "eurdt-stabillon": {
     "title": "StaBillon's euro issuance",
@@ -7082,11 +7082,11 @@
   },
   "sekau-allunity": {
     "title": "Swedish krona issuance awaiting market data",
-    "text": "SEKAU gives holders a Swedish krona claim against AllUnity, with reserves held separately from the issuer's own funds. The white paper permits SEK cash and eligible liquid assets, but Pharos has not verified their current allocation or the scope of the reports linked by AllUnity's Trust Center. Institutional clients access primary minting, while the white paper permits third-party transfers and redemption subject to identity and compliance checks. It also reserves the issuer's right to block transfers involving blacklisted addresses. AllUnity announced the public-chain launch in June 2026, and a pinned Base read confirms positive token stock. Pharos still lacks an admitted price lane, whole-asset supply accounting and native SEK peg support. The launched, awaiting data listing preserves the distinction between verified issuance and a complete market-data view.",
-    "updatedAt": "2026-11-16",
+    "text": "SEKAU gives holders a Swedish krona claim against AllUnity, with reserves held separately from the issuer's own funds. Deloitte's reasonable-assurance report for October 31, 2026 covers SEKAU and shows krona reserves equal to the tokens in circulation, all held as bank deposits, on a very small balance. The white paper also permits eligible liquid assets, and the report does not name the banks. Institutional clients access primary minting, while the white paper permits third-party transfers and redemption subject to identity and compliance checks. It also reserves the issuer's right to block transfers involving blacklisted addresses. AllUnity announced the public-chain launch in June 2026, and a pinned Base read confirms positive token stock. Pharos still lacks an admitted price lane, whole-asset supply accounting and native SEK peg support. The launched, awaiting data listing preserves the distinction between verified issuance and a complete market-data view.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "gpt-6",
-    "factsAsOf": "2026-11-16"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24"
   },
   "ronq-quantoz": {
     "title": "Romanian leu token at the notification stage",
