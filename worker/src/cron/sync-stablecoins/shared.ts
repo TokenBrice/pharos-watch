@@ -905,6 +905,7 @@ export function mergeSupplementalLastKnownGood(
       }
       if (asset.price != null && typeof asset.price === "number" && asset.price > 0) {
         merged.price = asset.price;
+        merged.priceListFillDefault = asset.priceListFillDefault;
         merged.priceSource = asset.priceSource;
         merged.priceSelectedSource = asset.priceSelectedSource ?? null;
         merged.priceConfidence = asset.priceConfidence ?? null;

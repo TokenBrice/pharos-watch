@@ -632,20 +632,22 @@ describe("stablecoin intake admission", () => {
       circulating: { peggedUSD: 6.5e6 }, circulatingNative: 6.5e6 / 0.998, supplyMissingLegs: { providerCurrentUsd: 5e6 } });
   });
 
-  it.each([[NOW - 900, { peggedUSD: 7.1e6 }], [null, {}]])("carries the whole last packet through an empty list row once a reviewed missing chain counts (%s)", async (supplyObservedAt, circulating) => {
+  it.each([[NOW - 900, { peggedUSD: 7.1e6 }, undefined], [null, {}, "supply-chain-dropout"]])("carries the whole last packet through an empty list row once a reviewed missing chain counts (%s)", async (supplyObservedAt, circulating, reason) => {
     vi.mocked(reconciliation.reconcileTrackedSupplyGaps).mockRestore();
     const { db, sqlite } = datedFixture();
     // Base is below the guard's $1M floor, so no guard state would remember it.
     seedPrevious(sqlite, makePeggedAsset({ id: "cusd-celo", symbol: "USDm", circulating: { peggedUSD: 7.1e6 }, supplyRestored: true, supplyObservedAt,
       chainCirculating: { Celo: { current: 5e6 }, Polygon: { current: 1.5e6 }, Base: { current: 6e5 } } }));
-    const list = { peggedAssets: [...intakeRows(), makePeggedAsset({ id: "24", symbol: "USDm", circulating: { peggedUSD: 0 }, chainCirculating: {} })] };
+    const list = { peggedAssets: [...intakeRows({ price: 0.996 }), makePeggedAsset({ id: "24", symbol: "USDm", price: 0.996, circulating: { peggedUSD: 0 }, chainCirculating: {} })] };
     const history = [0, 1, 7, 30].map((days) => ({ date: NOW - 60 - days * DAY_SECONDS, totalCirculatingUSD: { peggedUSD: 5e6 } }));
     vi.spyOn(transport, "fetchTextWithRetry").mockImplementation(async (url) => {
       const body = JSON.stringify(String(url).includes("stablecoincharts/all") ? history : list);
       return { response: new Response(body), body };
     });
     const { assets } = await mainIntake(db, NOW);
-    expect(assets.filter((row) => row.id === "cusd-celo").map((row) => row.circulating)).toEqual([circulating]);
+    // The new price keeps its fill-default mark, so publication still asks for a second source.
+    expect(assets.filter((row) => row.id === "cusd-celo").map((row) => [row.circulating, row.supplyUnavailableReason, row.priceListFillDefault?.value]))
+      .toEqual([[circulating, reason, 0.996]]);
   });
 
   it("defers exact-par USD list native derivation until high multi-source consensus", async () => {

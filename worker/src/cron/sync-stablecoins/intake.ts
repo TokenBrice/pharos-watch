@@ -621,8 +621,9 @@ export async function loadStablecoinsIntake(
   const emptied = assets.filter((asset) => getCirculatingRawOrNull(asset) === 0 && reviewedMissingLegs(asset.id).some(({ chain }) =>
     missingLegStarted(chain, hasGuardBaseline(asset.id, chain), previousAssetsById.get(asset.id))));
   if (emptied.length > 0) {
-    const carried = mergeSupplementalLastKnownGood(emptied.map((asset) => ({ ...asset, circulating: {}, chainCirculating: {}, chains: [] })),
-      previousAssetsById, new Set(), input.syncStartSec);
+    const carried = mergeSupplementalLastKnownGood(emptied.map((asset) => ({
+      ...asset, circulating: {}, chainCirculating: {}, chains: [], supplyUnavailableReason: "supply-chain-dropout" as const,
+    })), previousAssetsById, new Set(), input.syncStartSec);
     assets = [...assets.filter((asset) => !emptied.includes(asset)), ...carried.assets];
     logWorkerEvent({
       scope: "lib",
