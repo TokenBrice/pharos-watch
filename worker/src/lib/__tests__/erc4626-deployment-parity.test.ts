@@ -34,8 +34,8 @@ describe("ERC-4626 deployment parity", () => {
     // STBT and USDN add two fixed-share rebase readers.
     // Five standalone staking vaults join the existing Theo reader.
     expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(81);
-    // Includes XGLD's XAUt denomination and reviewed tvlRead bindings (susdc-spark-v1, susdat-saturn, wsrusd-reservoir).
-    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("7eb0ce429fa03913063f199d8387570b4f0af5a6be792505bbe2545a3af0e206");
+    // Includes XGLD's XAUt denomination and reviewed tvlRead bindings (susdc-spark-v1, susdat-saturn, syrupusdc-maple, wsrusd-reservoir).
+    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("15c27ceb0a1c2036d8ded4ae82fc0d2584ac76c0efa12482c0401d41ca6fc3f7");
   });
 
   it("preserves every NAV deployment triple, trust flag and route order", () => {
