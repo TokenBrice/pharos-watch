@@ -139,6 +139,19 @@
         "shared/lib/onchain-supply-probe.ts"
       ],
       "origin": "#2813, #2814, #2823"
+    },
+    {
+      "id": "DEC-20261224-5",
+      "date": "2026-12-24",
+      "domain": "scores-supply-and-prices",
+      "question": "How are the open questions on iUSD (Initia), missing prices, missing chains and old assurance reports settled?",
+      "decision": "Accept iUSD (Initia) 41 D to 39 F from its recorded loss. Record until 2027-01-07 that IDRT has no usable price. eUSD (Own) leaves the active list in a later release. Add the chains that DefiLlama does not list: wARS about +6.6%, frxUSD +3.8% and USDm +0.9%. An assurance report that reads as weak keeps that weak reading after its 100-day limit; no score changes today.",
+      "bindsTo": [
+        "docs/process/supply-snapshot-appendix.md",
+        "worker/src/lib/safety-score-v9/extension-mechanism.ts",
+        "worker/src/lib/stablecoin-publication-reviews.ts"
+      ],
+      "origin": "#2705, #2785, #2792, #2813, #2815"
     }
   ]
 }
