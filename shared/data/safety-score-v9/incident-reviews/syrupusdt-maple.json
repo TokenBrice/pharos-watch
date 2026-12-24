@@ -174,7 +174,7 @@
           "syrupusdt-ethereum-ccip-rate-limit-admin"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796849531,
       "windowEndSec": 1798130579,
@@ -190,8 +190,10 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
-        "surface:267912f76dde9792aba1bae9"
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
+        "surface:0339d9fa508f0731db749ece"
       ]
     },
     {
@@ -210,7 +212,7 @@
           "syrupusdt-plasma-cct-default-admin-timelock"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796849531,
       "windowEndSec": 1798130579,
@@ -226,7 +228,9 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
         "surface:28d00eb900c48ac2cba426d4"
       ]
     },
@@ -246,7 +250,7 @@
           "syrupusdt-mantle-cct-default-admin-timelock"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796849531,
       "windowEndSec": 1798130579,
@@ -262,7 +266,9 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
         "surface:09e089e54143ab72904f0114"
       ]
     },
@@ -282,7 +288,7 @@
           "syrupusdt-ink-cct-default-admin-timelock"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796849531,
       "windowEndSec": 1798130579,
@@ -298,8 +304,10 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
-        "surface:3ebf1d6569735b0b06996f20"
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
+        "surface:8144b3abe7961db36bda6416"
       ]
     }
   ],
@@ -650,15 +658,6 @@
       }
     },
     {
-      "_order": 2711,
-      "id": "surface:267912f76dde9792aba1bae9",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://bscscan.com/address/0x89b6b2618c05290d4c85d410ab5ab941f5f666e0#events",
-        "finding": "BNB Chain block 141247252 (2026-12-24T16:18:01Z), two RPC operators: token supply 184,592.865204 syrupUSDT, pool 0x89b6b2618c05290d4c85d410ab5ab941f5f666e0 registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 141242253 to 141247252: no role change on the token and no event on the pool or its owner timelock."
-      }
-    },
-    {
       "_order": 2712,
       "id": "surface:28d00eb900c48ac2cba426d4",
       "value": {
@@ -677,12 +676,21 @@
       }
     },
     {
-      "_order": 2714,
-      "id": "surface:3ebf1d6569735b0b06996f20",
+      "_order": 2725,
+      "id": "surface:0339d9fa508f0731db749ece",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bscscan.com/address/0x89b6b2618c05290d4c85d410ab5ab941f5f666e0#events",
+        "finding": "BNB Chain block 141247252 (2026-12-24T16:18:01Z), two RPC operators: token supply 184,592.865204 syrupUSDT, pool 0x89b6b2618c05290d4c85d410ab5ab941f5f666e0 registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 141197253 to 141247252, read in 1,000-block steps through 56.rpc.thirdweb.com and bsc.api.pocket.network: no role change or pause on the token and no event on the pool or its owner timelock."
+      }
+    },
+    {
+      "_order": 2726,
+      "id": "surface:8144b3abe7961db36bda6416",
       "value": {
         "kind": "explorer-events",
         "url": "https://explorer.inkonchain.com/address/0x9547164b7b6451bd0ce32cd88d39df243efc6cf3",
-        "finding": "Ink block 64630690 (2026-12-24T16:18:21Z), two RPC operators: token supply 284.451009 syrupUSDT, pool 0x9547164b7b6451bd0ce32cd88d39df243efc6cf3 registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 64625691 to 64630690: no role change on the token and no event on the pool or its owner timelock."
+        "finding": "Ink block 64630690 (2026-12-24T16:18:21Z), two RPC operators: token supply 284.451009 syrupUSDT, pool 0x9547164b7b6451bd0ce32cd88d39df243efc6cf3 registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 64580643 to 64630690, read in 1,000-block steps through rpc-gel.inkonchain.com: no role change or pause on the token and no event on the pool or its owner timelock."
       }
     }
   ]

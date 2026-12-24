@@ -409,7 +409,7 @@
           "syrupusdc-ethereum-ccip-receiver-admin"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796070191,
       "windowEndSec": 1798130579,
@@ -425,7 +425,9 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
         "surface:5460489ffb5d6cdd09afa3d8"
       ]
     },
@@ -445,7 +447,7 @@
           "syrupusdc-ethereum-ccip-receiver-admin"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796070191,
       "windowEndSec": 1798130579,
@@ -461,7 +463,9 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
         "surface:9931bbcedd8c4d69cddec674"
       ]
     },
@@ -481,7 +485,7 @@
           "syrupusdc-ethereum-ccip-receiver-admin"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796070191,
       "windowEndSec": 1798130579,
@@ -497,7 +501,9 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
         "surface:5adecf3ced88b1d5c1b8a722"
       ]
     },
@@ -515,24 +521,27 @@
           "syrupusdc-solana-ccip-mint-authority"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796070191,
-      "windowEndSec": 1798130579,
+      "windowEndSec": 1798137048,
       "conclusion": "no-known-incident",
       "sourcesRefs": [
         "source:538b99088a4c28751ec632c0",
         "source:049c7bd76e23f4c9f2509831",
         "source:1141394760d9326b82a76313",
         "source:8feb2eb9d1c1301226c32fa6",
-        "source:7c10fcdb9c713d7617938034"
+        "source:7c10fcdb9c713d7617938034",
+        "source:0e6cf861666287d92b2f2d6e"
       ],
       "searchedSurfacesRefs": [
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
-        "surface:9505ecaaea784b6402d627b8"
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
+        "surface:28523f84d193498d69c9dafb"
       ]
     },
     {
@@ -550,7 +559,7 @@
           "syrupusdc-ink-cct-default-admin-timelock"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796070191,
       "windowEndSec": 1798130579,
@@ -566,8 +575,10 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
-        "surface:083469c7151652dcdea3e10e"
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
+        "surface:0d73931bf680e481761115ac"
       ]
     },
     {
@@ -585,7 +596,7 @@
           "syrupusdc-monad-cct-default-admin-timelock"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796070191,
       "windowEndSec": 1798130579,
@@ -601,8 +612,10 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
-        "surface:78dfcf4a384392e5c7fe8348"
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
+        "surface:dbae63aacd0e75fb557b1490"
       ]
     },
     {
@@ -620,7 +633,7 @@
           "syrupusdc-robinhood-cct-default-admin-safe"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796070191,
       "windowEndSec": 1798130579,
@@ -636,7 +649,9 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
         "surface:d53e67ec099d651f2f440f23"
       ]
     },
@@ -655,7 +670,7 @@
           "syrupusdc-tempo-cct-default-admin-safe"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796070191,
       "windowEndSec": 1798130579,
@@ -671,7 +686,9 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
         "surface:9b1ffcfff78089aa6c50ff5b"
       ]
     },
@@ -689,7 +706,7 @@
           "syrupusdc-ethereum-ccip-escrow"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796070191,
       "windowEndSec": 1798130579,
@@ -705,7 +722,9 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
         "surface:5d771968222474ad67e086c5"
       ]
     },
@@ -723,7 +742,7 @@
           "syrupusdc-xlayer-cct-default-admin-timelock"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796070191,
       "windowEndSec": 1798130579,
@@ -739,8 +758,10 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
-        "surface:637e7bea98dcd18ab4beb9f0"
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
+        "surface:a0252ece34a182f0f1ff06f7"
       ]
     }
   ],
@@ -1195,6 +1216,17 @@
         "location": "Pool 0x50c57d3ecb41f5d917b5a6b4fcb86122d9dc6c3e, lockbox 0x80376edaad8f6a836973c5938273048c17c68767 and retired pool 0x20b79d39bd44deee4f89b1e9d0e3b945fde06491, blocks 26530460 to 26701371, complete eth_getLogs scan in 10,000-block steps through rpc.mevblocker.io",
         "excerpt": "209 releases and 122 locks. Lockbox: 209 withdrawals match 209 pool releases; 123 deposits are 122 bridge locks and one migration transfer. Apart from the switch itself on 2026-11-30 and two lane fee settings in the next two blocks, the only configuration events are the planned removal of retired remote pools and of the migration caller in blocks 26609762 to 26609768. The owner timelock emitted 458 executions from block 26530460 to 26701371, none through its bypass path."
       }
+    },
+    {
+      "_order": 5014,
+      "id": "source:0e6cf861666287d92b2f2d6e",
+      "value": {
+        "label": "Solana syrupUSDC pool, limits, authorities and transaction history",
+        "url": "https://solscan.io/account/7RCDNwfsKrKC8girwNKa8iEVV78Hq5nwyLFDXwdTZLJM",
+        "observedAt": "2026-12-24T18:30:49Z",
+        "location": "Slots 485498200 to 485498205; pool, lane CNrn1qL343nWZcgYmUKgbMZENksD6vYSTRZRnw6EYRJf, registry 78cEoXfKwGdqaGzBm9NaBiwwGPoAzYCdT19anTyrNCo1, mint multisig 8NuBdT239xkFJVSytBDokhePuGEXw8r6itvQSN5RfKnN; signature lists and transactions from api.mainnet-beta.solana.com",
+        "excerpt": "Inbound limit 9,482,757.9 with refill 2,633.4 per second, outbound 8,620,689 with refill 2,394. GoFoFfEDgALWRTw5dSY3VZQSwbFpvBEhDv1sFAWzYpbf, a CCIP timelock with a 10,800-second delay, owns the pool, its program and the registry entry. The mint multisig needs 1 of 2: the pool signer or 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp, which is also the freeze authority and the rate-limit admin. Maple still lists HrTBpF3LqSxXnjnYdR4htnBLyMHNZ6eNaDZGPundvHbm as the pool; its Ethereum lane was deleted on 2026-12-11."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -1550,33 +1582,6 @@
       }
     },
     {
-      "_order": 2697,
-      "id": "surface:9505ecaaea784b6402d627b8",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://solscan.io/token/AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj",
-        "finding": "Finalized Solana mint read on 2026-12-24 at 16:20:21 UTC through two RPC operators: supply 40,669,990.961592 syrupUSDC, covered by the Ethereum lockbox together with the other chains. Mint and freeze authorities match the recorded ones. No Solana transaction census was made."
-      }
-    },
-    {
-      "_order": 2698,
-      "id": "surface:083469c7151652dcdea3e10e",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://explorer.inkonchain.com/address/0xeaf5b8241d843439994725cfb21b98d726d21d8e",
-        "finding": "Ink block 64630642 (2026-12-24T16:17:33Z), two RPC operators: token supply 0.000110 syrupUSDC, pool 0xeaf5b8241d843439994725cfb21b98d726d21d8e registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 64625643 to 64630642: no role change on the token and no event on the pool or its owner timelock."
-      }
-    },
-    {
-      "_order": 2699,
-      "id": "surface:78dfcf4a384392e5c7fe8348",
-      "value": {
-        "kind": "explorer-events",
-        "url": "https://monadscan.com/address/0x76e1d575363ecef97d02f58884638c7154f4454c#events",
-        "finding": "Monad block 133632537 (2026-12-24T16:17:39Z), two RPC operators: token supply 75,639,791.826816 syrupUSDC, pool 0x76e1d575363ecef97d02f58884638c7154f4454c registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 133631538 to 133632537: no role change on the token and no event on the pool or its owner timelock."
-      }
-    },
-    {
       "_order": 2700,
       "id": "surface:d53e67ec099d651f2f440f23",
       "value": {
@@ -1604,12 +1609,39 @@
       }
     },
     {
-      "_order": 2703,
-      "id": "surface:637e7bea98dcd18ab4beb9f0",
+      "_order": 2718,
+      "id": "surface:28523f84d193498d69c9dafb",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solscan.io/account/7RCDNwfsKrKC8girwNKa8iEVV78Hq5nwyLFDXwdTZLJM",
+        "finding": "Solana slot 485498200 (2026-12-24T18:30:48Z), read again through a second RPC operator: supply 40,669,990.961592 syrupUSDC. The Ethereum pool, the Solana token registry and the mint multisig all use pool 7RCDNwfsKrKC8girwNKa8iEVV78Hq5nwyLFDXwdTZLJM. Its only Ethereum remote is 0x50c57d3ecb41f5d917b5a6b4fcb86122d9dc6c3e and both rate limits are on. The CCIP curse list holds only TON. All 156 pool transactions since 2026-11-30T20:23:11Z were read through one operator: 34 mints of 6,760,442.290666 and 118 burns of 26,353,267.645717, equal to the locks and releases of the Ethereum pool for this lane. The mint multisig signed no mint outside the pool, and the freeze key appears in no transaction in that time. Two sends failed for lack of balance. The only settings change was the removal of the old pools on 11 December 2026. Holder transfers were not searched."
+      }
+    },
+    {
+      "_order": 2719,
+      "id": "surface:0d73931bf680e481761115ac",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.inkonchain.com/address/0xeaf5b8241d843439994725cfb21b98d726d21d8e",
+        "finding": "Ink block 64630642 (2026-12-24T16:17:33Z), two RPC operators: token supply 0.000110 syrupUSDC, pool 0xeaf5b8241d843439994725cfb21b98d726d21d8e registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 64580643 to 64630690, read in 1,000-block steps through rpc-gel.inkonchain.com: no role change or pause on the token and no event on the pool or its owner timelock."
+      }
+    },
+    {
+      "_order": 2720,
+      "id": "surface:dbae63aacd0e75fb557b1490",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0x76e1d575363ecef97d02f58884638c7154f4454c#events",
+        "finding": "Monad block 133632537 (2026-12-24T16:17:39Z), two RPC operators: token supply 75,639,791.826816 syrupUSDC, pool 0x76e1d575363ecef97d02f58884638c7154f4454c registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 133582538 to 133632537, read in 100-block steps through rpc-mainnet.monadinfra.com and rpc.monad.xyz: no role change or pause on the token and no event on the pool or its owner timelock."
+      }
+    },
+    {
+      "_order": 2721,
+      "id": "surface:a0252ece34a182f0f1ff06f7",
       "value": {
         "kind": "explorer-events",
         "url": "https://www.oklink.com/x-layer/address/0xf981950e47ec3d060b524ecbda80e146e6e36a90",
-        "finding": "X Layer block 79360034 (2026-12-24T16:17:50Z), two RPC operators: token supply 593,035.999905 syrupUSDC, pool 0xf981950e47ec3d060b524ecbda80e146e6e36a90 registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 79359035 to 79360034: no role change on the token and no event on the pool or its owner timelock."
+        "finding": "X Layer block 79360034 (2026-12-24T16:17:50Z), two RPC operators: token supply 593,035.999905 syrupUSDC, pool 0xf981950e47ec3d060b524ecbda80e146e6e36a90 registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 79310035 to 79360038, read in 100-block steps through rpc.xlayer.tech and xlayer.drpc.org: no role change or pause on the token and no event on the pool or its owner timelock."
       }
     }
   ]

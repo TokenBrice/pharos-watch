@@ -781,9 +781,13 @@
           {
             "label": "Solana slot 485462206, 2026-12-24T16:20:21Z, two RPC operators: supply and authorities",
             "url": "https://solscan.io/token/CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f"
+          },
+          {
+            "label": "Solana slot 485498200, 2026-12-24T18:30:48Z, two RPC operators: CCIP pool owner and pending registry administrator",
+            "url": "https://solscan.io/account/H1w3zL4yJKqHXut3dHvFQVCbjmYt5DZ3ioZcZrYZZD11"
           }
         ],
-        "evidence": "Finalized account reads at Solana slot 485462206 (2026-12-24T16:20:21Z) confirm the syrupUSDG SPL mint has zero supply, decimals 6 and mintAuthority Di9oiB9DRXG7vrvUKapLeXmiZX2GebRXDAsZ6tWmEcrE. The Tokenkeg-owned controller parses as an initialized SPL multisig with numRequiredSigners=1, numValidSigners=2 and signers BAusSkCwqvpS598vn9dxxnotvngeqavcumYnKVnach9c and 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp. The 1-of-2 threshold is direct evidence, not proof of independent humans or complete program/PDA execution reach."
+        "evidence": "Finalized account reads at Solana slot 485462206 (2026-12-24T16:20:21Z) confirm the syrupUSDG SPL mint has zero supply, decimals 6 and mintAuthority Di9oiB9DRXG7vrvUKapLeXmiZX2GebRXDAsZ6tWmEcrE. The Tokenkeg-owned controller parses as an initialized SPL multisig with numRequiredSigners=1, numValidSigners=2 and signers BAusSkCwqvpS598vn9dxxnotvngeqavcumYnKVnach9c and 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp. The 1-of-2 threshold is direct evidence, not proof of independent humans or complete program/PDA execution reach. At slot 485498200 (2026-12-24T18:30:48Z) GoFoFfEDgALWRTw5dSY3VZQSwbFpvBEhDv1sFAWzYpbf, a CCIP timelock with a three-hour delay, owns the pool, the pool program and the token registry entry. A transfer of the registry entry to the ordinary key 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp was proposed on 2026-09-15 and has not been accepted."
       },
       {
         "id": "solana-syrupusdg-freeze-authority",

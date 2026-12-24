@@ -8382,12 +8382,30 @@
       }
     },
     {
-      "_order": 2693,
-      "id": "surface:5bf44e297c3fb5ad8f64cbe0",
+      "_order": 2715,
+      "id": "surface:c7b3043dcc3fa1502aa7ab16",
       "value": {
         "kind": "incident-tracker",
         "url": "https://github.com/smartcontractkit/chainlink-ccip/security/advisories",
-        "finding": "GitHub security-advisories API queried on 2026-12-24 for chainlink-ccip and maple-core-v2. Both lists are empty. News search found a CCIP withdrawal from 11 low-use chains on 30 November 2026, none of which carries a syrup token, and a fee change that paused some Lido transfers on 11 December 2026, which was not a security event."
+        "finding": "GitHub security-advisories API queried on 2026-12-24 at 18:13 UTC for chainlink-ccip and maple-core-v2. Both lists are empty."
+      }
+    },
+    {
+      "_order": 2716,
+      "id": "surface:aad072cd78bbf1010fc000cb",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://docs.chain.link/changelog/deactivating-ccip-support-for-select-chains-27e89",
+        "finding": "Chainlink announced on 17 November 2026 that CCIP would stop serving Corn, Core, Metal, Zora, Abstract, Edge, Lisk, Lens, Merlin, Superseed and B2 from 30 November 2026. It cites usage and economic viability, not a security event. Pharos records no syrup token on any of them."
+      }
+    },
+    {
+      "_order": 2717,
+      "id": "surface:cad548f117670a08cf241cec",
+      "value": {
+        "kind": "governance",
+        "url": "https://research.lido.fi/t/misconfiguration-disclosure-ccip-direct-staking-paused-after-a-ccip-fee-change-user-funds-are-safe/12305",
+        "finding": "Lido disclosed on 14 December 2026 that it had paused Direct Staking on Arbitrum, Base, Linea and Optimism. After a CCIP fee change, a WETH transfer from Base arrived short on 11 December 2026 and Lido's receiver stopped it. About 8.84 WETH was held and is recoverable, and Lido says its wstETH bridges were not affected. The page names no syrup token."
       }
     }
   ]

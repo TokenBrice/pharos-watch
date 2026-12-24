@@ -1096,16 +1096,17 @@
         "signerCount": 2,
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
-          "trustedPeerOrRemote": "The Solana SPL mint is a CCIP bridge representation; the exact Solana CCIP pool/program, remote peers, and administrative/upgrader identities were not enumerable from the reviewed mint account.",
-          "caps": "The 1-of-2 SPL multisig can create representation supply; no route-level aggregate cap was evidenced from the mint account read."
+          "trustedPeerOrRemote": "Pool 7RCDNwfsKrKC8girwNKa8iEVV78Hq5nwyLFDXwdTZLJM (program 41FGToCmdaWa1dgZLKFAjvmx6e6AjVTX7SVRibvsMGVB) is the pool in the Solana token registry and in the Ethereum pool. Its only Ethereum remote is 0x50c57d3ecb41f5d917b5a6b4fcb86122d9dc6c3e.",
+          "caps": "The pool limits syrupUSDC to 9,482,757.9 inbound (refill 2,633.4 per second) and 8,620,689 outbound (refill 2,394 per second). These limits do not bind the ordinary key, which can mint without the pool."
         },
-        "capDescription": "The Solana SPL mint authority can mint the CCIP representation; the reviewed account read did not establish an aggregate route cap or the controlling CCIP program configuration.",
+        "capDescription": "Mints through the CCIP pool are rate-limited. The second signer of the 1-of-2 mint multisig is an ordinary key without a limit, so there is no aggregate cap.",
         "canRaiseCap": true,
         "bypassSurfaces": [
-          "The exact Solana CCIP pool/program, remote peers, rate limits, and admin/upgrader identities remain an evidence gap."
+          "The ordinary key 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp can mint alone. It is also the pool's rate-limit admin.",
+          "The pool owner GoFoFfEDgALWRTw5dSY3VZQSwbFpvBEhDv1sFAWzYpbf, a CCIP timelock with a three-hour delay and one account that can bypass it, can upgrade the pool program and change the remote pool."
         ],
         "observedAt": "2026-12-24",
-        "observedBlock": 485462204,
+        "observedBlock": 485498200,
         "sources": [
           {
             "label": "Solana finalized RPC account read",
@@ -1118,9 +1119,13 @@
           {
             "label": "Solana syrupUSDC mint explorer",
             "url": "https://solscan.io/token/AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj"
+          },
+          {
+            "label": "Solana slot 485498200, 2026-12-24T18:30:48Z, two RPC operators: active CCIP pool, limits, owner and authorities",
+            "url": "https://solscan.io/account/7RCDNwfsKrKC8girwNKa8iEVV78Hq5nwyLFDXwdTZLJM"
           }
         ],
-        "evidence": "At finalized Solana slot 485462204, the SPL mint AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj had mintAuthority 8NuBdT239xkFJVSytBDokhePuGEXw8r6itvQSN5RfKnN, an SPL multisig needing 1 of 2 signers: 4q584pmvUj2rMLt2zEb9Y9v3k4dKFj252w9VR5g5TXPg (a program-derived pool signer) and 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp (an ordinary key, also the freeze authority). That single key can mint without the bridge pool."
+        "evidence": "At finalized Solana slot 485498200, the SPL mint AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj had mintAuthority 8NuBdT239xkFJVSytBDokhePuGEXw8r6itvQSN5RfKnN, an SPL multisig needing 1 of 2 signers: 4q584pmvUj2rMLt2zEb9Y9v3k4dKFj252w9VR5g5TXPg (a program-derived pool signer) and 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp (an ordinary key, also the freeze authority). That single key can mint without the bridge pool. GoFoFfEDgALWRTw5dSY3VZQSwbFpvBEhDv1sFAWzYpbf is the pool owner, the program's upgrade authority and the registry administrator. Maple's page still lists the retired pool HrTBpF3LqSxXnjnYdR4htnBLyMHNZ6eNaDZGPundvHbm; its Ethereum lane was deleted on 2026-12-11 and its signer is not in the mint multisig."
       },
       {
         "id": "syrupusdc-solana-ccip-freeze-authority",
@@ -1140,10 +1145,10 @@
         ],
         "authorityType": "eoa",
         "routeChecks": {
-          "pausersAdminsUpgraders": "The Solana SPL freezeAuthority can freeze token accounts for the bridge representation. The exact CCIP program, remote peers, rate limits, and admin/upgrader identities were not enumerable from the reviewed mint account."
+          "pausersAdminsUpgraders": "The Solana SPL freezeAuthority can freeze token accounts of the bridge representation. The same ordinary key is a signer of the 1-of-2 mint multisig and the rate-limit admin of the CCIP pool."
         },
         "observedAt": "2026-12-24",
-        "observedBlock": 485462204,
+        "observedBlock": 485498200,
         "sources": [
           {
             "label": "Solana finalized RPC account read",
@@ -1152,9 +1157,13 @@
           {
             "label": "Solana syrupUSDC mint explorer",
             "url": "https://solscan.io/token/AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj"
+          },
+          {
+            "label": "Solana slot 485498200, 2026-12-24T18:30:48Z, two RPC operators: active CCIP pool, limits, owner and authorities",
+            "url": "https://solscan.io/account/7RCDNwfsKrKC8girwNKa8iEVV78Hq5nwyLFDXwdTZLJM"
           }
         ],
-        "evidence": "At finalized Solana slot 485462204, the SPL mint freezeAuthority was 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp. The representation retains an active freeze authority; this is Bridge Risk, not native MaplePool mint authority."
+        "evidence": "At finalized Solana slot 485498200, the SPL mint freezeAuthority was 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp. The representation retains an active freeze authority; this is Bridge Risk, not native MaplePool mint authority."
       },
       {
         "id": "syrupusdc-monad-burn-mint-token-pool",

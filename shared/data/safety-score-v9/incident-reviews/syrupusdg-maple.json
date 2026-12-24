@@ -302,7 +302,7 @@
           "ethereum-ccip-escrow-owner"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796851379,
       "windowEndSec": 1798130579,
@@ -318,7 +318,9 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
         "surface:e19d54677be8b1364cdac074"
       ]
     },
@@ -337,7 +339,7 @@
           "robinhood-maple-token-admin"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796851379,
       "windowEndSec": 1798130579,
@@ -353,7 +355,9 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
         "surface:350e6ba17303a4d2a281e994"
       ]
     },
@@ -372,7 +376,7 @@
           "ethereum-ccip-escrow-owner"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796851379,
       "windowEndSec": 1798130579,
@@ -388,7 +392,9 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
         "surface:f5983ed57a2431be6cc46d95"
       ]
     },
@@ -407,7 +413,7 @@
           "ink-maple-token-admin"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796851379,
       "windowEndSec": 1798130579,
@@ -423,8 +429,10 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
-        "surface:c4441cb9d1b200d51cc1b9e7"
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
+        "surface:c8559c9bda7b012bede6eb32"
       ]
     },
     {
@@ -442,7 +450,7 @@
           "xlayer-maple-token-admin"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796851379,
       "windowEndSec": 1798130579,
@@ -458,8 +466,10 @@
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
-        "surface:284194850812fe1928a06004"
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
+        "surface:c08146968dcec06d90d3e496"
       ]
     },
     {
@@ -476,24 +486,27 @@
           "solana-syrupusdg-mint-authority"
         ]
       },
-      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewedAt": "2026-12-24T18:34:00Z",
       "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
       "windowStartSec": 1796851379,
-      "windowEndSec": 1798130579,
+      "windowEndSec": 1798137048,
       "conclusion": "no-known-incident",
       "sourcesRefs": [
         "source:538b99088a4c28751ec632c0",
         "source:049c7bd76e23f4c9f2509831",
         "source:1141394760d9326b82a76313",
         "source:77e0507a4e2470791431c55b",
-        "source:94a59dbc38417b423b72e175"
+        "source:94a59dbc38417b423b72e175",
+        "source:359cb40441e4b63283117d54"
       ],
       "searchedSurfacesRefs": [
         "surface:9e34ad89ed32b48d4376211a",
         "surface:98b35820bacf3c34ffb91b09",
         "surface:1199002813f4007e6e98f478",
-        "surface:5bf44e297c3fb5ad8f64cbe0",
-        "surface:7a82a60723d10bc67a62e2f2"
+        "surface:c7b3043dcc3fa1502aa7ab16",
+        "surface:aad072cd78bbf1010fc000cb",
+        "surface:cad548f117670a08cf241cec",
+        "surface:de41992761e5bf483699fe0b"
       ]
     }
   ],
@@ -816,6 +829,17 @@
         "location": "Pool 0x8384b14aef34bd0a9925354765afd1f12e057a6d, lockbox 0x94ba4a8dfd54d9ae5d2399a5a848b0cade6b581d and retired pool 0x120391e1512287f0eb8036037d464de2da602543, blocks 26595286 to 26701371, complete eth_getLogs scan in 10,000-block steps through rpc.mevblocker.io",
         "excerpt": "28 releases and 39 locks. Lockbox: 28 withdrawals match 28 pool releases; 41 deposits are 39 bridge locks and two migration transfers. Apart from the switch itself on 2026-12-09, the only configuration events are the planned removal of retired remote pools and of the migration caller in blocks 26609762 to 26609768. The owner timelock emitted 458 executions from block 26530460 to 26701371, none through its bypass path."
       }
+    },
+    {
+      "_order": 5015,
+      "id": "source:359cb40441e4b63283117d54",
+      "value": {
+        "label": "Solana syrupUSDG pool, limits, authorities and transaction history",
+        "url": "https://solscan.io/account/H1w3zL4yJKqHXut3dHvFQVCbjmYt5DZ3ioZcZrYZZD11",
+        "observedAt": "2026-12-24T18:30:49Z",
+        "location": "Slots 485498200 to 485498205; pool, lane CDnTWKRtgA5vy7a5jm5YxV5Y7XT2DZpPZVqSbQoL3NJB, registry 5MfgV21ZTweKray9czeLFUN6LriwSMjZdF7kpAG8nXbq, mint multisig Di9oiB9DRXG7vrvUKapLeXmiZX2GebRXDAsZ6tWmEcrE; signature lists and transactions from api.mainnet-beta.solana.com",
+        "excerpt": "Inbound limit 11,000,000 with refill 3,054.7 per second, outbound 10,000,000 with refill 2,777. GoFoFfEDgALWRTw5dSY3VZQSwbFpvBEhDv1sFAWzYpbf, a CCIP timelock with a 10,800-second delay, owns the pool, its program and the registry entry. A transfer of the registry entry to 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp was proposed on 2026-09-15 and has not been accepted."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -1081,30 +1105,30 @@
       }
     },
     {
-      "_order": 2707,
-      "id": "surface:c4441cb9d1b200d51cc1b9e7",
+      "_order": 2722,
+      "id": "surface:c8559c9bda7b012bede6eb32",
       "value": {
         "kind": "explorer-events",
         "url": "https://explorer.inkonchain.com/address/0x376d6f0e7718b6f5642d92f13ca516c8b4f5a91f",
-        "finding": "Ink block 64630660 (2026-12-24T16:17:51Z), two RPC operators: token supply 0.000000 syrupUSDG, pool 0x376d6f0e7718b6f5642d92f13ca516c8b4f5a91f registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 64625661 to 64630660: no role change on the token and no event on the pool or its owner timelock."
+        "finding": "Ink block 64630660 (2026-12-24T16:17:51Z), two RPC operators: token supply 0.000000 syrupUSDG, pool 0x376d6f0e7718b6f5642d92f13ca516c8b4f5a91f registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 64580643 to 64630690, read in 1,000-block steps through rpc-gel.inkonchain.com: no role change or pause on the token and no event on the pool or its owner timelock."
       }
     },
     {
-      "_order": 2708,
-      "id": "surface:284194850812fe1928a06004",
+      "_order": 2723,
+      "id": "surface:c08146968dcec06d90d3e496",
       "value": {
         "kind": "explorer-events",
         "url": "https://www.oklink.com/x-layer/address/0xcbc13bb13b81d03d96b5d6410e5975f68cbf54ed",
-        "finding": "X Layer block 79360038 (2026-12-24T16:17:54Z), two RPC operators: token supply 0.000100 syrupUSDG, pool 0xcbc13bb13b81d03d96b5d6410e5975f68cbf54ed registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 79359039 to 79360038: no role change on the token and no event on the pool or its owner timelock."
+        "finding": "X Layer block 79360038 (2026-12-24T16:17:54Z), two RPC operators: token supply 0.000100 syrupUSDG, pool 0xcbc13bb13b81d03d96b5d6410e5975f68cbf54ed registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 79310035 to 79360038, read in 100-block steps through rpc.xlayer.tech and xlayer.drpc.org: no role change or pause on the token and no event on the pool or its owner timelock."
       }
     },
     {
-      "_order": 2709,
-      "id": "surface:7a82a60723d10bc67a62e2f2",
+      "_order": 2724,
+      "id": "surface:de41992761e5bf483699fe0b",
       "value": {
         "kind": "explorer-events",
-        "url": "https://solscan.io/token/CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f",
-        "finding": "Finalized Solana mint read on 2026-12-24 at 16:20:21 UTC through two RPC operators: supply zero syrupUSDG, covered by the Ethereum lockbox together with the other chains. Mint and freeze authorities match the recorded ones. No Solana transaction census was made."
+        "url": "https://solscan.io/account/H1w3zL4yJKqHXut3dHvFQVCbjmYt5DZ3ioZcZrYZZD11",
+        "finding": "Solana slot 485498200 (2026-12-24T18:30:48Z), read again through a second RPC operator: supply zero. The Ethereum pool and the Solana token registry both use pool H1w3zL4yJKqHXut3dHvFQVCbjmYt5DZ3ioZcZrYZZD11. Its only Ethereum remote is 0x8384b14aef34bd0a9925354765afd1f12e057a6d and both rate limits are on. The CCIP curse list holds only TON. The complete transaction lists, read through one operator, hold 13 entries for the mint and 9 for the pool. The only mint was a 0.1 test in September 2026, burned again. The pool's only transactions since then are the pool-address changes of 9 and 11 December 2026. The freeze key has signed no freeze."
       }
     }
   ]
