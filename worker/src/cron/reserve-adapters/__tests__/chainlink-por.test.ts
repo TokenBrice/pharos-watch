@@ -692,7 +692,7 @@ describe("fetchChainlinkPorReserves with TUSD's reviewed liability scope", () =>
       },
     });
     const scope = result.metadata?.liabilityScope as { excludedChains: Array<{ chain: string }> };
-    expect(scope.excludedChains.map((entry) => entry.chain)).toEqual(["polygon", "arbitrum", "optimism", "fantom", "near"]);
+    expect(scope.excludedChains.map((entry) => entry.chain)).toEqual(["polygon", "arbitrum", "optimism", "fantom", "near", "bsc"]);
     expect(result.metadata?.ratioUnavailableReason).toBeUndefined();
     expect(result.warnings).toBeUndefined();
     const supplyReads = network.rpcCalls.filter((call) => call.selector === "0x18160ddd").map((call) => call.contract).sort();
@@ -717,25 +717,25 @@ describe("fetchChainlinkPorReserves with TUSD's reviewed liability scope", () =>
     expectWarningEffect(result, "partial-supply-read-failure", "degraded");
   });
 
-  it("withholds the ratio when the catalog gains a chain the scope does not classify", async () => {
+  it.each(["base", "bsc"])("withholds the ratio when the catalog gains a %s deployment the scope does not classify", async (chain) => {
     const { result, network, coin } = await runAdapter("chainlink-por", "tusd-trueusd", {
       nowSec: SUPPLY_READ_AT,
       network: tusdNetwork(),
       coin: {
         contracts: [
           ...(resolveAdapterCoin("chainlink-por", "tusd-trueusd").coin.contracts ?? []),
-          { chain: "base", address: "0x00000000000000000000000000000000000000b5", decimals: 18 },
+          { chain, address: "0x00000000000000000000000000000000000000b5", decimals: 18 },
         ],
       },
     });
 
-    expect(coin.contracts?.some((contract) => contract.chain === "base")).toBe(true);
+    expect(coin.contracts?.at(-1)?.chain).toBe(chain);
     expectNoCollateralizationRatio(result);
     expect(result.metadata?.supplyUsd).toBeCloseTo(EXPECTED_SUPPLY, 2);
     expect(result.metadata).toMatchObject({
       supplyCoverageComplete: false,
       ratioUnavailableReason: "liability-scope-unclassified-chain",
-      liabilityScope: { unclassifiedChains: ["base"] },
+      liabilityScope: { unclassifiedChains: [chain] },
     });
     expectWarningEffect(result, "por-liability-scope-unclassified", "degraded");
     expect(network.rpcCalls.some((call) => call.contract === "0x00000000000000000000000000000000000000b5")).toBe(false);

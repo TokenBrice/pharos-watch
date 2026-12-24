@@ -530,7 +530,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
     ["zaru-blocktower", "selected-slices"],
     ["axcnh-anchorx", "unverified"],
     ["mxne-real-mxn", "report-confidence-unverified", Date.parse("2026-11-19T12:00:00Z") / 1000],
-    ["mxnb-juno", "report-assurance-method-unsupported", Date.parse("2026-12-23T12:00:00Z") / 1000],
+    ["mxnb-juno", "report-assurance-method-unsupported", Date.parse("2026-12-24T12:00:00Z") / 1000],
     ["cngn-compliant-naira", "report-publication-date-missing"],
     ["iusd-initia", undefined, Date.parse("2026-11-29T00:17:24Z") / 1000],
     ["susdat-saturn", undefined, Date.parse("2026-12-12T11:35:00Z") / 1000],

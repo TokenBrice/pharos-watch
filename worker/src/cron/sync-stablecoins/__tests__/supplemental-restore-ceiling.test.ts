@@ -20,7 +20,7 @@ import {
   reviewedOnchainSupplyHoldFields,
   withholdUnclockedCarriedSupply,
 } from "../shared";
-import { getOnchainSupplyHoldReason } from "@shared/lib/onchain-supply-probe";
+import { CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS, getOnchainSupplyHoldReason } from "@shared/lib/onchain-supply-probe";
 
 const NOW_SEC = 1_780_000_000;
 
@@ -98,7 +98,9 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
   });
   it.each(["usg-tangent", "usyc-hashnote", "jtrsy-anemoy"].map(metaFor))(
     "restores only bounded native supply for preferred $id", (meta) => {
-      const labels = [...new Set(meta.contracts!.map((contract) => CHAIN_META[contract.chain].name))];
+      const labels = [...new Set(meta.contracts!
+        .filter(({ address }) => !CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS[meta.id]?.some((copy) => copy.address === address))
+        .map((contract) => CHAIN_META[contract.chain].name))];
       for (const [source, age, admitted] of [
         ["coingecko-fallback", 60, false],
         ["onchain-total-supply", 60, true],

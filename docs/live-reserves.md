@@ -223,7 +223,7 @@ Uncertain write attempts are intentionally exposed as `sync.uncertainWrite = tru
 
 ### Reviewed liability scopes
 
-Every catalog deployment must have exactly one reviewed liability-scope classification; an unclassified chain withholds the ratio (`liability-scope-unclassified-chain`). Native liabilities and bridged representations are not additive. Original reserve and supply clocks must fit the adapter's reviewed skew bound. The [dated TUSD and USD1 scope review](process/live-reserves-appendix.md#reviewed-liability-scopes) retains chain tables, conservation evidence and USD1's unresolved publication-delay limitation.
+Every catalog deployment must have exactly one reviewed liability-scope classification, naming the `address` where a chain hosts more than one; an unclassified chain withholds the ratio (`liability-scope-unclassified-chain`). Native liabilities and bridged representations are not additive. Original reserve and supply clocks must fit the adapter's reviewed skew bound. The [dated TUSD and USD1 scope review](process/live-reserves-appendix.md#reviewed-liability-scopes) retains chain tables, conservation evidence and USD1's unresolved publication-delay limitation.
 
 The Initia iUSD wrapper vault uses adapter v2. It checks USDC.inj collateral and iUSD supply on Initia alongside the exact registered vault roster and zero legacy AUSD0 balance. Cached v1 AUSD0 observations fail the config match. Injective IBC escrow and redemption remain outside the live adapter's evidence scope. See the [adapter-specific evidence boundaries](process/live-reserves-appendix.md#adapter-specific-evidence-boundaries).
 

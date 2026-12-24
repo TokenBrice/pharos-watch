@@ -57,7 +57,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "YieldFi yUSD has ten local native YToken/YTokenL2 issuance routes and a separate YieldFi BridgeCCIP transfer rail using Chainlink CCIP. BridgeCCIP burns local L2 shares before sending and mints them only after Router-delivered CCIP validation; Ethereum locks and unlocks yUSD through the verified LockBox. Per-chain controls preserve the shared CCIP/DON failure domain alongside each exact BridgeCCIP or LockBox controller. This transfer accounting is supply-conserving when peer and message checks hold and remains separate from each deployment's local native issuance.",
+    "summary": "YieldFi yUSD has ten local native YToken/YTokenL2 issuance routes and a separate YieldFi BridgeCCIP transfer rail using Chainlink CCIP. BridgeCCIP burns local L2 shares before sending and mints them only after Router-delivered CCIP validation; Ethereum locks and unlocks yUSD through the verified LockBox. Per-chain controls preserve the shared CCIP/DON failure domain alongside each exact BridgeCCIP or LockBox controller. This transfer accounting is supply-conserving when peer and message checks hold and remains separate from each deployment's local native issuance. A further Linea token holds 17.11 yUSD and is paused; its bridge link is not reviewed and it is not counted in supply.",
     "reviewedAt": "2026-08-28",
     "reviewer": "Codex",
     "confidence": "verified",
@@ -439,6 +439,32 @@
           {
             "label": "YieldFi yTokens architecture",
             "url": "https://docs.yield.fi/technical-docs/ytokens"
+          }
+        ]
+      },
+      {
+        "id": "linea:0x4e559dbccbe87de66c6a9f3f25231096f24c2e28",
+        "destinationChain": "linea",
+        "contractAddress": "0x4e559dbccbe87de66c6a9f3f25231096f24c2e28",
+        "protocol": "YieldFi yUSD YTokenL2 on Linea (paused)",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "YieldFi's legacy address list names this token. Two RPC operators agreed at Linea block 32978558 (2026-12-24T10:46:43Z): supply 17.1137 yUSD, 18 decimals, implementation 0xd126fac87919d4d64a39c6478c15eff5938b10a2 (YTokenL2). At block 32978561 Administrator 0xb39800099e92efa423c92469f49ac39b034d0f30 reported the token as paused. No bridge contract or lockbox share is confirmed for Linea, so the route stays unresolved and its supply is not added.",
+        "mappingVersion": "bridge-route-facts-v2",
+        "observedAt": "2026-12-24",
+        "observedBlock": 32978558,
+        "sources": [
+          {
+            "label": "YieldFi official legacy V2 contract directory",
+            "url": "https://docs.yield.fi/resources/legacy-smart-contract-addresses.md"
+          },
+          {
+            "label": "yUSD on Lineascan",
+            "url": "https://lineascan.build/address/0x4e559dbccbe87de66c6a9f3f25231096f24c2e28"
           }
         ]
       }

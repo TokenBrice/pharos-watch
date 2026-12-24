@@ -22,7 +22,7 @@ import {
   safetyScoreV9SupplyAttributionExpectedAssetIds,
   SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_ASSET_IDS,
 } from "./supply-attribution";
-import { normalizeReviewedDeploymentAddress, reviewedSupplyRouteKind, reviewedEconomicDeploymentAttributionValidationError, hasCompleteEligibleProviderSupply, REVIEWED_ECONOMIC_SUPPLY_PLANS, REVIEWED_ECONOMIC_SUPPLY_PLAN_QUARANTINES, REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE } from "./supply-attribution-contract";
+import { additiveSupplyDeployments, normalizeReviewedDeploymentAddress, reviewedSupplyRouteKind, reviewedEconomicDeploymentAttributionValidationError, hasCompleteEligibleProviderSupply, REVIEWED_ECONOMIC_SUPPLY_PLANS, REVIEWED_ECONOMIC_SUPPLY_PLAN_QUARANTINES, REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE } from "./supply-attribution-contract";
 import { ReviewedProviderRowExclusionSchema } from "@shared/types/safety-score-v9-supply-attribution";
 import {
   deploymentSupplyCensusRejectionCode,
@@ -310,7 +310,7 @@ function buildReviewedDeploymentSupplyReview(
   const attribution = fixedInput.safetyScoreV9SupplyAttributionById?.[assetId];
   if (attribution?.model !== "reviewed-deployment-unit-partition-v1" || !profile) return null;
 
-  const routes = profile.routes ?? [];
+  const { routes } = additiveSupplyDeployments(assetId, { bridgeRouteRisk: profile });
   const deployments = attribution.deployments;
   if (routes.length !== deployments.length || deployments.length === 0) return null;
   if (new Set(deployments.map((deployment) => deployment.routeId)).size !== deployments.length) {

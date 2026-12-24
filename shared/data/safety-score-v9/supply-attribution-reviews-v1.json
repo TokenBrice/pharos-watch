@@ -3821,6 +3821,67 @@
           "routeId": "xlayer:0xb6ceceab302e2e4948951ee7843fc24e92933061"
         }
       ]
+    },
+    {
+      "assetId": "usdt-tether",
+      "chainId": "optimism",
+      "reviewer": "Pharos chain partition review 2026-12-24",
+      "reviewedAtSec": 1798109400,
+      "expiresAtSec": 1829645400,
+      "evidenceUrls": [
+        "https://docs.usdt0.to/technical-documentation/deployments",
+        "https://mainnet.optimism.io"
+      ],
+      "adapterSourceUrls": [
+        "https://raw.githubusercontent.com/DefiLlama/peggedassets-server/c61c91f121dced05d1d905a283b614f9ebead626/src/adapters/peggedAssets/tether/config.ts",
+        "https://raw.githubusercontent.com/DefiLlama/peggedassets-server/c61c91f121dced05d1d905a283b614f9ebead626/src/adapters/peggedAssets/tether/index.ts",
+        "https://raw.githubusercontent.com/DefiLlama/peggedassets-server/c61c91f121dced05d1d905a283b614f9ebead626/src/adapters/peggedAssets/helper/getSupply.ts"
+      ],
+      "accounting": "disjoint-same-unit-total-supplies",
+      "exhaustiveChainScope": true,
+      "rationale": "The pinned DefiLlama Tether config lists exactly two Optimism contracts, both under bridgedFromETH: 94b0...8e58, USDT moved through the Optimism bridge, and 01bf...1071, USDT0. The adapter adds their totalSupply values with six decimals and makes no Optimism deduction. The chain row is therefore the sum of two separate tokens in the same USDT unit: 172,547,508.82 and 189,929,975.17 at block 161255134 on December 24, 2026. This review covers only how the Optimism row splits. It does not certify USDT's global supply or either bridge's Ethereum lock.",
+      "deployments": [
+        {
+          "address": "0x01bff41798a0bcf287b996046ca68b395dbc1071",
+          "decimals": 6,
+          "routeId": "optimism:0x01bff41798a0bcf287b996046ca68b395dbc1071"
+        },
+        {
+          "address": "0x94b008aa00579c1307b0ef2c499ad98a8ce58e58",
+          "decimals": 6,
+          "routeId": "optimism:0x94b008aa00579c1307b0ef2c499ad98a8ce58e58"
+        }
+      ]
+    },
+    {
+      "assetId": "tusd-trueusd",
+      "chainId": "bsc",
+      "reviewer": "Pharos chain partition review 2026-12-24",
+      "reviewedAtSec": 1798109400,
+      "expiresAtSec": 1829645400,
+      "evidenceUrls": [
+        "https://tusd.io/",
+        "https://bsc-dataseed.binance.org"
+      ],
+      "adapterSourceUrls": [
+        "https://raw.githubusercontent.com/DefiLlama/peggedassets-server/c61c91f121dced05d1d905a283b614f9ebead626/src/adapters/peggedAssets/true-usd/index.ts",
+        "https://raw.githubusercontent.com/DefiLlama/peggedassets-server/c61c91f121dced05d1d905a283b614f9ebead626/src/adapters/peggedAssets/helper/getSupply.ts"
+      ],
+      "accounting": "disjoint-same-unit-total-supplies",
+      "exhaustiveChainScope": true,
+      "rationale": "The pinned DefiLlama TrueUSD adapter lists exactly two BNB Chain contracts: 40af...11c9, issued by TrueUSD, and 1401...6784, bridged from Ethereum (Binance-Peg TUSD). It adds both totalSupply values with 18 decimals and makes no BNB Chain deduction. The chain row is therefore the sum of two separate tokens in the same TUSD unit: 10,030,363.88 and 878,682.76 at block 141202767 on December 24, 2026. This review covers only how the BNB Chain row splits. It does not certify TUSD's global supply or the Binance-Peg backing.",
+      "deployments": [
+        {
+          "address": "0x14016e85a25aeb13065688cafb43044c2ef86784",
+          "decimals": 18,
+          "routeId": "bsc:0x14016e85a25aeb13065688cafb43044c2ef86784"
+        },
+        {
+          "address": "0x40af3827f39d0eacbf4a168f8d4ee67c121d11c9",
+          "decimals": 18,
+          "routeId": "bsc:0x40af3827f39d0eacbf4a168f8d4ee67c121d11c9"
+        }
+      ]
     }
   ],
   "providerRowExclusionReviews": [],

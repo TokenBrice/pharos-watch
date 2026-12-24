@@ -95,7 +95,7 @@ export const BLACKLIST_CONTRACT_SPECS: readonly BlacklistContractSpec[] = [
   // USDT (EVM)
   { chainId: "ethereum", stablecoinId: "usdt-tether", stablecoin: "USDT", eventFamily: "usdt" },
   { chainId: "arbitrum", stablecoinId: "usdt-tether", stablecoin: "USDT", eventFamily: "usdt-upgraded" },
-  { chainId: "optimism", stablecoinId: "usdt-tether", stablecoin: "USDT", contractSource: "traded", startBlock: 133_193_269, eventFamily: "usdt0" },
+  { chainId: "optimism", stablecoinId: "usdt-tether", stablecoin: "USDT", contractAddressOverride: "0x01bff41798a0bcf287b996046ca68b395dbc1071", startBlock: 133_193_269, eventFamily: "usdt0" },
   { chainId: "polygon", stablecoinId: "usdt-tether", stablecoin: "USDT", eventFamily: "usdt-upgraded" },
   // Avalanche has emitted the indexed family since deployment, not the legacy family.
   { chainId: "avalanche", stablecoinId: "usdt-tether", stablecoin: "USDT", startBlock: 4_663_628, eventFamily: "usdt0" },

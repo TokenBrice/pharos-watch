@@ -99,6 +99,11 @@
       "decimals": 18
     },
     {
+      "chain": "bsc",
+      "address": "0x14016e85a25aeb13065688cafb43044c2ef86784",
+      "decimals": 18
+    },
+    {
       "chain": "fantom",
       "address": "0x9879abdea01a879644185341f7af7d8343556b7a",
       "decimals": 18
@@ -139,7 +144,7 @@
       "assetRisk": "very-high",
       "liabilityScope": {
         "basis": "issuer-native-supply",
-        "reviewedAt": "2026-09-27",
+        "reviewedAt": "2026-12-24",
         "evidenceRef": "Moore CPA TUSD reserves assurance report as of 2026-09-27 08:30:30Z (https://widget.verinumus.io/api/v1/tusd/report), footnotes 1 and 3-6; https://tusd.io/transparency natively deployed networks",
         "included": [
           {
@@ -152,7 +157,8 @@
           },
           {
             "chain": "bsc",
-            "reader": "evm-erc20"
+            "reader": "evm-erc20",
+            "address": "0x40af3827f39d0eacbf4a168f8d4ee67c121d11c9"
           },
           {
             "chain": "avalanche",
@@ -188,6 +194,12 @@
             "relation": "lock-mint-representation",
             "backedBy": "ethereum",
             "reason": "Rainbow Bridge factory.bridge.near NEP-141 representation of Ethereum TUSD, not issued by Techteryx and outside Moore's issued-token perimeter (Ethereum, Tron, BNB Chain, Avalanche)"
+          },
+          {
+            "chain": "bsc",
+            "address": "0x14016e85a25aeb13065688cafb43044c2ef86784",
+            "relation": "third-party-bridge-representation",
+            "reason": "Binance-Peg TUSD, minted by the account that also owns Binance-Peg USDT. TrueUSD lists it as a bridged BNB Smart Chain (Wrapped) token, outside Moore's issued-token perimeter"
           }
         ],
         "maxReserveSupplySkewSec": 172800

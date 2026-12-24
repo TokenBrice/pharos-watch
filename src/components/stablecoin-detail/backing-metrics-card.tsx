@@ -579,7 +579,7 @@ export function buildBackingMetricsView(input: BackingMetricsInput): BackingMetr
     details.push({
       key: "liability-scope", label: "Liability perimeter",
       value: scope.includedChains.join(", "),
-      note: `Reviewed ${scope.reviewedAt}. Excluded: ${scope.excludedChains.map((row) => row.chain).join(", ") || "none"}. Unclassified: ${scope.unclassifiedChains.join(", ") || "none"}.`,
+      note: `Reviewed ${scope.reviewedAt}. Excluded: ${scope.excludedChains.map((row) => row.address ? `${row.chain} token ${row.address}` : row.chain).join(", ") || "none"}. Unclassified: ${scope.unclassifiedChains.join(", ") || "none"}.`,
     });
   }
   if (metadata?.reserveObservedAt != null || metadata?.supplyObservedAt) {

@@ -98,6 +98,11 @@
       "chain": "arc",
       "address": "0xc18e6f730896971a79d748e8dea61067a9bc6040",
       "decimals": 6
+    },
+    {
+      "chain": "stellar",
+      "address": "CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O",
+      "decimals": 18
     }
   ],
   "collateralQuality": "rwa",

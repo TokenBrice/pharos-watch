@@ -8,13 +8,17 @@ import capturedReserveEvidence from "./fixtures/safety-score-v9-captured-reserve
 
 // Preserve the access and reserve evidence available to the October producer captures.
 // Later catalog reviews (e.g. the 2026-10-27 D02 renewals) must not be backdated or
-// quarantine historical fixtures.
+// quarantine historical fixtures. The same holds for USDT0 on Optimism, whose
+// route was first reviewed on 2026-12-24.
+const LATER_ROUTE_ID = "optimism:0x01bff41798a0bcf287b996046ca68b395dbc1071";
 export const capturedAccessMetaById = new Map<string, V9ExtensionRegistryMeta>(
   [...ACTIVE_META_BY_ID].map(([id, meta]) => {
     const review = (capturedReviews as Record<string, BlacklistabilityReview>)[id];
     const reserveEvidence = (capturedReserveEvidence as Record<string, Partial<V9ExtensionRegistryMeta>>)[id];
     return [id, {
       ...meta,
+      ...(id === "usdt-tether" && meta.bridgeRouteRisk ? { bridgeRouteRisk: { ...meta.bridgeRouteRisk,
+        routes: meta.bridgeRouteRisk.routes?.filter((route) => route.id !== LATER_ROUTE_ID) } } : {}),
       ...(review ? { blacklistabilityReview: review } : {}),
       ...reserveEvidence,
     } as V9ExtensionRegistryMeta];
