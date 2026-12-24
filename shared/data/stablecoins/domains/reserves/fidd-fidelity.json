@@ -64,19 +64,15 @@
     "segregation": "segregated",
     "bankruptcyRemoteness": "unknown",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-11-04",
-    "reviewer": "Issue 1707 fresh primary-evidence review 2026-11-04",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos report renewal 2026-12-24 (November report read in full)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "PwC FIDD Reserve Attestation Report - August 2026",
-        "url": "https://fwc.widen.net/s/jgdsvvsknq/fidelity-digital-assets---fidd-reserve-attestation-report---august-2026"
-      },
-      {
-        "label": "PwC FIDD September 2026 report, note 4 (PDF p.9), reviewed November 4, 2026",
-        "url": "https://fwc.widen.net/content/azzc1igqzr/original/Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---September-2026.pdf?u=5lvvtn&download=true"
+        "label": "PwC FIDD Reserve Attestation Report - November 2026, note 4 (page 5 of 5)",
+        "url": "https://fwc.widen.net/s/gmbclftp8p/fidelity-digital-assets---fidd-reserve-attestation-report---november"
       }
     ],
-    "uncertainty": "The September report note 4 states that investments and cash deposits at both September report dates were held in segregated deposit accounts at U.S. regulated depository institutions, currently only The Bank of New York Mellon; cash deposits are not FDIC insured. This renews the same whole-book provider and segregation findings from the retained August report. Neither report establishes statutory bankruptcy remoteness or discloses rehypothecation terms."
+    "uncertainty": "Note 4 of the November report states that investments and cash deposits are held in segregated deposit accounts at U.S. regulated depository institutions, currently only The Bank of New York Mellon; cash deposits are not FDIC insured. The report does not establish statutory bankruptcy remoteness or disclose rehypothecation terms."
   }
 }

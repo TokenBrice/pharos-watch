@@ -2,62 +2,81 @@
   "id": "qcad-stablecorp",
   "reserves": [
     {
-      "name": "Eligible CAD reserve asset basket",
-      "pct": 100,
+      "name": "Canadian-dollar deposits held in trust at Canadian financial institutions",
+      "pct": 99.886,
       "risk": "very-low",
-      "assetClass": "other",
-      "issuerOrObligor": "Canadian government and regulated Canadian financial institutions",
+      "assetClass": "bank-deposit",
+      "issuerOrObligor": "Canadian financial institutions; VersaBank is the named custodian, balances per bank undisclosed",
       "riskFactors": [
         "credit",
         "duration",
         "counterparty",
         "custody",
         "liquidity",
+        "concentration",
         "legal"
       ],
       "liquidityHorizon": "unknown"
+    },
+    {
+      "name": "Reserves for QCAD on Solana, outside the trust report",
+      "pct": 0.114,
+      "risk": "high",
+      "assetClass": "other",
+      "issuerOrObligor": "Not disclosed",
+      "riskFactors": [
+        "counterparty",
+        "custody",
+        "legal"
+      ],
+      "liquidityHorizon": "unknown",
+      "unclassifiedResidual": true,
+      "residualReason": "insufficient-evidence"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-08-08",
-    "reviewer": "Codex T43 safety-v9 unknown-reduction w2",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos report renewal 2026-12-24 (September report read in full; DEC-20261224-1 item 15)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Stablecorp QCAD balances API",
-        "url": "https://api.sdc.stablecorp.ca/reports/balances?type=unformatted_json"
+        "label": "Davidson & Company QCAD reasonable-assurance report, September 10 and 30, 2026 (signed November 16, 2026)",
+        "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=ea0614d024d323330738d8e82b8bdf83f6db072f5c788f4efcb1a16f16d80c81"
+      },
+      {
+        "label": "Stablecorp transparency page, attestation list (observed 2026-12-24)",
+        "url": "https://stablecorp.ca/transparency"
       },
       {
         "label": "QCAD Digital Trust regulatory order",
         "url": "https://www.osc.ca/en/securities-law/orders-rulings-decisions/qcad-digital-trust"
       },
       {
-        "label": "Stablecorp QCAD transparency and monthly attestations",
-        "url": "https://stablecorp.ca/transparency"
-      },
-      {
-        "label": "QCAD July 2026 independent reasonable-assurance report (SEDAR+)",
-        "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=6666d890fab71d252fa9af1a8666a452030d94252e83ba6cd3c1b3ddcb90c53d"
-      },
-      {
         "label": "Stablecorp legacy QCAD scope disclosure",
         "url": "https://stablecorp.ca/"
       }
     ],
-    "rationale": "2026-07-31 re-open: Stablecorp balances API reports totalSupply=totalFiatReserves=1,652,020.55 CAD as of 2026-07-30T23:10Z (full fiat-reserve parity). The transparency page links monthly independent QCAD attestations, and the OSC QCAD Digital Trust order permits Canadian currency, short-term Canadian government debt, regulated CAD money-market funds, and other approved assets. Neither the live feed nor the reviewed public attestation index publishes current instrument weights. Envelope remains 100% eligible CAD reserve assets with knownUnknownExposurePct=100 pending class split. Lockstep pin 2026-08-08: compositionAsOf anchored to the May 31, 2026 Davidson & Company reasonable-assurance attestation (direct bank confirmations; 100% Canadian-dollar fiat reserves within the OSC order's eligible-asset envelope); the balances-API parity read of 2026-07-30 (totalSupply = totalFiatReserves = 1,652,020.55 CAD) is retained as corroboration.",
-    "compositionBasis": "Davidson & Company CSAE 3000 attestation as of May 31, 2026 (100% CAD fiat parity), corroborated by the live balances API",
-    "compositionAsOf": "2026-05-31",
-    "reportScopeId": "qcad-digital-trust:may-2026",
+    "rationale": "Davidson & Company's report gives reasonable assurance (CSAE 3000) on 1,774,672.34 QCAD in circulation and CAD 1,774,672.34 of reserves at 5:00pm Eastern on September 30, 2026, all of it Canadian currency, with no government debt or money market funds. Chain reads at that time match the figure exactly: 1,774,172.34 on Ethereum (block 26092843), 500 on Arc (block 23599422) and zero on Base (block 52006326). The tracked Ethereum contract had no code on December 26, 2025 (block 24100000), so it holds no QCAD from before the trust began on November 20, 2025. The tracked Solana mint holds 2,025.83 QCAD, 0.114% of tracked supply, which the report leaves out; that share stays unclassified.",
+    "compositionBasis": "Davidson & Company reasonable-assurance report as of September 30, 2026, matched to the tracked contracts on chain",
+    "compositionAsOf": "2026-09-30",
+    "reportScopeId": "qcad-digital-trust:september-2026",
     "scope": "full-composition",
-    "knownUnknownExposure": "Research update 2026-10-01: the July 31 trust report discloses 100% Canadian currency, but Stablecorp expressly excludes pre-November 20, 2025 legacy QCAD from the trust framework and keeps its reserves separate. The catalog's full deployment-to-product and reserve-denominator reconciliation is unresolved. No all-deployment 100% cash allocation or unknown-exposure reduction is applied; current provider shares and later allocation changes also remain unknown. Sol curation campaign 2026-10-09 (Lane41Reserve), observed 2026-10-09T10:36:18Z: the issuer still expressly separates legacy reserves, while the current balances API lists Ethereum, Base and Arc, with totalSupply=totalFiatReserves=2,474,672.34 CAD at chain sync times 2026-10-09T10:30:00Z. The catalog instead includes Ethereum, Base and Solana. This feed gives aggregate amounts, without instrument weights or a trust/legacy liability-book join for every catalog deployment. Those current observations classify the aggregate disclosure gap; they do not refresh the May 31 composition, establish current Solana/Arc supply, or claim that financial reports do not exist.",
-    "knownUnknownExposurePct": 100,
+    "knownUnknownExposure": "0.114%: reserves for the 2,025.83 QCAD on Solana are not covered by the trust report. The report does not publish balances per bank, account terms or maturities.",
+    "knownUnknownExposurePct": 0.114,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "Eligible CAD reserve asset basket",
-        "pct": 100,
-        "disposition": "basket-needs-split",
-        "rationale": "The July 31, 2026 trust report supplies its own asset-class split, but that trust-only split is not yet reconciled to every catalog deployment and legacy reserve pool. The full catalog reserve denominator and custodial-provider allocation remain unresolved."
+        "reserveName": "Canadian-dollar deposits held in trust at Canadian financial institutions",
+        "pct": 99.886,
+        "disposition": "untracked-exogenous-asset",
+        "rationale": "Canadian-dollar bank deposits are external reserve assets, not a tracked stablecoin dependency."
+      },
+      {
+        "reserveIndex": 1,
+        "reserveName": "Reserves for QCAD on Solana, outside the trust report",
+        "pct": 0.114,
+        "disposition": "insufficient-evidence",
+        "rationale": "The trust report marks Solana as not applicable, and no other source shows what backs these tokens."
       }
     ]
   },
@@ -69,16 +88,16 @@
         "jurisdiction": "Canada"
       }
     ],
-    "segregation": "unknown",
-    "bankruptcyRemoteness": "unknown",
-    "rehypothecation": "unknown",
-    "reviewedAt": "2026-07-31",
-    "reviewer": "Codex T43 safety-v9 unknown-reduction w2",
-    "confidence": "probable",
+    "segregation": "segregated",
+    "bankruptcyRemoteness": "structured",
+    "rehypothecation": "prohibited",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos report renewal 2026-12-24 (September report read in full; DEC-20261224-1 item 15)",
+    "confidence": "verified",
     "sources": [
       {
-        "label": "Stablecorp QCAD balances API",
-        "url": "https://api.sdc.stablecorp.ca/reports/balances?type=unformatted_json"
+        "label": "Davidson & Company QCAD reasonable-assurance report, September 10 and 30, 2026 (signed November 16, 2026)",
+        "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=ea0614d024d323330738d8e82b8bdf83f6db072f5c788f4efcb1a16f16d80c81"
       },
       {
         "label": "QCAD Digital Trust regulatory order",
@@ -89,7 +108,7 @@
         "url": "https://www.newsfilecorp.com/release/291667/QCAD-Digital-Trust-Announces-Filing-of-Prospectus-Amendment-Accessible-through-SEDAR"
       }
     ],
-    "uncertainty": "The OSC order establishes trust-designated segregation, issuer-creditor exclusion, and no lending or encumbrance for QCAD Digital Trust reserves. The issuer release names VersaBank for that trust. Stablecorp expressly excludes QCAD issued before November 20, 2025 from the trust framework and holds legacy reserves separately. Deployment-to-product and custody-safeguard reconciliation across the catalog denominator remains unresolved; trust-specific safeguards are therefore not assigned as aggregate protections. Provider shares and completion of the announced TD transition remain unknown.",
+    "uncertainty": "These protections apply to QCAD Digital Trust, whose September 30, 2026 report covers 99.89% of tracked supply. The report states that reserves sit with a Canadian custodian in accounts held in trust for holders, apart from the issuer's assets, and are never encumbered or pledged. The regulatory order requires the same. VersaBank is the named custodian and a move to TD has been announced; balances per bank are not published. The protections are not shown for the 2,025.83 QCAD on Solana or for legacy QCAD issued before November 20, 2025.",
     "knownUnknownExposurePct": 100
   }
 }

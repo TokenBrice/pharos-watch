@@ -60,7 +60,7 @@
     "reserveDisclosureUrl": "https://stablecorp.ca/transparency",
     "redemptionPolicyPresent": true,
     "monthlyAttestationPresent": true,
-    "notes": "QCAD Digital Trust is the Ontario special-purpose issuer; Stablecorp Digital Currencies Inc. is its administrator/servicer and holds the MSB registration. The Canadian prospectus/VRCA characterization is not a U.S. securities determination or GENIUS authorization. Qualified holders have issuer redemption rights; other end users do not. Legacy QCAD issued before November 20, 2025 is expressly excluded from this trust framework and has separate reserves and redemption arrangements. The monthly-attestation finding concerns trust-scope reports, including the opened archived May report, not all legacy or bridge deployments. No qualifying public U.S. approval, pending application or foreign registration was located. U.S. customer eligibility is not established.",
+    "notes": "QCAD Digital Trust is the Ontario special-purpose issuer; Stablecorp Digital Currencies Inc. is its administrator/servicer and holds the MSB registration. The Canadian prospectus/VRCA characterization is not a U.S. securities determination or GENIUS authorization. Qualified holders have issuer redemption rights; other end users do not. Legacy QCAD issued before November 20, 2025 is expressly excluded from this trust framework and has separate reserves and redemption arrangements. The monthly-attestation finding concerns trust-scope reports, most recently September 2026, not all legacy or bridge deployments. No qualifying public U.S. approval, pending application or foreign registration was located. U.S. customer eligibility is not established.",
     "references": [
       {
         "label": "OCC GENIUS Act proposed rule",
@@ -136,11 +136,11 @@
         "accessedAt": "2026-10-07"
       },
       {
-        "label": "QCAD May 2026 reasonable-assurance report, archived official filing",
-        "url": "https://web.archive.org/web/20260927045524id_/https://www.sedarplus.ca/csa-party/records/document.html?id=cdb08e008e109f2cfd9f81ad62011f100ac1bd0d95a48ed4861aaaaaba974b5c",
+        "label": "Davidson & Company QCAD reasonable-assurance report, September 10 and 30, 2026 (signed November 16, 2026)",
+        "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=ea0614d024d323330738d8e82b8bdf83f6db072f5c788f4efcb1a16f16d80c81",
         "sourceKind": "auditor-report",
-        "sourceDate": "2026-07-15",
-        "accessedAt": "2026-10-07"
+        "sourceDate": "2026-11-16",
+        "accessedAt": "2026-12-24"
       }
     ],
     "negativeEvidenceReview": {

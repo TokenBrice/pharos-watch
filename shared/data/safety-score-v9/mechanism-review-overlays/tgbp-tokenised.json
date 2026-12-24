@@ -19,8 +19,8 @@
           "url": "https://hypzwtzgiiobtwtrskfq.supabase.co/storage/v1/object/public/Website%20Files/Independent%20Accounts%20Report%20-%20BCP%20Technologies%20Ltd%20-%20%2030%20June%202026.pdf"
         },
         {
-          "label": "Andersen Tax Limited tGBP agreed-upon procedures as of 2026-10-31, signed 2026-11-05",
-          "url": "https://www.tokenisedgbp.com/assets/reports/independent-accounts-report-2026-10-31.pdf"
+          "label": "Andersen Tax Limited tGBP agreed-upon procedures as of 2026-11-30, signed 2026-12-14",
+          "url": "https://www.tokenisedgbp.com/assets/reports/independent-accounts-report-2026-11-30.pdf"
         }
       ],
       "notes": "Re-reviewed 2026-08-29. Andersen LLP's dated independent agreed-upon-procedures report, published 2026-07-14 for the 2026-06-30 reporting point, observed that tGBP circulation did not exceed the cash and other eligible reserve assets identified by BCP and that those reserves were maintained through June. The report expressly provides no audit, review, or other assurance opinion; under the mechanism evidence standard this supports limited assuranceAndReconciliation, not adequate or strong. BCP's binding terms continue to support limited claimAndSegregation and custodyContinuity; they do not name reserve institutions, allocations, anti-rehypothecation, or provider-failure succession.",
@@ -35,13 +35,13 @@
         "assuranceAndReconciliation": {
           "quality": "limited",
           "review": {
-            "reviewedAt": "2026-12-12T11:30:55Z",
-            "reviewer": "Codex Safety Score assurance review",
-            "rationale": "Andersen Tax Limited signed its agreed-upon procedures report on 2026-11-05. The eight network balances on page 2 sum to 19,904,615.45 tGBP in circulation on 2026-10-31. GBP 3,413,501.02 in cash accounts, 16,735,294.93 in bonds and 0.00 in money market funds total GBP 20,148,795.95, exceeding reported circulation by GBP 244,180.50 (101.23% coverage). Andersen observed reserve maintenance through October from BCP's records and expressly disclaimed any assurance opinion. These factual findings support limited quality. The schedule omits Arc, where on-chain supply was 0.000361 tGBP at 2026-11-01T00:00:00Z; a dated report does not establish current coverage.",
+            "reviewedAt": "2026-12-24T11:21:15Z",
+            "reviewer": "Pharos report renewal 2026-12-24 (November report read in full; DEC-20261224-1 item 15)",
+            "rationale": "Andersen Tax Limited signed its agreed-upon procedures report on 2026-12-14. The eight network balances on page 2 sum to 19,672,807.28 tGBP in circulation on 2026-11-30. GBP 2,995,328.88 in cash accounts, 16,792,479.58 in bonds and 0.00 in money market funds total GBP 19,787,808.46, exceeding reported circulation by GBP 115,001.18 (100.58% coverage). Andersen observed reserve maintenance through November from BCP's records and expressly disclaimed any assurance opinion. These factual findings support limited quality. The schedule omits Arc, where on-chain supply was 0.000361 tGBP at 2026-12-01T00:00:00Z; a dated report does not establish current coverage.",
             "sources": [
               {
-                "label": "Andersen Tax Limited tGBP agreed-upon procedures as of 2026-10-31, signed 2026-11-05",
-                "url": "https://www.tokenisedgbp.com/assets/reports/independent-accounts-report-2026-10-31.pdf"
+                "label": "Andersen Tax Limited tGBP agreed-upon procedures as of 2026-11-30, signed 2026-12-14",
+                "url": "https://www.tokenisedgbp.com/assets/reports/independent-accounts-report-2026-11-30.pdf"
               },
               {
                 "label": "Tokenised GBP reserve transparency page and monthly report archive",

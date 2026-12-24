@@ -8,7 +8,7 @@
     "pegCurrency": "CAD",
     "governance": "centralized"
   },
-  "collateral": "Canadian-dollar reserves held in regulated financial institutions under the QCAD Digital Trust framework for prospectus-qualified tokens; legacy QCAD issued before November 20, 2025 is excluded from that trust framework and has separate reserve accounts",
+  "collateral": "Canadian-dollar deposits held in trust for holders at Canadian financial institutions, under the QCAD Digital Trust framework. The trust report for September 30, 2026 covers all QCAD on Ethereum, Arc and Base. The small Solana balance is outside it. QCAD issued before November 20, 2025 is not covered by the trust and has separate reserve accounts",
   "pegMechanism": "Qualified holders can mint and redeem QCAD at 1 CAD through Stablecorp or authorized partners; issuer APIs publish live supply and fiat reserve totals.",
   "mechanismArchetype": "fiat-cash",
   "mechanismArchetypeReview": {
@@ -33,39 +33,56 @@
   "proofOfReserves": {
     "type": "independent-audit",
     "url": "https://stablecorp.ca/transparency",
-    "provider": "Davidson & Company LLP (Vancouver; Nexia International member) - the monthly CSAE 3000 reasonable-assurance attestations are signed by Davidson, not by Kingston Ross Pasnak LLP as previously recorded",
+    "provider": "Davidson & Company LLP",
     "attestorTier": "regional",
     "cadence": "monthly",
     "attestorJurisdiction": "Canada",
     "attestorLicense": "Canadian chartered professional accounting firm",
     "latestReport": {
-      "periodEnd": "2026-05-31",
-      "publishedAt": "2026-07-15",
+      "periodEnd": "2026-09-30",
+      "publishedAt": "2026-11-16",
       "publishedAtBasis": "signed-date-standin",
-      "reviewReference": {
-        "date": "2026-09-14",
-        "reviewedAt": "2026-10-01",
-        "dateKind": "unspecified"
-      },
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
-      "liabilityReconciliation": "full",
-      "reviewer": "Sol curation pass 2026-10-01 (R2WNrFiatB; OwnerFollowups D21): retain the May 31, 2026 Davidson & Company CSAE 3000 reasonable-assurance report and existing May-dated reserve envelope in period lockstep. The archived original report prints July 15, 2026 for both practitioner and management signatures; publishedAt uses that exact signed-date stand-in under the owner ruling, not an asserted upload date. Independent-audit is the reporting family for the examination-equivalent opinion, not a financial-statement audit. Assets-and-liabilities and full reconciliation cover the report's trust-scope Ethereum liability of 651,000 QCAD only. The newer July 31 report signed September 14 remains a reference, not this composition's period authority. Stablecorp excludes pre-November 20, 2025 legacy QCAD and holds its reserves separately; neither report proves the full catalog reserve denominator or all-deployment cash split. Sol curation campaign 2026-10-09 (W2L13Kpk), observed 2026-10-09T11:41:16Z: recovered the July original-byte report from the September 26 archive (SHA-256 f2bb6b0e56d6bbe04c361a2b9faee467d84ea81c95fd805425f8144b63b641e3). Pages 1-3 give CSAE 3000 reasonable assurance, direct bank confirmations and accounting-to-blockchain reconciliation at July 5/31, signed September 14. Pages 5-6 disclose July 31 trust liabilities and Canadian currency reserves of CAD 1,652,020.55 each; Appendix A names only the catalog Ethereum contract and marks Solana, Algorand and Stellar N/A. This recovered trust-only report does not establish coverage of catalog Base/Solana or a current trust/legacy book partition; no aggregate assurance, composition or review clock is refreshed.",
+      "liabilityReconciliation": "partial",
+      "reviewer": "Pharos report renewal 2026-12-24 (September report read in full; DEC-20261224-1 item 15). The report covers every QCAD on the tracked Ethereum, Arc and Base contracts: 1,774,672.34 at 5:00pm Eastern on September 30, 2026, equal to 1,774,172.34 read on Ethereum (block 26092843), 500 on Arc (block 23599422) and zero on Base (block 52006326). It marks Solana as not applicable, so the 2,025.83 QCAD on the tracked Solana mint, 0.11% of tracked supply, are outside it and the reconciliation is partial.",
       "confidence": "verified",
       "coverage": {
-        "scopeId": "qcad-digital-trust:may-2026",
+        "scopeId": "qcad-digital-trust:september-2026",
         "liabilityBookKey": "qcad-digital-trust:prospectus-20251120",
         "deploymentRefs": [
-          "ethereum:0x3fa142dd3f384414e05e71ad0939274edc82ec0a"
+          "ethereum:0x3fa142dd3f384414e05e71ad0939274edc82ec0a",
+          "arc:0xd70c2fa4232e054b373efaea98e4138511c2a309"
         ],
-        "liabilityExclusions": [],
+        "liabilityExclusions": [
+          {
+            "id": "solana-outside-trust-report",
+            "identity": {
+              "deploymentRef": "solana:EeBX9JLdvsp4HnBbMgC1HnAjBkBQxgxtWxspcCLtT6ci",
+              "bookKey": "stablecorp:qcad-outside-trust-report",
+              "account": null
+            },
+            "kind": "legacy",
+            "reason": "Appendix A of the September report marks Solana as not applicable. The Solana mint was in use by November 2023, before the trust began on November 20, 2025. The report does not reconcile its tokens or say whether they are still owed.",
+            "amount": null,
+            "currency": "CAD",
+            "unitBasis": "QCAD-token-units",
+            "asOfSec": 1790802000,
+            "source": {
+              "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=ea0614d024d323330738d8e82b8bdf83f6db072f5c788f4efcb1a16f16d80c81",
+              "accessedAtSec": 1798110779,
+              "sha256": "70693c4cc68994ef368d2148400059c41c788e0c6ad04054fb6f899cb915b650"
+            },
+            "economicallyOwed": null
+          }
+        ],
         "denominator": {
-          "periodEnd": "2026-05-31",
-          "asOfSec": 1780261200,
+          "periodEnd": "2026-09-30",
+          "asOfSec": 1790802000,
           "currency": "CAD",
           "unitBasis": "QCAD-token-units",
           "decimals": 6,
-          "totalCoveredLiabilities": "651000",
+          "totalCoveredLiabilities": "1774672.34",
           "included": [
             {
               "identity": {
@@ -73,50 +90,48 @@
                 "bookKey": "qcad-digital-trust:prospectus-20251120",
                 "account": null
               },
-              "amount": "651000",
+              "amount": "1774172.34",
               "evidenceRefIds": [
-                "qcad-may-2026:criteria-a",
-                "qcad-may-2026:appendix-a"
+                "qcad-september-2026:criteria-a",
+                "qcad-september-2026:appendix-a"
+              ]
+            },
+            {
+              "identity": {
+                "deploymentRef": "arc:0xd70c2fa4232e054b373efaea98e4138511c2a309",
+                "bookKey": "qcad-digital-trust:prospectus-20251120",
+                "account": null
+              },
+              "amount": "500",
+              "evidenceRefIds": [
+                "qcad-september-2026:criteria-a",
+                "qcad-september-2026:appendix-a"
               ]
             }
           ],
-          "excluded": [],
+          "excluded": [
+            "solana-outside-trust-report"
+          ],
           "completeness": "complete",
           "evidenceRefIds": [
-            "qcad-may-2026:criteria-a",
-            "qcad-may-2026:appendix-a"
+            "qcad-september-2026:criteria-a",
+            "qcad-september-2026:appendix-a"
           ],
-          "sourceSha256": "c7b0daa5c19afcca3cc2c9cb595848edce9c39a4cc9917a99956a8d90e54565b"
+          "sourceSha256": "70693c4cc68994ef368d2148400059c41c788e0c6ad04054fb6f899cb915b650"
         },
         "reconciliationWithinScope": "full",
-        "assetsAsOfSec": 1780261200,
-        "reviewedAtSec": 1790897102,
+        "assetsAsOfSec": 1790802000,
+        "reviewedAtSec": 1798110779,
         "confidence": "verified"
       },
       "sources": [
         {
-          "label": "August 2026 Trust-only attestation, signed October 14; newer reference, not the May composition authority",
-          "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=fbf56cb55e09ea802ca1ebf72554554f052a0cb99c7f1e2ba91706350a698de0"
+          "label": "Davidson & Company QCAD reasonable-assurance report, September 10 and 30, 2026 (signed November 16, 2026)",
+          "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=ea0614d024d323330738d8e82b8bdf83f6db072f5c788f4efcb1a16f16d80c81"
         },
         {
-          "label": "Retrieved August attestation text: August 18/31 reserves and Trust liabilities CAD 1,653,040.54; Appendix A Ethereum only",
-          "url": "https://r.jina.ai/https://www.sedarplus.ca/csa-party/records/document.html?id=fbf56cb55e09ea802ca1ebf72554554f052a0cb99c7f1e2ba91706350a698de0"
-        },
-        {
-          "label": "Davidson & Company QCAD reasonable-assurance attestation - May 2026 (retained composition-matching report)",
-          "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=cdb08e008e109f2cfd9f81ad62011f100ac1bd0d95a48ed4861aaaaaba974b5c"
-        },
-        {
-          "label": "QCAD July 2026 trust-only report (newer reference; not aggregate composition evidence)",
-          "url": "https://www.sedarplus.ca/csa-party/records/document.html?id=6666d890fab71d252fa9af1a8666a452030d94252e83ba6cd3c1b3ddcb90c53d"
-        },
-        {
-          "label": "Recovered July 2026 QCAD trust-only report: archived September 26; signed September 14; observed October 9",
-          "url": "https://web.archive.org/web/20260926003714id_/https://www.sedarplus.ca/csa-party/records/document.html?id=6666d890fab71d252fa9af1a8666a452030d94252e83ba6cd3c1b3ddcb90c53d"
-        },
-        {
-          "label": "Archived May 2026 QCAD report: practitioner and management signed July 15, 2026",
-          "url": "https://web.archive.org/web/20260927045524id_/https://www.sedarplus.ca/csa-party/records/document.html?id=cdb08e008e109f2cfd9f81ad62011f100ac1bd0d95a48ed4861aaaaaba974b5c"
+          "label": "Stablecorp transparency page, attestation list (observed 2026-12-24)",
+          "url": "https://stablecorp.ca/transparency"
         }
       ]
     }
