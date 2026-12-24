@@ -664,7 +664,7 @@ Chain/task positions below are one-based. Separate chains run independently; tas
 | `fourHourlyReserveSync` | `sync-kinesis-supply` | chain 2, task 1 | scheduled-job | 1 | 300 | TTL-derived defaults | every occurrence |
 | `hourlyYieldSync` | `sync-yield-supplemental` | chain 1, task 1 | scheduled-job | 3 | 720 | 30 / 3 | admission evidence required |
 | `hourlyYieldSync` | `fetch-tbill-rate` | chain 1, task 2 | scheduled-job | 1 | 300 | TTL-derived defaults | admission evidence required |
-| `hourlyYieldSync` | `sync-yield-data` | chain 1, task 3 | scheduled-job | 2 | 600 | 30 / 3 | every occurrence |
+| `hourlyYieldSync` | `sync-yield-data` | chain 1, task 3 | scheduled-job | 3 | 600 | 30 / 3 | every occurrence |
 | `hourlyYieldSync` | `observe-rpc-provider-parity` | chain 2, task 1 | scheduled-job | 1 | 300 | TTL-derived defaults | every occurrence |
 | `fourHourlyYieldSupplemental` | `sync-yield-supplemental` | chain 1, task 1 | scheduled-job | 3 | 720 | 30 / 3 | every occurrence |
 | `fiveMinuteTelegramAlerts` | `dispatch-telegram-alerts` | chain 1, task 1 | scheduled-job | 4 | 270 | 30 / 3 | every occurrence |
