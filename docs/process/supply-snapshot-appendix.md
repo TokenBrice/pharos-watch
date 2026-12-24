@@ -125,6 +125,14 @@ OUSG was delisted on 2026-11-24 under listing policy 2.0. Its 2026-11-04 review 
 
 The cap-precedence statement above records the initial partition review. The [native-stock decision](#native-stock-preferences) superseded it for MXNe.
 
+## Coins that had no supply reader
+
+Reviewed 2026-12-24 ([#2813](https://github.com/TokenBrice/pharos-watch/issues/2813)). The main chain of these coins had no reader, so a market feed set the supply. Pins: plan comments.
+
+| Coin | Before | After | Chain count and basis |
+| --- | ---: | ---: | --- |
+| `xmd-metal-dollar` | $795,690 | $2.07M | 2,150,119.55 on XPR Network and 328.05 on Ethereum, [each with its own treasury](https://metaldollar.com/networks). |
+
 ## Provider perimeters
 
 ### Hive and chart history

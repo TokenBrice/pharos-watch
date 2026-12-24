@@ -41,7 +41,7 @@ describe("supportsOnchainSupplyProbe", () => {
 
   it("rejects malformed EVM, Tron, Stellar, and unknown-chain contracts", () => {
     expect([probe("ethereum", "0xnot-an-address"), probe("tron", "TY7copxkSQZBym6eTGMEdrqPHaNNsmjxKe"), probe("stellar", "TEST.STELLAR", 7),
-      probe("unknown", EVM_ONE, 18)]).toEqual([false, false, false, false]);
+      probe("unknown", EVM_ONE, 18), probe("xpr", "XMD.Token")]).toEqual([false, false, false, false, false]);
   });
 
   it.each(["movement", "aptos"])("validates %s metadata addresses without conflating reader families", (chain) => {
@@ -152,6 +152,7 @@ describe("curated on-chain supply paths", () => {
     { id: "thusd-theo", chains: ["ethereum", "stable", "arbitrum", "bsc", "mantle"], zero: ["bsc", "mantle"], canonical: "ethereum" },
     { id: "dusd-dialectic", chains: ["ethereum", "ink"], zero: [], canonical: "ethereum" },
     { id: "ggbr-goldfish-gold", chains: ["ethereum", "base"], zero: ["base"], canonical: "ethereum" },
+    { id: "xmd-metal-dollar", chains: ["xpr", "ethereum"], zero: ["ethereum"] },
     { id: "idrx-idrx", chains: ["polygon", "base", "bsc", "celo", "klaytn", "monad", "gnosis", "etherlink", "worldchain", "solana", "solana"], zero: ["etherlink"] },
   ])("requires the complete reviewed NAV roster and accounting policy for $id", ({ id, chains, zero, canonical }) => {
     const meta = TRACKED_META_BY_ID.get(id)!;
@@ -189,7 +190,7 @@ describe("curated on-chain supply paths", () => {
       "cadd-cad-digital", "krwq-iq", "xofm-mento", "zarm-mento", "tgbp-tokenised", "cadc-cad-coin", "jpym-mento", "strusd-tori", "asusdf-astherus",
       "usat-tether", "yousd-yield-optimizer", "usdat-saturn", "usdsc-startale", "usdx-hex-trust",
       "apyusd-apyx", "chfm-mento", "brz-transfero", "eurau-allunity", "zaru-blocktower", "audx-aussie-dollar-token",
-      "usdon-ondo", "money-defi-money", "lisusd-lista", "apxusd-apyx", "idrx-idrx"]) {
+      "usdon-ondo", "money-defi-money", "lisusd-lista", "apxusd-apyx", "idrx-idrx", "xmd-metal-dollar"]) {
       expect([prefersReviewedNativeFiatSupply(TRACKED_META_BY_ID.get(id)!), requiresOnchainSupplyStateClock(id)]).toEqual([true, true]);
     }
     // A gross packet cannot be admitted or restored for a coin that leaves out reviewed stock.

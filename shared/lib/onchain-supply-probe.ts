@@ -79,7 +79,7 @@ const ICP_CANISTER_ID_RE = /^[a-z2-7]{5}(-[a-z2-7]{5}){3}-[a-z2-7]{3}$/;
  */
 export const EEARN_SUI_COIN_TYPE = "0x34469c8accdd673df02600265cbbad3688577f0e716866e257f88d448d463492::eearn::EEARN";
 
-export type OnchainSupplyProbeFamily = "evm" | "solana" | "movement" | "aptos" | "starknet" | "icp" | "sui" | "stellar" | "xrpl";
+export type OnchainSupplyProbeFamily = "evm" | "solana" | "movement" | "aptos" | "starknet" | "icp" | "sui" | "stellar" | "xrpl" | "xpr";
 
 const NON_EVM_PROBE_FAMILY_BY_CHAIN: Readonly<Record<string, OnchainSupplyProbeFamily>> = {
   solana: "solana",
@@ -89,6 +89,7 @@ const NON_EVM_PROBE_FAMILY_BY_CHAIN: Readonly<Record<string, OnchainSupplyProbeF
   icp: "icp",
   stellar: "stellar",
   xrpl: "xrpl",
+  xpr: "xpr",
 };
 
 /** Owner-reviewed current-token-stock perimeter; pending/retired claims are separate diagnostics. */
@@ -1527,6 +1528,18 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "solana", address: "idrxTdNftk6tYedPv2M7tCFHBVCpk5rkiNRd8yUArhr" },
     ],
   },
+  // XMD, reviewed 2026-12-24 (#2813): https://metaldollar.com/networks lists two live networks, each with
+  // its own treasury that mints against deposits, so the two stocks add up. Metal Blockchain and Metal L2
+  // are only announced. 2,150,119.55 on XPR Network (five node operators, head block 420866428) and
+  // 328.05 on Ethereum (block 26701315). CoinGecko's cap had stopped moving at about 0.83M XMD.
+  "xmd-metal-dollar": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "xpr", rpcUrl: "https://proton.greymass.com", fallbackRpcUrl: "https://proton.eosusa.io" },
+      { chain: "ethereum", allowZeroSupply: true },
+    ],
+  },
   // PAXG is issuer-native on Ethereum, Solana, Base and Robinhood Chain. The Ethereum LayerZero
   // OFTWrapper 0xd09ede557ef195983c9544a5724046fbd6e8a3c6 is a burn/mint
   // SupplyController (approvalRequired false; balanceOf 0), so Ethereum
@@ -2224,6 +2237,8 @@ export function onchainSupplyProbeFamily(
         && extra === undefined && XrplIssuedCurrencyAmountSchema.safeParse({ currency, issuer, value: "0" }).success
         ? "xrpl" : null;
     }
+    case "xpr":
+      return /^[a-z1-5.]{1,12}$/.test(contract.address) ? "xpr" : null;
     default:
       break;
   }

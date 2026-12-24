@@ -602,6 +602,14 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://docs.idrx.co/introduction/supported-chain-and-contract-address.md",
     marketWide: false,
   },
+  // Coins counted for the first time on chains that had no supply reader (#2813).
+  {
+    stablecoinId: "xmd-metal-dollar",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["xpr", "ethereum"],
+    evidenceUrl: "https://metaldollar.com/networks",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

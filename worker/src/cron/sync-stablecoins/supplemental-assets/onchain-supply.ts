@@ -3,6 +3,7 @@ import { LIVE_RESERVE_FRESHNESS_SEC } from "../../../lib/live-reserve-policy";
 import { fetchEearnSuiSupply } from "./sui-vault-supply";
 import { fetchAptosSupply } from "./usdy-aptos-supply";
 import { fetchStellarSupply, observeStellarSupply } from "./stellar-supply";
+import { fetchXprSupply } from "./xpr-supply";
 import { fetchXrplSupply, XrplSupplyValidationError } from "./xrpl-supply";
 import { logWorkerEventArgs } from "../../../lib/structured-log";
 import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -612,7 +613,9 @@ async function fetchOnChainSupplyForContract(input: {
             ? await observeStellarSupply(stellarAddress, decimals, supplySignal)
             : reader === "buidl-aptos"
               ? await fetchAptosSupply(supplyContract.address, decimals, supplySignal, "BUIDL")
-              : undefined;
+              : family === "xpr"
+                ? await fetchXprSupply(supplyContract.address, input.meta.symbol, decimals, supplySignal, [rpcUrl, fallbackRpcUrl])
+                : undefined;
     if (clockedSupply === null) return reject("state-clock-unavailable", undefined, "legs-unreadable");
     const stateClocked = observedBlock != null || clockedSupply != null;
     // A reviewed state-clocked leg never falls back to a run-clocked read.
@@ -620,7 +623,7 @@ async function fetchOnChainSupplyForContract(input: {
     if (clockedSupply) {
       observedAt = clockedSupply.observedAt;
       const stateAge = Math.floor(Date.now() / 1000) - observedAt;
-      const maxFutureSkew = family === "solana" || family === "stellar" ? NAV_SUPPLY_LEDGER_FRESHNESS.maxFutureSkewSec : 0;
+      const maxFutureSkew = family === "solana" || family === "stellar" || family === "xpr" ? NAV_SUPPLY_LEDGER_FRESHNESS.maxFutureSkewSec : 0;
       if ((stateClockRequired || hasSolanaExcludedAccounts) && (stateAge < -maxFutureSkew || stateAge > JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC)) {
         return reject("supply-state-stale-or-future");
       }
