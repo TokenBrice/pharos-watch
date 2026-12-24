@@ -19,6 +19,7 @@ import { observeSaturnV2Queue } from "./saturn-v2-queue-observer";
 import { observeMaiPsmQueue } from "./mai-psm-queue-observer";
 import { observeHermeticaUsdh } from "./hermetica-usdh-observer";
 import { createStacksReadClient } from "./stacks-read-client";
+import { observeMidasMfOneInstant } from "./midas-mfone-instant-observer";
 import { observeOnreOnyc } from "./onre-onyc-observer";
 import { observeApyusdUnlockReceipt } from "./apyusd-unlock-receipt-observer";
 import {
@@ -77,6 +78,7 @@ export const EXECUTABLE_REDEMPTION_OBSERVERS = {
   "apyusd-unlock-receipt": defineObserver("apyusd-unlock-receipt", observeApyusdUnlockReceipt),
   "monetrix-funded-queue": defineObserver("monetrix-funded-queue", observeMonetrixFundedQueue),
   "saturn-v2-queue": defineObserver("saturn-v2-queue", observeSaturnV2Queue),
+  "midas-mfone-instant": defineObserver("midas-mfone-instant", observeMidasMfOneInstant),
   "onre-onyc-offer": defineObserver("onre-onyc-offer", observeOnreOnyc),
   "hermetica-usdh-reserve": defineObserver("hermetica-usdh-reserve", observeHermeticaUsdh),
   "mai-base-psm-queue": defineObserver("mai-base-psm-queue", observeMaiPsmQueue),

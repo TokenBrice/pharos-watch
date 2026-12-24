@@ -939,6 +939,42 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "The issuer describes a pro rata queue with no guaranteed payout date once the buffer falls below 1% of reUSD supply, but the contracts do not switch to it automatically: a protocol administrator must open the queue window, and none had been opened on Ethereum as of 24 December 2026. Instant redemption stops while a window is open.",
     ],
   }),
+  "mf-one-midas": defineStablecoinRedeemConfig({
+    accessModel: "whitelisted-onchain",
+    holderEligibility: "whitelisted-primary",
+    settlementModel: "atomic",
+    executionModel: "deterministic-onchain",
+    outputAssets: ["usdc-circle"],
+    capacityModel: {
+      kind: "executable-observer",
+      observerId: "midas-mfone-instant",
+      capacityUse: "measured",
+      requiredOutputAssetKeys: ["usdc-circle"],
+    },
+    reviewedAt: "2026-12-24",
+    costModel: documentedVariableFee(
+      "On December 24, 2026 the Ethereum vault charged a 1% fee on instant redemption and priced mF-ONE at its published NAV. Midas can change the fee.",
+      "formula",
+    ),
+    v9RouteReviewTerms: {
+      settlementModel: "atomic",
+      settlementDelaySec: 0,
+      reviewedAt: "2026-12-24",
+      docs: [
+        sourceRef("Midas mF-ONE redemption vault (verified source)", "https://etherscan.io/address/0x2118d1d95f82b0778c9335eafb3a65838c4d8067#code", ["route", "access", "capacity", "fees", "settlement"]),
+      ],
+    },
+    docs: [
+      sourceRefFull("Midas mF-ONE", "https://midas.app/mfone"),
+      sourceRef("Midas mF-ONE redemption vault (verified source)", "https://etherscan.io/address/0x2118d1d95f82b0778c9335eafb3a65838c4d8067#code", ["route", "access", "capacity", "fees", "settlement"]),
+      sourceRef("Midas contracts deployment registry", "https://github.com/midas-apps/contracts/blob/main/config/constants/addresses.ts", ["route"]),
+      sourceRef("Midas Open Liquidity Architecture", "https://docs.midas.app/liquidity-and-composability/open-liquidity-architecture", ["route", "fees"]),
+    ],
+    notes: [
+      "Approved holders redeem mF-ONE for USDC in one Ethereum transaction, at NAV less a 1% fee. The vault lets out 200,000 mF-ONE a day for all holders together, about 226,900 USDC on December 24, 2026, and capacity is what is left of that limit on the day.",
+      "Midas also takes standard requests at NAV with no fee. It publishes no deadline for them, so they are not counted. Of 22 requests approved from July 9 to December 22, 2026, 18 took 34 to 46 days and the others 2 to 13 days. On December 24, 2026, 5.24 million mF-ONE was waiting.",
+    ],
+  }),
   "usdh-hermetica": defineStablecoinRedeemConfig({
     accessModel: "whitelisted-onchain",
     holderEligibility: "whitelisted-primary",

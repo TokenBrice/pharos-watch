@@ -57,31 +57,12 @@ const midasLytBase: RedemptionBackstopConfig = {
   ],
 };
 
-type MidasLytTermsGap = Required<
-  Pick<RedemptionV9RouteReviewTerms, "missingScoringFields" | "rationale">
->;
-
 const MIDAS_LYT_VAULTS: readonly {
   id: string;
   ticker: string;
   productUrl: string;
   feeDisclosure?: { statement: string; feeBpsMax: number; label: string; url: string };
-  termsGap?: MidasLytTermsGap;
 }[] = [
-  {
-    id: "mf-one-midas", ticker: "mF-ONE", productUrl: "https://midas.app/mfone",
-    feeDisclosure: {
-      statement: "Standard Redemption: This is a fee-free exit option.",
-      feeBpsMax: 0,
-      label: "Midas Open Liquidity Architecture",
-      url: "https://docs.midas.app/liquidity-and-composability/open-liquidity-architecture",
-    },
-    termsGap: {
-      missingScoringFields: ["capacity", "settlement"],
-      rationale:
-        "The reviewed standard-redemption fee is retained. At Ethereum block 26103201 on 2026-10-02, the official mF-ONE vault is unpaused but greenlist-gated, charges 100 bps for instant redemption, and can source USDC through its mTBILL holdings and the upstream mTBILL vault. Those balances and a 30-million-mToken daily limit do not prove executable capacity for an authorized holder at the scoring notional. The recovered issuer documentation describes a queued fallback without product-specific binding calendar-day settlement or holdback-release terms, so capacity and settlement remain withheld.",
-    },
-  },
   {
     id: "mglobal-midas-fasanara", ticker: "mGLOBAL", productUrl: "https://midas.app/mglobal",
     feeDisclosure: {
@@ -96,7 +77,7 @@ const MIDAS_LYT_VAULTS: readonly {
 
 const MIDAS_LYT_CONFIGS = defineConfigFamily(
   MIDAS_LYT_VAULTS,
-  ({ ticker, productUrl, feeDisclosure, termsGap }) => {
+  ({ ticker, productUrl, feeDisclosure }) => {
     const docs = [
       sourceRefFull(`Midas ${ticker}`, productUrl),
       ...(feeDisclosure ? [sourceRef(feeDisclosure.label, feeDisclosure.url, ["fees"])] : []),
@@ -115,15 +96,6 @@ const MIDAS_LYT_CONFIGS = defineConfigFamily(
             `Midas token docs describe primary-market redemption through Midas rails; public materials reviewed do not publish one fixed ${ticker} redemption fee`,
           ),
       docs,
-      ...(termsGap ? {
-        v9RouteReviewTerms: {
-          scoringDisposition: "bounded-terms-gap" as const,
-          missingScoringFields: termsGap.missingScoringFields,
-          rationale: termsGap.rationale,
-          reviewedAt: "2026-09-04",
-          docs: [...docs],
-        },
-      } : {}),
       notes: [
         `${ticker} is a NAV-accreting Midas strategy token, so the route is modeled as issuer/platform NAV redemption rather than stablecoin par liquidity.`,
       ],

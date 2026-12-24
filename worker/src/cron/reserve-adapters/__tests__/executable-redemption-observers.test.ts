@@ -48,6 +48,7 @@ const forestOldPins = [
   readGzipJsonFixture<Fixture>(new URL("./fixtures/forest-road-observer-pinned.json.gz", import.meta.url)),
 ];
 const apyusd = readGzipJsonFixture<Fixture>(new URL("./fixtures/apyusd-observer-pinned.json.gz", import.meta.url));
+const mfOne = readGzipJsonFixture<Fixture>(new URL("./fixtures/midas-mfone-observer-pinned.json.gz", import.meta.url));
 const onyc = readGzipJsonFixture<Fixture>(new URL("./fixtures/onre-onyc-observer-pinned.json.gz", import.meta.url));
 const maiPsm = readGzipJsonFixture<Fixture>(new URL("./fixtures/mai-psm-observer-pinned.json.gz", import.meta.url));
 
@@ -734,6 +735,7 @@ const {
   "mai-base-psm-queue": MAI_PSM_OBSERVER,
   "hermetica-usdh-reserve": HERMETICA_USDH_OBSERVER,
   "onre-onyc-offer": ONYC_OBSERVER,
+  "midas-mfone-instant": MF_ONE_OBSERVER,
 } = EXECUTABLE_REDEMPTION_OBSERVERS;
 
 interface Fixture {
@@ -797,6 +799,7 @@ const CASES = [
   { descriptor: FOREST_ROAD_USDFR_OBSERVER, fixture: forest }, { descriptor: MONETRIX_FUNDED_QUEUE_OBSERVER, fixture: monetrix },
   { descriptor: SATURN_V2_QUEUE_OBSERVER, fixture: saturn }, { descriptor: APYUSD_UNLOCK_RECEIPT_OBSERVER, fixture: apyusd },
   { descriptor: MAI_PSM_OBSERVER, fixture: maiPsm }, { descriptor: ONYC_OBSERVER, fixture: onyc },
+  { descriptor: MF_ONE_OBSERVER, fixture: mfOne },
 ];
 for (const { descriptor, fixture } of CASES) {
   describe(descriptor.coinId, () => {
@@ -988,6 +991,27 @@ describe("MAI Base PSM queue", () => {
   it("caps capacity at what the yield vault can pay and rejects a changed vault or payout token", async () => {
     expect((await observe(MAI_PSM_OBSERVER, maiPsm, { state: { "1-redeemable": words(131_704_832_527n) } }))?.capacityRaw).toBe(278_367_684_470n - 93_166_241_286n + 1n);
     for (const label of ["0-gem", "2-usdc"]) await expect(observe(MAI_PSM_OBSERVER, maiPsm, { state: { [label]: words(1) } })).rejects.toThrow("identity drift");
+  });
+});
+describe("Midas mF-ONE instant vault", () => {
+  const limit = 200_000n * 10n ** 18n;
+  it("publishes the daily limit after the fee, not the larger funding behind it", async () => {
+    const full = await observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-daily-used": words(0) } });
+    expect(full).toMatchObject({ capacityState: "measured", routeStatus: "open", feeBps: 100, allInFeeBps: 101, settlementDelaySec: 0, holderEligibility: "whitelisted-primary" });
+    const rate = BigInt(full!.diagnostics!.rateRaw as string);
+    expect(full!.capacityRaw).toBe(limit * rate / 10n ** 30n * 99n / 100n);
+    expect(await observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-daily-used": words(limit) } })).toMatchObject({ capacityRaw: 0n, capacityState: "measured", routeStatus: "degraded" });
+  });
+  it.each([
+    ["vault mTBILL", { "vault-mtbill": words(0) }], ["mTBILL vault pause", { "mtbill-paused": words(1) }], ["USTB balance", { "mtbill-ustb": words(0) }],
+    ["USTB fee", { "ustb-fee": words(5) }], ["withdrawn fee waiver", { "mtbill-fee-waived": words(0) }],
+  ])("measures zero when the funding chain breaks at %s", async (_, state) => {
+    expect((await observe(MF_ONE_OBSERVER, mfOne, { state: { ...state, "mtbill-usdc": words(0), "vault-usdc": words(0) } }))!.capacityRaw).toBe(0n);
+  });
+  it("closes on a function pause and withholds a failed read or a changed price feed", async () => {
+    expect(await observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-instant-paused": words(1) } })).toMatchObject({ capacityState: "closed", routeStatus: "paused" });
+    await expect(observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-daily-used": null } })).rejects.toThrow("vault-daily-used unavailable");
+    await expect(observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-nav-feed": words(1) } })).rejects.toThrow("identity drift");
   });
 });
 describe("OnRe ONyc offer on Ethereum", () => {

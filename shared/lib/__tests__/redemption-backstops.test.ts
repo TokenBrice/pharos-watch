@@ -378,7 +378,7 @@ describe("PKT-12 bounded holder conversion terms", () => {
 
 const clock = Date.parse("2026-11-07T12:00:00Z") / 1000;
 const spikoIds = ["ustbl-spiko", "eutbl-spiko"];
-const midasIds = ["mf-one-midas", "mglobal-midas-fasanara"];
+const midasIds = ["mglobal-midas-fasanara"];
 
 /**
  * `reviewedAt` is curated review metadata, not a scoring input, so pin the
