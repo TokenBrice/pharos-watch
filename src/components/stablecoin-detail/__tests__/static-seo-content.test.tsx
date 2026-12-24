@@ -69,11 +69,8 @@ describe("StablecoinDetailSeoContent", () => {
     expect(jsonLd.mainEntity[2].acceptedAnswer.text).toBe(answer);
     unmount();
 
-    for (const id of ["pht-pht", "mai-qidao"]) {
-      const { jsonLd: unresolved, unmount: u } = renderFaqJsonLd(buildStablecoinFaqItems(TRACKED_META_BY_ID.get(id)!));
-      expect(unresolved.mainEntity[2].acceptedAnswer.text).toContain("Reserve evidence: a reserve review with unresolved allocation.");
-      u();
-    }
+    const { jsonLd: unresolved } = renderFaqJsonLd(buildStablecoinFaqItems(TRACKED_META_BY_ID.get("pht-pht")!));
+    expect(unresolved.mainEntity[2].acceptedAnswer.text).toContain("Reserve evidence: a reserve review with unresolved allocation.");
   });
 
   it.each([

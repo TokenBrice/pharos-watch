@@ -132,7 +132,8 @@ describe("syncLiveReserves", () => {
     const missing = ACTIVE_STABLECOINS.filter((c) => { const p = c.liveReservesConfig?.inputs.primary; return p?.kind === "onchain-evm" && p.rpcMode === "public-rpc"; }).flatMap((c) => {
       const cfg = c.liveReservesConfig!, p = cfg.inputs.primary; if (p.kind !== "onchain-evm") return [];
       const rpcUrl = typeof cfg.params === "object" && cfg.params !== null && !Array.isArray(cfg.params) ? (cfg.params as { rpcUrl?: unknown }).rpcUrl : undefined;
-      const hasUrl = typeof rpcUrl === "string" && rpcUrl.length > 0;
+      // monetrix-hypercore passes the shared HyperEVM default itself.
+      const hasUrl = cfg.adapter === "monetrix-hypercore" || (typeof rpcUrl === "string" && rpcUrl.length > 0);
       return [...referencedLiveReserveChains(c)].filter((ch) => !(ch === p.chain && hasUrl) && !hasRegistryRpc(rpcs.get(ch))).map((ch) => `${c.id}:${ch}`);
     });
     expect(missing).toEqual([]);
