@@ -34,7 +34,7 @@ export const MARKET_PERIMETER_MARKERS: readonly MarketPerimeterMarker[] = [
 ] as const;
 
 /**
- * One clock for the eight entries first published by the 2026-12-24 release (#2340, #2807, #2813). Provisional: set it before
+ * One clock for the entries first published by the 2026-12-24 release (#2340, #2789, #2807, #2813). Provisional: set it before
  * the merge, then to the first production publication. A clock later than the deploy shows the wider supply as growth;
  * one from an earlier UTC day than the deploy counts a daily row of the old quantity as new.
  */
@@ -487,6 +487,103 @@ export const SUPPLY_PERIMETER_CHANGES = [
     changedAt: RELEASE_2026_12_24_CHANGED_AT,
     chainIds: ["solana"],
     evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2340",
+    marketWide: false,
+  },
+  // DEC-20261224-1 (#2813): the full chain count replaces a provider figure for six coins, and BRLA adds six
+  // chains. CHFm and apyUSD fall because the provider counted bridged tokens twice. The others change by the
+  // chains or retired tokens the provider had wrong.
+  {
+    stablecoinId: "chfm-mento",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["celo", "monad"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "apyusd-apyx",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "base", "bsc", "monad", "solana"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "brz-transfero",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "polygon", "bsc", "base", "arbitrum", "avalanche", "solana", "celo", "chiliz", "tempo"],
+    evidenceUrl: "https://transfero.com/brz-stablecoin",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "eurau-allunity",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "base", "stellar", "arbitrum", "optimism", "polygon", "bsc", "solana", "arc", "tempo"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "brla-brla-digital",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["base", "ethereum", "bsc", "avalanche", "arc", "tempo"],
+    evidenceUrl: "https://integration-guide.avenia.io/docs/Operations/combinations.md",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "zaru-blocktower",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["solana", "ethereum", "base", "arc"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "audx-aussie-dollar-token",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "polygon", "base", "ink", "conflux", "xdc", "redbelly"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  // Owner ruling DEC-20261224-1 (#2789): two funds move from CoinGecko's cap to their own contracts.
+  {
+    stablecoinId: "thbill-theo",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "arbitrum", "base", "hyperevm", "stable"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2789",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "onyc-onre",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["solana", "ethereum"],
+    evidenceUrl: "https://docs.onre.finance/technical-resources/token-configuration-and-reference.md",
+    marketWide: false,
+  },
+  // Owner ruling DEC-20261224-1 (#2813): stock held by the issuer or the protocol leaves four supplies.
+  // The plan comments in onchain-supply-probe.ts give the evidence for every wallet.
+  {
+    stablecoinId: "usdon-ondo",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "bsc", "solana"],
+    evidenceUrl: "https://sourcify.dev/server/v2/contract/56/0xc58584ff45b06822f49ec8871ba8af9b8943a689?fields=sources",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "money-defi-money",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["arbitrum", "optimism", "base"],
+    evidenceUrl: "https://docs.defi.money/welcome/protocol-components/peg-keepers",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "lisusd-lista",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["bsc"],
+    evidenceUrl: "https://docs.bsc.lista.org/for-developer/smart-contract",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "apxusd-apyx",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "base", "bsc", "monad", "solana"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/blob/main/shared/data/stablecoins/domains/mint-authority/apxusd-apyx.json",
     marketWide: false,
   },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude

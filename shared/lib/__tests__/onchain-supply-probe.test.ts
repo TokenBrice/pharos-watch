@@ -8,6 +8,7 @@ import {
   CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS,
   CURATED_AGGREGATE_ESCROW_RESIDUALS,
   CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS,
+  isAdmittedCanonicalNativeSupplySource,
   getOnchainSupplyHoldReason,
   getStrictCanonicalNativePegBucket,
   hasReconciledStrictNativeSupplyPacket,
@@ -134,11 +135,22 @@ describe("curated on-chain supply paths", () => {
     { id: "cadc-cad-coin", chains: ["ethereum", "polygon", "arbitrum", "base", "linea", "solana", "ethereum", "base", "polygon", "solana"], zero: ["ethereum", "polygon", "arbitrum", "base", "linea", "solana"] },
     { id: "dgld-gold-token-sa", chains: ["ethereum", "base", "solana"], zero: [] },
     { id: "jpym-mento", chains: ["celo", "monad"], zero: [], canonical: "celo" },
+    { id: "chfm-mento", chains: ["celo", "monad"], zero: [], canonical: "celo" },
+    { id: "eurau-allunity", chains: ["ethereum", "base", "stellar", "arbitrum", "optimism", "polygon", "bsc", "solana", "arc", "tempo"], zero: ["arbitrum", "optimism", "polygon", "bsc", "solana", "arc", "tempo"] },
+    { id: "zaru-blocktower", chains: ["solana", "ethereum", "base", "arc"], zero: ["base"] },
+    { id: "audx-aussie-dollar-token", chains: ["ethereum", "polygon", "base", "ink", "conflux", "xdc", "redbelly"], zero: ["conflux"] },
     { id: "asusdf-astherus", chains: ["bsc"], zero: [] },
     { id: "susd-solayer", chains: ["solana"], zero: [] },
     { id: "mxnb-juno", chains: ["ethereum", "polygon", "arbitrum", "avalanche", "base", "solana", "arc"], zero: [] },
     { id: "usd3-3jane", chains: ["ethereum", "base"], zero: ["base"], canonical: "ethereum" },
     { id: "witry-brix", chains: ["ethereum", "megaeth", "robinhood"], zero: ["robinhood"], canonical: "ethereum" },
+    { id: "paxg-paxos", chains: ["ethereum", "solana", "base", "robinhood"], zero: [] },
+    { id: "ousd-open-standard", chains: ["tempo", "ethereum", "base", "solana"], zero: [] },
+    { id: "ftusd-flying-tulip", chains: ["ethereum", "sonic", "bsc"], zero: [] },
+    { id: "pyusdx-moonpay", chains: ["ethereum", "arbitrum", "monad", "base", "0g"], zero: ["base", "0g"] },
+    { id: "thbill-theo", chains: ["ethereum", "arbitrum", "base", "hyperevm", "stable"], zero: ["base"], canonical: "ethereum" },
+    { id: "thusd-theo", chains: ["ethereum", "stable", "arbitrum", "bsc", "mantle"], zero: ["bsc", "mantle"], canonical: "ethereum" },
+    { id: "dusd-dialectic", chains: ["ethereum", "ink"], zero: [], canonical: "ethereum" },
   ])("requires the complete reviewed NAV roster and accounting policy for $id", ({ id, chains, zero, canonical }) => {
     const meta = TRACKED_META_BY_ID.get(id)!;
     const selected = selectCuratedAggregateOnchainSupplyProbeContracts(meta);
@@ -150,16 +162,6 @@ describe("curated on-chain supply paths", () => {
     expect(CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS[id]).toBe(canonical);
     expect(hasRuntimeOnchainSupplyPath(meta)).toBe(true);
     expectEveryLegRequired(meta);
-  });
-
-  it("selects PAXG's reviewed issuer-native Base leg and rejects an omitted catalog deployment", () => {
-    const meta = TRACKED_META_BY_ID.get("paxg-paxos")!;
-    const selected = selectCuratedAggregateOnchainSupplyProbeContracts(meta);
-    expect(selected?.map(({ contract }) => contract.chain)).toEqual(["ethereum", "solana", "base", "robinhood"]);
-    expect(CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS[meta.id]).toBeUndefined();
-    expect(selectCuratedAggregateOnchainSupplyProbeContracts({
-      ...meta, contracts: meta.contracts!.filter(({ chain }) => chain !== "base"),
-    })).toBeNull();
   });
 
   it("reallocates sUSDe's reviewed Monad OFT representation out of the canonical escrow residual", () => {
@@ -174,13 +176,6 @@ describe("curated on-chain supply paths", () => {
       .toBe("0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2");
   });
 
-  it("prefers USYC's complete four-chain native stock over a contradicted CoinGecko cap", () => {
-    const meta = TRACKED_META_BY_ID.get("usyc-hashnote")!;
-    expect(prefersOnChainSupplyMcap(meta)).toBe(true);
-    expect(selectCuratedAggregateOnchainSupplyProbeContracts(meta)?.map(({ contract }) => contract.chain))
-      .toEqual(["ethereum", "bsc", "solana", "arc"]);
-  });
-
   it("prefers USG's keeper-adjusted issuer-native stock over a CoinGecko market cap", () => {
     const meta = TRACKED_META_BY_ID.get("usg-tangent")!;
     expect(prefersOnChainSupplyMcap(meta)).toBe(true);
@@ -190,9 +185,13 @@ describe("curated on-chain supply paths", () => {
     expect(selectSingleOnchainSupplyProbeContract(meta)?.chain).toBe("ethereum");
     for (const id of ["eurc-circle", "eurcv-societe-generale-forge", "brla-brla-digital", "zchf-frankencoin", "euri-banking-circle",
       "cadd-cad-digital", "krwq-iq", "xofm-mento", "zarm-mento", "tgbp-tokenised", "cadc-cad-coin", "jpym-mento", "strusd-tori", "asusdf-astherus",
-      "usat-tether", "yousd-yield-optimizer", "usdat-saturn", "usdsc-startale", "usdx-hex-trust"]) {
+      "usat-tether", "yousd-yield-optimizer", "usdat-saturn", "usdsc-startale", "usdx-hex-trust",
+      "apyusd-apyx", "chfm-mento", "brz-transfero", "eurau-allunity", "zaru-blocktower", "audx-aussie-dollar-token",
+      "usdon-ondo", "money-defi-money", "lisusd-lista", "apxusd-apyx"]) {
       expect([prefersReviewedNativeFiatSupply(TRACKED_META_BY_ID.get(id)!), requiresOnchainSupplyStateClock(id)]).toEqual([true, true]);
     }
+    // A gross packet cannot be admitted or restored for a coin that leaves out reviewed stock.
+    expect(["lisusd-lista", "eurc-circle", "chfm-mento"].map((id) => isAdmittedCanonicalNativeSupplySource({ id }, "onchain-total-supply"))).toEqual([false, false, true]);
     expect(["buidl-blackrock", "kau-kinesis", "kag-kinesis", "susds-sky", "paxg-paxos", "wm-m0", "wtgxx-wisdomtree", "tbill-openeden",
       "cetes-etherfuse", "usyc-hashnote"].map(requiresOnchainSupplyStateClock)).toEqual([...Array(9).fill(true), false]);
     const krwq = CURATED_AGGREGATE_ESCROW_RESIDUALS["krwq-iq"]!;
@@ -246,7 +245,7 @@ describe("curated on-chain supply paths", () => {
   it("keeps BRLA's halted Moonbeam deployment outside its live clocked EVM perimeter", () => {
     const meta = TRACKED_META_BY_ID.get("brla-brla-digital")!;
     const selected = selectCuratedAggregateOnchainSupplyProbeContracts(meta)!;
-    expect(selected.map(({ contract }) => contract.chain)).toEqual(["polygon", "gnosis", "celo"]);
+    expect(selected.map(({ contract }) => contract.chain)).toEqual(["polygon", "gnosis", "celo", "base", "ethereum", "bsc", "avalanche", "arc", "tempo"]);
     expect(REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.unreadableDeployments).toEqual([
       { chain: "moonbeam", address: "0xfeb25f3fddad13f82c4d6dbc1481516f62236429" },
     ]);
@@ -299,32 +298,17 @@ describe("curated on-chain supply paths", () => {
     })).toBeNull();
   });
 
-  it("keeps unprobed strUSD representations in a noncanonical CCIP escrow residual", () => {
-    const residual = CURATED_AGGREGATE_ESCROW_RESIDUALS["strusd-tori"];
-    expect(residual?.escrowAddress).toBe("0xc1a9e4bbb58573b8971c9b3c24e17f9851268f86");
-    expect(resolveChainId(residual!.unattributedChainLabel)).toBeNull();
-  });
-
   it.each([
     { id: "apyusd-apyx", escrow: "0x0f1bac2ea0311130da778c1ca287204338739f73" },
     { id: "susn-noon", escrow: "0xe24a3dc889621612422a64e6388927901608b91d" },
     { id: "yusd-yieldfi", escrow: "0x659b5bc7f2f888db3d5901b78cdb34df270e2231" },
+    { id: "strusd-tori", escrow: "0xc1a9e4bbb58573b8971c9b3c24e17f9851268f86" },
+    { id: "susde-ethena", escrow: "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2" },
   ])("keeps $id custody beyond observed satellites unattributed", ({ id, escrow }) => {
     const residual = CURATED_AGGREGATE_ESCROW_RESIDUALS[id];
     expect(residual?.escrowAddress).toBe(escrow);
+    // A canonical label would credit the remainder to a real chain instead of V9's unmatched-label pool.
     expect(resolveChainId(residual!.unattributedChainLabel)).toBeNull();
-  });
-
-  it("requires all four Open USD deployments for its zero-list-supply repair", () => {
-    const meta = TRACKED_META_BY_ID.get("ousd-open-standard")!;
-    const selected = selectCuratedAggregateOnchainSupplyProbeContracts(meta);
-    expect(selected?.map(({ contract }) => contract.chain)).toEqual(["tempo", "ethereum", "base", "solana"]);
-    expect(selected?.map(({ contract }) => contract.decimals)).toEqual([6, 6, 6, 6]);
-    expect(CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS[meta.id]).toBeUndefined();
-    expect(selectCuratedAggregateOnchainSupplyProbeContracts({
-      ...meta,
-      contracts: meta.contracts?.filter(({ chain }) => chain !== "solana"),
-    })).toBeNull();
   });
 
   it("admits savUSD's full registry only with its explicit CCIP residual policy", () => {
@@ -337,44 +321,17 @@ describe("curated on-chain supply paths", () => {
     expect(resolveChainId(CURATED_AGGREGATE_ESCROW_RESIDUALS["savusd-avant"]!.unattributedChainLabel)).toBeNull();
   });
 
-  it("requires all three native ftUSD registers", () => {
-    const meta = TRACKED_META_BY_ID.get("ftusd-flying-tulip")!;
-    const select = selectCuratedAggregateOnchainSupplyProbeContracts;
-    expect(select(meta)?.map(({ contract }) => contract.chain)).toEqual(["ethereum", "sonic", "bsc"]);
-    for (const missing of meta.contracts!) {
-      expect(select({ ...meta, contracts: meta.contracts!.filter(c => c !== missing) })).toBeNull();
-    }
-  });
-
-  it("resolves DUSD's canonical Ethereum and Ink NTT representation path", () => {
-    const ethereumContract = {
-      chain: "ethereum",
-      address: "0x1e33e98af620f1d563fcd3cfd3c75ace841204ef",
-      decimals: 18,
-    };
-    const inkContract = {
-      chain: "ink",
-      address: "0xa95c8ff7be2a1c898fe01b90fdc9621e8ea5c9fc",
-      decimals: 18,
-    };
-    const selected = selectCuratedAggregateOnchainSupplyProbeContracts(makeMeta([
-      ethereumContract,
-      inkContract,
-    ], "dusd-dialectic"));
-
-    expect(selected?.map((entry) => entry.contract)).toEqual([ethereumContract, inkContract]);
-    expect(selected?.map((entry) => entry.config.chain)).toEqual(["ethereum", "ink"]);
-    expect(selected?.[1]?.config.rpcUrl).toBe("https://rpc-gel.inkonchain.com");
-    expect(selected?.[1]?.config.fallbackRpcUrl).toBe("https://ink-rpc.publicnode.com");
-  });
-
   it.each([
-    ["pgold-pleasing", "https://api.zan.top/public/pharos-mainnet", "https://pharos.drpc.org"],
-    ["syzusd-yuzu", "https://api.zan.top/public/pharos-mainnet", undefined],
-  ])("keeps %s primary and fallback overrides ahead of shared defaults", (id, primary, fallback) => {
+    ["pgold-pleasing", "pharos", "https://api.zan.top/public/pharos-mainnet", "https://pharos.drpc.org"],
+    ["syzusd-yuzu", "pharos", "https://api.zan.top/public/pharos-mainnet", undefined],
+    ["dusd-dialectic", "ink", "https://rpc-gel.inkonchain.com", "https://ink-rpc.publicnode.com"],
+    ["thbill-theo", "stable", "https://rpc.stable.xyz", "https://stable.drpc.org"],
+    ["thusd-theo", "stable", "https://rpc.stable.xyz", "https://stable.drpc.org"],
+    ["pyusdx-moonpay", "0g", "https://evmrpc.0g.ai", undefined],
+  ])("pins %s's reviewed %s endpoints", (id, chain, primary, fallback) => {
     const config = selectCuratedAggregateOnchainSupplyProbeContracts(
       TRACKED_META_BY_ID.get(id!)!,
-    )?.find(({ config }) => config.chain === "pharos")?.config;
+    )?.find(({ config }) => config.chain === chain)?.config;
     expect(config?.rpcUrl).toBe(primary);
     expect(config?.fallbackRpcUrl).toBe(fallback);
   });
@@ -384,7 +341,6 @@ describe("curated on-chain supply paths", () => {
     { id: "savusd-avant", chains: ["avalanche", "ethereum", "linea", "plasma", "berachain", "bsc", "monad", "katana", "megaeth", "sei", "stellar", "base", "arbitrum"],
       mint: "savUSD-GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ", canonical: "avalanche", zero: ["katana"], endpoints: { megaeth: "https://mainnet.megaeth.com/rpc" } },
     { id: "cusdo-openeden", chains: ["ethereum", "base", "bsc", "solana", "klaytn"], mint: "BnANu5CtUogLqcvBNByJuwaRvRxNtVuDcAytwjsUUtqs" },
-    { id: "susdai-usd-ai", chains: ["arbitrum", "ethereum", "base", "plasma", "solana", "arc", "xlayer", "ink"], mint: "sUSDai6Y3GxysDEtA9BVcEFTaog6UZpYUVxJiMhAKYE" },
     { id: "syusd-aegis", chains: ["ethereum", "bsc"] },
     { id: "sdola-inverse-finance", chains: ["ethereum", "base", "optimism", "arbitrum", "berachain"],
       zeroFlags: [undefined, true, true, true, true] },
@@ -419,6 +375,9 @@ describe("curated on-chain supply paths", () => {
       ? chains.map(chain => meta.contracts!.find(contract => contract.chain === chain)) : contracts);
     if (prefer) expect(prefersOnChainSupplyMcap(meta)).toBe(true);
     expect(selected?.map((entry) => entry.config.chain)).toEqual(chains);
+    for (const { contract } of selected!) {
+      expect(selectCuratedAggregateOnchainSupplyProbeContracts({ ...meta, contracts: meta.contracts!.filter((entry) => entry !== contract) })).toBeNull();
+    }
     // Undefined means independent issuance; a canonical chain identifies escrow reallocation policy.
     expect(CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS[id]).toBe(canonical);
     for (const chain of zero ?? []) {
@@ -431,90 +390,12 @@ describe("curated on-chain supply paths", () => {
     if (runtime) expect(hasRuntimeOnchainSupplyPath(meta)).toBe(true);
   });
 
-  // Shape variant: a reallocating mesh whose Stable-chain representation became
-  // a tracked deployment, so it now reallocates out of the Ethereum bucket
-  // instead of hiding inside it.
-  it("reallocates thBILL including its Stable-chain leg", () => {
-    const oft = "0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a";
-    const selected = selectCuratedAggregateOnchainSupplyProbeContracts(makeMeta([
-      { chain: "ethereum", address: "0x5fa487bca6158c64046b2813623e20755091da0b", decimals: 6 },
-      { chain: "arbitrum", address: oft, decimals: 6 },
-      { chain: "base", address: oft, decimals: 6 },
-      { chain: "hyperevm", address: oft, decimals: 6 },
-      { chain: "stable", address: oft, decimals: 6 },
-    ], "thbill-theo"));
-
-    const chains = selected?.map((entry) => entry.config.chain) ?? [];
-    expect(chains).toEqual(["ethereum", "arbitrum", "base", "hyperevm", "stable"]);
-    expect(CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS["thbill-theo"]).toBe("ethereum");
-    expect(selected?.find((entry) => entry.config.chain === "base")?.config.allowZeroSupply).toBe(true);
-    // Stable is absent from the worker RPC registry, so the leg pins endpoints.
-    expect(selected?.find((entry) => entry.config.chain === "stable")?.config.rpcUrl).toBe("https://rpc.stable.xyz");
-  });
-
-  // Shape: Theo's second OFT mesh. thUSD conserves its global supply in the
-  // Ethereum totalSupply (the OFTAdapter escrows every remote representation),
-  // so the aggregate reallocates every OFT leg out of the
-  // Ethereum bucket while CoinGecko still reports a zero market cap.
-  it("reallocates thUSD including its four OFT legs", () => {
-    const oft = "0x9aa9aa0530a6af70ee7bc47cf1240100f514b065";
-    const selected = selectCuratedAggregateOnchainSupplyProbeContracts(makeMeta([
-      { chain: "ethereum", address: "0xa3fe5c7596024e6811e14f029937d5bd8ae485b3", decimals: 6 },
-      { chain: "stable", address: oft, decimals: 6 },
-      { chain: "arbitrum", address: oft, decimals: 6 },
-      { chain: "bsc", address: oft, decimals: 6 },
-      { chain: "mantle", address: oft, decimals: 6 },
-    ], "thusd-theo"));
-
-    const chains = selected?.map((entry) => entry.config.chain) ?? [];
-    expect(chains).toEqual(["ethereum", "stable", "arbitrum", "bsc", "mantle"]);
-    expect(CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS["thusd-theo"]).toBe("ethereum");
-    expect(hasRuntimeOnchainSupplyPath(makeMeta([
-      { chain: "ethereum", address: "0xa3fe5c7596024e6811e14f029937d5bd8ae485b3", decimals: 6 },
-      { chain: "stable", address: oft, decimals: 6 },
-      { chain: "arbitrum", address: oft, decimals: 6 },
-      { chain: "bsc", address: oft, decimals: 6 },
-      { chain: "mantle", address: oft, decimals: 6 },
-    ], "thusd-theo"))).toBe(true);
-    // Stable is absent from the worker RPC registry, so the leg pins endpoints.
-    expect(selected?.find((entry) => entry.config.chain === "stable")?.config.rpcUrl).toBe("https://rpc.stable.xyz");
-  });
-
-  it.each([
-    {
-      id: "pyusdx-moonpay",
-      contracts: ["ethereum", "arbitrum", "monad", "base", "0g"].map((chain) => ({
-        chain, address: "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d", decimals: 6,
-      })),
-    },
-  ])("requires every reviewed native deployment for $id", ({ id, contracts }) => {
-    const meta = makeMeta([...contracts].reverse(), id);
-    expect(selectCuratedAggregateOnchainSupplyProbeContracts(meta)?.map((entry) => entry.contract))
-      .toEqual(contracts);
-    expect(hasRuntimeOnchainSupplyPath(meta)).toBe(true);
-    for (const missing of contracts) {
-      expect(selectCuratedAggregateOnchainSupplyProbeContracts(makeMeta(
-        contracts.filter((contract) => contract !== missing), id,
-      ))).toBeNull();
-    }
-    expect(selectCuratedAggregateOnchainSupplyProbeContracts(makeMeta([
-      ...contracts,
-      { chain: "base", address: "0x1111111111111111111111111111111111111111", decimals: 6 },
-    ], id))).toBeNull();
-  });
-
-  it("cannot silently omit the reviewed 0G PYUSDx native deployment", () => {
+  it("refuses a second Base PYUSDx register and drops the runtime path without 0G", () => {
     const meta = TRACKED_META_BY_ID.get("pyusdx-moonpay")!;
-    expect(hasRuntimeOnchainSupplyPath(meta)).toBe(true);
-    const selected = selectCuratedAggregateOnchainSupplyProbeContracts(meta);
-    expect(selected?.map((entry) => entry.config.chain))
-      .toEqual(["ethereum", "arbitrum", "monad", "base", "0g"]);
-    expect(selected?.[4]?.config).toMatchObject({
-      rpcUrl: "https://evmrpc.0g.ai", allowZeroSupply: true,
-    });
-    const incompleteMeta = { ...meta, contracts: meta.contracts!.filter((contract) => contract.chain !== "0g") };
-    expect(selectCuratedAggregateOnchainSupplyProbeContracts(incompleteMeta)).toBeNull();
-    expect(hasRuntimeOnchainSupplyPath(incompleteMeta)).toBe(false);
+    expect(selectCuratedAggregateOnchainSupplyProbeContracts({
+      ...meta, contracts: [...meta.contracts!, { chain: "base", address: EVM_ONE, decimals: 6 }],
+    })).toBeNull();
+    expect(hasRuntimeOnchainSupplyPath({ ...meta, contracts: meta.contracts!.filter(({ chain }) => chain !== "0g") })).toBe(false);
   });
 
   it("keeps sFRAX's verified Solana identity but publishes a configured economic-float refusal", () => {
@@ -551,30 +432,6 @@ describe("curated on-chain supply paths", () => {
     ]);
     expect((susn?.length ?? 0) + (REVIEWED_ONCHAIN_SUPPLY_PLANS["susn-noon"]?.unreadableDeployments?.length ?? 0)).toBe(susnMeta.contracts!.length);
     expect(CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS["susn-noon"]).toBe("ethereum");
-  });
-
-  it("keeps sUSDe's unattributed escrow label outside the canonical chain registry", () => {
-    const residual = CURATED_AGGREGATE_ESCROW_RESIDUALS["susde-ethena"];
-
-    expect(residual?.escrowAddress).toBe("0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2");
-    // The label must not canonicalize, or the remainder would be credited to a
-    // real chain instead of the V9 unmatched-chain-label pool.
-    expect(resolveChainId(residual!.unattributedChainLabel)).toBeNull();
-    expect(CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS["susde-ethena"]).toBe("ethereum");
-  });
-
-
-  it("refuses every ODR-E4 aggregate when a reviewed leg is missing", () => {
-    const cases = [
-      ["brlv-crown", [{ chain: "base", address: "0xd2047ebdb205ee6862b69ae9fb3501652cc97d36", decimals: 18 }]],
-      ["syzusd-yuzu", [{ chain: "plasma", address: "0xc8a8df9b210243c55d31c73090f06787ad0a1bf6", decimals: 18 }]],
-      ["idrt-rupiah-token", [{ chain: "ethereum", address: "0x998ffe1e43facffb941dc337dd0468d52ba5b48a", decimals: 2 }]],
-      ["cngn-compliant-naira", [{ chain: "base", address: "0x46c85152bfe9f96829aa94755d9f915f9b10ef5f", decimals: 6 }]],
-    ] as const;
-
-    for (const [id, contracts] of cases) {
-      expect(selectCuratedAggregateOnchainSupplyProbeContracts(makeMeta([...contracts], id))).toBeNull();
-    }
   });
 
 });

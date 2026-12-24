@@ -241,7 +241,6 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
     }
   });
   it.each([
-    ["audx-aussie-dollar-token", "coingecko", 30_551, false],
     ["xmd-metal-dollar", "coingecko", 135_461, false],
     ["hbusdt-hyperbeat", "coingecko", 94_041, false],
     ["tryb-bilira", "coingecko-low-volume", 604_800, true],
@@ -578,14 +577,15 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
       supplySource: "onchain-total-supply", supplyObservedAt: NOW_SEC - 60, supplyObservedAtKind, circulating: { [peg]: 100 * Object.keys(rows).length },
       chainCirculating: Object.fromEntries(Object.entries(rows).map(([label, chainId]) => [label, { chainId, current: 100 }])) });
     // BRLA was pinned before v7.2; EURI's complete pre-release packet names only a valid run second.
-    const brla = packet("brla-brla-digital", { Polygon: "polygon", Gnosis: "gnosis", Celo: "celo" }, "peggedREAL");
+    const brla = packet("brla-brla-digital", { Polygon: "polygon", Gnosis: "gnosis", Celo: "celo", Base: "base",
+      Ethereum: "ethereum", BSC: "bsc", Avalanche: "avalanche", Arc: "arc", Tempo: "tempo" }, "peggedREAL");
     for (const kind of [undefined, "pinned-state"] as const) {
       const euri = packet("euri-banking-circle", { Ethereum: "ethereum", BSC: "bsc" }, "peggedEUR", kind);
       const value = JSON.stringify(StablecoinListResponseSchema.parse(normalizeStablecoinsPayload({ peggedAssets: [euri, brla] })));
       const { previousAssetsById: prev } = await loadPreviousStablecoinsById(mockD1([{ match: "FROM cache", rows: [{ updated_at: NOW_SEC, value }] }]));
       // The first pinned read fails, so each coin falls back to its cached packet.
       expect([euri, brla].map(({ id }) => restorePreferredNativeSupply(asset({ id, symbol: id }), prev.get(id), NOW_SEC + 60))
-        .map((row) => [row.supplyObservedAtKind, getCirculatingRawOrNull(row)])).toEqual([[kind, kind ? 200 : null], [undefined, 300]]);
+        .map((row) => [row.supplyObservedAtKind, getCirculatingRawOrNull(row)])).toEqual([[kind, kind ? 200 : null], [undefined, 900]]);
       expect(restoreMissingTrackedAssets([], prev, NOW_SEC).restoredIds.sort()).toEqual(kind ? [brla.id, euri.id] : [brla.id]);
     }
   });

@@ -26,7 +26,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "BRLA is an issuer-native multichain token with mint() gated by Avenia's OPERATOR_ROLE (0x97667070c54ef182b0f5858b034beac1b6f3089aa2d3188bb1e8929f4fa9b929). Pinned reads on December 22, 2026 show that on Polygon, Gnosis and Celo the holders found are the operator EOA 0xb2afd836ce2aaa3951b9a2df44e893bccd1f0fc8 and the Avenia backend proxy 0xa5e1a81738259256181f9a0e478188553062d340, after new role keys replaced the former deployer and operator wallets. Moonbeam still shows its five earlier holders at its latest public block (August 10, 2026). No third-party bridge minter holds the role.",
+    "summary": "BRLA is an issuer-native multichain token with mint() gated by Avenia's OPERATOR_ROLE (0x97667070c54ef182b0f5858b034beac1b6f3089aa2d3188bb1e8929f4fa9b929). Pinned reads on December 22, 2026 show that on Polygon, Gnosis and Celo the holders found are the operator EOA 0xb2afd836ce2aaa3951b9a2df44e893bccd1f0fc8 and the Avenia backend proxy 0xa5e1a81738259256181f9a0e478188553062d340, after new role keys replaced the former deployer and operator wallets. Base, Ethereum, BNB Chain, Avalanche and Arc use the same keys, and Tempo uses the same backend proxy (read December 24, 2026). Moonbeam still shows its five earlier holders at its latest public block (August 10, 2026). No third-party bridge minter holds the role.",
     "reviewedAt": "2026-07-20",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-8 (lead usdy-ondo-finance)",
     "confidence": "verified",
@@ -135,6 +135,162 @@
           {
             "label": "BRLA Moonbeam contract",
             "url": "https://moonscan.io/address/0xfeb25f3fddad13f82c4d6dbc1481516f62236429"
+          }
+        ]
+      },
+      {
+        "id": "base:0xfcb34c47f850f452c15ea1b84d51231c38a61783",
+        "destinationChain": "base",
+        "canonicalChain": "celo",
+        "contractAddress": "0xfcb34c47f850f452c15ea1b84d51231c38a61783",
+        "protocol": "BRLA issuer-native multichain issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Read on chain 2026-12-24 (block 74643266, two RPC operators): mint() requires OPERATOR_ROLE (0x97667070…), held by the same Avenia operator wallet 0xb2afd836ce2aaa3951b9a2df44e893bccd1f0fc8 and backend proxy 0xa5e1a81738259256181f9a0e478188553062d340 as on Celo. OWNER_ROLE, which upgrades the token, is held by 0x876d38fcdab0ec06e7c2cb86c3a8689376bb4521. Avenia issues and redeems BRLA on this network directly. No bridge was found with mint rights; the check covered known addresses, not a full event scan.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "sources": [
+          {
+            "label": "BRLA Base contract",
+            "url": "https://basescan.org/address/0xfcb34c47f850f452c15ea1b84d51231c38a61783"
+          },
+          {
+            "label": "Avenia network and token table",
+            "url": "https://integration-guide.avenia.io/docs/Operations/combinations.md"
+          }
+        ]
+      },
+      {
+        "id": "ethereum:0xfcb34c47f850f452c15ea1b84d51231c38a61783",
+        "destinationChain": "ethereum",
+        "canonicalChain": "celo",
+        "contractAddress": "0xfcb34c47f850f452c15ea1b84d51231c38a61783",
+        "protocol": "BRLA issuer-native multichain issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Read on chain 2026-12-24 (block 26700539, two RPC operators): mint() requires OPERATOR_ROLE (0x97667070…), held by the same Avenia operator wallet 0xb2afd836ce2aaa3951b9a2df44e893bccd1f0fc8 and backend proxy 0xa5e1a81738259256181f9a0e478188553062d340 as on Celo. OWNER_ROLE, which upgrades the token, is held by 0x876d38fcdab0ec06e7c2cb86c3a8689376bb4521. Avenia issues and redeems BRLA on this network directly. No bridge was found with mint rights; the check covered known addresses, not a full event scan.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "sources": [
+          {
+            "label": "BRLA Ethereum contract",
+            "url": "https://etherscan.io/address/0xfcb34c47f850f452c15ea1b84d51231c38a61783"
+          },
+          {
+            "label": "Avenia network and token table",
+            "url": "https://integration-guide.avenia.io/docs/Operations/combinations.md"
+          }
+        ]
+      },
+      {
+        "id": "bsc:0x75700e137c05b2beb2b3a436ccb551652e3d8b11",
+        "destinationChain": "bsc",
+        "canonicalChain": "celo",
+        "contractAddress": "0x75700e137c05b2beb2b3a436ccb551652e3d8b11",
+        "protocol": "BRLA issuer-native multichain issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Read on chain 2026-12-24 (block 141224925, two RPC operators): mint() requires OPERATOR_ROLE (0x97667070…), held by the same Avenia operator wallet 0xb2afd836ce2aaa3951b9a2df44e893bccd1f0fc8 and backend proxy 0xa5e1a81738259256181f9a0e478188553062d340 as on Celo. OWNER_ROLE, which upgrades the token, is held by 0x876d38fcdab0ec06e7c2cb86c3a8689376bb4521. Avenia issues and redeems BRLA on this network directly. No bridge was found with mint rights; the check covered known addresses, not a full event scan.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "sources": [
+          {
+            "label": "BRLA BNB Chain contract",
+            "url": "https://bscscan.com/address/0x75700e137c05b2beb2b3a436ccb551652e3d8b11"
+          },
+          {
+            "label": "Avenia network and token table",
+            "url": "https://integration-guide.avenia.io/docs/Operations/combinations.md"
+          }
+        ]
+      },
+      {
+        "id": "avalanche:0xfcb34c47f850f452c15ea1b84d51231c38a61783",
+        "destinationChain": "avalanche",
+        "canonicalChain": "celo",
+        "contractAddress": "0xfcb34c47f850f452c15ea1b84d51231c38a61783",
+        "protocol": "BRLA issuer-native multichain issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Read on chain 2026-12-24 (block 103978341, two RPC operators): mint() requires OPERATOR_ROLE (0x97667070…), held by the same Avenia operator wallet 0xb2afd836ce2aaa3951b9a2df44e893bccd1f0fc8 and backend proxy 0xa5e1a81738259256181f9a0e478188553062d340 as on Celo. OWNER_ROLE, which upgrades the token, is held by 0x876d38fcdab0ec06e7c2cb86c3a8689376bb4521. Avenia issues and redeems BRLA on this network directly. No bridge was found with mint rights; the check covered known addresses, not a full event scan.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "sources": [
+          {
+            "label": "BRLA Avalanche contract",
+            "url": "https://snowscan.xyz/address/0xfcb34c47f850f452c15ea1b84d51231c38a61783"
+          },
+          {
+            "label": "Avenia network and token table",
+            "url": "https://integration-guide.avenia.io/docs/Operations/combinations.md"
+          }
+        ]
+      },
+      {
+        "id": "arc:0x75700e137c05b2beb2b3a436ccb551652e3d8b11",
+        "destinationChain": "arc",
+        "canonicalChain": "celo",
+        "contractAddress": "0x75700e137c05b2beb2b3a436ccb551652e3d8b11",
+        "protocol": "BRLA issuer-native multichain issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Read on chain 2026-12-24 (block 38051720, two RPC operators): mint() requires OPERATOR_ROLE (0x97667070…), held by the same Avenia operator wallet 0xb2afd836ce2aaa3951b9a2df44e893bccd1f0fc8 and backend proxy 0xa5e1a81738259256181f9a0e478188553062d340 as on Celo. OWNER_ROLE, which upgrades the token, is held by 0x876d38fcdab0ec06e7c2cb86c3a8689376bb4521. Avenia issues and redeems BRLA on this network directly. No bridge was found with mint rights; the check covered known addresses, not a full event scan.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "sources": [
+          {
+            "label": "BRLA Arc contract",
+            "url": "https://arc.etherscan.io/address/0x75700e137c05b2beb2b3a436ccb551652e3d8b11"
+          },
+          {
+            "label": "Avenia network and token table",
+            "url": "https://integration-guide.avenia.io/docs/Operations/combinations.md"
+          }
+        ]
+      },
+      {
+        "id": "tempo:0x20c000000000000000000000f047dd7018e50367",
+        "destinationChain": "tempo",
+        "canonicalChain": "celo",
+        "contractAddress": "0x20c000000000000000000000f047dd7018e50367",
+        "protocol": "BRLA issuer-native multichain issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Read on chain 2026-12-24 (block 55423657, two RPC operators): Avenia backend proxy 0xa5e1a81738259256181f9a0e478188553062d340 holds ISSUER_ROLE, and owner wallet 0x876d38fcdab0ec06e7c2cb86c3a8689376bb4521 holds DEFAULT_ADMIN_ROLE and can appoint minters. Avenia issues and redeems BRLA on this network directly. No bridge was found with mint rights; the check covered known addresses, not a full event scan.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "sources": [
+          {
+            "label": "BRLA Tempo contract",
+            "url": "https://explorer.tempo.xyz/address/0x20c000000000000000000000f047dd7018e50367"
+          },
+          {
+            "label": "Avenia network and token table",
+            "url": "https://integration-guide.avenia.io/docs/Operations/combinations.md"
           }
         ]
       }
