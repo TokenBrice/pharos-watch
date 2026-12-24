@@ -106,6 +106,7 @@ async function readDeploymentSupplies(
 async function readNestInstantRedemption(
   capacity: Extract<NonNullable<BranchBalanceParams["redemptionCapacity"]>, { kind: "nest-instant-redeem" }>,
   vault: string,
+  bridgedKey: string,
   plans: ReadonlyMap<string, Awaited<ReturnType<typeof pinnedBlockPlan>>>,
   balances: Awaited<ReturnType<typeof fetchBranchBalances>>,
   supplyByChain: Record<string, string>,
@@ -124,7 +125,9 @@ async function readNestInstantRedemption(
     const asset = decodeNonZeroAddressWord(assetRaw)?.toLowerCase();
     const paused = decodeStrictBoolWord(pausedRaw);
     const [paid, fee] = previewRaw ? decodeWords(previewRaw, "previewInstantRedeem") : [];
-    const held = balances.find(({ branch }) => branch.chain === chain && branch.token.address.toLowerCase() === asset)?.balanceRaw;
+    // The roster holds native USDC and one bridged token; only the native branch is a reviewed payout.
+    const held = `${chain}:${asset}` === bridgedKey ? null
+      : balances.find(({ branch }) => branch.chain === chain && branch.token.address.toLowerCase() === asset)?.balanceRaw;
     if (decodeNonZeroAddressWord(shareRaw)?.toLowerCase() !== vault.toLowerCase() || held == null || paused == null ||
         paid == null || fee == null || paid + fee === 0n) {
       return null;
@@ -337,7 +340,7 @@ export const fetchEvmBranchBalancesReserves: AdapterFn = async (coin, config, si
 
   const nestRedemption = plume && deploymentDebt && redemptionCapacityParams?.kind === "nest-instant-redeem"
     ? await readNestInstantRedemption(
-        redemptionCapacityParams, params.debtContract!, chainPlans, balances, deploymentDebt.byChain, signal,
+        redemptionCapacityParams, params.debtContract!, plume.bridgedKey, chainPlans, balances, deploymentDebt.byChain, signal,
       )
     : null;
 

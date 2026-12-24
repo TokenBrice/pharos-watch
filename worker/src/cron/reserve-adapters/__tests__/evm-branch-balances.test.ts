@@ -1029,9 +1029,11 @@ describe("branch multichain and receipt observations", () => {
     expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 15195.573933 + 654806.337789, feeBps: 0, routeStatus: "open", outputAssetKeys: ["usdc-circle"] });
     const paused = (await run(supply, 600, { [`ethereum:${nest.complianceProxy}:paused()`]: 1n })).result;
     expect(paused.metadata?.redemption).toMatchObject({ capacityUsd: 654806.337789, routeStatus: "open" });
-    const unread = (await run(supply, 600, { [`${nest.nestVault}:share()`]: 1n })).result;
-    expect(unread.metadata).not.toHaveProperty("redemption");
-    expectAdapterWarning(unread, "pusd-redemption-unread", "info");
+    for (const drift of [{ [`${nest.nestVault}:share()`]: 1n }, { [`plume:${nest.nestVault}:asset()`]: BigInt(branches[2].token.address) }]) {
+      const unread = (await run(supply, 600, drift)).result;
+      expect(unread.metadata).not.toHaveProperty("redemption");
+      expectAdapterWarning(unread, "pusd-redemption-unread", "info");
+    }
     for (const sign of [1n, -1n]) {
       const cap = supply - 1650n + sign * 10_000n;
       expect((await run(cap)).result.metadata?.details).toHaveProperty("nominalReconciliation.shortfallRaw", String(sign * 10_000n));
