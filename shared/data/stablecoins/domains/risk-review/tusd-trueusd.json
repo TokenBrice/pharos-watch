@@ -22,7 +22,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "TrueUSD has four issuer-native mintable deployments (Ethereum, BSC, Avalanche, Tron) whose controllers match the reviewed mintAuthority profile; the Polygon, Arbitrum, and Optimism deployments are canonical-bridge lock-mint representations (Polygon PoS ChildChainManager, Arbitrum L2ERC20Gateway, OP L2StandardBridge), the Fantom deployment is a legacy Multichain representation controlled by the defunct Multichain MPC EOA, and the NEAR deployment is a Rainbow Bridge factory-origin representation whose controller storage names omni.bridge.near; its complete authority and emergency semantics remain unresolved. The Cronos copy, with 143,879 TUSD, is owned by one unnamed account that also owns Cronos's bridged USDC and USDT. On BNB Chain a second, smaller token is Binance-Peg TUSD, issued by Binance rather than TrueUSD.",
+    "summary": "TrueUSD has four issuer-native mintable deployments (Ethereum, BSC, Avalanche, Tron) whose controllers match the reviewed mintAuthority profile; the Polygon, Arbitrum, and Optimism deployments are canonical-bridge lock-mint representations (Polygon PoS ChildChainManager, Arbitrum L2ERC20Gateway, OP L2StandardBridge), the Fantom deployment is a legacy Multichain representation controlled by the defunct Multichain MPC EOA, and the NEAR deployment is a Rainbow Bridge factory-origin representation whose controller storage names omni.bridge.near; its complete authority and emergency semantics remain unresolved. The Cronos copy, with 143,879 TUSD, is owned by one unnamed account that also owns Cronos's bridged USDC and USDT, and whether locked TUSD backs it is unverified. On BNB Chain a second, smaller token is Binance-Peg TUSD, issued by Binance rather than TrueUSD.",
     "reviewedAt": "2026-07-20",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-5 (lead usd1-world-liberty-financial)",
     "confidence": "verified",
@@ -288,7 +288,7 @@
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "TrueUSD's website lists this token under bridged networks. Two RPC operators agreed at Cronos block 113827534 (2026-12-24T19:03:29Z): TrueUSD, 18 decimals, supply 143,879.022608. owner() is 0xea01e309146551a67366fe9943e9ed83ae564057, an account without code that also owns the bridged USDC (0xc21223249ca28397b4b6541dffaecc539bff0c59), USDT and DAI on Cronos, so one key controls the token. Neither its operator nor the wallet that holds the locked TUSD is published.",
+        "reviewNote": "TrueUSD's website lists this token under bridged networks. Two RPC operators agreed at Cronos block 113827534 (2026-12-24T19:03:29Z): TrueUSD, 18 decimals, supply 143,879.022608. owner() is 0xea01e309146551a67366fe9943e9ed83ae564057, an account without code that also owns the bridged USDC (0xc21223249ca28397b4b6541dffaecc539bff0c59), USDT and DAI on Cronos, so one key controls the token. Its operator is not published. No wallet that locks TUSD for this copy is published or was found, and that account holds no TUSD on Ethereum (block 26702373), so the backing is unverified. Lock-and-mint is the assumed route type.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "cronos",
         "controllerAddress": "0xea01e309146551a67366fe9943e9ed83ae564057",
