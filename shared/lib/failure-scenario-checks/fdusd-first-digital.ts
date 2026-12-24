@@ -277,7 +277,7 @@ const chainChecks: readonly ScenarioCheck[] = evmChains.flatMap((chain): Scenari
             tokenOwner: baseline.tokenOwner,
             proxyAdminOwner: baseline.proxyAdminOwner,
           },
-          reason: `${chain.name} StablecoinV2 runtime changed; review whether pause and freeze were separated from owner().`,
+          reason: `${chain.name} token runtime changed; review whether pause and freeze were separated from owner().`,
         };
       }
       return {
@@ -292,7 +292,7 @@ const chainChecks: readonly ScenarioCheck[] = evmChains.flatMap((chain): Scenari
           proxyAdminOwner: baseline.proxyAdminOwner,
           implementationCodeHash: baseline.implementationCodeHash,
         },
-        reason: `Verified StablecoinV2 binds mint, pause, and freeze to owner(), matching ProxyAdmin.owner() on ${chain.name}.`,
+        reason: `The verified token source binds mint, pause, and freeze to owner(), matching ProxyAdmin.owner() on ${chain.name}.`,
       };
     },
   },

@@ -11039,8 +11039,8 @@
   "fdusd-first-digital": {
     "coinId": "fdusd-first-digital",
     "title": "How does FDUSD break?",
-    "thesis": "One 4-of-6 Safe controls uncapped minting, freezing, pausing, and immediate ProxyAdmin upgrades across 209.52M EVM FDUSD, while one BNB operator EOA can mint 2M FDUSD per call under a related-party Hong Kong custodian using undisclosed banks.",
-    "premise": "Hypothetical multi-chain and custody scenario: either an attacker compromises four of the six shared EVM Safe EOA signers, compromises the single BNB Chain SafeMint operator EOA, or an operational, legal, or liquidity disruption interrupts reserve access through First Digital Trust Limited and its unnamed sub-depository institutions. No compromise, reserve shortfall, insolvency, or misconduct is alleged or observed. On-chain reads and eth_call probes are pinned to Ethereum block 26,575,638, BNB Chain block 137,882,629, and Arbitrum block 530,980,155 on December 7, 2026. Non-EVM native deployments on Sui, Solana, and TON use separate multisig mint authorities outside this EVM pin, but all six chains share the same FD121 (BVI) Limited reserve pool.",
+    "thesis": "One 4-of-6 Safe controls uncapped minting, freezing, pausing, and immediate ProxyAdmin upgrades across 241.42M EVM FDUSD, while one BNB operator EOA can mint 2M FDUSD per call under a related-party Hong Kong custodian using undisclosed banks.",
+    "premise": "Hypothetical multi-chain and custody scenario: either an attacker compromises four of the six shared EVM Safe EOA signers, compromises the single BNB Chain SafeMint operator EOA, or an operational, legal, or liquidity disruption interrupts reserve access through First Digital Trust Limited and its unnamed sub-depository institutions. No compromise, reserve shortfall, insolvency, or misconduct is alleged or observed. On-chain reads and eth_call probes are pinned to Ethereum block 26,702,580, BNB Chain block 141,279,851, and Arbitrum block 536,386,965 on December 24, 2026. Non-EVM native deployments on Sui, Solana, and TON use separate multisig mint authorities outside this EVM pin, but all six chains share the same FD121 (BVI) Limited reserve pool.",
     "stages": [
       {
         "id": "failure-trigger",
@@ -11088,7 +11088,7 @@
         "elapsed": "T+seconds to minutes",
         "cost": "Immediate slippage on DEX venues; centralized venue depth is not assured",
         "missingDefense": "Deep permissionless on-chain exit liquidity",
-        "explanation": "At the December 7, 2026 pin, sampled 0.01% DEX pools hold negligible stablecoin reserves: 11 USDT in Ethereum Uniswap V3 FDUSD/USDT, 2,608 USDT in BNB Chain PancakeSwap V3 FDUSD/USDT, and 2,755 USDC in BNB Chain PancakeSwap V3 FDUSD/USDC, or $5,374 combined against 209.52M EVM FDUSD. Secondary holders therefore rely on centralized exchanges, where First Digital's August 1, 2025 FDD Risk Factors state that FD121 does not guarantee a $1.00 secondary price and value can fluctuate sharply or fall if market demand disappears.",
+        "explanation": "At the December 24, 2026 pin, sampled 0.01% DEX pools hold negligible stablecoin reserves: 11 USDT in Ethereum Uniswap V3 FDUSD/USDT, 12,432 USDT in BNB Chain PancakeSwap V3 FDUSD/USDT, and 9,657 USDC in BNB Chain PancakeSwap V3 FDUSD/USDC, or $22,101 combined against 241.42M EVM FDUSD. Secondary holders therefore rely on centralized exchanges, where First Digital's August 1, 2025 FDD Risk Factors state that FD121 does not guarantee a $1.00 secondary price and value can fluctuate sharply or fall if market demand disappears.",
         "evidence": "inferred",
         "sourceIds": [
           "eth-univ3-usdt",
@@ -11123,7 +11123,7 @@
         "elapsed": "T+days onward",
         "cost": "Final loss and recovery timeline are unquantified",
         "missingDefense": "Binding reissue timeline and independent statutory backstop",
-        "explanation": "In a shared Safe compromise, up to 209.52M EVM FDUSD can be diluted, paused, frozen, or redirected into replacement logic across Ethereum, BNB Chain, and Arbitrum with no separate on-chain defender able to intervene. In a BSC SafeMint operator compromise, repeated 2,000,000 FDUSD mints to a whitelisted address accumulate until the 4-of-6 Safe pauses or removes the module. In a custodian or reserve-realization disruption, all six chains including Sui, Solana, and TON share the same FD121 reserve pool. The FDD Terms set no binding reissue or payout deadline and place disputes under the exclusive jurisdiction of Hong Kong courts.",
+        "explanation": "In a shared Safe compromise, up to 241.42M EVM FDUSD can be diluted, paused, frozen, or redirected into replacement logic across Ethereum, BNB Chain, and Arbitrum with no separate on-chain defender able to intervene. In a BSC SafeMint operator compromise, repeated 2,000,000 FDUSD mints to a whitelisted address accumulate until the 4-of-6 Safe pauses or removes the module. In a custodian or reserve-realization disruption, all six chains including Sui, Solana, and TON share the same FD121 reserve pool. The FDD Terms set no binding reissue or payout deadline and place disputes under the exclusive jurisdiction of Hong Kong courts.",
         "evidence": "inferred",
         "sourceIds": [
           "eth-token",
@@ -11151,7 +11151,7 @@
               "kind": "mint-or-upgrade",
               "title": "Mint uncapped or upgrade all three EVM tokens",
               "actor": "Captured 4-of-6 EVM Safe",
-              "action": "StablecoinV2.mint(to, amount) and ProxyAdmin.upgrade(proxy, replacement) on Ethereum, BNB Chain, and Arbitrum",
+              "action": "mint(to, amount) and ProxyAdmin.upgrade(proxy, replacement) on Ethereum, BNB Chain, and Arbitrum",
               "actionIsCode": true,
               "targets": [
                 {
@@ -11188,13 +11188,14 @@
               "elapsed": "T+0",
               "cost": "Four EOA signatures per chain, zero delay",
               "missingDefense": "Upgrade timelock, Safe guard, or supply cap",
-              "explanation": "On all three EVM chains, the exact same 4-of-6 Safe v1.3.0 address with the same six code-less EOA signers and a zero guard owns both the StablecoinV2 proxy and its TransparentUpgradeableProxy ProxyAdmin. Verified StablecoinV2 exposes owner-only mint(address,uint256) with no numeric cap. Pinned eth_call probes confirm that a 1,000,000,000 FDUSD mint and ProxyAdmin.upgrade() succeed immediately from the Safe on Ethereum, BNB Chain, and Arbitrum, while non-owner calls revert.",
+              "explanation": "On all three EVM chains, the exact same 4-of-6 Safe v1.3.0 address with the same six code-less EOA signers and a zero guard owns both the token proxy and its TransparentUpgradeableProxy ProxyAdmin. The verified implementations, StablecoinV3 on Ethereum and BNB Chain and StablecoinV2 on Arbitrum, expose owner-only mint(address,uint256) with no numeric cap. Pinned eth_call probes confirm that a 1,000,000,000 FDUSD mint and ProxyAdmin.upgrade() succeed immediately from the Safe on Ethereum, BNB Chain, and Arbitrum, while non-owner calls revert.",
               "evidence": "verified-onchain",
               "sourceIds": [
                 "eth-token",
                 "bsc-token",
                 "arb-token",
                 "stablecoin-v2",
+                "stablecoin-v3",
                 "eth-bsc-proxy-admin",
                 "arb-proxy-admin",
                 "owner-safe"
@@ -11203,24 +11204,32 @@
             {
               "id": "evm-freeze-or-pause",
               "kind": "authority-capture",
-              "title": "Freeze holders or pause transfers with no separate defender",
+              "title": "Freeze holders, take their balance or pause transfers",
               "actor": "Captured 4-of-6 EVM Safe",
-              "action": "StablecoinV2.pause() or StablecoinV2.freeze(account) from the same captured owner",
+              "action": "pause() or freeze(account) on all three chains, and StablecoinV3.recoverFrozenFunds(account, amount) on Ethereum and BNB Chain",
               "actionIsCode": true,
               "targets": [
                 {
-                  "label": "StablecoinV2 implementation",
-                  "address": "0xa6b2c3d2910246fb0adb02e5f6b39e29026e6d50",
+                  "label": "StablecoinV3 implementation (Ethereum and BNB Chain)",
+                  "address": "0x7378124a4977a16ecd0fba4631ad0feb7a1926b9",
                   "chainId": 1
+                },
+                {
+                  "label": "StablecoinV2 implementation (Arbitrum)",
+                  "address": "0xa6b2c3d2910246fb0adb02e5f6b39e29026e6d50",
+                  "chainId": 42161
                 }
               ],
               "elapsed": "T+0",
               "cost": "Same captured Safe quorum",
               "missingDefense": "Independent pause or freeze containment role",
-              "explanation": "In verified Stablecoin.sol, pause(), unpause(), freeze(address), and unfreeze(address) are all onlyOwner, and both _transfer and _approve enforce whenNotPaused and notFrozen checks. Because no separate pauser, freezer, or guardian role exists outside the 4-of-6 Safe, a compromise of that Safe both enables hostile minting or upgrades and removes the issuer's on-chain containment lever across all three EVM deployments. Although StablecoinV2 has no direct wipe function, ProxyAdmin.upgrade() can introduce arbitrary balance seizure immediately.",
+              "explanation": "In verified Stablecoin.sol, pause(), unpause(), freeze(address), and unfreeze(address) are all onlyOwner, and both _transfer and _approve enforce whenNotPaused and notFrozen checks. Because no separate pauser, freezer, or guardian role exists outside the 4-of-6 Safe, a compromise of that Safe both enables hostile minting or upgrades and removes the issuer's on-chain containment lever across all three EVM deployments. On Ethereum and BNB Chain the token now runs StablecoinV3. Its recoverFrozenFunds() lets the Safe move a frozen account's balance to itself without delay. The Safe did this twice on Ethereum on December 23, 2026, for 3,454,894.92 FDUSD from one account. Arbitrum still runs StablecoinV2 without this function, but an upgrade could add it at once.",
               "evidence": "verified-onchain",
               "sourceIds": [
+                "stablecoin-v3",
                 "stablecoin-v2",
+                "eth-recovery-tx-1",
+                "eth-recovery-tx-2",
                 "eth-token",
                 "bsc-token",
                 "arb-token",
@@ -11262,7 +11271,7 @@
               "elapsed": "T+seconds to minutes",
               "cost": "One EOA signature per 2,000,000 FDUSD call",
               "missingDefense": "Cumulative or time-window mint cap on SafeMint",
-              "explanation": "On BNB Chain, SafeMint 0x75C0…50D0 is enabled as a module on the 4-of-6 owner Safe. At block 137,882,629, operator() is code-less EOA 0x15a0…3fC0, paused() is false, mintLimit() is 2,000,000 FDUSD, and nonce() is 49. Pinned eth_call probes from the operator against historical whitelisted recipient 0xeea8…b921 succeed at 2,000,000 FDUSD and revert with LimitExceeded() at 2,000,000 FDUSD plus 1 wei. The limit is per call without a cumulative or time-window bound, though extraction still requires access to a whitelisted recipient and the uncompromised 4-of-6 Safe can pause or disable the module once detected.",
+              "explanation": "On BNB Chain, SafeMint 0x75C0…50D0 is enabled as a module on the 4-of-6 owner Safe. At block 141,279,851, operator() is code-less EOA 0x15a0…3fC0, paused() is false, mintLimit() is 2,000,000 FDUSD, and nonce() is 49. Pinned eth_call probes from the operator against historical whitelisted recipient 0xeea8…b921 succeed at 2,000,000 FDUSD and revert with LimitExceeded() at 2,000,000 FDUSD plus 1 wei. The limit is per call without a cumulative or time-window bound, though extraction still requires access to a whitelisted recipient and the uncompromised 4-of-6 Safe can pause or disable the module once detected.",
               "evidence": "verified-onchain",
               "sourceIds": [
                 "bsc-safemint",
@@ -11316,7 +11325,7 @@
         ]
       },
       {
-        "value": "209.52M FDUSD",
+        "value": "241.42M FDUSD",
         "label": "EVM FDUSD contract supply",
         "evidence": "verified-onchain",
         "sourceIds": [
@@ -11403,21 +11412,21 @@
         "effect": "invalidates",
         "condition": "Ethereum, BNB Chain, and Arbitrum token or ProxyAdmin control moves behind a signing threshold above 4, an on-chain Safe guard, or a mandatory timelock",
         "status": "not-met",
-        "checkedAtBlock": 26575638
+        "checkedAtBlock": 26702580
       },
       {
         "id": "role-separation-containment",
         "effect": "invalidates",
         "condition": "Token pause and freeze authority is separated from mint and ProxyAdmin upgrade authority on Ethereum, BNB Chain, and Arbitrum",
         "status": "not-met",
-        "checkedAtBlock": 26575638
+        "checkedAtBlock": 26702580
       },
       {
         "id": "bsc-safemint-operator-removed",
         "effect": "invalidates",
         "condition": "BNB Chain SafeMint module is disabled on the owner Safe, paused, replaced with a contract operator, or capped with a cumulative time-window limit",
         "status": "not-met",
-        "checkedAtBlock": 137882629
+        "checkedAtBlock": 141279851
       },
       {
         "id": "universal-redemption-and-trust-rights",
@@ -11436,23 +11445,23 @@
         "effect": "re-pin",
         "condition": "Ethereum, BNB Chain, or Arbitrum Safe signer rosters, Safe modules, pending owners, token implementations, ProxyAdmin code hashes, or BSC SafeMint parameters drift from the pinned state",
         "status": "not-met",
-        "checkedAtBlock": 26575638
+        "checkedAtBlock": 26702580
       }
     ],
     "exposure": [
       {
         "label": "Ethereum contract supply",
-        "detail": "155.54M FDUSD (155,541,688.18) at block 26,575,638 under the shared 4-of-6 Safe and ProxyAdmin.",
+        "detail": "187.44M FDUSD (187,442,599.18) at block 26,702,580 under the shared 4-of-6 Safe and ProxyAdmin.",
         "evidence": "verified-onchain"
       },
       {
         "label": "BNB Chain contract supply",
-        "detail": "53.93M FDUSD (53,933,394.15) at block 137,882,629 under the same 4-of-6 Safe plus the enabled SafeMint module (2,000,000 FDUSD per-call operator limit).",
+        "detail": "53.93M FDUSD (53,933,394.15) at block 141,279,851 under the same 4-of-6 Safe plus the enabled SafeMint module (2,000,000 FDUSD per-call operator limit).",
         "evidence": "verified-onchain"
       },
       {
         "label": "Arbitrum and non-EVM native supply",
-        "detail": "Arbitrum holds 44,738.03 FDUSD at block 530,980,155 under the same 4-of-6 EVM Safe. Sui (43.58M attested October 31, 4-of-7 multisig), Solana (8.53M, immutable 4-of-6 SPL multisig), and TON (1,088, 4-of-6 Jetton multisig) sit outside the EVM pin but share the same FD121 reserve pool.",
+        "detail": "Arbitrum holds 44,738.03 FDUSD at block 536,386,965 under the same 4-of-6 EVM Safe. Sui (43.58M attested October 31, 4-of-7 multisig), Solana (8.53M, immutable 4-of-6 SPL multisig), and TON (1,088, 4-of-6 Jetton multisig) sit outside the EVM pin but share the same FD121 reserve pool.",
         "evidence": "documented"
       },
       {
@@ -11466,71 +11475,92 @@
         "id": "eth-token",
         "label": "Ethereum FDUSD proxy: pinned state, totalSupply, owner, and EIP-1967 slots",
         "url": "https://etherscan.io/address/0xc5f0f7b66764f6ec8c8dff7ba683102295e16409#readProxyContract",
-        "observedAt": "2026-12-07T03:26:23.000Z",
-        "block": 26575638
+        "observedAt": "2026-12-24T20:21:11.000Z",
+        "block": 26702580
       },
       {
         "id": "bsc-token",
         "label": "BNB Chain FDUSD proxy: pinned state, totalSupply, owner, and EIP-1967 slots",
         "url": "https://bscscan.com/address/0xc5f0f7b66764f6ec8c8dff7ba683102295e16409#readProxyContract",
-        "observedAt": "2026-12-07T03:26:33.000Z",
-        "block": 137882629
+        "observedAt": "2026-12-24T20:22:33.000Z",
+        "block": 141279851
       },
       {
         "id": "arb-token",
         "label": "Arbitrum FDUSD proxy: pinned state, totalSupply, owner, and EIP-1967 slots",
         "url": "https://arbiscan.io/address/0x93c9932e4afa59201f0b5e63f7d816516f1669fe#readProxyContract",
-        "observedAt": "2026-12-07T03:26:33.000Z",
-        "block": 530980155
+        "observedAt": "2026-12-24T20:22:33.000Z",
+        "block": 536386965
+      },
+      {
+        "id": "stablecoin-v3",
+        "label": "StablecoinV3 verified implementation source (Ethereum and BNB Chain, since the December 17, 2026 upgrade)",
+        "url": "https://etherscan.io/address/0x7378124a4977a16ecd0fba4631ad0feb7a1926b9#code",
+        "observedAt": "2026-12-24T20:21:11.000Z",
+        "block": 26702580
+      },
+      {
+        "id": "eth-recovery-tx-1",
+        "label": "FrozenFundsRecovered on Ethereum: 10 FDUSD, December 23, 2026",
+        "url": "https://etherscan.io/tx/0xdc8c65be3f1dbbb2aa6465cd568d4b34448d59a47b38dce11379dd406d10a17d",
+        "observedAt": "2026-12-23T08:21:35.000Z",
+        "block": 26691867
+      },
+      {
+        "id": "eth-recovery-tx-2",
+        "label": "FrozenFundsRecovered on Ethereum: 3,454,884.92 FDUSD, December 23, 2026",
+        "url": "https://etherscan.io/tx/0x13cd4f03fc91de5d0935cabc217eb9cfe2496f967ffe65bbb6de0d64439de32f",
+        "observedAt": "2026-12-23T08:33:11.000Z",
+        "block": 26691925
       },
       {
         "id": "stablecoin-v2",
-        "label": "StablecoinV2 verified implementation source (shared across Ethereum, BNB Chain, and Arbitrum)",
-        "url": "https://eth.blockscout.com/address/0xa6b2c3d2910246fb0adb02e5f6b39e29026e6d50",
-        "observedAt": "2026-12-07T03:26:23.000Z",
-        "block": 26575638
+        "label": "StablecoinV2 verified implementation source (Arbitrum)",
+        "url": "https://arbiscan.io/address/0xa6b2c3d2910246fb0adb02e5f6b39e29026e6d50#code",
+        "observedAt": "2026-12-24T20:22:33.000Z",
+        "block": 536386965
       },
       {
         "id": "owner-safe",
         "label": "Shared FDUSD 4-of-6 owner Safe v1.3.0 (Ethereum, BNB Chain, and Arbitrum)",
         "url": "https://etherscan.io/address/0xfa771871d3d5c85e156D3d379E2FF7699C4d6a66#readProxyContract",
-        "observedAt": "2026-12-07T03:26:23.000Z",
-        "block": 26575638
+        "observedAt": "2026-12-24T20:21:11.000Z",
+        "block": 26702580
       },
       {
         "id": "eth-bsc-proxy-admin",
         "label": "Ethereum and BNB Chain FDUSD ProxyAdmin owned by the 4-of-6 Safe",
         "url": "https://etherscan.io/address/0xbb812b978e41929e86ad9ea8c1025710fee85957#readContract",
-        "observedAt": "2026-12-07T03:26:23.000Z",
-        "block": 26575638
+        "observedAt": "2026-12-24T20:21:11.000Z",
+        "block": 26702580
       },
       {
         "id": "arb-proxy-admin",
         "label": "Arbitrum FDUSD ProxyAdmin owned by the 4-of-6 Safe",
         "url": "https://arbiscan.io/address/0x1f8c4b8a1a89309b0443fc3804424819e092a250#readContract",
-        "observedAt": "2026-12-07T03:26:33.000Z",
-        "block": 530980155
+        "observedAt": "2026-12-24T20:22:33.000Z",
+        "block": 536386965
       },
       {
         "id": "bsc-safemint",
         "label": "BNB Chain SafeMint module proxy enabled on the owner Safe",
         "url": "https://bscscan.com/address/0x75C08fffa8C4A5977d48D2a10eBFE04F9a7a50D0#readProxyContract",
-        "observedAt": "2026-12-07T03:26:33.000Z",
-        "block": 137882629
+        "observedAt": "2026-12-24T20:22:33.000Z",
+        "block": 141279851
       },
       {
         "id": "bsc-safemint-impl",
         "label": "BNB Chain SafeMint implementation contract",
         "url": "https://bscscan.com/address/0xA2D9A37D17FF4D29BeF0DFE4deAc0f3a40B7D87f#code",
-        "observedAt": "2026-12-07T03:26:33.000Z",
-        "block": 137882629
+        "observedAt": "2026-12-24T20:22:33.000Z",
+        "block": 141279851
       },
       {
         "id": "bsc-safemint-operator",
         "label": "BNB Chain SafeMint code-less operator EOA",
         "url": "https://bscscan.com/address/0x15a07DA3F5247109bAA9506FA6f85C246cE13fC0",
-        "observedAt": "2026-12-07T03:26:33.000Z",
-        "block": 137882629
+        "observedAt": "2026-12-24T20:22:33.000Z",
+        "block": 141279851
       },
       {
         "id": "bsc-operator-tx",
@@ -11543,22 +11573,22 @@
         "id": "eth-univ3-usdt",
         "label": "Uniswap V3 Ethereum FDUSD/USDT 0.01% pool balances at pin",
         "url": "https://etherscan.io/address/0xCdFc3d54C8452B12285Abb8c102dF09Ce83B8334",
-        "observedAt": "2026-12-07T03:26:23.000Z",
-        "block": 26575638
+        "observedAt": "2026-12-24T20:21:11.000Z",
+        "block": 26702580
       },
       {
         "id": "bsc-pcs-usdt",
         "label": "PancakeSwap V3 BNB Chain FDUSD/USDT 0.01% pool balances at pin",
         "url": "https://bscscan.com/address/0xbF72B6485E4b31601aFe7B0a1210Be2004D2B1d6",
-        "observedAt": "2026-12-07T03:26:33.000Z",
-        "block": 137882629
+        "observedAt": "2026-12-24T20:22:33.000Z",
+        "block": 141279851
       },
       {
         "id": "bsc-pcs-usdc",
         "label": "PancakeSwap V3 BNB Chain FDUSD/USDC 0.01% pool balances at pin",
         "url": "https://bscscan.com/address/0xf66A930Ed3b004BA16ee11b3A9B142EAf2259b0d",
-        "observedAt": "2026-12-07T03:26:33.000Z",
-        "block": 137882629
+        "observedAt": "2026-12-24T20:22:33.000Z",
+        "block": 141279851
       },
       {
         "id": "fdd-terms",
@@ -11611,12 +11641,12 @@
     ],
     "evidencePin": {
       "chainId": 1,
-      "block": 26575638,
-      "observedAt": "2026-12-07T03:26:23.000Z"
+      "block": 26702580,
+      "observedAt": "2026-12-24T20:21:11.000Z"
     },
     "review": {
       "status": "draft",
-      "note": "Draft prepared on 2026-12-07 from pinned Ethereum, BNB Chain, and Arbitrum RPC reads, live eth_call simulations, and primary First Digital Labs legal and AOGB attestation documents; awaiting maintainer review and approval."
+      "note": "Revised on 2026-12-24 for the December 17 upgrade to StablecoinV3, with fresh Ethereum, BNB Chain and Arbitrum reads. The maintainer ruled on the wording and figures (DEC-20261224-8); approval of this exact content is pending."
     }
   },
   "bold-liquity": {
