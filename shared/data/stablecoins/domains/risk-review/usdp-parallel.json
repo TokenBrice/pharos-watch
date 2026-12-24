@@ -774,9 +774,9 @@
         "observedBlock": 6020323
       },
       {
-        "id": "hyperliquid:0xbe65f0f410a72bec163dc65d46c83699e957d588",
-        "destinationChain": "hyperliquid",
-        "canonicalChain": "hyperliquid",
+        "id": "hyperevm:0xbe65f0f410a72bec163dc65d46c83699e957d588",
+        "destinationChain": "hyperevm",
+        "canonicalChain": "hyperevm",
         "protocol": "Parallel (chain-local ParallelAccessManager)",
         "issuanceModel": "native-issuance",
         "routeClass": "native",
@@ -784,7 +784,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native USDp issuance on HyperEVM, measured by DefiLlama under the \"Hyperliquid L1\" supply label: authority() of the HyperEVM ERC20 0xBE65F0F410A72BeC163dC65d46c83699e957D588 (totalSupply 964,987 USDp on 2026-07-20, matching the captured label value) returns the chain-local ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e; no USDp token exists in the HyperCore spotMeta list, so the L1-labeled supply is this HyperEVM deployment.",
+        "reviewNote": "Native USDp issuance on HyperEVM, measured by DefiLlama under the \"Hyperliquid L1\" supply label: authority() of the HyperEVM ERC20 0xBE65F0F410A72BeC163dC65d46c83699e957D588 (totalSupply 964,987 USDp on 2026-07-20, matching the captured label value) returns the chain-local ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e; no USDp token exists in the HyperCore spotMeta list, so the L1-labeled supply is this HyperEVM deployment. At HyperEVM block 54769501 (2026-12-24T16:15:23Z) two RPC operators returned the same manager and a supply of 292,875.93 USDp.",
         "sources": [
           {
             "label": "DefiLlama parallel-usdp adapter (hyperliquid chain key)",
@@ -796,7 +796,8 @@
           }
         ],
         "contractAddress": "0xbe65f0f410a72bec163dc65d46c83699e957d588",
-        "observedAt": "2026-07-20"
+        "observedAt": "2026-12-24",
+        "observedBlock": 54769501
       }
     ]
   }
