@@ -6,7 +6,7 @@ import { join } from "node:path";
 
 import executionReviewRegistry from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import reserveBounds from "@shared/data/safety-score-v9/reserve-bound-facts-v1.json";
-import { currentOutsiderReach } from "@shared/lib/safety-score-v9/bridge-outsider-reach";
+import { compileBridgeReach } from "@shared/lib/safety-score-v9/bridge-outsider-reach";
 import { normalizeDeploymentId } from "@shared/types/deployment-id";
 import { compileReviewedControlScope, v1005ReviewIsCurrent, weightedReviewIsCurrent } from "@shared/lib/safety-score-v9/control-scope";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
@@ -510,7 +510,9 @@ describe("evidence family boundary parity with production resolvers (canonical r
         expect([row.source, expired(row.lastAdmittedSec), expired(row.lastAdmittedSec + 1)]).toEqual([row.source, false, true]);
       } else if (kind === "outsider-reach") {
         const profile = meta.bridgeRouteRisk!, control = profile.controls![Number(pointer[2])]!;
-        const current = (clockSec: number) => currentOutsiderReach(row.assetId, control, normalizeDeploymentId((record as { routeRef: string }).routeRef), clockSec) !== null;
+        const deploymentId = normalizeDeploymentId((record as { routeRef: string }).routeRef);
+        const current = (clockSec: number) => compileBridgeReach({ assetId: row.assetId, deploymentId, clockSec,
+          controls: [{ control, failureDomainKeys: ["bridge"] }], tokenShare: () => 0 })[0]!.mintShare !== null;
         expect([row.source, current(row.lastAdmittedSec), current(row.lastAdmittedSec + 1)]).toEqual([row.source, true, false]);
       } else {
         const current = (clockSec: number) => kind === "weighted-quorum"

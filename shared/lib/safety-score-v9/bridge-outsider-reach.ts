@@ -121,7 +121,7 @@ export const BRIDGE_ISSUER_SIGNERS: Readonly<Record<BridgeIssuerSigner, {
 type OutsiderReachRecord = NonNullable<BridgeRouteControl["outsiderReach"]>[number];
 
 /** The record that currently limits what this control counts for on one deployment. */
-export function currentOutsiderReach(
+function currentOutsiderReach(
   assetId: string,
   control: BridgeRouteControl,
   deploymentId: string,

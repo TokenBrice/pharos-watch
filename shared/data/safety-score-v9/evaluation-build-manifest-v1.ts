@@ -534,7 +534,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/bridge-outsider-reach.ts",
-      "sha256": "8b18b72e231fd6297ae4c0ea30988195cbd3b5cf9b8f09512e876751f01e9c27"
+      "sha256": "f853b4dbd340154904bfcc745fc889e1f86f0c8f32dfa4394f1de09656ac0a28"
     },
     {
       "path": "shared/lib/safety-score-v9/compile.ts",
@@ -1435,7 +1435,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-24-block-26699684-shock-coverage.json.gz"
     }
   ],
-  "digest": "2926dc4edcccf734e68cc8d6d9854ed1a84896acdf3ab138717b228fc46b5af2"
+  "digest": "c6ed079321a091c946f4f990d2390b0ec22b2f7fd19756283d6da12ee6a3df8a"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
