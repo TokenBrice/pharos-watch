@@ -16,40 +16,28 @@ describe("DEWSBadge", () => {
     expect(screen.getByText("Warning")).toBeTruthy();
   });
 
-  it("sets tooltip with score info", () => {
-    render(<DEWSBadge score={65} band="WARNING" />);
-    const el = screen.getByText("Warning");
-    expect(el.getAttribute("title")).toContain("65/100");
-  });
-
-  it("includes top signal in tooltip when signals provided", () => {
-    render(
-      <DEWSBadge
+  it.each([
+    ["sets tooltip with score info", () => <DEWSBadge score={65} band="WARNING" />, "65/100"],
+    ["includes top signal in tooltip when signals provided", () => <DEWSBadge
         score={65}
         band="WARNING"
         signals={{
           supply: { value: 80, available: true },
           velocity: { value: 40, available: true },
         }}
-      />,
-    );
-    const el = screen.getByText("Warning");
-    expect(el.getAttribute("title")).toContain("Supply Velocity");
-  });
-
-  it("ignores unavailable signals and picks from available ones", () => {
-    render(
-      <DEWSBadge
+      />, "Supply Velocity"],
+    // Only velocity is available; supply should not be the top signal
+    ["ignores unavailable signals and picks from available ones", () => <DEWSBadge
         score={65}
         band="WARNING"
         signals={{
           supply: { value: 80, available: false },
           velocity: { value: 40, available: true },
         }}
-      />,
-    );
+      />, "velocity"],
+  ] as const)("%s", (_title, badge, expected) => {
+    render(badge());
     const el = screen.getByText("Warning");
-    // Only velocity is available; supply should not be the top signal
-    expect(el.getAttribute("title")).toContain("velocity");
+    expect(el.getAttribute("title")).toContain(expected);
   });
 });

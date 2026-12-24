@@ -98,15 +98,14 @@ describe("ops admin proxy", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("returns 403 before proxying mutating requests without a same-origin Origin header", async () => {
-    const fetchSpy = noFetch(), res = await sendAuthed("api-keys/42/update", { method: "POST" });
-    expect([res.status, await res.json()]).toEqual([403, { error: "Forbidden" }]);
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it("returns 403 before proxying mutating requests with a foreign Origin header", async () => {
-    const fetchSpy = noFetch(), res = await sendAuthed("api-keys/42/update", { method: "POST", headers: { Origin: "https://evil.example" } });
-    expect([res.status, await res.json()]).toEqual([403, { error: "Forbidden" }]);
+  it.each([
+    ["returns 403 before proxying mutating requests without a same-origin Origin header", 403, () => sendAuthed("api-keys/42/update", { method: "POST" }), "Forbidden"],
+    ["returns 403 before proxying mutating requests with a foreign Origin header", 403, () => sendAuthed("api-keys/42/update", { method: "POST", headers: { Origin: "https://evil.example" } }), "Forbidden"],
+    ["rejects declared oversized request bodies before proxying", 413, () => onRequest(adminContext(streamedPost(["{}"], { "Content-Length": String(MAX_OPS_ADMIN_REQUEST_BODY_BYTES + 1) }))), "Request body too large"],
+    ["returns 500 when UI Access validation bindings are missing", 500, () => sendAuthed("status", undefined, { ...BASE_ENV, CF_ACCESS_OPS_UI_AUD: undefined }), "Ops UI Access validation is not configured"],
+  ] as const)("%s", async (_title, status, request, error) => {
+    const fetchSpy = noFetch(), res = await request();
+    expect([res.status, await res.json()]).toEqual([status, { error }]);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -135,12 +134,6 @@ describe("ops admin proxy", () => {
     const fetchSpy = opsApi.json("/api/api-keys/42/update", { ok: true });
     expect((await sendAuthed("api-keys/42/update", { method: "POST", headers: { Origin: OPS } })).status).toBe(200);
     expect(fetchSpy.getHistory()[0]).toMatchObject({ url: `${API}/api/api-keys/42/update`, method: "POST" });
-  });
-
-  it("rejects declared oversized request bodies before proxying", async () => {
-    const fetchSpy = noFetch(), res = await onRequest(adminContext(streamedPost(["{}"], { "Content-Length": String(MAX_OPS_ADMIN_REQUEST_BODY_BYTES + 1) })));
-    expect([res.status, await res.json()]).toEqual([413, { error: "Request body too large" }]);
-    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("keeps allowed request bodies streaming to the upstream", async () => {
@@ -195,26 +188,17 @@ describe("ops admin proxy", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("returns 500 when UI Access validation bindings are missing", async () => {
-    const fetchSpy = noFetch(), res = await sendAuthed("status", undefined, { ...BASE_ENV, CF_ACCESS_OPS_UI_AUD: undefined });
-    expect([res.status, await res.json()]).toEqual([500, { error: "Ops UI Access validation is not configured" }]);
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
   it("translates Cloudflare Access redirects to 502", async () => {
     opsApi.response("/api/status", new Response(null, { status: 302, headers: { Location: "https://pharos.cloudflareaccess.com/cdn-cgi/access/login" } }));
     const res = await sendAuthed("status");
     expect([res.status, await res.json()]).toEqual([502, { error: "Operator API upstream auth failed" }]);
   });
 
-  it("does not treat spoofed Cloudflare Access substrings as auth redirects", async () => {
-    opsApi.response("/api/status", new Response(null, { status: 302, headers: { Location: "https://example.com/login?next=pharos.cloudflareaccess.com" } }));
-    const res = await sendAuthed("status");
-    expect([res.status, res.headers.get("Location")]).toEqual([302, null]);
-  });
-
-  it("preserves malformed upstream redirect locations", async () => {
-    opsApi.response("/api/status", new Response(null, { status: 302, headers: { Location: "not a valid URL with pharos.cloudflareaccess.com" } }));
+  it.each([
+    ["does not treat spoofed Cloudflare Access substrings as auth redirects", "https://example.com/login?next=pharos.cloudflareaccess.com"],
+    ["preserves malformed upstream redirect locations", "not a valid URL with pharos.cloudflareaccess.com"],
+  ] as const)("%s", async (_title, location) => {
+    opsApi.response("/api/status", new Response(null, { status: 302, headers: { Location: location } }));
     const res = await sendAuthed("status");
     expect([res.status, res.headers.get("Location")]).toEqual([302, null]);
   });

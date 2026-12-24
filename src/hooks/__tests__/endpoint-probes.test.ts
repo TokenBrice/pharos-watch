@@ -61,17 +61,18 @@ describe("collectEndpointProbes", () => {
     expect(result[0]).not.toHaveProperty("semanticStatus");
   });
 
-  it("parses semantic probe routes via endpoint metadata", async () => {
+  it.each([
+    ["parses semantic probe routes via endpoint metadata", { status: 200 }, "degraded", "health", "Health cache is delayed.", "degraded", ["Health cache is delayed."]],
+    ["lets stale freshness Warning severity override healthy parsed semantics", { status: 200, headers: { Warning: '110 - "Response is stale (7200s old, max 900s)"' } }, "stale", "freshness", '110 - "Response is stale (7200s old, max 900s)"', "healthy", []],
+  ] as const)("%s", async (_title, init, semanticStatus, semanticScope, semanticDetail, status, warnings) => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
-          status: "degraded",
-          warnings: ["Health cache is delayed."],
+          status,
+          warnings,
           blacklist: { missingAmounts: 0, missingRatio: 0, recentMissingAmounts: 0 },
         }),
-        {
-          status: 200,
-        },
+        init,
       ),
     );
 
@@ -81,19 +82,19 @@ describe("collectEndpointProbes", () => {
       expect.objectContaining({
         path: "/api/health",
         status: 200,
-        semanticStatus: "degraded",
-        semanticScope: "health",
-        semanticDetail: "Health cache is delayed.",
+        semanticStatus,
+        semanticScope,
+        semanticDetail,
       }),
     );
   });
 
-  it("marks malformed semantic probe JSON as stale instead of transport-healthy", async () => {
+  it.each([
+    ["marks malformed semantic probe JSON as stale instead of transport-healthy", "not-json", { status: 200, headers: { "Content-Type": "application/json" } }, "Invalid JSON from health probe"],
+    ["refuses a healthy verdict from a health body with no gap evidence", JSON.stringify({ status: "healthy", warnings: [] }), { status: 200 }, "Invalid health probe response"],
+  ] as const)("%s", async (_title, body, init, error) => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response("not-json", {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
+      new Response(body, init),
     );
 
     const result = await collectEndpointProbes(["/api/health"]);
@@ -104,7 +105,7 @@ describe("collectEndpointProbes", () => {
         status: 200,
         semanticStatus: "stale",
         semanticScope: "health",
-        error: "Invalid JSON from health probe",
+        error,
       }),
     );
   });
@@ -121,24 +122,6 @@ describe("collectEndpointProbes", () => {
         semanticStatus: "stale",
         semanticScope: "health",
         semanticDetail: "Response did not match the health probe contract.",
-        error: "Invalid health probe response",
-      }),
-    );
-  });
-
-  it("refuses a healthy verdict from a health body with no gap evidence", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ status: "healthy", warnings: [] }), { status: 200 }),
-    );
-
-    const result = await collectEndpointProbes(["/api/health"]);
-
-    expect(result[0]).toEqual(
-      expect.objectContaining({
-        path: "/api/health",
-        status: 200,
-        semanticStatus: "stale",
-        semanticScope: "health",
         error: "Invalid health probe response",
       }),
     );
@@ -250,36 +233,6 @@ describe("collectEndpointProbes", () => {
         semanticStatus,
         semanticScope: "freshness",
         semanticDetail: warning,
-      }),
-    );
-  });
-
-  it("lets stale freshness Warning severity override healthy parsed semantics", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          status: "healthy",
-          warnings: [],
-          blacklist: { missingAmounts: 0, missingRatio: 0, recentMissingAmounts: 0 },
-        }),
-        {
-          status: 200,
-          headers: {
-            Warning: '110 - "Response is stale (7200s old, max 900s)"',
-          },
-        },
-      ),
-    );
-
-    const result = await collectEndpointProbes(["/api/health"]);
-
-    expect(result[0]).toEqual(
-      expect.objectContaining({
-        path: "/api/health",
-        status: 200,
-        semanticStatus: "stale",
-        semanticScope: "freshness",
-        semanticDetail: '110 - "Response is stale (7200s old, max 900s)"',
       }),
     );
   });

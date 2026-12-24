@@ -49,12 +49,15 @@ describe("selectHomepageHeroSnapshot", () => {
   const nowMs = Date.parse("2026-08-22T12:00:00.000Z");
   const fallbackSnapshot = snapshot("2026-08-22T00:00:00.000Z", 100);
 
-  it("prefers live data over a fresh static fallback", () => {
-    const liveSnapshot = snapshot("2026-08-22T11:45:00.000Z", 200);
+  it.each([
+    ["prefers live data over a fresh static fallback", "2026-08-22T11:45:00.000Z", "live"],
+    ["retains an old successful generation without selecting it as live", "2020-01-01T00:00:00Z", "retained"],
+  ] as const)("%s", (_title, generatedAt, source) => {
+    const liveSnapshot = snapshot(generatedAt, 200);
 
     expect(selectHomepageHeroSnapshot({ liveSnapshot, fallbackSnapshot, nowMs })).toEqual({
       status: "available",
-      source: "live",
+      source,
       snapshot: liveSnapshot,
     });
   });
@@ -93,12 +96,6 @@ describe("selectHomepageHeroSnapshot", () => {
       })).toEqual({ status: "unavailable", source: "unavailable", snapshot: null });
     },
   );
-  it("retains an old successful generation without selecting it as live", () => {
-    const liveSnapshot = snapshot("2020-01-01T00:00:00Z", 200);
-    expect(selectHomepageHeroSnapshot({ liveSnapshot, fallbackSnapshot, nowMs })).toEqual({
-      status: "available", source: "retained", snapshot: liveSnapshot,
-    });
-  });
 
   it("retains figures without inventing an as-of date when producer time is absent", () => {
     const liveSnapshot = buildLiveHomepageHeroSnapshot({

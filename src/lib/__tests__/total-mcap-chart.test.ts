@@ -143,30 +143,17 @@ describe("buildTotalMcapChartRows", () => {
     expect(rows.map((row) => row.total)).toEqual([110, 153]);
   });
 
-  it("sorts history and includes a snapshot exactly at the chart timestamp", () => {
+  it.each([
+    ["sorts history and includes a snapshot exactly at the chart timestamp", null, 100, () => [historyPoint(200, 80), historyPoint(100, 30), historyPoint(90, 10)], () => []],
+    ["withholds an unexplained negative residual without changing the observed cohorts or total", 0, 20, () => [historyPoint(100, 30)], () => [historyPoint(100, 0)]],
+  ] as const)("%s", (_title, others, total, usdtHistory, otherHistory) => {
     expect(buildTotalMcapChartRows(
-      [{ date: 100, totalCirculatingUSD: { peggedUSD: 100 } }],
+      [{ date: 100, totalCirculatingUSD: { peggedUSD: total } }],
       {
-        usdtHistory: [
-          historyPoint(200, 80),
-          historyPoint(100, 30),
-          historyPoint(90, 10),
-        ],
-        usdcHistory: [], usdsHistory: [], daiHistory: [],
+        usdtHistory: usdtHistory(),
+        usdcHistory: otherHistory(), usdsHistory: otherHistory(), daiHistory: otherHistory(),
       },
-    )).toEqual([{ ts: 100000, usdt: 30, usdc: null, sky: null, others: null, nonUsd: 0, total: 100 }]);
-  });
-
-  it("withholds an unexplained negative residual without changing the observed cohorts or total", () => {
-    expect(buildTotalMcapChartRows(
-      [{ date: 100, totalCirculatingUSD: { peggedUSD: 20 } }],
-      {
-        usdtHistory: [historyPoint(100, 30)],
-        usdcHistory: [historyPoint(100, 0)],
-        usdsHistory: [historyPoint(100, 0)],
-        daiHistory: [historyPoint(100, 0)],
-      },
-    )).toEqual([{ ts: 100000, usdt: 30, usdc: 0, sky: 0, others: null, nonUsd: 0, total: 20 }]);
+    )).toEqual([{ ts: 100000, usdt: 30, usdc: others, sky: others, others: null, nonUsd: 0, total }]);
   });
 
   const observedZero = [historyPoint(100, 0)];

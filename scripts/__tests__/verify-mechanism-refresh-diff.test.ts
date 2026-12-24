@@ -113,10 +113,14 @@ describe("mechanism refresh branch lifecycle", () => {
     expect(run).not.toHaveBeenCalledWith("git", checkoutMainArgs);
   });
 
-  it("refuses an orphaned branch without a merged PR", () => {
-    const run = branchRunner({ history: [], mergedHeads: [] });
-    expect(() => verifyMechanismRefresh({ asset, stage: "prepare-branch" }, { repository, run }))
-      .toThrow("Unowned mechanism refresh history");
+  it.each([
+    ["refuses an orphaned branch without a merged PR", "Unowned mechanism refresh history", { history: [], mergedHeads: [] }, "prepare-branch" as const],
+    ["never cleans up on a failed ancestry inspection", "Unowned mechanism refresh history", { ancestorStatus: 128 }, "prepare-branch" as const],
+    ["refuses an open PR whose remote branch is missing", "Inconsistent mechanism refresh branch", { history: [{ state: "OPEN", mergedAt: null }], remoteStatus: 2 }, "validate-branch" as const],
+  ])("%s", (_title, error, state, stage) => {
+    const run = branchRunner(state);
+    expect(() => verifyMechanismRefresh({ asset, stage }, { repository, run }))
+      .toThrow(error);
     expect(run).not.toHaveBeenCalledWith("gh", deleteArgs);
   });
 
@@ -134,13 +138,6 @@ describe("mechanism refresh branch lifecycle", () => {
     const run = branchRunner({ history: [{ state: "OPEN", mergedAt: null }, { state: "OPEN", mergedAt: null }] });
     expect(() => verifyMechanismRefresh({ asset, stage }, { repository, run }))
       .toThrow("Ambiguous mechanism refresh PR");
-    expect(run).not.toHaveBeenCalledWith("gh", deleteArgs);
-  });
-
-  it("refuses an open PR whose remote branch is missing", () => {
-    const run = branchRunner({ history: [{ state: "OPEN", mergedAt: null }], remoteStatus: 2 });
-    expect(() => verifyMechanismRefresh({ asset, stage: "validate-branch" }, { repository, run }))
-      .toThrow("Inconsistent mechanism refresh branch");
     expect(run).not.toHaveBeenCalledWith("gh", deleteArgs);
   });
 
@@ -163,15 +160,11 @@ describe("mechanism refresh branch lifecycle", () => {
     expect(run).not.toHaveBeenCalledWith("gh", deleteArgs);
   });
 
-  it("prepares a first refresh with no branch or PR history", () => {
-    const run = branchRunner({ remoteStatus: 2, history: [] });
-    verifyMechanismRefresh({ asset, stage: "prepare-branch" }, { repository, run });
-    expect(run).toHaveBeenCalledWith("git", checkoutMainArgs);
-    expect(run).not.toHaveBeenCalledWith("gh", deleteArgs);
-  });
-
-  it("resets an ancestor branch from main without needing squash-merge cleanup", () => {
-    const run = branchRunner({ ancestorStatus: 0 });
+  it.each([
+    ["prepares a first refresh with no branch or PR history", { remoteStatus: 2, history: [] }],
+    ["resets an ancestor branch from main without needing squash-merge cleanup", { ancestorStatus: 0 }],
+  ])("%s", (_title, state) => {
+    const run = branchRunner(state);
     verifyMechanismRefresh({ asset, stage: "prepare-branch" }, { repository, run });
     expect(run).toHaveBeenCalledWith("git", checkoutMainArgs);
     expect(run).not.toHaveBeenCalledWith("gh", deleteArgs);
@@ -185,12 +178,5 @@ describe("mechanism refresh branch lifecycle", () => {
     const run = branchRunner(options);
     expect(() => verifyMechanismRefresh({ asset, stage: "prepare-branch" }, { repository, run })).toThrow(error);
     expect(run).not.toHaveBeenCalledWith("git", checkoutMainArgs);
-  });
-
-  it("never cleans up on a failed ancestry inspection", () => {
-    const run = branchRunner({ ancestorStatus: 128 });
-    expect(() => verifyMechanismRefresh({ asset, stage: "prepare-branch" }, { repository, run }))
-      .toThrow("Unowned mechanism refresh history");
-    expect(run).not.toHaveBeenCalledWith("gh", deleteArgs);
   });
 });
