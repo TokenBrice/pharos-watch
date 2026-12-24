@@ -6323,6 +6323,127 @@
         "location": "https://api-polygon-mainnet.n.dwellir.com eth_getTransactionReceipt at 98358967 (0x08fc6d6b31b921f7c438d0d1e9bec5df80f688603c20cfc04d521e54a49597ce, 2026-12-02T20:38:55Z)",
         "excerpt": "BridgeDeposit emitted RoleGranted for BRIDGE_OPERATOR_ROLE to 0xb7747743042d3b14d4344f17cbec9db0da771f8d by administrator Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68."
       }
+    },
+    {
+      "_order": 3606,
+      "id": "source:cef28c1e83ac7477d0560b3b",
+      "value": {
+        "label": "Issuer incident announcement and unaffected disposition",
+        "url": "https://x.com/tori_finance/status/2091481346849857639",
+        "observedAt": "2026-10-15T14:44:47.381Z",
+        "location": "integration/incident-refresh/tori-unaffected-capture.json; retrieved source text",
+        "excerpt": "August23 statement: Term Finance was exploited; Tori is not affected, trUSD and strUSD had zero exposure and all operations continue as normal. This is an explicit unaffected disposition for another protocol, not an absence guarantee."
+      }
+    },
+    {
+      "_order": 4957,
+      "id": "source:480b4e6239f831e7d3a8bf43",
+      "value": {
+        "label": "DefiLlama hacks feed",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-24T12:03:46Z",
+        "location": "1,441 records through 2026-12-22, SHA-256 272b6199a6c7f40274918920f186d7657b9cb5db7939d0042184bc3ae9f7385b",
+        "excerpt": "Searched all records for Yuzu, yzUSD, syzUSD, trUSD, strUSD, Tori, JAAA, JTRSY, Anemoy, Janus Henderson, Centrifuge and Chainlink CCIP. No record concerns these assets or their bridges. The word tori matched only unrelated words. The newest LayerZero rows are CyberConnect (2026-11-21) and ApeChain Bridge (2026-12-02), which are other applications."
+      }
+    },
+    {
+      "_order": 4958,
+      "id": "source:c186271bf25b89ae670776e8",
+      "value": {
+        "label": "Rekt incident leaderboard",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-12-24T12:03:46Z",
+        "location": "All 339 entries",
+        "excerpt": "No Yuzu, Tori, Anemoy, Janus Henderson, Centrifuge or Chainlink CCIP entry. Provider mentions concern KelpDAO, ApeCoin, Secret Network, GriffinAI and Initia."
+      }
+    },
+    {
+      "_order": 4959,
+      "id": "source:33edb438dde24377d4e6c625",
+      "value": {
+        "label": "Chainlink CCIP security advisories",
+        "url": "https://api.github.com/repos/smartcontractkit/chainlink-ccip/security-advisories",
+        "observedAt": "2026-12-24T12:03:46Z",
+        "location": "GitHub public repository advisories",
+        "excerpt": "The public API returned an empty array. This search covers published repository advisories only."
+      }
+    },
+    {
+      "_order": 4968,
+      "id": "source:b5dca214720c1eecd7124b9d",
+      "value": {
+        "label": "Tori security overview",
+        "url": "https://docs.tori.finance/security/overview.md",
+        "observedAt": "2026-12-24T12:31:24Z",
+        "location": "Whole page",
+        "excerpt": "Describes the incident response process. It reports no incident, pause or suspension."
+      }
+    },
+    {
+      "_order": 4969,
+      "id": "source:94f59c736534b1a99d2b15c8",
+      "value": {
+        "label": "Tori contract list",
+        "url": "https://docs.tori.finance/resources/contracts.md",
+        "observedAt": "2026-12-24T12:31:24Z",
+        "location": "trUSD and strUSD token and Chainlink CCIP pool addresses",
+        "excerpt": "The listed Ethereum and Monad token and pool addresses match the contracts read onchain."
+      }
+    },
+    {
+      "_order": 4980,
+      "id": "source:5e61340e6d7f2cca0b1df319",
+      "value": {
+        "label": "Centrifuge governance forum",
+        "url": "https://gov.centrifuge.io/latest.json",
+        "observedAt": "2026-12-24T12:31:23Z",
+        "location": "First 30 topics, latest post 2026-12-11",
+        "excerpt": "No topic reports a security incident or a bridge pause."
+      }
+    },
+    {
+      "_order": 4981,
+      "id": "source:9cb5967cf2d69794a85ff27b",
+      "value": {
+        "label": "Centrifuge protocol v3.3.0 release",
+        "url": "https://github.com/centrifuge/protocol/releases/tag/v3.3.0",
+        "observedAt": "2026-12-24T12:31:25Z",
+        "location": "Release notes, 2026-09-29",
+        "excerpt": "Adds a circuit breaker that can pause and rate-limit share transfers from each origin chain. The notes describe a design change and no incident."
+      }
+    },
+    {
+      "_order": 4982,
+      "id": "source:cfd602ae1901ea059c3d291e",
+      "value": {
+        "label": "LayerZero V2 security advisories",
+        "url": "https://api.github.com/repos/LayerZero-Labs/LayerZero-v2/security-advisories",
+        "observedAt": "2026-12-24T12:03:46Z",
+        "location": "GitHub public repository advisories",
+        "excerpt": "The public API returned an empty array. This search covers published repository advisories only."
+      }
+    },
+    {
+      "_order": 4983,
+      "id": "source:b6a47cdde74d757a0ba262d8",
+      "value": {
+        "label": "Centrifuge protocol security advisories",
+        "url": "https://api.github.com/repos/centrifuge/protocol/security-advisories",
+        "observedAt": "2026-12-24T12:03:46Z",
+        "location": "GitHub public repository advisories",
+        "excerpt": "The public API returned an empty array. This search covers published repository advisories only."
+      }
+    },
+    {
+      "_order": 4447,
+      "id": "source:ed2734fee8440b7818acf51a",
+      "value": {
+        "label": "LayerZero Labs KelpDAO incident report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-12-12T11:29:44.910Z",
+        "location": "May 20, 2026 executive summary",
+        "excerpt": "The March 6 intrusion compromised LayerZero Labs verification. The April 18 forged message affected the single-verifier KelpDAO rsETH application. LayerZero explicitly excluded other applications, transactions and channels."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -8115,6 +8236,69 @@
         "kind": "issuer-status",
         "url": "https://status.ripio.com/incidents/5npckj45447g",
         "finding": "The resolved Polygon withdrawal interruption predates both token deployments. No cited notice identifies impaired bridge supply. The open Celo deposit alert covers a separate network."
+      }
+    },
+    {
+      "_order": 2658,
+      "id": "surface:1fa1ba7d44655e2dff0c73db",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,441 records through 2026-12-22 were searched for the issuer, the asset and the bridge provider. No matching incident."
+      }
+    },
+    {
+      "_order": 2659,
+      "id": "surface:7af5a9403e12671739301437",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "All 339 entries were searched for the issuer, the asset and the bridge provider. No matching incident."
+      }
+    },
+    {
+      "_order": 2660,
+      "id": "surface:a5d8455a62f049b32373c0c8",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.github.com/repos/smartcontractkit/chainlink-ccip/security-advisories",
+        "finding": "No published Chainlink CCIP advisory on 2026-12-24."
+      }
+    },
+    {
+      "_order": 2665,
+      "id": "surface:7c0b95fc0e4e09eb67391702",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.tori.finance/security/overview.md",
+        "finding": "The security overview and contract list were read on 2026-12-24. They report no bridge incident, pause or suspension. Tori said in August 2026 that the Term Finance exploit did not affect trUSD or strUSD."
+      }
+    },
+    {
+      "_order": 2666,
+      "id": "surface:57c7cc27eb803938c7ba5010",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://gateway.tenderly.co/public/mainnet",
+        "finding": "All token and pool events in the 50,000 Ethereum blocks before the pinned block were ordinary use. No pause, upgrade, role, ownership or limit change."
+      }
+    },
+    {
+      "_order": 2667,
+      "id": "surface:99c1d88599b4d08c5474f4b3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monad.gateway.tenderly.co",
+        "finding": "All token and pool events in the 600,000 Monad blocks before the pinned block were ordinary use. No pause, upgrade, role, ownership or limit change."
+      }
+    },
+    {
+      "_order": 2669,
+      "id": "surface:9880ba8fb031f1c7793b1440",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.github.com/repos/centrifuge/protocol/security-advisories",
+        "finding": "No published Centrifuge protocol advisory on 2026-12-24."
       }
     }
   ]

@@ -1161,12 +1161,16 @@
           "controlRef": "FRNT ethereum native minter",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified native minter?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Ethereum block 26699888, 2026-12-24T11:18:23Z, two RPC operators: still MINTER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://etherscan.io/block/26699888"
             }
           ]
         },
@@ -1174,12 +1178,16 @@
           "controlRef": "FRNT ethereum role administrator",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified role administrator?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Ethereum block 26699888, 2026-12-24T11:18:23Z, two RPC operators: still DEFAULT_ADMIN_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://etherscan.io/block/26699888"
             }
           ]
         },
@@ -1187,12 +1195,16 @@
           "controlRef": "FRNT ethereum UUPS upgrader",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified mint-logic upgrader?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Ethereum block 26699888, 2026-12-24T11:18:23Z, two RPC operators: still UPGRADER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://etherscan.io/block/26699888"
             }
           ]
         },
@@ -1200,12 +1212,16 @@
           "controlRef": "FRNT avalanche native minter",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified native minter?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Avalanche block 103970685, 2026-12-24T11:27:19Z, two RPC operators: still MINTER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://snowtrace.io/block/103970685"
             }
           ]
         },
@@ -1213,12 +1229,16 @@
           "controlRef": "FRNT avalanche role administrator",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified role administrator?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Avalanche block 103970685, 2026-12-24T11:27:19Z, two RPC operators: still DEFAULT_ADMIN_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://snowtrace.io/block/103970685"
             }
           ]
         },
@@ -1226,12 +1246,16 @@
           "controlRef": "FRNT avalanche UUPS upgrader",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified mint-logic upgrader?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Avalanche block 103970685, 2026-12-24T11:27:19Z, two RPC operators: still UPGRADER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://snowtrace.io/block/103970685"
             }
           ]
         },
@@ -1239,12 +1263,16 @@
           "controlRef": "FRNT base native minter",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified native minter?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Base block 74603977, 2026-12-24T11:19:31Z, two RPC operators: still MINTER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://basescan.org/block/74603977"
             }
           ]
         },
@@ -1252,12 +1280,16 @@
           "controlRef": "FRNT base role administrator",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified role administrator?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Base block 74603977, 2026-12-24T11:19:31Z, two RPC operators: still DEFAULT_ADMIN_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://basescan.org/block/74603977"
             }
           ]
         },
@@ -1265,12 +1297,16 @@
           "controlRef": "FRNT base UUPS upgrader",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified mint-logic upgrader?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Base block 74603977, 2026-12-24T11:19:31Z, two RPC operators: still UPGRADER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://basescan.org/block/74603977"
             }
           ]
         },
@@ -1278,12 +1314,16 @@
           "controlRef": "FRNT polygon native minter",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified native minter?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Polygon block 99603757, 2026-12-24T11:19:24Z, two RPC operators: still MINTER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://polygonscan.com/block/99603757"
             }
           ]
         },
@@ -1291,12 +1331,16 @@
           "controlRef": "FRNT polygon role administrator",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified role administrator?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Polygon block 99603757, 2026-12-24T11:19:24Z, two RPC operators: still DEFAULT_ADMIN_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://polygonscan.com/block/99603757"
             }
           ]
         },
@@ -1304,12 +1348,16 @@
           "controlRef": "FRNT polygon UUPS upgrader",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified mint-logic upgrader?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Polygon block 99603757, 2026-12-24T11:19:24Z, two RPC operators: still UPGRADER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://polygonscan.com/block/99603757"
             }
           ]
         },
@@ -1317,12 +1365,16 @@
           "controlRef": "FRNT arbitrum native minter",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified native minter?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Arbitrum block 536267475, 2026-12-24T11:19:29Z, two RPC operators: still MINTER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://arbiscan.io/block/536267475"
             }
           ]
         },
@@ -1330,12 +1382,16 @@
           "controlRef": "FRNT arbitrum role administrator",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified role administrator?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Arbitrum block 536267475, 2026-12-24T11:19:29Z, two RPC operators: still DEFAULT_ADMIN_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://arbiscan.io/block/536267475"
             }
           ]
         },
@@ -1343,12 +1399,16 @@
           "controlRef": "FRNT arbitrum UUPS upgrader",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified mint-logic upgrader?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Arbitrum block 536267475, 2026-12-24T11:19:29Z, two RPC operators: still UPGRADER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://arbiscan.io/block/536267475"
             }
           ]
         },
@@ -1356,12 +1416,16 @@
           "controlRef": "FRNT optimism native minter",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified native minter?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Optimism block 161256192, 2026-12-24T11:19:21Z, two RPC operators: still MINTER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://optimistic.etherscan.io/block/161256192"
             }
           ]
         },
@@ -1369,12 +1433,16 @@
           "controlRef": "FRNT optimism role administrator",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified role administrator?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Optimism block 161256192, 2026-12-24T11:19:21Z, two RPC operators: still DEFAULT_ADMIN_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://optimistic.etherscan.io/block/161256192"
             }
           ]
         },
@@ -1382,12 +1450,16 @@
           "controlRef": "FRNT optimism UUPS upgrader",
           "question": "What independently evidenced HSM signing quorum, operator independence and key-recovery policy governs this identified mint-logic upgrader?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             {
               "label": "Commission Fireblocks HSM disclosure",
               "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+            },
+            {
+              "label": "Optimism block 161256192, 2026-12-24T11:19:21Z, two RPC operators: still UPGRADER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.",
+              "url": "https://optimistic.etherscan.io/block/161256192"
             }
           ]
         },

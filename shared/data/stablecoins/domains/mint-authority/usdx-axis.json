@@ -153,25 +153,26 @@
           "controlRef": "Axis governance Safe native issuance administration",
           "question": "Axis discloses geographically distributed internal/external signers and cold hardware-wallet custody for the governance Safe. What controller-specific approval policy, signer-to-organization separation and recovery arrangements establish independent authorization? Hardware-wallet custody is disclosed but is not an MPC or HSM attestation.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-05",
-          "reviewer": "K07 primary-source custody and residual-policy review",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             { "label": "Exact Safe and observed quorum", "url": "https://etherscan.io/address/0xdeb538917b1c1ae6b81550a6c42a66d818cc6d6d" },
             { "label": "Disclosed geographic separation and hardware-wallet custody", "url": "https://docs.axis.to/backing-reserves-and-transparency/security.md" },
-            { "label": "Pinned complete role and Safe observation", "url": "https://etherscan.io/block/26110188" }
+            { "label": "Ethereum block 26699888, 2026-12-24T11:18:23Z, two RPC operators: still DEFAULT_ADMIN_ROLE, MARKET_ROLE; 3-of-6 Safe with the same owners, no modules, no guard. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.", "url": "https://etherscan.io/block/26699888" }
           ]
         },
         {
           "controlRef": "Axis published mint operator",
           "question": "The exact mint operator is disclosed as KMS-secured, and Axis says key material is managed with AWS KMS. Is this operator's signing key a non-exportable asymmetric KMS key used through KMS Sign, or an equivalently HSM-resident key, rather than exportable data-key material? What controller-specific signing/approval policy, operator independence and recovery arrangements govern it? Naming KMS alone establishes neither HSM key residency nor independent authorization or a signing threshold.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-05",
-          "reviewer": "AxisFix primary-source custody residency review",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
             { "label": "Published Axis operator and KMS disclosure", "url": "https://docs.axis.to/reference/contract-addresses.md" },
             { "label": "Axis AWS KMS key-management disclosure", "url": "https://docs.axis.to/backing-reserves-and-transparency/security.md" },
             { "label": "AWS KMS data-key pairs can return plaintext private keys for outside signing", "url": "https://docs.aws.amazon.com/kms/latest/APIReference/API_GenerateDataKeyPair.html" },
-            { "label": "Native mint operator permissions", "url": "https://docs.axis.to/reference/access-control.md" }
+            { "label": "Native mint operator permissions", "url": "https://docs.axis.to/reference/access-control.md" },
+            { "label": "Ethereum block 26699621, 2026-12-24T10:24:23Z, two RPC operators: still holds MINT_OPERATOR_ROLE on the USDx market contract; no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.", "url": "https://etherscan.io/block/26699621" }
           ]
         }
       ]

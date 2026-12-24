@@ -51,42 +51,28 @@ export interface ReviewedSupplyValueRebaseline {
 
 export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueRebaseline[] = [
   {
-    stablecoinId: "eurcv-societe-generale-forge",
-    baselineUsd: 712_524_272,
-    reviewedAt: Date.UTC(2026, 11, 16, 22, 35) / 1000,
-    expiresAt: Date.UTC(2026, 11, 30, 22, 35) / 1000,
-    evidenceUrls: [
-      "https://etherscan.io/tx/0xa0edc85cb7bbc6a61925c4291376de2f34790562b1e75fdcc41e84f09b986853",
-      "https://etherscan.io/tx/0x9b087f807675c85f04a3ff59ee3c29044b51525058f0d57a24dcde19b120988d",
-      "https://etherscan.io/tx/0xd7a3d9ccd5d19844aa89e44359842dc9936263aa53a8d813a5a897a864f048a8",
-      "https://www.sgforge.com/product/coinvertible/",
-    ],
-    reason: "Reviewed 2026-12-16 22:35 UTC. Genuine issuance, not double-counting: three Ethereum mints totaled €500M, bringing Ethereum block 26,645,902 to 640.518M EURCV. Combined with XRPL (10M), Stellar (15.031M), and Solana (2.474M), on-chain stock totals €668.023M (consistent with SG-FORGE's €670.242M figure; CoinGecko lags). Matches the live $712,524,272 onchain-total-supply publication.",
-  },
-  {
     stablecoinId: "sparkusdc-spark",
-    baselineUsd: 21_016_944.94,
-    reviewedAt: Date.UTC(2026, 11, 19, 13, 3) / 1000,
-    expiresAt: Date.UTC(2027, 0, 2, 13, 3) / 1000,
+    baselineUsd: 3_139_165.88,
+    reviewedAt: Date.UTC(2026, 11, 24, 11, 49) / 1000,
+    expiresAt: Date.UTC(2027, 0, 7, 11, 49) / 1000,
     evidenceUrls: [
       "https://basescan.org/address/0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a#readContract",
-      "https://basescan.org/block/71349800",
-      "https://basescan.org/block/72469627",
-      "https://api.pharos.watch/api/stablecoins",
+      "https://basescan.org/block/74612805",
+      "https://pharos.watch/stablecoin/sparkusdc-spark/",
     ],
-    reason: "Re-reviewed 2026-12-19 13:03 UTC. The single Base vault contracted after the December deposits. Between blocks 71,349,800 (Dec 16 22:32:15 UTC) and 72,469,627 (Dec 19 12:45:01 UTC), totalSupply fell from 25,579,736 to 19,271,881 shares and totalAssets from 27,895,418 to 21,022,969 USDC. The underlying stayed Base USDC and convertToAssets(1e18) rose from 1.090527 to 1.090862 USDC. The published $21,016,944.94 uses the same share count and a $1.090550 valuation. This supersedes the $27.88M review and the held $3.28M pre-deposit comparison.",
+    reason: "Re-reviewed 2026-12-24 11:49 UTC. The December deposits left the single Base vault again. At block 74612805 (11:48:56 UTC, 0x9a47977b89578d6775cf2e2e378cbc64144451a2faa027f6a318d97a25ce3632), three RPC operators read 2,876,124 shares and 3,139,166 USDC of totalAssets, down from 19,271,881 shares and 21,022,969 USDC on Dec 19. convertToAssets(1e18) is 1.091456 USDC, so the share price did not fall. Pharos publishes $3.14M. This supersedes the $21.02M review.",
   },
   {
     stablecoinId: "eusd-own",
     baselineUsd: 9_793.95,
-    reviewedAt: Date.UTC(2026, 11, 24, 10, 35) / 1000,
-    expiresAt: Date.UTC(2027, 0, 7, 10, 35) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 24, 11, 49) / 1000,
+    expiresAt: Date.UTC(2027, 0, 7, 11, 49) / 1000,
     evidenceUrls: [
       "https://stablecoins.llama.fi/stablecoin/484",
       "https://api.coingecko.com/api/v3/coins/own-eusd",
       "https://github.com/own-protocol/own-v2/blob/main/docs/contracts-robinhood.md",
     ],
-    reason: "Re-reviewed 2026-12-24 10:35 UTC (#2705). Supply kept falling after the 18,134.13 review: DefiLlama 484 shows 15,794 on 2026-12-20, 11,901 on 2026-12-22 and 9,794 on 2026-12-23. Robinhood Chain block 145575808 (2026-12-24T10:35:31Z, hash 0x1eb6b5a326285ba92c1783509fe9d4c319f31e5e9a1d11bdd8784d46d21cedb6) reads totalSupply() = 9,793.945467230751 eUSD on 0x8b84d644cecaee6d21373f37e1ba00f85ed7cdb7, the same on the Robinhood and PublicNode endpoints. CoinGecko own-eusd shows a $9,793.48 market cap at $0.999952.",
+    reason: "Re-reviewed 2026-12-24 11:49 UTC (#2705). More eUSD was burned on Robinhood Chain. Block 145613164 (11:48:56 UTC, 0xe6fcbbffaa5ef44bcb3e03fb28c77779e21d15e20733e15724db71a61c1ac24f) reads totalSupply() = 9,793.945467230751 eUSD on 0x8b84d644cecaee6d21373f37e1ba00f85ed7cdb7, down from 18,134.13 on Dec 18; a second RPC operator returned the same supply eleven blocks later, and block 145575808 (10:35:31 UTC) had it already. DefiLlama 484 showed 15,794 on Dec 20 and 11,901 on Dec 22. Matches DefiLlama 484 ($9,793.95) and CoinGecko own-eusd ($9,793.48).",
   },
 ];
 

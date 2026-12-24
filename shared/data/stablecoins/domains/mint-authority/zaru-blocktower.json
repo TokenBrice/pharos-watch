@@ -228,29 +228,49 @@
           "controlRef": "Solana Token-2022 mint authority",
           "question": "Which independently verifiable human-independence, HSM/key-custody and signing-policy arrangements protect the identified ordinary Solana mint signer? Issuer HSM and multisig claims do not establish a native enforced quorum.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03", "reviewer": "Pharos refinement Refine02 primary-source and RPC review",
-          "sources": [{"label": "ZARU whitepaper custody claims", "url": "https://zaru.network/blog/zar-universal-white-paper"}, {"label": "Exact native mint authority", "url": "https://solscan.io/token/2WvREMqcoxtGuKTyyuzVMH7xDkeH8mY6phduvUofPRXN"}]
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
+          "sources": [
+            {"label": "ZARU whitepaper custody claims", "url": "https://zaru.network/blog/zar-universal-white-paper"},
+            {"label": "Exact native mint authority", "url": "https://solscan.io/token/2WvREMqcoxtGuKTyyuzVMH7xDkeH8mY6phduvUofPRXN"},
+            {"label": "Solana slot 485381708, 2026-12-24T11:28:36Z, two RPC operators: sole mint and freeze authority is still this account, an ordinary system account. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.", "url": "https://solscan.io/block/485381708"}
+          ]
         },
         {
           "controlRef": "ethereum MINTER_ROLE and role administrator",
           "question": "Which independently verifiable human-independence, HSM/key-custody and signing-policy arrangements protect the identified Ethereum issuer EOA's mint, role-administration and upgrade powers?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03", "reviewer": "Pharos refinement Refine02 primary-source and RPC review",
-          "sources": [{"label": "ZARU whitepaper custody claims", "url": "https://zaru.network/blog/zar-universal-white-paper"}, {"label": "Exact Ethereum role-controlled token", "url": "https://etherscan.io/address/0xe205b4e7ac03e3f7b2060c3edf2171aa7126c0d5"}]
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
+          "sources": [
+            {"label": "ZARU whitepaper custody claims", "url": "https://zaru.network/blog/zar-universal-white-paper"},
+            {"label": "Exact Ethereum role-controlled token", "url": "https://etherscan.io/address/0xe205b4e7ac03e3f7b2060c3edf2171aa7126c0d5"},
+            {"label": "Ethereum block 26699888, 2026-12-24T11:18:23Z, two RPC operators: still DEFAULT_ADMIN_ROLE, MINTER_ROLE, UPGRADER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.", "url": "https://etherscan.io/block/26699888"}
+          ]
         },
         {
           "controlRef": "base MINTER_ROLE and role administrator",
           "question": "Which independently verifiable human-independence, HSM/key-custody and signing-policy arrangements protect the identified Base issuer EOA's mint, role-administration and upgrade powers?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03", "reviewer": "Pharos refinement Refine02 primary-source and RPC review",
-          "sources": [{"label": "ZARU whitepaper custody claims", "url": "https://zaru.network/blog/zar-universal-white-paper"}, {"label": "Exact Base role-controlled token", "url": "https://basescan.org/address/0xe205b4e7ac03e3f7b2060c3edf2171aa7126c0d5"}]
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
+          "sources": [
+            {"label": "ZARU whitepaper custody claims", "url": "https://zaru.network/blog/zar-universal-white-paper"},
+            {"label": "Exact Base role-controlled token", "url": "https://basescan.org/address/0xe205b4e7ac03e3f7b2060c3edf2171aa7126c0d5"},
+            {"label": "Base block 74603977, 2026-12-24T11:19:31Z, two RPC operators: still DEFAULT_ADMIN_ROLE, MINTER_ROLE, UPGRADER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.", "url": "https://basescan.org/block/74603977"}
+          ]
         },
         {
           "controlRef": "arc MINTER_ROLE and role administrator",
           "question": "Which independently verifiable human-independence, HSM/key-custody and signing-policy arrangements protect the identified Arc issuer EOA's mint, role-administration and upgrade powers? The complete on-chain role census does not establish signing-policy independence.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03", "reviewer": "Pharos refinement Refine02 primary-source and RPC review",
-          "sources": [{"label": "ZARU whitepaper custody claims", "url": "https://zaru.network/blog/zar-universal-white-paper"}, {"label": "Exact Arc role-controlled token", "url": "https://explorer.arc.io/address/0xe205b4e7ac03e3f7b2060c3edf2171aa7126c0d5"}]
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos #945 control review 2026-12-24",
+          "sources": [
+            {"label": "ZARU whitepaper custody claims", "url": "https://zaru.network/blog/zar-universal-white-paper"},
+            {"label": "Exact Arc role-controlled token", "url": "https://explorer.arc.io/address/0xe205b4e7ac03e3f7b2060c3edf2171aa7126c0d5"},
+            {"label": "Arc block 38036004, 2026-12-24T11:19:29Z, two RPC operators: still DEFAULT_ADMIN_ROLE, MINTER_ROLE, UPGRADER_ROLE; the account has no code. The issuer pages cited here were searched again on 2026-12-24 and do not answer this question.", "url": "https://rpc.mainnet.arc.io"}
+          ]
         }
       ]
     }
