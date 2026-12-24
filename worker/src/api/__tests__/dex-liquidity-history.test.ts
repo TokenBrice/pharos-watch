@@ -45,11 +45,12 @@ describe("handleDexLiquidityHistory", () => {
     { coverage_class: "primary", coverage_confidence: 2 },
   ])("isolates a malformed historical coverage point %j", async (coverage) => {
     const badDate = row.snapshot_date + 86_400;
-    const res = await usdtHistory([
-      row, makeDexLiquidityHistoryRow({ snapshot_date: badDate, ...coverage }),
-    ]);
-    const body = DexLiquidityHistoryResponseSchema.parse(await readJsonResponse(res, 200));
-    expect(body).toHaveLength(2);
+    const read = async (at: number) => DexLiquidityHistoryResponseSchema.parse(await readJsonResponse(await usdtHistory([
+      { ...row, total_tvl_usd: 0 }, makeDexLiquidityHistoryRow({ snapshot_date: badDate, ...coverage }),
+    ], () => at), 200));
+    const body = await read(DEX_TVL_NULL_EFFECTIVE_SEC);
+    expect(body.map((point) => point.tvl)).toEqual([0, null]);
+    expect((await read(DEX_TVL_NULL_EFFECTIVE_SEC - 1))[1].tvl).toBe(row.total_tvl_usd);
     expect(body[0].score).toBe(row.liquidity_score);
     expect(body[1]).toMatchObject({
       date: badDate, score: null, unavailableReason: "invalid-coverage-evidence",
@@ -58,18 +59,6 @@ describe("handleDexLiquidityHistory", () => {
     });
     expect(body[1].exitRouteObservations).toBeUndefined();
   });
-
-  it("publishes null TVL for an invalid point only from the announced date and keeps a measured zero", async () => {
-    const rows = [
-      makeDexLiquidityHistoryRow({ total_tvl_usd: 0 }),
-      makeDexLiquidityHistoryRow({ snapshot_date: row.snapshot_date + 86_400, total_tvl_usd: 5, coverage_class: "invalid" }),
-    ];
-    for (const [nowSec, tvl] of [[DEX_TVL_NULL_EFFECTIVE_SEC - 1, 5], [DEX_TVL_NULL_EFFECTIVE_SEC, null]] as const) {
-      const body = DexLiquidityHistoryResponseSchema.parse(await readJsonResponse(await usdtHistory(rows, () => nowSec), 200));
-      expect(body.map((point) => point.tvl)).toEqual([0, tvl]);
-    }
-  });
-
   it("returns 200 with history array", async () => {
     const res = await usdtHistory([row]);
     const body = (await readJsonResponse(res, 200)) as Array<{

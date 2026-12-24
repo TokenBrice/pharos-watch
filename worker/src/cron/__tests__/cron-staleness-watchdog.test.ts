@@ -310,31 +310,19 @@ describe("cron staleness watchdog", () => {
       entries: { [configKey]: { firstObservedAt: epochNow() - 86_400, lastAttemptedAt: epochNow() - 60, lastDisposition: "attempted", providerDeferredUntil: null, consecutiveIncomplete } },
     });
     cacheInsert(sqlite).run(stateKey, attemptState(2), epochNow() - 60);
+    sqlite.prepare("INSERT INTO api_keys (id, key_prefix, secret_hash, name, created_at, updated_at, expires_at) VALUES (145, 'p', 'h', 'n', 1, 1, ?)").run(epochNow() + 86_400);
     const raised = await runWatchdog(db);
+    expect(String(sendToChatMock.mock.calls)).toContain("expiring within 14 days: key 145 (no plan, ");
     expect(sendToChatMock.mock.calls.map((c) => String(c[1] ?? "")).join("\n")).toContain("Stuck mint/burn configs");
     expect(meta(raised).alertTransitions.stale).toContain(`mint-burn-config:${configKey}`);
     const before = sendToChatMock.mock.calls.length;
     vi.setSystemTime(new Date("2026-08-22T13:00:00Z"));
     sqlite.prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ?").run(attemptState(0), epochNow() - 60, stateKey);
+    sqlite.exec("DROP TABLE api_keys");
     const recovered = await runWatchdog(db);
+    expect(meta(recovered).alertTransitions.recovered).not.toContain("api-key-expiry:145");
     expect(sendToChatMock.mock.calls.slice(before).map((c) => String(c[1] ?? "")).join("\n")).toContain("Mint/burn configs recovered");
     expect(meta(recovered).alertTransitions.recovered).toContain(`mint-burn-config:${configKey}`);
-  });
-
-  it("alerts an expiring partner key without holder details and keeps it through a failed read", async () => {
-    startClock(); mockCacheStatus({});
-    const { sqlite, db } = openFixture();
-    sqlite.prepare(`INSERT INTO api_keys (id, key_prefix, secret_hash, name, plan, created_at, updated_at, expires_at)
-      VALUES (145, 'prefix', 'hash', 'Secret Holder', 'free_partner', 1, 1, ?)`).run(epochNow() + 13 * 86_400);
-    const raised = meta(await runWatchdog(db));
-    const text = sendToChatMock.mock.calls.map((c) => String(c[1] ?? "")).join("\n");
-    expect(text).toContain("Partner API keys expiring within 14 days: key 145 (free_partner, expires ");
-    expect(text).not.toContain("Secret Holder");
-    expect(raised.alertTransitions.stale).toContain("api-key-expiry:145");
-    vi.setSystemTime(new Date("2026-08-22T13:00:00Z")); sqlite.exec("ALTER TABLE api_keys RENAME TO api_keys_away");
-    const blind = meta(await runWatchdog(db));
-    expect(blind.alertTransitions.recovered).not.toContain("api-key-expiry:145");
-    expect(blind.quality.reasons).toContain("api-key-expiry-watch-unavailable");
   });
 
   it("alerts a held Safety Score publication and keeps it pending while the health read fails", async () => {

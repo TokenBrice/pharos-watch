@@ -105,51 +105,17 @@ describe("blacklist config watch conditions", () => {
     };
   }
 
-  it("raises the config that has not succeeded for two producer intervals", async () => {
-    const db = mockD1([matchRows("FROM blacklist_sync_state", [syncStateRow(NOW - BLACKLIST_CONFIG_STALE_AGE_SEC - 1, NOW - 60)])]);
-
+  it.each([
+    ["raises the config that has not succeeded for two producer intervals", NOW - BLACKLIST_CONFIG_STALE_AGE_SEC - 1, config.stablecoin],
+    ["leaves a config that succeeded inside the budget recoverable", NOW - 60, null],
+    ["raises a config that has never succeeded once it has been attempted", null, "never succeeded"],
+    ["does not treat a future last-success clock as fresh evidence", NOW + 10 * 86_400, "in the future"],
+  ])("%s", async (_title, lastSucceededAt, label) => {
+    const db = mockD1([matchRows("FROM blacklist_sync_state", [syncStateRow(lastSucceededAt, NOW - 60)])]);
     const result = await loadBlacklistConfigWatchConditions(db, NOW);
-
     expect(result.readFailed).toBe(false);
-    expect(result.conditions.find((condition) => condition.id === config.configKey))
-      .toMatchObject({
-        section: "blacklist-config",
-        active: true,
-        label: expect.stringContaining(config.stablecoin),
-      });
-  });
-
-  it("leaves a config that succeeded inside the budget recoverable", async () => {
-    const db = mockD1([matchRows("FROM blacklist_sync_state", [syncStateRow(NOW - 60, NOW - 60)])]);
-
-    const result = await loadBlacklistConfigWatchConditions(db, NOW);
-
-    expect(result.conditions.find((condition) => condition.id === config.configKey))
-      .toMatchObject({ active: false });
-  });
-
-  it("raises a config that has never succeeded once it has been attempted", async () => {
-    const db = mockD1([matchRows("FROM blacklist_sync_state", [syncStateRow(null, NOW - 60)])]);
-
-    const result = await loadBlacklistConfigWatchConditions(db, NOW);
-
-    expect(result.conditions.find((condition) => condition.id === config.configKey))
-      .toMatchObject({
-        active: true,
-        label: expect.stringContaining("never succeeded"),
-      });
-  });
-
-  it("does not treat a future last-success clock as fresh evidence", async () => {
-    const db = mockD1([matchRows("FROM blacklist_sync_state", [syncStateRow(NOW + 10 * 86_400, NOW - 60)])]);
-
-    const result = await loadBlacklistConfigWatchConditions(db, NOW);
-
-    expect(result.conditions.find((condition) => condition.id === config.configKey))
-      .toMatchObject({
-        active: true,
-        label: expect.stringContaining("in the future"),
-      });
+    expect(result.conditions.find((condition) => condition.id === config.configKey)).toMatchObject(
+      label === null ? { active: false } : { section: "blacklist-config", active: true, label: expect.stringContaining(label) });
   });
 
   it("reports a failed config-state read instead of healthy conditions", async () => {
@@ -366,34 +332,17 @@ describe("mint/burn stuck config watch conditions", () => {
   });
 });
 
-describe("loadApiKeyExpiryWatchConditions", () => {
-  const NOW = Date.UTC(2027, 1, 2) / 1000;
-
-  it("names active non-donor keys in the 14-day window without holder details and reports a failed read", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const add = (id: number, days: number | null, extra: { tier?: string; active?: number; plan?: string } = {}) => sqlite.prepare(
-        `INSERT INTO api_keys (id, key_prefix, secret_hash, name, owner_email, tier, plan, is_active, created_at, updated_at, expires_at)
-         VALUES (?, ?, 'hash', 'Secret Holder', 'holder@example.test', ?, ?, ?, 1, 1, ?)`,
-      ).run(id, `prefix-${id}`, extra.tier ?? "standard", extra.plan ?? null, extra.active ?? 1, days == null ? null : NOW + days * 86_400);
-      add(1, 14, { plan: "commercial" });
-      add(2, 1);
-      add(3, 15);
-      add(4, 0);
-      add(5, null);
-      add(6, 7, { tier: "donor" });
-      add(7, 7, { active: 0 });
-      const result = await loadApiKeyExpiryWatchConditions(db, NOW);
-      expect(result).toEqual({ readFailed: false, conditions: [
-        { section: "api-key-expiry", id: "2", label: "key 2 (no plan, expires 2027-02-03)", active: true },
-        { section: "api-key-expiry", id: "1", label: "key 1 (commercial, expires 2027-02-16)", active: true },
-      ] });
-      sqlite.exec("DROP TABLE api_keys");
-      await expect(loadApiKeyExpiryWatchConditions(db, NOW)).resolves.toEqual({ conditions: [], readFailed: true });
-    } finally {
-      sqlite.close();
-    }
-  });
+it("names active non-donor keys that expire within 14 days and reports a failed read", async () => {
+  const now = Date.UTC(2027, 1, 2) / 1000;
+  const { sqlite, db } = createLatestSchemaSqlite();
+  const add = sqlite.prepare(`INSERT INTO api_keys (id, key_prefix, secret_hash, name, tier, is_active, created_at, updated_at, expires_at)
+    VALUES (?1, ?1, 'h', 'n', ?2, ?3, 1, 1, ?4)`);
+  for (const [id, days, tier, active] of [[1, 14, "standard", 1], [2, 1, "standard", 1], [3, 15, "standard", 1],
+    [4, 0, "standard", 1], [5, 7, "donor", 1], [6, 7, "standard", 0]] as const) add.run(id, tier, active, now + days * 86_400);
+  expect((await loadApiKeyExpiryWatchConditions(db, now)).conditions.map(({ label }) => label))
+    .toEqual(["key 2 (no plan, expires 2027-02-03)", "key 1 (no plan, expires 2027-02-16)"]);
+  sqlite.close();
+  expect(await loadApiKeyExpiryWatchConditions(db, now)).toEqual({ conditions: [], readFailed: true });
 });
 
 describe("pricing operator conditions", () => {

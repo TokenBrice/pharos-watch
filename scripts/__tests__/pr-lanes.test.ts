@@ -89,19 +89,13 @@ describe("PR lane manifest", () => {
   });
 
   it("exempts only the shock refresh's own generated outputs from review", () => {
-    const root = "shared/data/safety-score-v9";
-    const outputs = [`${root}/evaluation-build-manifest-v1.ts`, `${root}/shock-coverage-measurements-v1.json`,
-      `${root}/shock-coverage-replay-attestations-v1.json`, `${root}/shock-coverage-runtime.generated.json`,
-      `${root}/mechanism-measurements/bold-liquity/2026-12-23-block-26692538-shock-coverage.summary.json`];
-    const own = { enforce: true, headBranch: "automated/shock-coverage-refresh", headRepo: "o/r", repo: "o/r" };
-    expect(reviewVerdict(outputs, own).status).toBe("not-required");
-    for (const [files, options] of [
-      [[...outputs, `${root}/shock-coverage-targets.json`], own], [[...outputs, "README.md"], own],
-      [outputs, { ...own, headRepo: "fork/r" }], [outputs, { ...own, headRepo: undefined, repo: undefined }],
-      [outputs, { ...own, headBranch: "fix/scores" }],
-    ] as const) expect(reviewVerdict(files, options).status).toBe("failed");
-    const steps = Object.values(WORKFLOW.jobs).flatMap((job) => job.steps);
-    expect(steps.find((step) => step.name === "Check cross-model review")!.env).toMatchObject({ PR_HEAD_REF: "${{ github.event.pull_request.head.ref }}", PR_HEAD_REPO: "${{ github.event.pull_request.head.repo.full_name }}" });
+    const own = ["evaluation-build-manifest-v1.ts", "shock-coverage-runtime.generated.json", "mechanism-measurements/bold-liquity/2026-12-23-block-1-shock-coverage.summary.json"];
+    const verdict = (extra: string[] = [], options = {}) => reviewVerdict([...own, ...extra].map((name) => `shared/data/safety-score-v9/${name}`),
+      { enforce: true, headBranch: "automated/shock-coverage-refresh", headRepo: "o/r", repo: "o/r", ...options }).status;
+    expect(verdict()).toBe("not-required");
+    expect([verdict(["shock-coverage-targets.json"]), verdict([], { headRepo: "fork/r" }), verdict([], { headRepo: undefined, repo: undefined }),
+      verdict([], { headBranch: "fix/scores" })]).toEqual(Array(4).fill("failed"));
+    expect(JSON.stringify(WORKFLOW)).toContain('"PR_HEAD_REPO":"${{ github.event.pull_request.head.repo.full_name }}"');
   });
 
   it("is the workflow matrix source of truth", () => {

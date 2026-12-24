@@ -228,8 +228,14 @@ describe("handleDexLiquidity", () => {
     { coverage_class: "invalid", coverage_confidence: 1 },
     { coverage_class: "primary", coverage_confidence: 2 },
   ])("quarantines invalid coverage %j without losing healthy assets", async (coverage) => {
-    const db = dexDb([row, makeDexLiquidityRow({ stablecoin_id: "usdc-circle", ...coverage })]);
-    const body = DexLiquidityMapSchema.parse(await (await handleDexLiquidity(db)).json());
+    const zero = { total_tvl_usd: 0, effective_tvl_usd: 0 };
+    const read = async (at: number) => DexLiquidityMapSchema.parse(await (await handleDexLiquidity(dexDb([
+      makeDexLiquidityRow(zero), makeDexLiquidityRow({ stablecoin_id: "usdc-circle", ...zero, total_tvl_usd: 5, ...coverage }),
+    ]), undefined, false, () => at)).json());
+    const body = await read(DEX_TVL_NULL_EFFECTIVE_SEC);
+    expect(body["usdt-tether"]).toMatchObject({ totalTvlUsd: 0, effectiveTvlUsd: 0 });
+    expect(body["usdc-circle"]).toMatchObject({ totalTvlUsd: null, effectiveTvlUsd: null });
+    expect((await read(DEX_TVL_NULL_EFFECTIVE_SEC - 1))["usdc-circle"]).toMatchObject({ totalTvlUsd: 5, effectiveTvlUsd: 0 });
     expect(body["usdt-tether"].liquidityScore).toBe(row.liquidity_score);
     expect(body["usdt-tether"].unavailableReason).toBeNull();
     expect(body["usdc-circle"]).toMatchObject({
@@ -238,18 +244,6 @@ describe("handleDexLiquidity", () => {
       liquidityEvidenceClass: null, hasMeasuredLiquidityEvidence: false, trendworthy: false,
       tvlChange24h: null, tvlChange7d: null, scoreComponents: null, exitRouteObservations: null,
     });
-  });
-
-  it("publishes null TVL for invalid evidence only from the announced date and keeps a measured zero", async () => {
-    const rows = [
-      makeDexLiquidityRow({ total_tvl_usd: 0, effective_tvl_usd: 0 }),
-      makeDexLiquidityRow({ stablecoin_id: "usdc-circle", total_tvl_usd: 5, effective_tvl_usd: null, coverage_class: "invalid" }),
-    ];
-    for (const [nowSec, tvl, effective] of [[DEX_TVL_NULL_EFFECTIVE_SEC - 1, 5, 0], [DEX_TVL_NULL_EFFECTIVE_SEC, null, null]] as const) {
-      const body = DexLiquidityMapSchema.parse(await (await handleDexLiquidity(dexDb(rows), undefined, false, () => nowSec)).json());
-      expect(body["usdt-tether"]).toMatchObject({ totalTvlUsd: 0, effectiveTvlUsd: 0 });
-      expect(body["usdc-circle"]).toMatchObject({ totalTvlUsd: tvl, effectiveTvlUsd: effective, unavailableReason: "invalid-coverage-evidence" });
-    }
   });
 
   it.each([
