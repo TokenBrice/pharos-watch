@@ -359,10 +359,11 @@ describe("syncYieldData", () => {
 
   it("preserves measured zero separately from missing supply", async () => {
     const startSec = nowSecs();
-    readCaches({ stablecoins: cacheRow([{ id: "100", circulating: { peggedUSD: 0 } }, { id: "usdc-circle" }], startSec) });
+    readCaches({ stablecoins: cacheRow([{ id: "100", circulating: { peggedUSD: 0 }, circulatingPrevWeek: { peggedUSD: 5 } }, { id: "usdc-circle" }], startSec) });
     breakersOpen();
     const state = await loadYieldSyncState({ db: makeDb(), startSec });
     expect(state.stablecoinSupplyById).toEqual(new Map([["100", 0]]));
+    expect(state.stablecoinPrevWeekSupplyById).toEqual(new Map([["100", 5]]));
   });
 
   it("skips deterministic on-chain reads while cooldown is active", async () => {

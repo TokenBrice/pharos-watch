@@ -47,6 +47,7 @@ export interface EvaluatedYieldSource {
   sourceTvlUsd: number | null;
   /** `sourceTvlUsd` is the pinned pool's after a failed vault read; history stores no TVL for it. */
   sourceTvlFromPool?: true;
+  sourceTvlBasis?: ResolvedYield["sourceTvlBasis"];
   venueProtocol?: string | null;
   venueChain?: string | null;
   sourceRisk: YieldSourceRisk | null;
@@ -153,6 +154,8 @@ export interface EvaluateYieldSourcesInput {
    */
   bestRowsByCoin?: Map<string, YieldHistorySnapshotRow[]>;
   stablecoinSupplyById?: Map<string, number>;
+  /** Published supply seven days earlier; absent when the supply pipeline cannot compare the two dates. */
+  stablecoinPrevWeekSupplyById?: Map<string, number>;
   dlPoolsMeta?: YieldSourceInputMeta;
   /** Pool delivery can occur after the run starts. */
   dlPoolsAssessedAt?: number;

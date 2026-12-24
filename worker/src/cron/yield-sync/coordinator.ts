@@ -239,6 +239,7 @@ export async function runYieldCoordinatorNormalizeStage(params: YieldCoordinator
       tier1PrevRates,
       ...historyInputs,
       stablecoinSupplyById: fetched.stablecoinSupplyById,
+      stablecoinPrevWeekSupplyById: fetched.stablecoinPrevWeekSupplyById,
       dlPoolsMeta: fetched.dlPoolsMeta,
       dlPoolsAssessedAt: Math.floor(Date.now() / 1000),
     },

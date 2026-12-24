@@ -76,8 +76,8 @@ export function deriveYieldRowDisplay(
 function formatYieldRowLabels(row: YieldViewModelRow) {
   const grade = row.safetyGrade;
   const safetyScore = row.safetyScore;
-  // A native row has no venue to size apart from the asset itself, so a null
-  // TVL is "not applicable", not a gap: it reads "Native" instead of a dash.
+  // A native row has no outside venue to size, so a null TVL reads "Native"
+  // instead of a dash.
   const tvlIsNative =
     row.sourceTvlUsd === null && isNativeYieldSource(getYieldWorkbenchSourceRole(row), row.yieldType);
   const tvlLabel =
@@ -100,7 +100,7 @@ function formatYieldRowLabels(row: YieldViewModelRow) {
       row.sourceTvlUsd !== null
         ? `TVL: ${tvlLabel}`
         : tvlIsNative
-          ? "Venue TVL not applicable: yield accrues on the asset itself"
+          ? "No TVL published: the yield comes from the coin or its issuer"
           : "TVL unavailable",
     stabilitySrLabel:
       stabilityPct !== null ? `30-day stability: ${stabilityPct} percent` : "30-day stability unavailable",

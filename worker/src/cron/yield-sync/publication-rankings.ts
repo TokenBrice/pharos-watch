@@ -156,6 +156,7 @@ function evaluatedSourceToRanking(
     yieldType: source.yieldType,
     dataSource: source.dataSource,
     sourceTvlUsd: finiteBaseValue(source.sourceTvlUsd, "sourceTvlUsd", source.id),
+    ...(source.sourceTvlBasis ? { sourceTvlBasis: source.sourceTvlBasis } : {}),
     pharosYieldScore: finiteBaseValue(source.pharosYieldScore, "pharosYieldScore", source.id),
     pysNullReason: source.pysNullReason,
     safetyScore: source.safetyProvenance === "safety-snapshot-unavailable"
@@ -230,6 +231,7 @@ function buildAltYieldSource(params: {
     currentApy: params.candidate.currentApy,
     apy30d: params.candidate.apy30d,
     sourceTvlUsd: params.candidate.sourceTvlUsd,
+    ...(params.candidate.sourceTvlBasis ? { sourceTvlBasis: params.candidate.sourceTvlBasis } : {}),
     dataSource: params.candidate.dataSource,
     sourceRisk,
     sourceRole: deriveYieldSourceRole(params.candidate, { isSelected: false }),

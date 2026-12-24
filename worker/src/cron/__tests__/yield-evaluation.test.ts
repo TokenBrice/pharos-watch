@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computePYS, yieldStabilityToApyVarianceScore } from "@shared/lib/yield-scoring";
-import { MORPHO_NET_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
+import { MORPHO_NET_YIELD_SOURCES, OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import {
   SOURCE_RISK_GOLDEN_ROWS,
   type YieldSourceRiskGoldenCaseId,
@@ -946,6 +946,39 @@ describe("evaluateYieldSourcesCooperative", () => {
     expect(source?.benchmarkKey).toBe("USD_EFFR");
     expect(source?.benchmarkRate).toBe(3.9);
     expect(source?.benchmarkSelectionMode).toBe("manual-override");
+  });
+
+  // Published against full supply, 2026-12-24. Each stored week-ago figure is the venue's own.
+  it.each([
+    ["TBILL's one-chain pool", "tbill-openeden", { sourceTvlUsd: 19_080_000 }, 285_180_000, 281_000_000, 285_180_000, false],
+    ["sFRAX's larger vault read", "sfrax-frax", { sourceTvlUsd: 64_870_000, dataSource: "onchain" }, 37_830_000, undefined, 37_830_000, false],
+    ["a real sparkUSDC outflow", "sparkusdc-spark", { sourceTvlUsd: 3_140_000 }, 3_140_000, 28_140_000, 3_140_000, true],
+    ["sAID without a supply", "said-gaib", { sourceTvlUsd: 13_880_000 }, undefined, undefined, null, false],
+  ] as const)("sizes a coin that earns its own yield by its whole supply: %s", async (_label, id, source, supply, prevWeek, expected, outflow) => {
+    const yieldSource = resolvedYield({ sourceKey: "holder", yieldType: "nav-appreciation", ...source });
+    const { evaluatedSources: [row] } = await evaluate({
+      resolved: [{ id, symbol: id, yield: yieldSource }],
+      prevTvlBySource: new Map([[buildHistoryKey(id, "holder"), 400_000_000]]),
+      stablecoinSupplyById: new Map(supply == null ? [] : [[id, supply]]),
+      stablecoinPrevWeekSupplyById: new Map(prevWeek == null ? [] : [[id, prevWeek]]),
+    });
+    expect(row).toMatchObject({ sourceTvlUsd: expected, sourceTvlBasis: "coin-supply", sourceDepthRatio: expected && 1 });
+    expect(row?.warnings.includes("tvl-outflow")).toBe(outflow);
+  });
+
+  it.each([
+    ["a lending pool", "usdc-circle", { yieldType: "lending-opportunity" }],
+    ["a stability pool", "lusd-liquity", {}],
+    ["a price-derived proxy", "jaaa-janus-henderson-anemoy", { dataSource: "price-derived", sourceTvlUsd: null }],
+    ["the staked yBOLD rate", "ybold-yearn", { sourceKey: OPTIONAL_YIELD_SOURCES.ybold.sourceKey }],
+    ["the HBD savings rate", "hbd-hive", { sourceKey: OPTIONAL_YIELD_SOURCES.hbd.sourceKey, sourceTvlUsd: null }],
+  ] as const)("keeps the venue's own size for %s", async (_label, id, source) => {
+    const yieldSource = resolvedYield(source);
+    const { evaluatedSources: [row] } = await evaluate({
+      resolved: [{ id, symbol: id, yield: yieldSource }], stablecoinSupplyById: new Map([[id, 90_000_000]]),
+    });
+    expect(row?.sourceTvlUsd).toBe(yieldSource.sourceTvlUsd);
+    expect(row?.sourceTvlBasis).toBeUndefined();
   });
 
   it("records a transiently missing previous winner instead of a switch", async () => {
