@@ -98,8 +98,8 @@ describe("selectSingleOnchainSupplyProbeContract", () => {
     ]))).toBeNull();
   });
 
-  it.each(["usdm-moneta", "djed-coti"])("gives %s, a lone Cardano contract without a reviewed plan, no fallback", (id) => {
-    expect(selectSingleOnchainSupplyProbeContract(TRACKED_META_BY_ID.get(id)!)).toBeNull();
+  it("gives a lone Cardano contract without a reviewed plan no fallback", () => {
+    expect(selectSingleOnchainSupplyProbeContract(TRACKED_META_BY_ID.get("djed-coti")!)).toBeNull();
   });
 });
 

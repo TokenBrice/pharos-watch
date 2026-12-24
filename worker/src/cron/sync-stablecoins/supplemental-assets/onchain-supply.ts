@@ -3,6 +3,7 @@ import { LIVE_RESERVE_FRESHNESS_SEC } from "../../../lib/live-reserve-policy";
 import { fetchEearnSuiSupply } from "./sui-vault-supply";
 import { fetchAptosSupply } from "./usdy-aptos-supply";
 import { fetchStellarSupply, observeStellarSupply } from "./stellar-supply";
+import { fetchXdaiNativeSupply } from "./xdai-native-supply";
 import { fetchXprSupply } from "./xpr-supply";
 import { fetchXrplSupply, XrplSupplyValidationError } from "./xrpl-supply";
 import { logWorkerEventArgs } from "../../../lib/structured-log";
@@ -662,7 +663,9 @@ async function fetchOnChainSupplyForContract(input: {
         return reject("supply-state-stale-or-future");
       }
     }
-    const raw = clockedSupply ? clockedSupply.rawSupply : observedBlock
+    const raw = clockedSupply ? clockedSupply.rawSupply : observedBlock && reader === "xdai-native"
+      ? await fetchXdaiNativeSupply(observedBlock, rpcOptions)
+      : observedBlock
       ? await fetchEvmUint256AtBlock(supplyContract.chain, supplyContract.address, TOTAL_SUPPLY_SELECTOR,
         observedBlock.number, { ...rpcOptions, stateBlockHash: observedBlock.hash })
       : await readContractSupplyRaw({

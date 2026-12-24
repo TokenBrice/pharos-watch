@@ -136,6 +136,8 @@ Reviewed 2026-12-24 ([#2813](https://github.com/TokenBrice/pharos-watch/issues/2
 | `usdrf-realfi` | $5.08M | $6.61M | 5,056,588.95 on Cardano and 1,503,922.72 on Ethereum, issued apart. |
 | `xaum-matrixdock` | $63.4M | $64.8M | 17,711.32 on eight chains. [Matrixdock's page](https://www.matrixdock.com/xaum) shows 17,713.54, with 2.22 in its operator wallet. |
 
+xDAI has a reader for the native coin (bridge mints less bridge burns). Its plan is off: every stored day follows wrapped WXDAI and must be repaired before the live figure changes.
+
 ## Provider perimeters
 
 ### Hive and chart history
