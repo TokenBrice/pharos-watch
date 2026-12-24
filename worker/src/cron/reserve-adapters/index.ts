@@ -89,7 +89,6 @@ export const LIVE_RESERVE_ADAPTER_FETCHERS: Record<LiveReserveAdapterKey, Adapte
   "moc-v3-buckets": lazyAdapter(() => import("./usdrif-rif").then((mod) => mod.fetchUsdrifRifReserves)),
   "money-llamma": lazyAdapter(() => import("./money-llamma").then((mod) => mod.fetchMoneyReserves)),
   "monolith-lender": lazyAdapter(() => import("./monolith-lender").then((mod) => mod.fetchMonolithLenderReserves)),
-  "monetrix-hypercore": lazyAdapter(() => import("./monetrix-hypercore").then((mod) => mod.fetchMonetrixHypercoreReserves)),
   "origin-vault-balances": lazyAdapter(() => import("./origin-vault-balances").then((mod) => mod.fetchOriginVaultBalancesReserves)),
   "parallelizer-balances": lazyAdapter(() => import("./parallelizer-balances").then((mod) => mod.fetchParallelizerBalancesReserves)),
   "alchemix-myt": lazyAdapter(() => import("./alchemix-myt").then((mod) => mod.fetchAlchemixMytReserves)),

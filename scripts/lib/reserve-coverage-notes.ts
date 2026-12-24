@@ -224,6 +224,14 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     scoreGradePlausible: false,
     note: "Require current independent custody inventory reconciled to token liabilities. The self-signed stock letter is not current independent assurance; token supply or gold prices cannot refresh bullion quantities.",
   },
+  "usdm-monetrix": {
+    sourceUrl: "https://api.monetrix.xyz/data/api/collateral",
+    sourceQuality: "weak-proof",
+    expectedAdapterFamily: "Monetrix parser after coherent gross/net overlap and debt accounting",
+    freshnessEvidence: "Reviewed 2026-10-07: fresh asOf still reports backing.reconciled=false; spot 4423885.297397281, margin 445529.164104 and buffer -1296154.51325294 USD.",
+    scoreGradePlausible: false,
+    note: "Require a coherent publisher-defined gross/net overlap equation and debt perimeter. FULL_BACKED/stale=false labels cannot override failed reconciliation. Do not normalize positive rows, omit the negative buffer or publish headline total as validated reserves.",
+  },
   "gbpa-agant": {
     sourceUrl: "https://security.agant.io/",
     sourceQuality: "static-validated",

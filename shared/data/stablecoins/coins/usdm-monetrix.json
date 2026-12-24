@@ -38,19 +38,6 @@
   },
   "launchDate": "2026-06-10",
   "geckoId": "monetrix-usd",
-  "liveReservesConfig": {
-    "adapter": "monetrix-hypercore",
-    "version": 1,
-    "semantics": "collateral-mix",
-    "breakerScope": "usdm-monetrix",
-    "display": {
-      "url": "https://www.monetrix.xyz/app/transparency",
-      "label": "Monetrix accounts on HyperEVM and Hyperliquid"
-    },
-    "inputs": {
-      "primary": { "kind": "onchain-evm", "chain": "hyperevm", "rpcMode": "public-rpc" }
-    }
-  },
   "proofOfReserves": {
     "type": "self-reported",
     "url": "https://www.monetrix.xyz/app/transparency",

@@ -3065,11 +3065,11 @@
   },
   "usdm-monetrix": {
     "title": "Monetrix's Hyperliquid delta-neutral dollar",
-    "text": "Monetrix USDM is the base dollar token in a small HyperEVM yield stack: users mint it 1:1 by depositing USDC into the Monetrix vault, and sUSDM is the separate staking wrapper where strategy yield accrues. The USDC does not sit idle. Monetrix deploys the backing into a {{term:delta-neutral}}delta-neutral{{/term}} portfolio on Hyperliquid, long spot HYPE and a small BTC position against matching short {{term:perpetual}}perpetual{{/term}} positions, and returns USDC on {{term:redemption}}redemption{{/term}} after a multi-day governance-set cooldown, or instantly for a fee when a small separately funded buffer can cover the amount. Pharos reads each part of the backing from HyperEVM at one block, and the parts add up to the total of the protocol's accountant contract, which was just above the USDM supply on December 24, 2026. About three quarters is the hedged position, net of the USDC borrowed against it, and the rest is USDC, most of it lent on Hyperliquid. Strategy positions are valued through Hyperliquid's validator oracle, with no independent fallback. The exit pillar behind the {{grade}} overall grade is held back: no comparable route out is measured, and a guardian role can pause the token. Mint-logic upgrades pass through a 48-hour timelock.",
-    "updatedAt": "2026-12-24",
+    "text": "Monetrix USDM is the base dollar token in a small HyperEVM yield stack: users mint it 1:1 by depositing USDC into the Monetrix vault, and sUSDM is the separate staking wrapper where strategy yield accrues. The USDC does not sit idle. Monetrix deploys the backing into a {{term:delta-neutral}}delta-neutral{{/term}} portfolio on Hyperliquid, long spot HYPE and a small BTC position against matching short {{term:perpetual}}perpetual{{/term}} positions, and returns USDC on {{term:redemption}}redemption{{/term}} after a multi-day governance-set cooldown, or instantly for a fee when a small separately funded buffer can cover the amount. The issuer's collateral API reports coverage just above par but marks its own breakdown unreconciled, mixing spot, margin, hedge and buffer accounting with no non-double-counted reserve equation, so Pharos carries the whole reserve as a single unresolved strategy envelope. Strategy positions are valued through Hyperliquid's validator oracle, with no independent fallback. Exit is the weakest pillar behind the {{grade}} overall grade: no comparable route out is measured, and a guardian role can pause the token. Mint-logic upgrades pass through a 48-hour timelock. The positions are public on Hyperliquid, and the protocol's accountant contract totals them on HyperEVM.",
+    "updatedAt": "2026-12-23",
     "authoredBy": "ai",
-    "model": "claude-opus-5-6",
-    "factsAsOf": "2026-12-24",
+    "model": "glm-5.4",
+    "factsAsOf": "2026-12-07",
     "claimTokens": [
       {
         "token": "grade",
