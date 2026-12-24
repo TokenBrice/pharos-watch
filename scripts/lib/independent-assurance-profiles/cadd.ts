@@ -15,12 +15,10 @@ export const PROFILE: CompilerProfile = {
   conclusion: "unmodified",
   unit: "CAD",
   assetRows: [
-    // eslint-disable-next-line security/detect-unsafe-regex -- anchored per-line pattern over an offline reviewed PDF text dump.
-    { code: "cad-cash", label: "Canadian Dollar Cash", pattern: /As of November 30, 2026[\s\S]*?Canadian Dollar Cash\s+100%\s+\$([0-9][0-9,]*(?:\.[0-9]+)?)/ },
+    { code: "cad-cash", label: "Canadian Dollar Cash", pattern: /As of November 30, 2026[\s\S]*?Canadian Dollar Cash\s+100%\s+\$([0-9][0-9,.]*)/ },
   ],
   liabilityRows: [
-    // eslint-disable-next-line security/detect-unsafe-regex -- anchored per-line pattern over an offline reviewed PDF text dump.
-    { code: "base-solana-arc-tempo-ethereum", label: "CADD in Circulation (Base, Solana, Arc, Tempo and Ethereum supply net of exclusions defined in the report)", pattern: /^\s*CADD in Circulation\s+[0-9][0-9,]*(?:\.[0-9]+)?\s+([0-9][0-9,]*(?:\.[0-9]+)?)\s*$/im },
+    { code: "base-solana-arc-tempo-ethereum", label: "CADD in Circulation (Base, Solana, Arc, Tempo and Ethereum supply net of exclusions defined in the report)", pattern: /^\s*CADD in Circulation\s+[0-9][0-9,.]*\s+([0-9][0-9,.]*)\s*$/im },
   ],
   requiredText: [
     { label: "Baker Tilly examiner", pattern: /Baker Tilly WM LLP/i },
@@ -34,14 +32,10 @@ export const PROFILE: CompilerProfile = {
     { label: "qualified/adverse/disclaimed conclusion", pattern: MODIFIED_OPINION_PATTERN },
   ],
   reportedTotals: [
-    // eslint-disable-next-line security/detect-unsafe-regex -- anchored per-line pattern over an offline reviewed PDF text dump.
-    { label: "November 30 total reserve assets", expected: "18949749.55", pattern: /As of November 30, 2026[\s\S]*?Total CADD Reserve Assets\s+100%\s+\$([0-9][0-9,]*(?:\.[0-9]+)?)/ },
-    // eslint-disable-next-line security/detect-unsafe-regex -- anchored per-line pattern over an offline reviewed PDF text dump.
-    { label: "November 30 CADD in Circulation", expected: "18938972.52", pattern: /^\s*CADD in Circulation\s+[0-9][0-9,]*(?:\.[0-9]+)?\s+([0-9][0-9,]*(?:\.[0-9]+)?)\s*$/im },
-    // eslint-disable-next-line security/detect-unsafe-regex -- anchored per-line pattern over an offline reviewed PDF text dump.
-    { label: "November 30 Fair Value of Assets", expected: "18949749.55", pattern: /^\s*Fair Value of Assets\s+[0-9][0-9,]*(?:\.[0-9]+)?\s+([0-9][0-9,]*(?:\.[0-9]+)?)\s*$/im },
-    // eslint-disable-next-line security/detect-unsafe-regex -- anchored per-line pattern over an offline reviewed PDF text dump.
-    { label: "November 17 Fair Value of Assets", expected: "5419211.65", pattern: /^\s*Fair Value of Assets\s+([0-9][0-9,]*(?:\.[0-9]+)?)\s+[0-9][0-9,]*(?:\.[0-9]+)?\s*$/im },
+    { label: "November 30 total reserve assets", expected: "18949749.55", pattern: /As of November 30, 2026[\s\S]*?Total CADD Reserve Assets\s+100%\s+\$([0-9][0-9,.]*)/ },
+    { label: "November 30 CADD in Circulation", expected: "18938972.52", pattern: /^\s*CADD in Circulation\s+[0-9][0-9,.]*\s+([0-9][0-9,.]*)\s*$/im },
+    { label: "November 30 Fair Value of Assets", expected: "18949749.55", pattern: /^\s*Fair Value of Assets\s+[0-9][0-9,.]*\s+([0-9][0-9,.]*)\s*$/im },
+    { label: "November 17 Fair Value of Assets", expected: "5419211.65", pattern: /^\s*Fair Value of Assets\s+([0-9][0-9,.]*)\s+[0-9][0-9,.]*\s*$/im },
   ],
   reportedAssetTotal: "18949749.55",
   computedAssetTotal: "18949749.55",

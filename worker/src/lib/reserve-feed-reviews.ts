@@ -7,11 +7,6 @@ import { getConfiguredLiveReserveCoins, type ReserveSyncStateRecord } from "./li
 import { loadLatestNonSkippedReserveAttempt, type ReserveSyncAttemptTimelineEntry } from "./live-reserves/store-history-read";
 import { hasScoringEligibleLiveReserveFreshness } from "./live-reserves/store-snapshot-state";
 
-const REVIEWED_2026_12_24 = {
-  reviewedAt: Date.UTC(2026, 11, 24, 10, 45) / 1000,
-  expiresAt: Date.UTC(2027, 0, 7, 10, 45) / 1000,
-};
-
 /** Dated operational acknowledgements: no snapshot, scoring, or freshness authority. */
 export const RESERVE_FEED_REVIEWS: readonly ReserveFeedReview[] = [
   ...(["xsgd", "xusd"] as const).map((product): ReserveFeedReview => ({
@@ -19,7 +14,8 @@ export const RESERVE_FEED_REVIEWS: readonly ReserveFeedReview[] = [
     warningCodes: [], errorPrefix: null, errorClass: "http-403",
     owner: "ops", reason: `Re-reviewed 2026-12-24 (#2353): the Worker still receives HTTP 403 on https://www.straitsx.com/${product} (upstream-http, no warnings), while an external non-Worker read at 10:37 UTC returned HTTP 200 with October 2026 as the newest reserve account report. The 403 remains Worker-egress-specific. Acknowledge only this primary-endpoint 403 class; stored snapshots, clocks, quarantine and scoring are unchanged. Another status, endpoint, fallback cause or any warning needs a new review.`,
     sources: [{ url: `https://www.straitsx.com/${product}`, evidenceDate: "2026-12-24" }],
-    ...REVIEWED_2026_12_24,
+    reviewedAt: Date.UTC(2026, 11, 24, 10, 45) / 1000,
+    expiresAt: Date.UTC(2027, 0, 7, 10, 45) / 1000,
   })),
   {
     stablecoinId: "xgld-unitas", adapterKey: "accountable", failureCategory: "schema-shape",
@@ -31,7 +27,8 @@ export const RESERVE_FEED_REVIEWS: readonly ReserveFeedReview[] = [
       { url: "https://api-accountable.unitas.so/v1/dashboard?type=xgld", evidenceDate: "2026-12-24" },
       { url: "https://accountable.unitas.so/", evidenceDate: "2026-12-24" },
     ],
-    ...REVIEWED_2026_12_24,
+    reviewedAt: Date.UTC(2026, 11, 24, 10, 45) / 1000,
+    expiresAt: Date.UTC(2027, 0, 7, 10, 45) / 1000,
   },
   {
     stablecoinId: "apxusd-apyx",
@@ -46,7 +43,8 @@ export const RESERVE_FEED_REVIEWS: readonly ReserveFeedReview[] = [
       { url: "https://api.accountable.apyx.fi/dashboard", evidenceDate: "2026-12-24" },
       { url: "https://app.apyx.fi/", evidenceDate: "2026-12-24" },
     ],
-    ...REVIEWED_2026_12_24,
+    reviewedAt: Date.UTC(2026, 11, 24, 10, 45) / 1000,
+    expiresAt: Date.UTC(2027, 0, 7, 10, 45) / 1000,
   },
 ];
 
