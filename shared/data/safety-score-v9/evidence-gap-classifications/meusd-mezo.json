@@ -59,6 +59,61 @@
         "surface:bad51ae5b5eadb2577f437bf"
       ],
       "rationale": "No whole-supply reconciliation procedure and actual recurring cadence is published for all MUSD mint paths and cross-chain liabilities on a common backing observation clock. Docs disclose Trove accounting; security audits are not financial reconciliation. The owner-controlled mint list additionally authorizes InterestRateManager and EnclaveDebtManager. Per-position debt/fees and NTT lock/burn mechanics do not establish full supply-to-backing assurance or justify not-applicable."
+    },
+    {
+      "_order": 2286,
+      "assetId": "meusd-mezo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:de6d778b4fe80f9ffc20a9a7",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-24T13:43:27Z",
+      "reviewer": "Claude reserve review 2026-12-24 (#2816)",
+      "rationale": "No public source gives a maximum time for turning the BTC behind the Enclave loan into cash. The BTC is locked as veBTC #6033. The verified EnclaveDebtManager contract has no function that liquidates a position or sells its BTC, and Mezo says Enclave deposits rest on legal agreements, of which we found no public copy. A lock that can later expire for its holder does not bound when MUSD holders could reach that BTC.",
+      "id": "gap:73ea0c79f3381620c9f2e0ea",
+      "sourcesRefs": [
+        "source:2ca2b84108a4eccebad5e197"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ed5932802f5890953785780a",
+        "surface:8892965b45bb7b8716d8aa3d",
+        "surface:c7967cd6d28d0b63f2b14763",
+        "surface:579ce1e3c39eca471deb4e21",
+        "surface:4410443fb3892d4c3ae1523f"
+      ]
+    },
+    {
+      "_order": 2287,
+      "assetId": "meusd-mezo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:94d4b748d3dfb85de5cb72a9",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-24T13:43:27Z",
+      "reviewer": "Claude reserve review 2026-12-24 (#2816)",
+      "rationale": "No public source gives a maximum time for repaying the bootstrap loan. These coins have no collateral. Mezo documents repayment from future fees and interest, with at least half of them going to the loan, but gives no amount and no end date.",
+      "id": "gap:65ff8604c62e85ed2d59aa2b",
+      "sourcesRefs": [
+        "source:6cba9e17c9ff9a9512184bb7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ba01bae69f2eacb66c01a7f9",
+        "surface:978060468b570b00c64d36c4",
+        "surface:579ce1e3c39eca471deb4e21",
+        "surface:c72ec0d01ca455104069b771"
+      ]
     }
   ],
   "sourceObservations": [
@@ -96,6 +151,30 @@
         "location": "Architectural Overview",
         "excerpt": "The BTC is routed to the `ActivePool`, where it stays until a user either:",
         "assertion": "Documents per-Trove collateral/debt mechanisms, not a dated whole-supply reconciliation cadence covering owner-authorized mint paths and bridged liabilities."
+      }
+    },
+    {
+      "_order": 3294,
+      "id": "source:6cba9e17c9ff9a9512184bb7",
+      "value": {
+        "url": "https://mezo.org/docs/developers/musd/",
+        "observedAt": "2026-12-24T13:43:27Z",
+        "datumAsOf": null,
+        "location": "Protocol Bootstrap Loan & Stability Pool",
+        "excerpt": "Repayments on this loan are anticipated to be made weekly.",
+        "assertion": "The bootstrap loan is repaid from future fees and interest. No end date for the whole loan is given."
+      }
+    },
+    {
+      "_order": 3295,
+      "id": "source:2ca2b84108a4eccebad5e197",
+      "value": {
+        "url": "https://mezo.org/docs/users/mainnet/enclaves/",
+        "observedAt": "2026-12-24T13:43:27Z",
+        "datumAsOf": null,
+        "location": "How Enclaves Work, key points",
+        "excerpt": "backed by associated legal agreements that define bridge amounts and usage limitations",
+        "assertion": "Enclave terms sit in legal agreements, not on this page. The page gives no time limit for turning the BTC behind an Enclave loan into cash."
       }
     }
   ],
@@ -139,6 +218,36 @@
       "_order": 1505,
       "id": "surface:bad51ae5b5eadb2577f437bf",
       "value": "https://api.explorer.mezo.org/api/v2/smart-contracts/0x3ea98a11d349b515e628c1cc74ca999230744c43"
+    },
+    {
+      "_order": 3901,
+      "id": "surface:ed5932802f5890953785780a",
+      "value": "https://mezo.org/docs/users/mainnet/enclaves/"
+    },
+    {
+      "_order": 3902,
+      "id": "surface:8892965b45bb7b8716d8aa3d",
+      "value": "https://mezo.org/docs/users/mezo-earn/lock/vebtc/faqs-and-resources/"
+    },
+    {
+      "_order": 3903,
+      "id": "surface:c7967cd6d28d0b63f2b14763",
+      "value": "https://mezo.org/docs/users/borrow/liquidation-mechanics/"
+    },
+    {
+      "_order": 3904,
+      "id": "surface:4410443fb3892d4c3ae1523f",
+      "value": "https://explorer.mezo.org/address/0x2c5e9afbb670c4a61ac2dcad62c258ee2391389a"
+    },
+    {
+      "_order": 3905,
+      "id": "surface:978060468b570b00c64d36c4",
+      "value": "https://mezo.org/docs/users/borrow/architecture-and-terminology/"
+    },
+    {
+      "_order": 3906,
+      "id": "surface:c72ec0d01ca455104069b771",
+      "value": "https://explorer.mezo.org/address/0x391EcC7ffEFc48cff41D0F2Bb36e38b82180B993"
     }
   ]
 }
