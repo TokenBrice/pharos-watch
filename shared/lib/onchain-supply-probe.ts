@@ -903,6 +903,16 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     ],
     canonicalSupplyChain: "ethereum",
   },
+  // siUSD on Base and Monad mirrors Ethereum stock. Reviewed 2026-12-24 (#2813): at Ethereum block 26702206 the two
+  // OutlandVaults held 617,393.72 and 2,305,271.44 of 43,959,628.21 siUSD, exactly the supply of each copy.
+  "siusd-infinifi": {
+    aggregateContracts: [
+      { chain: "ethereum" },
+      { chain: "base", allowZeroSupply: true },
+      supplyProbeChain("monad", { allowZeroSupply: true }),
+    ],
+    canonicalSupplyChain: "ethereum",
+  },
   // USD3 is issued only on Ethereum. Reviewed 2026-12-24: CCIP lockbox 0xa035…0855 held 43,449.805008
   // of 95,170,308.137285 (block 26699716), equal to Base's supply (block 74593421).
   // https://docs.3jane.xyz/developers/addresses.md

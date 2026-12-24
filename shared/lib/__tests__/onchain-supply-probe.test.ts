@@ -146,6 +146,7 @@ describe("curated on-chain supply paths", () => {
     { id: "asusdf-astherus", chains: ["bsc"], zero: [] },
     { id: "susd-solayer", chains: ["solana"], zero: [] },
     { id: "mxnb-juno", chains: ["ethereum", "polygon", "arbitrum", "avalanche", "base", "solana", "arc"], zero: [] },
+    { id: "siusd-infinifi", chains: ["ethereum", "base", "monad"], zero: ["base", "monad"], canonical: "ethereum" },
     { id: "usd3-3jane", chains: ["ethereum", "base"], zero: ["base"], canonical: "ethereum" },
     { id: "witry-brix", chains: ["ethereum", "megaeth", "robinhood"], zero: ["robinhood"], canonical: "ethereum" },
     { id: "paxg-paxos", chains: ["ethereum", "solana", "base", "robinhood"], zero: [] },
