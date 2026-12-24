@@ -240,6 +240,7 @@ export async function runYieldCoordinatorNormalizeStage(params: YieldCoordinator
       ...historyInputs,
       stablecoinSupplyById: fetched.stablecoinSupplyById,
       stablecoinPrevWeekSupplyById: fetched.stablecoinPrevWeekSupplyById,
+      stablecoinSupplyMapState: fetched.stablecoinSupplyMapState,
       dlPoolsMeta: fetched.dlPoolsMeta,
       dlPoolsAssessedAt: Math.floor(Date.now() / 1000),
     },

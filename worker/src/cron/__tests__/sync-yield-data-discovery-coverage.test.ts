@@ -53,6 +53,7 @@ import * as evmRpcModule from "../../lib/evm-rpc";
 import type * as YieldHelpers from "../yield-helpers";
 import { getPublishableNonOnchainCoverageIds } from "../yield-sync/health-policy";
 import type { EvaluatedYieldSource } from "../yield-sync/evaluation";
+import type { YieldRankingsResponse } from "@shared/types/yield";
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
 const readCaches = (rows: Parameters<typeof installYieldCacheReader>[1]) => installYieldCacheReader(vi.mocked(getCache), rows);
@@ -325,16 +326,26 @@ describe("syncYieldData", () => {
     [0, null, "ok", false],
   ] as const)("sizes $150k opportunities against supply aged %s with value %s (%s)", async (age, supply, state, admitted) => {
     const db = makeDb(), now = nowSecs(), key = "protocol-api:morpho-vault:ethereum:0xusdc-small";
-    const peggedAssets = ["usdc-circle", "u-united-stables"].map(id => ({ id, circulating: { peggedUSD: supply } }));
+    const peggedAssets = [
+      ...["usdc-circle", "u-united-stables"].map(id => ({ id, circulating: { peggedUSD: supply } })),
+      { id: "100", circulating: { peggedUSD: 47_300_000 }, circulatingPrevWeek: { peggedUSD: 73_350_000 } },
+    ];
     const stablecoins = state === "missing" ? null : cacheRow(
       state === "malformed" ? { unexpected: [] } : { peggedAssets }, now - (age ?? 0),
     );
     if (age == null && stablecoins) Reflect.deleteProperty(stablecoins, "updatedAt");
     (yieldPools.YIELD_POOL_MAP as Record<string, string>)["100"] = "pool-sdai-native";
+    // A deposit row keeps its own TVL in every supply state, so a median over it alone would look measured.
+    yieldExplicitPools.EXPLICIT_YIELD_SOURCE_POOL_MAP["lusd-liquity"] = [
+      { poolId: "pool-lusd-deposit", yieldSource: "LUSD deposit", yieldType: "nav-appreciation" },
+    ];
+    const actual = await vi.importActual<typeof YieldHelpers>("../yield-helpers");
+    vi.mocked(yieldHelpersModule.detectWarningSignals).mockImplementation(actual.detectWarningSignals);
     readCaches({
       stablecoins,
       "dl-stablecoin-pools": dlPoolsCacheRow([
         makeDlYieldPool(),
+        makeDlYieldPool({ pool: "pool-lusd-deposit", symbol: "LUSD" }),
         makeDlYieldPool({ pool: "pool-u-venus", chain: "BSC", project: "venus-core-pool", symbol: "U", tvlUsd: 150_000 }),
       ], now),
       "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([
@@ -350,6 +361,10 @@ describe("syncYieldData", () => {
     expect(Boolean(published(db, "usdc-circle", key))).toBe(admitted);
     expect(Boolean(published(db, "u-united-stables", "pool-u-venus"))).toBe(admitted);
     expect(metadata.sourceCoverage?.stablecoinSupplyMapState).toBe(state);
+    const { medianApy, rankings } = getYieldRankingsCachePayload(db) as YieldRankingsResponse;
+    expect(rankings.find(({ id }) => id === "lusd-liquity")?.sourceTvlUsd).toBe(2_000_000_000);
+    expect(medianApy).toBe(state === "ok" ? 5 : null);
+    expect(rankings.find(({ id }) => id === "100")?.warningSignals?.includes("tvl-outflow")).toBe(state === "ok");
     if (state !== "ok") {
       expect(metadata.quality.degraded).toBe(true);
       expect(metadata.quality.reasons).toContain(`yield-supply-map:${state}`);
@@ -359,11 +374,10 @@ describe("syncYieldData", () => {
 
   it("preserves measured zero separately from missing supply", async () => {
     const startSec = nowSecs();
-    readCaches({ stablecoins: cacheRow([{ id: "100", circulating: { peggedUSD: 0 }, circulatingPrevWeek: { peggedUSD: 5 } }, { id: "usdc-circle" }], startSec) });
+    readCaches({ stablecoins: cacheRow([{ id: "100", circulating: { peggedUSD: 0 } }, { id: "usdc-circle" }], startSec) });
     breakersOpen();
     const state = await loadYieldSyncState({ db: makeDb(), startSec });
     expect(state.stablecoinSupplyById).toEqual(new Map([["100", 0]]));
-    expect(state.stablecoinPrevWeekSupplyById).toEqual(new Map([["100", 5]]));
   });
 
   it("skips deterministic on-chain reads while cooldown is active", async () => {

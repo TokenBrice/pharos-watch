@@ -108,8 +108,8 @@ describe("yield source age and divergence evidence", () => {
     expect(aged.warnings.includes("aging")).toBe(surcharge > 0);
   });
 
-  it("flags excess APY only against a populated same-unit cohort", async () => {
-    const input = baseEvaluationInput({ resolved: [
+  it.each([["ok", ["usds-sky"]], ["stale", []]] as const)("flags excess APY only against a populated same-unit cohort (supply %s)", async (stablecoinSupplyMapState, flagged) => {
+    const input = baseEvaluationInput({ stablecoinSupplyMapState, resolved: [
       { id: "usdc-circle", currency: "USD", apy: 4 },
       { id: "usdt-tether", currency: "USD", apy: 4 },
       { id: "dai-makerdao", currency: "USD", apy: 4 },
@@ -118,7 +118,7 @@ describe("yield source age and divergence evidence", () => {
     ].map(({ id, currency, apy }) => ({ id, symbol: currency, yield: resolvedYield({ currentApy: apy }) })) });
     const { evaluatedSources } = await evaluateYieldSourcesCooperative(input);
     expect(evaluatedSources.filter((row) => row.warnings.includes("yield-divergence")).map((row) => row.id))
-      .toEqual(["usds-sky"]);
+      .toEqual(flagged);
   });
 
   it.each([

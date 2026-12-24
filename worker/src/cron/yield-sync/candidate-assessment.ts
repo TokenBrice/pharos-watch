@@ -350,7 +350,7 @@ export function assessYieldSourceGroup(
     // Supply is compared with the supply pipeline's own week-ago figure: stored history can hold a venue's size.
     // A parent row shows the vault's assets, so it cannot borrow the vault coin's week-ago supply.
     const prevTvlUsd = vaultQuote ? (vaultQuote.sourceTvlBasis ? null : vaultQuote.prevTvlUsd)
-      : y.sourceTvlBasis === "coin-supply" ? input.stablecoinPrevWeekSupplyById?.get(stablecoinId) ?? null
+      : y.sourceTvlBasis === "coin-supply" ? input.stablecoinPrevWeekSupplyById.get(stablecoinId) ?? null
       : y.sourceTvlFromPool ? null : usedLegacyHistory
       ? (input.legacyPrevTvlById.get(stablecoinId) ?? null)
       : (input.prevTvlBySource.get(buildHistoryKey(stablecoinId, sourceKey)) ?? null);

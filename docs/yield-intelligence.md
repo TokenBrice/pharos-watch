@@ -451,7 +451,7 @@ Rollback compatibility is part of the contract. Production-shaped `v7.48` payloa
 | `apy7d`          | Timestamp-filtered 7d average; the 7-day return itself for on-chain rate sources and staked yBOLD | 7-day trailing APY (samples use `recorded_at >= now - 7d`, not proportional slicing) |
 | `apy30d`         | Simple average of 30d samples; the 30-day return itself for on-chain rate sources and staked yBOLD | 30-day trailing APY; see [30-day APY of on-chain rate sources](#30-day-apy-of-on-chain-rate-sources) |
 | `apyVariance30d` | Standard deviation of 30d APY samples around their own mean | Published APY volatility measure (despite the field name, not variance) |
-| `medianApy` | Global TVL-weighted median over selected rows with finite positive APY and TVL | Persisted and published as null when no eligible observations exist; divergence warnings and chart reference lines are omitted |
+| `medianApy` | Global TVL-weighted median over selected rows with finite positive APY and TVL | Stored and published as null without eligible observations or published supply; divergence warnings and chart reference lines are omitted |
 
 ### 30-day APY of on-chain rate sources
 
