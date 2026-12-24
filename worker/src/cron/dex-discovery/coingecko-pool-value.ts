@@ -33,16 +33,19 @@ export function needsCgPoolValue(chain: string, parsed: Pick<ParsedPool, "dexId"
  * a pool can hold native ETH (Curve).
  */
 const SELF_CUSTODY_DEX_ID = /^(?:uniswap[-_]v[23]|pancakeswap[-_]v[23]|traderjoe|merchant-moe-liquidity-book|kyberswap_elastic|biswap|quickswap)(?=$|[-_])/;
-const EVM_POOL_CONTRACT = /^0x[0-9a-f]{40}$/;
-const POOL_BALANCE_TIMEOUT_MS = 8_000;
+const EVM_CONTRACT = /^0x[0-9a-f]{40}$/;
+/** One batch may try two endpoints and never holds the run longer than both. */
+const POOL_BALANCE_TIMEOUT_MS = 4_000;
+/** A side this far below CoinGecko's amount means that its value describes other balances. */
+const HELD_BALANCE_TOLERANCE = 0.99;
 const ERC20_ABI = parseAbi([
   "function balanceOf(address account) view returns (uint256)",
   "function decimals() view returns (uint8)",
 ]);
 
 function needsHeldBalances(pool: CgPool, parsed: ParsedPool): boolean {
-  return !cgPoolVolume24hReading(pool.attributes) &&
-    SELF_CUSTODY_DEX_ID.test(parsed.dexId) && EVM_POOL_CONTRACT.test(parsed.poolAddress);
+  return !cgPoolVolume24hReading(pool.attributes) && SELF_CUSTODY_DEX_ID.test(parsed.dexId) &&
+    [parsed.poolAddress, parsed.baseTokenAddress, parsed.quoteTokenAddress].every((address) => EVM_CONTRACT.test(address));
 }
 
 /** Base and quote amounts in each pool contract. A failed read is absent, and so is a double zero, which some RPCs serve wrongly. */
@@ -64,7 +67,7 @@ async function readHeldBalances(
           callData: encodeFunctionData({ abi: ERC20_ABI, functionName: "decimals" }) },
       ])),
     "latest",
-    { chainRpcs, signal, timeoutMs: POOL_BALANCE_TIMEOUT_MS },
+    { chainRpcs, signal, maxRetries: 0, timeoutMs: POOL_BALANCE_TIMEOUT_MS, deadlineMs: Date.now() + 2 * POOL_BALANCE_TIMEOUT_MS },
   ) ?? []);
   for (const { poolAddress } of pools) {
     const [base, quote] = [0, 1].map((side) => {
@@ -99,7 +102,7 @@ export function createCgPoolValuer(
   const prices = new Map<string, number | null>();
   return async (chain, pools, signal) => {
     const values = new Map<string, number | null>();
-    const legsByPool = new Map<string, { publishedUsd: number; legs: PoolValueLeg[]; keys: string[] }>();
+    const legsByPool = new Map<string, { tvlUsd: number; publishedUsd: number; legs: PoolValueLeg[]; keys: string[] }>();
     const large = pools.flatMap((pool) => {
       const parsed = parseCgPool(pool, chain);
       return parsed && needsCgPoolValue(chain, parsed) ? [{ pool, parsed }] : [];
@@ -122,7 +125,10 @@ export function createCgPoolValuer(
         chain, address, amount: Math.min(amount, heldSides?.[side] ?? Infinity),
         trackedPriceUsd: trackedPrices?.get(chainAddressToId.get(canonicalExitRouteAssetKey(chain, address)) ?? "") ?? null,
       }));
-      legsByPool.set(parsed.poolAddress, { publishedUsd: parsed.tvlUsd, legs, keys: independentPriceKeys(parsed.tvlUsd, legs) });
+      // Once the chain contradicts the balances, only the legs count: the published value no longer vouches for them.
+      const contradicted = heldSides?.some((amount, side) => amount < HELD_BALANCE_TOLERANCE * sides[side]![1]);
+      const publishedUsd = contradicted ? Infinity : parsed.tvlUsd;
+      legsByPool.set(parsed.poolAddress, { tvlUsd: parsed.tvlUsd, publishedUsd, legs, keys: independentPriceKeys(publishedUsd, legs) });
     }
     const missing = [...legsByPool.values()].flatMap(({ keys }) => keys).filter((key) => !prices.has(key));
     const loaded = await loadIndependentTokenPrices(db, new Set(missing), signal).catch((error) => {
@@ -130,8 +136,8 @@ export function createCgPoolValuer(
       return null; // pools that need one of these prices report null below
     });
     for (const [key, priceUsd] of loaded ?? []) prices.set(key, priceUsd);
-    for (const [address, { publishedUsd, legs, keys }] of legsByPool) {
-      values.set(address, keys.every((key) => prices.has(key)) ? capPoolValueUsd(publishedUsd, legs, prices) : null);
+    for (const [address, { tvlUsd, publishedUsd, legs, keys }] of legsByPool) {
+      values.set(address, keys.every((key) => prices.has(key)) ? Math.min(tvlUsd, capPoolValueUsd(publishedUsd, legs, prices)) : null);
     }
     return values;
   };

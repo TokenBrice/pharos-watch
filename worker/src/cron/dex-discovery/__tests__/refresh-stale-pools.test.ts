@@ -199,6 +199,8 @@ describe("refreshStaleRegistryPools", () => {
     const [bounded, ...untouched] = await value([55_616_336_861_954_576_630n, 226_405_310_206_286_759_667n]);
     expect(bounded).toBeCloseTo(226.4053, 3);
     expect(untouched).toEqual([1_041_916.8639, 1_041_916.8639]);
+    // Half withdrawn: the tracked side alone would pass as 45% of the old value.
+    expect((await value([0n, 600_000n * 10n ** 18n]))[0]).toBe(600_000);
     // Neither a failed read nor a double zero is evidence: the retained row stands.
     expect((await value(null))[0]).toBeNull();
     expect((await value([0n, 0n]))[0]).toBeNull();

@@ -50,13 +50,14 @@ export function hasSameLiquidityMethodologyBasis(
  * Version 7.67 removes staged pools whose blocked venue was lost during normalization.
  * Version 7.68 bounds direct-API and large CoinGecko pools at independent token prices
  * and stops counting one pool from two sources.
+ * Version 7.70 bounds untraded CoinGecko pools at the balances their contracts hold.
  * Versions that only reweight pools, change volume admission, or tighten discovery
  * admission (whose TVL effect ages in over the 14-day registry horizon) are not breaks. Ascending and
  * append-only: any future liquidity version that changes how retained TVL is
  * measured must be appended here in the same change that bumps
  * LIQUIDITY_METHODOLOGY_VERSION, or the 30-day stability series will mix bases.
  */
-const LIQUIDITY_TVL_BASIS_BREAK_VERSIONS: readonly string[] = ["6.91", "6.92", "6.93", "6.96", "6.97", "6.98", "7.1", "7.51", "7.56", "7.57", "7.62", "7.64", "7.65", "7.66", "7.67", "7.68"];
+const LIQUIDITY_TVL_BASIS_BREAK_VERSIONS: readonly string[] = ["6.91", "6.92", "6.93", "6.96", "6.97", "6.98", "7.1", "7.51", "7.56", "7.57", "7.62", "7.64", "7.65", "7.66", "7.67", "7.68", "7.70"];
 
 /**
  * TVL-measurement epoch of a persisted liquidity methodology version: the number

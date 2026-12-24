@@ -7,8 +7,9 @@
     "summary": "Liquidity v7.70 corrects drained pools that v7.68 still counted. CoinGecko can keep the token balances a pool had before it was emptied, for as long as nobody trades in it. Pharos now reads those balances from the pool contract.",
     "impact": [
       "The check covers CoinGecko onchain pools of $100K or more without a trade in the past 24 hours, on EVM chains and on exchanges whose pool contracts hold their own tokens: Uniswap and PancakeSwap v2 and v3, Trader Joe, Merchant Moe, KyberSwap Elastic, Biswap and QuickSwap. For each token the smaller of the two balances counts.",
-      "Exchanges that keep tokens in a shared contract, such as Balancer and Fluid, and Curve pools, which can hold native ETH, keep the v7.68 rule because a low balance proves nothing there. If the chain cannot be read, or reports zero for both tokens, the earlier accepted reading stands and is not refreshed.",
-      "In a replay of 134 untraded pools on 2026-12-24, 11 pools shown at $11.3M held about $2K. The largest are AUSD / USDe ($6.4M) and USDe / USDC ($2.1M) on Mantle and savUSD / avUSD ($1.0M) on Avalanche. No other pool changed. The replay measured TVL only and did not recalculate scores."
+      "Exchanges that keep tokens in a shared contract, such as Balancer and Fluid, and Curve pools, which can hold native ETH, keep the v7.68 rule because a low balance proves nothing there. If the chain cannot be read, or reports zero for both tokens, the earlier accepted reading stands, is not refreshed and leaves after 14 days. Where a balance on chain is more than 1% lower than CoinGecko's, the pool counts for what its tokens are worth and no longer keeps the published value.",
+      "In a replay of 134 untraded pools on 2026-12-24, 11 pools shown at $11.3M held about $2K. The largest are AUSD / USDe ($6.4M) and USDe / USDC ($2.1M) on Mantle and savUSD / avUSD ($1.0M) on Avalanche. Another 109 kept their value and 14 are on exchanges or chains outside this check. The replay measured TVL only and did not recalculate scores.",
+      "TVL comparisons start a new period, so the correction does not look like a withdrawal. Component weights do not change."
     ],
     "commits": [],
     "reconstructed": false
