@@ -476,7 +476,23 @@
             "url": "https://etherscan.io/address/0x1e482b60bf19cb1cc859389e0ea3ded153f16bd7#code"
           }
         ],
-        "evidence": "At Ethereum block 25862840 on 2026-08-29, LockReleaseTokenPool 0xecf61d6faa3b9fae7195af3bc9891450c1733f78 remained the canonical CCIP escrow and owner() remained Safe 0x1e482b60bf19cb1cc859389e0ea3ded153f16bd7. Current Safe reads returned threshold 4 with the six owners already recorded, getModulesPaginated(0x1,100) returned an empty module list, and the guard and module-guard storage slots were zero. getToken() remained the native USDf proxy and the pool does not call the token's privileged mint path. Its remote mappings, router, and lane configuration remain bridge-route controls; normal movement still relies on CCIP validation for remote burn/mint accounting."
+        "evidence": "At Ethereum block 25862840 on 2026-08-29, LockReleaseTokenPool 0xecf61d6faa3b9fae7195af3bc9891450c1733f78 remained the canonical CCIP escrow and owner() remained Safe 0x1e482b60bf19cb1cc859389e0ea3ded153f16bd7. Current Safe reads returned threshold 4 with the six owners already recorded, getModulesPaginated(0x1,100) returned an empty module list, and the guard and module-guard storage slots were zero. getToken() remained the native USDf proxy and the pool does not call the token's privileged mint path. Its remote mappings, router, and lane configuration remain bridge-route controls; normal movement still relies on CCIP validation for remote burn/mint accounting.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0xfa2b947eec368f42195f24f36d2af29f7c24cec2",
+            "kind": "escrow",
+            "heldTokens": 165299947.78,
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702819,
+            "evidence": "Read from two public operators at Ethereum block 26702819: CCIP pool 0xecf61d6faa3b9fae7195af3bc9891450c1733f78 is a lock-release pool and holds 165,299,947.78 USDf. It releases these tokens and mints none.",
+            "sources": [
+              {
+                "label": "USDf bridge escrow",
+                "url": "https://etherscan.io/address/0xecf61d6faa3b9fae7195af3bc9891450c1733f78"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdf-falcon-bsc-burn-mint-pool",

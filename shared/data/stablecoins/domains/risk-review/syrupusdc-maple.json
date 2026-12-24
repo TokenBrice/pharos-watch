@@ -549,7 +549,23 @@
             "url": "https://maple.finance/insights/syrupusd-assets-are-upgrading-to-chainlink-ccip-2-0"
           }
         ],
-        "evidence": "At Ethereum block 26701371, TokenAdminRegistry resolved syrupUSDC to LockReleaseTokenPool 2.0.0 0x50c57d3ecb41f5d917b5a6b4fcb86122d9dc6c3e, repointed on 30 November 2026, and that pool's lockbox was 0x80376edaad8f6a836973c5938273048c17c68767. This control is distinct from MapleCCIPReceiver. The lockbox held 179,862,342.94 syrupUSDC."
+        "evidence": "At Ethereum block 26701371, TokenAdminRegistry resolved syrupUSDC to LockReleaseTokenPool 2.0.0 0x50c57d3ecb41f5d917b5a6b4fcb86122d9dc6c3e, repointed on 30 November 2026, and that pool's lockbox was 0x80376edaad8f6a836973c5938273048c17c68767. This control is distinct from MapleCCIPReceiver. The lockbox held 179,862,342.94 syrupUSDC.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b",
+            "kind": "escrow",
+            "heldTokens": 179747715.26,
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702819,
+            "evidence": "Read from two public operators at Ethereum block 26702819: the CCIP lockbox 0x80376edaad8f6a836973c5938273048c17c68767 serves every chain and holds 179,747,715.26 syrupUSDC. It releases these tokens and mints none.",
+            "sources": [
+              {
+                "label": "syrupUSDC bridge escrow",
+                "url": "https://etherscan.io/address/0x80376edaad8f6a836973c5938273048c17c68767"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "syrupusdc-arc-burn-mint-token-pool",

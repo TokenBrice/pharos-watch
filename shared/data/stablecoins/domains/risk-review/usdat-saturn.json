@@ -302,7 +302,23 @@
             "url": "https://ethereum.publicnode.com/"
           }
         ],
-        "evidence": "At Ethereum block 26688769 (2026-12-22), the canonical USDat CCIP pool 0x80992fd38ba9ca5948771832956f9ffae1b30fcd returned LockReleaseTokenPool 2.0.0, owner RBACTimelock 0x44835bbba9d40deda9b64858095ecfb2693c9449 with a 10800-second delay, rate-limit admin 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c, and live peers for the BNB, Monad and X Layer pools. The retired 1.6.1 pool 0xa0de671eb84de9dee1d311d996d25c41f63a0d86 holds no USDat. This is canonical-side bridge escrow and administration, not independent USDat issuance."
+        "evidence": "At Ethereum block 26688769 (2026-12-22), the canonical USDat CCIP pool 0x80992fd38ba9ca5948771832956f9ffae1b30fcd returned LockReleaseTokenPool 2.0.0, owner RBACTimelock 0x44835bbba9d40deda9b64858095ecfb2693c9449 with a 10800-second delay, rate-limit admin 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c, and live peers for the BNB, Monad and X Layer pools. The retired 1.6.1 pool 0xa0de671eb84de9dee1d311d996d25c41f63a0d86 holds no USDat. This is canonical-side bridge escrow and administration, not independent USDat issuance.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0x23238f20b894f29041f48d88ee91131c395aaa71",
+            "kind": "escrow",
+            "heldTokens": 59442346.43,
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702819,
+            "evidence": "Read from two public operators at Ethereum block 26702819: the CCIP lock-release pool keeps its tokens in lockbox 0x294c10d55e6b7580ab88dff5a873572e8db6dedc and holds 59,442,346.43 USDat. It releases these tokens and mints none.",
+            "sources": [
+              {
+                "label": "USDat bridge escrow",
+                "url": "https://etherscan.io/address/0x294c10d55e6b7580ab88dff5a873572e8db6dedc"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdat-monad-ccip-burn-mint-pool",

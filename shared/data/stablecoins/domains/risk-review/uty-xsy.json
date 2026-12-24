@@ -270,6 +270,22 @@
         "bypassSurfaces": [
           "LayerZero Endpoint V2, ULN, DVN, Executor, and adapter upgrade governance remain separate bridge failure domains."
         ],
+        "outsiderReach": [
+          {
+            "routeRef": "base:0xba515304d8153c4b162dc79f867e152df9c127eb",
+            "kind": "escrow",
+            "heldTokens": 3465918.79,
+            "observedAt": "2026-12-24",
+            "observedBlock": 74781097,
+            "evidence": "Read from two public operators at Base block 74781097: LayerZero adapter 0xc6fe7c5010621ab3ca5f4c018fad632f78b4d3f1 returns approvalRequired() = true and holds 3,465,918.79 UTY. It releases these tokens and mints none.",
+            "sources": [
+              {
+                "label": "UTY bridge escrow",
+                "url": "https://basescan.org/address/0xc6fe7c5010621ab3ca5f4c018fad632f78b4d3f1"
+              }
+            ]
+          }
+        ],
         "observedAt": "2026-08-16",
         "observedBlock": 50066315,
         "sources": [

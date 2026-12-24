@@ -1322,8 +1322,6 @@
           "base:0x5875eee11cf8398102fdad704c9e96607675467a"
         ],
         "capabilities": [
-          "bridge-mint",
-          "bridge-burn",
           "upgrade",
           "admin"
         ],
@@ -1391,7 +1389,23 @@
             "url": "https://developers.skyeco.com/guides/skylink/base-eth-native-bridge/"
           }
         ],
-        "evidence": "The Base initialization names escrow 0x7f311a4d48377030bd810395f4ccfc03bdbe9ef3 as the canonical custody component for both listed tokens, including sUSDS. Its lock/release role is a bridge-route control and is retained separately from native Mint Authority."
+        "evidence": "The Base initialization names escrow 0x7f311a4d48377030bd810395f4ccfc03bdbe9ef3 as the canonical custody component for both listed tokens, including sUSDS. Its lock/release role is a bridge-route control and is retained separately from native Mint Authority.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
+            "kind": "escrow",
+            "heldTokens": 10829628.9,
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702674,
+            "evidence": "Read from two public operators at Ethereum block 26702674: the escrow holds 10,829,628.90 sUSDS. The bridge releases these tokens and mints none on Ethereum.",
+            "sources": [
+              {
+                "label": "sUSDS bridge escrow",
+                "url": "https://etherscan.io/address/0x7f311a4d48377030bd810395f4ccfc03bdbe9ef3"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "susds-base-l1-governance-relay",
@@ -1434,8 +1448,6 @@
           "optimism:0xb5b2dc7fd34c249f4be7fb1fcea07950784229e0"
         ],
         "capabilities": [
-          "bridge-mint",
-          "bridge-burn",
           "upgrade",
           "admin"
         ],
@@ -1503,7 +1515,23 @@
             "url": "https://github.com/sky-ecosystem/op-token-bridge"
           }
         ],
-        "evidence": "The Optimism initialization names escrow 0x467194771dae2967aef3ecbedd3bf9a310c76c65 as the canonical custody component for both listed tokens, including sUSDS. Its lock/release role is a bridge-route control and is retained separately from native Mint Authority."
+        "evidence": "The Optimism initialization names escrow 0x467194771dae2967aef3ecbedd3bf9a310c76c65 as the canonical custody component for both listed tokens, including sUSDS. Its lock/release role is a bridge-route control and is retained separately from native Mint Authority.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
+            "kind": "escrow",
+            "heldTokens": 868977.52,
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702674,
+            "evidence": "Read from two public operators at Ethereum block 26702674: the escrow holds 868,977.52 sUSDS. The bridge releases these tokens and mints none on Ethereum.",
+            "sources": [
+              {
+                "label": "sUSDS bridge escrow",
+                "url": "https://etherscan.io/address/0x467194771dae2967aef3ecbedd3bf9a310c76c65"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "susds-optimism-l1-governance-relay",
@@ -1546,8 +1574,6 @@
           "arbitrum:0xddb46999f8891663a8f2828d25298f70416d7610"
         ],
         "capabilities": [
-          "bridge-mint",
-          "bridge-burn",
           "upgrade",
           "admin"
         ],
@@ -1611,7 +1637,23 @@
             "url": "https://eth.blockscout.com/address/0x84b9700e28b23f873b82c1beb23d86c091b6079e#code"
           }
         ],
-        "evidence": "The official Arbitrum bridge repository identifies a shared Ethereum escrow for the bridged token balances. For the sUSDS route, escrow 0xa10c7ce4b876998858b1a9e12b10092229539400 is the canonical lock/release custody component and remains scored under Bridge Risk."
+        "evidence": "The official Arbitrum bridge repository identifies a shared Ethereum escrow for the bridged token balances. For the sUSDS route, escrow 0xa10c7ce4b876998858b1a9e12b10092229539400 is the canonical lock/release custody component and remains scored under Bridge Risk.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
+            "kind": "escrow",
+            "heldTokens": 426995432.17,
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702674,
+            "evidence": "Read from two public operators at Ethereum block 26702674: the escrow holds 426,995,432.17 sUSDS. The bridge releases these tokens and mints none on Ethereum.",
+            "sources": [
+              {
+                "label": "sUSDS bridge escrow",
+                "url": "https://etherscan.io/address/0xa10c7ce4b876998858b1a9e12b10092229539400"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "susds-arbitrum-l1-governance-relay",

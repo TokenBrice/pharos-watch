@@ -1060,6 +1060,17 @@ describe("Stablecoin research sidecar schemas", () => {
     expect(check("not-applicable", branches).success).toBe(false);
   });
 
+  it("binds outsider reach to a route of its control and to what the control can do", () => {
+    const source = structuredClone(TRACKED_SOURCE_COINS.find((coin) => coin.id === "usdg-paxos")!.bridgeRouteRisk!);
+    const control = source.controls!.find((row) => row.capabilities.includes("bridge-mint") && row.outsiderReach)!;
+    const parse = (outsiderReach: unknown[]) => BridgeRouteRiskProfileSchema.safeParse({ ...source, controls: [{ ...control, outsiderReach }] }).success;
+    const reach = control.outsiderReach![0]!, { kind: _kind, signer: _signer, ...pin } = reach as typeof reach & { signer?: string };
+    expect(parse([reach])).toBe(true);
+    expect(parse([reach, reach])).toBe(false);
+    expect(parse([{ ...reach, routeRef: "ethereum:0x0000000000000000000000000000000000000001" }])).toBe(false);
+    expect(parse([{ ...pin, kind: "escrow", heldTokens: 1 }])).toBe(false);
+  });
+
   it("requires route-level sources for reviewed bridge routes while accepting evidence-honest unresolved routes", () => {
     const missingSources = risk({
       bridgeRouteRisk: {

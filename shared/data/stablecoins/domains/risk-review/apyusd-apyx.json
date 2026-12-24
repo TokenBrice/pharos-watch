@@ -594,6 +594,22 @@
             "label": "apyUSD Ethereum Lock/Release pool",
             "url": "https://etherscan.io/address/0x0f1bac2ea0311130da778c1ca287204338739f73"
           }
+        ],
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0x38eeb52f0771140d10c4e9a9a72349a329fe8a6a",
+            "kind": "escrow",
+            "heldTokens": 5207264.54,
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702819,
+            "evidence": "Read from two public operators at Ethereum block 26702819: CCIP pool 0x0f1bac2ea0311130da778c1ca287204338739f73 is a lock-release pool and holds 5,207,264.54 apyUSD. It releases these tokens and mints none.",
+            "sources": [
+              {
+                "label": "apyUSD bridge escrow",
+                "url": "https://etherscan.io/address/0x0f1bac2ea0311130da778c1ca287204338739f73"
+              }
+            ]
+          }
         ]
       },
       {

@@ -262,8 +262,6 @@
           "ethereum:0xc139190f447e929f090edeb554d95abb8b18ac1c"
         ],
         "capabilities": [
-          "bridge-mint",
-          "bridge-burn",
           "admin",
           "escrow",
           "peer-config",
@@ -311,7 +309,23 @@
             "url": "https://scan.layerzero-api.com/v1/messages/oapp/30110/0xc708b6887db46005da033501f8aebee72d191a5d"
           }
         ],
-        "evidence": "At Ethereum block 26095796 on 2026-10-01, the OFT adapter owner remained Safe 0xe897d8620d5eba2c8ecaaf0ada191a23230ab8ec, now with threshold 5 and 11 owners; enabled-module pagination was empty. This updates the earlier 2026-08-16 5-of-10 observation. Internal directional RateLimiter state is recorded above; a zero rateLimiter address is not evidence that internal limits are absent. Guard/fallback status and current all-direction DVN configuration remain unverified."
+        "evidence": "At Ethereum block 26095796 on 2026-10-01, the OFT adapter owner remained Safe 0xe897d8620d5eba2c8ecaaf0ada191a23230ab8ec, now with threshold 5 and 11 owners; enabled-module pagination was empty. This updates the earlier 2026-08-16 5-of-10 observation. Internal directional RateLimiter state is recorded above; a zero rateLimiter address is not evidence that internal limits are absent. Guard/fallback status and current all-direction DVN configuration remain unverified.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0xc139190f447e929f090edeb554d95abb8b18ac1c",
+            "kind": "escrow",
+            "heldTokens": 220.931415,
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702674,
+            "evidence": "Read from two public operators at Ethereum block 26702674: adapter 0xc708b6887db46005da033501f8aebee72d191a5d holds 220.93 USDtb and returns approvalRequired() = true. It locks and releases USDtb and has no mint path.",
+            "sources": [
+              {
+                "label": "USDtb Ethereum OFT adapter",
+                "url": "https://etherscan.io/address/0xc708b6887db46005da033501f8aebee72d191a5d"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "usdtb-arbitrum-oft-owner-safe",

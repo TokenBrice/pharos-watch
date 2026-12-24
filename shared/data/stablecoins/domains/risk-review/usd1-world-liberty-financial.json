@@ -604,7 +604,24 @@
             "url": "https://docs.worldlibertyfinancial.com/wlfi-tools/bridge"
           }
         ],
-        "evidence": "At BNB block 116349979 (2026-08-16 22:10:15 UTC), pool 0xCe3f7378aE409e1CE0dD6fFA70ab683326b73f04 returned owner() = the 3-of-6 Safe 0x0D190B74308669E8f4fE7DBCe3466169B285289d, getMinter() = the BNB TokenGovernor, getToken() = the BNB USD1 proxy, getRouter() = 0x34b03cb9086d7d758ac55af71584f81a598759fe, and getRateLimitAdmin() = EOA 0x950350b073956bd1d22bb1c18c4d45263b5aa3a5. It is the sole BNB bridge-role member and is not a native MINTER_ROLE member."
+        "evidence": "At BNB block 116349979 (2026-08-16 22:10:15 UTC), pool 0xCe3f7378aE409e1CE0dD6fFA70ab683326b73f04 returned owner() = the 3-of-6 Safe 0x0D190B74308669E8f4fE7DBCe3466169B285289d, getMinter() = the BNB TokenGovernor, getToken() = the BNB USD1 proxy, getRouter() = 0x34b03cb9086d7d758ac55af71584f81a598759fe, and getRateLimitAdmin() = EOA 0x950350b073956bd1d22bb1c18c4d45263b5aa3a5. It is the sole BNB bridge-role member and is not a native MINTER_ROLE member.",
+        "outsiderReach": [
+          {
+            "routeRef": "bsc:0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
+            "kind": "mint-limit",
+            "capacityTokens": 110000000,
+            "refillTokensPerSec": 1271.6,
+            "observedAt": "2026-12-24",
+            "observedBlock": 141286433,
+            "evidence": "Read from two public operators at BNB Chain block 141286433: three chains can send to CCIP pool 0xce3f7378ae409e1ce0dd6ffa70ab683326b73f04. Two have an incoming limit of 55,000,000 USD1 that refills at 635.8 per second. The third is limited to almost nothing.",
+            "sources": [
+              {
+                "label": "BNB USD1 token and pool explorer records",
+                "url": "https://bscscan.com/address/0xCe3f7378aE409e1CE0dD6fFA70ab683326b73f04#code"
+              }
+            ]
+          }
+        ]
       }
     ]
   }

@@ -396,7 +396,23 @@
             "url": "https://etherscan.io/address/0x8384b14aef34bd0a9925354765afd1f12e057a6d"
           }
         ],
-        "evidence": "At Ethereum block 26701371, TokenAdminRegistry resolved syrupUSDG to LockReleaseTokenPool 2.0.0 0x8384b14aef34bd0a9925354765afd1f12e057a6d, repointed on 9 December 2026, and its escrow was ERC20LockBox 2.0.0 0x94ba4a8dfd54d9ae5d2399a5a848b0cade6b581d. The pool is the lockbox's sole authorized caller and has no advanced hooks. RBACTimelock 0x44835bbba9d40deda9b64858095ecfb2693c9449 owns both and can authorize other callers. The pool rate-limit administrator is 3-of-5 Safe 0xce1ce7c7f436dcc4e28bc8bf86115514d3dc34e8. The lockbox held 260,832,953.468745 shares, equal to the remote supplies read the same day. Canonical escrow is not additional supply. Complete lane limits, validator execution and upgrade census remain unresolved."
+        "evidence": "At Ethereum block 26701371, TokenAdminRegistry resolved syrupUSDG to LockReleaseTokenPool 2.0.0 0x8384b14aef34bd0a9925354765afd1f12e057a6d, repointed on 9 December 2026, and its escrow was ERC20LockBox 2.0.0 0x94ba4a8dfd54d9ae5d2399a5a848b0cade6b581d. The pool is the lockbox's sole authorized caller and has no advanced hooks. RBACTimelock 0x44835bbba9d40deda9b64858095ecfb2693c9449 owns both and can authorize other callers. The pool rate-limit administrator is 3-of-5 Safe 0xce1ce7c7f436dcc4e28bc8bf86115514d3dc34e8. The lockbox held 260,832,953.468745 shares, equal to the remote supplies read the same day. Canonical escrow is not additional supply. Complete lane limits, validator execution and upgrade census remain unresolved.",
+        "outsiderReach": [
+          {
+            "routeRef": "ethereum:0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a",
+            "kind": "escrow",
+            "heldTokens": 260832953.47,
+            "observedAt": "2026-12-24",
+            "observedBlock": 26702819,
+            "evidence": "Read from two public operators at Ethereum block 26702819: the CCIP lockbox 0x94ba4a8dfd54d9ae5d2399a5a848b0cade6b581d serves every chain and holds 260,832,953.47 syrupUSDG. It releases these tokens and mints none.",
+            "sources": [
+              {
+                "label": "syrupUSDG bridge escrow",
+                "url": "https://etherscan.io/address/0x94ba4a8dfd54d9ae5d2399a5a848b0cade6b581d"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "ethereum-ccip-escrow-owner",
