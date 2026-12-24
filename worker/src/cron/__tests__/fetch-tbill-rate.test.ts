@@ -1616,18 +1616,48 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
     expect(calls.length).toBeGreaterThan(0);
   });
 
-  it("refreshes a T+1 series nearing its record bound even while USD is fresh", async () => {
-    const fetchedAt = FROZEN_SEC;
-    const nearBoundDate = new Date(FROZEN_NOW.getTime() - 4.5 * 86400_000).toISOString().slice(0, 10);
+  const NEAR_BOUND_DATE = "2026-06-21";
+  const runAfterCatchUp = () => fetchTbillRate(db, undefined, BANXICO_TEST_ENV,
+    { minRegistryAgeSec: RETRY_BOUND_SEC, deferUnlessUrgent: true });
+
+  it.each(["USD", "EUR", "GBP"] as const)("refreshes %s nearing its record bound even after a catch-up", async (key) => {
     seedRegistry({
-      USD: usdEntry(fetchedAt - 3600),
-      GBP: cacheEntry({ key: "GBP", rate: 4.1, recordDate: nearBoundDate,
-        fetchedAt: fetchedAt - 3600, source: FRED_SONIA }),
-    }, fetchedAt - 3600);
+      USD: usdEntry(FROZEN_SEC - 3600),
+      [key]: { ...usdEntry(FROZEN_SEC - 3600, NEAR_BOUND_DATE), key },
+    }, FROZEN_SEC - 3600);
     const calls = trackRequests();
-    const result = await runHourlyRetry();
-    expect(result.status).not.toBe("skipped_neutral");
-    expect(calls.length).toBeGreaterThan(0);
+    await runAfterCatchUp();
+    expectRequested(calls, "id=DGS3MO", true);
+    expectRequested(calls, TREASURY_HOST, false);
+  });
+
+  it.each([
+    ["defers", FRED_DATE, 0],
+    ["runs", "2026-06-18", 1],
+  ] as const)("%s a retained JPY retry after a catch-up when its record is dated %s", async (_, recordDate, requests) => {
+    const healthy = usdEntry(FROZEN_SEC - 3600);
+    seedRegistry({
+      ...Object.fromEntries(YIELD_BENCHMARK_KEY_VALUES.filter(key => key !== "SGD").map(key => [key, { ...healthy, key }])),
+      JPY: { ...usdEntry(FROZEN_SEC - 3600, recordDate), key: "JPY", isFallback: true, fallbackMode: "jpy-call-rate-failed-retained" },
+    }, FROZEN_SEC - 3600);
+    const calls = trackRequests();
+    const result = await runAfterCatchUp();
+    expect(runMetadata(result).skipReason).toBe(requests ? undefined : "deferred-after-supplemental-catch-up");
+    expect(calls).toHaveLength(requests);
+  });
+
+  it.each([
+    ["newer Treasury", TREASURY_XML_SNIPPET, "treasury-yield-xml", FRED_DATE],
+    ["same-date Treasury", TREASURY_XML_SNIPPET.replaceAll("06-24-2026", "06-21-2026"), FRED_USD, NEAR_BOUND_DATE],
+    ["unavailable Treasury", null, FRED_USD, NEAR_BOUND_DATE],
+  ])("compares a FRED print nearing its bound with a %s print", async (_, xml, source, recordDate) => {
+    mockFeeds({
+      "id=DGS3MO": new Response(`DATE,DGS3MO\n${NEAR_BOUND_DATE},3.70\n`, { status: 200 }),
+      [TREASURY_HOST]: xml && new Response(xml, { status: 200 }),
+    });
+    await runDaily();
+    expectRate("USD", { source, recordDate, isFallback: false });
+    expectOutcome("USD", true);
   });
 
   it.each([

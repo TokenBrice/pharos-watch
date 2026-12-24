@@ -6,7 +6,7 @@ import type { Env } from "../../lib/env";
 import { throwIfAborted } from "../../lib/abort";
 import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 import { NO_MARKET_EVIDENCE, NO_REJECTED_MARKET_EVIDENCE, buildHardcodedUsdBenchmark, withYieldBenchmarkStaticMeta, type ParsedYieldBenchmarkMeta, type ParsedYieldBenchmarkRegistry } from "../yield-sync/benchmarks";
-import { type BenchmarkFetchResult, type BenchmarkProviderAttemptDiagnostic } from "./shared";
+import { isBenchmarkRecordNearingBound, type BenchmarkFetchResult, type BenchmarkProviderAttemptDiagnostic } from "./shared";
 import { BENCHMARK_FETCH_DESCRIPTORS, type BenchmarkResolutionPolicy } from "./providers";
 
 const TREASURY_CIRCUIT_PREFIX = "TREASURY_RATES:";
@@ -189,6 +189,8 @@ export async function resolveBenchmarkProvider(params: {
         }
         continue;
       }
+      // Only a strictly newer print replaces the one a preferred provider already supplied.
+      if (parsed && recordDate <= parsed.recordDate) continue;
       const assessment = assessYieldBenchmarkRate(
         key, fetched.rate, previousMarketRate,
         previousRejection ? { recordDate: fetched.recordDate, nowSec: fetchedAt, previousRejection } : undefined,
@@ -208,19 +210,20 @@ export async function resolveBenchmarkProvider(params: {
       }
       parsed = fetched;
       source = provider.sourceSelection === "observation" ? fetched.source ?? provider.source : provider.source;
-      if (assessment.confirmedLevelShift && previousMarketRate != null && previousRejection?.recordDate) {
-        confirmation = {
-          key,
-          rate: fetched.rate,
-          recordDate: fetched.recordDate,
-          previousMarketRate,
-          previousRejectedMarketRate: previousRejection.rate,
-          previousRejectedMarketRecordDate: previousRejection.recordDate,
-          previousRejectedMarketFetchedAt: previousRejection.fetchedAt,
-          confirmedAt: fetchedAt,
-        };
-      }
-      break;
+      confirmation = assessment.confirmedLevelShift && previousMarketRate != null && previousRejection?.recordDate
+        ? {
+            key,
+            rate: fetched.rate,
+            recordDate: fetched.recordDate,
+            previousMarketRate,
+            previousRejectedMarketRate: previousRejection.rate,
+            previousRejectedMarketRecordDate: previousRejection.recordDate,
+            previousRejectedMarketFetchedAt: previousRejection.fetchedAt,
+            confirmedAt: fetchedAt,
+          }
+        : null;
+      // A record about to expire does not end the search: the next provider may hold a newer print.
+      if (!isBenchmarkRecordNearingBound(key, recordDate, fetchedAt)) break;
     }
   }
 

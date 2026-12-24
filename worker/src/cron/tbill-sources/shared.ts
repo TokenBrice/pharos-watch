@@ -3,6 +3,8 @@ import { fetchTextWithRetry } from "../../lib/fetch-retry";
 import { rethrowIfAborted } from "../../lib/abort";
 import { logWorkerEvent } from "../../lib/structured-log";
 import type { YieldBenchmarkKey } from "@shared/types/yield";
+import { DAY_SECONDS } from "@shared/lib/time-constants";
+import { benchmarkRecordAgeSeconds, getYieldBenchmarkRecordMaxAgeSeconds } from "@shared/lib/yield-benchmark-freshness";
 
 /** FRED 3-month Treasury yield series (DGS3MO), used by fetch-tbill-rate cron. */
 export const FRED_TBILL_CSV_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS3MO";
@@ -95,6 +97,16 @@ export interface BenchmarkFetchFailure {
 }
 export type BenchmarkProviderFetchOutcome = BenchmarkFetchResult | BenchmarkFetchFailure;
 export type BenchmarkProviderKey = Exclude<YieldBenchmarkKey, "USD" | "SGD">;
+/** An observation in the last day of its record bound, or past it: look for a newer print. */
+export function isBenchmarkRecordNearingBound(
+  key: YieldBenchmarkKey,
+  recordDate: string | null | undefined,
+  nowSec: number,
+): boolean {
+  const ageSec = benchmarkRecordAgeSeconds(recordDate, nowSec);
+  return ageSec != null && ageSec > getYieldBenchmarkRecordMaxAgeSeconds(key, recordDate) - DAY_SECONDS;
+}
+
 export function parseRate(rateRaw: string | number | null | undefined): number {
   if (typeof rateRaw === "number") return rateRaw;
   if (typeof rateRaw !== "string") return Number.NaN;
