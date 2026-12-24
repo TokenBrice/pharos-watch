@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "ORI030 Indonesian government security",
-      "pct": 25.01717445494797,
+      "pct": 19.610020186917783,
       "risk": "low",
       "assetClass": "government-security",
       "issuerOrObligor": "Government of the Republic of Indonesia",
@@ -15,11 +15,11 @@
         "concentration"
       ],
       "liquidityHorizon": "unknown",
-      "maturityDaysMax": 2086
+      "maturityDaysMax": 2054
     },
     {
       "name": "IDR bank deposits at PT Bank Ina Perdana Tbk",
-      "pct": 12.958064323432813,
+      "pct": 9.920946600575647,
       "risk": "very-low",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "PT Bank Ina Perdana Tbk",
@@ -33,7 +33,7 @@
     },
     {
       "name": "IDR bank deposits at PT Bank Nationalnobu Tbk",
-      "pct": 40.9138861517363,
+      "pct": 5.145745521750116,
       "risk": "very-low",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "PT Bank Nationalnobu Tbk",
@@ -47,7 +47,7 @@
     },
     {
       "name": "IDR bank deposits at PT Bank Mandiri (Persero) Tbk",
-      "pct": 3.7847770369918656,
+      "pct": 50.341478092088025,
       "risk": "very-low",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "PT Bank Mandiri (Persero) Tbk",
@@ -61,7 +61,7 @@
     },
     {
       "name": "IDR balance held at Duitku (PT Kharisma Catur Mandala)",
-      "pct": 6.424776826724829,
+      "pct": 5.202103435523762,
       "risk": "low",
       "assetClass": "cash",
       "issuerOrObligor": "PT Kharisma Catur Mandala",
@@ -75,7 +75,7 @@
     },
     {
       "name": "IDR balance held at PINTU (PT Pintu Kemana Saja)",
-      "pct": 6.2377360010317435,
+      "pct": 4.895203789572145,
       "risk": "low",
       "assetClass": "cash",
       "issuerOrObligor": "PT Pintu Kemana Saja",
@@ -89,7 +89,7 @@
     },
     {
       "name": "IDR balance held at Indodax (PT Indodax Nasional Indonesia)",
-      "pct": 4.6635852051344795,
+      "pct": 4.884502373572526,
       "risk": "low",
       "assetClass": "cash",
       "issuerOrObligor": "PT Indodax Nasional Indonesia",
@@ -103,16 +103,16 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-19",
-    "reviewer": "GLM reserve renewal 2026-11-19 (stale-composition drain)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Crowe Teramihardja, Pradhono & Chandra IDRX Reserve Account Report, cut-off October 29, 2026 at 14:12 WIB; limited assurance under SPA 3000, report 0008/TPC-AS/TBD/26, signed Jakarta November 6, 2026; file name and index record state October 28, 2026",
-        "url": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Account%20IDRX%20as%20of%20Oct%2028%2C%202026.pdf"
+        "label": "Crowe Teramihardja, Pradhono & Chandra IDRX Reserve Account Report, cut-off November 30, 2026 at 10:30 WIB; limited assurance under SPA 3000, report 0012/TPC-AS/TBD/26, signed Jakarta December 7, 2026",
+        "url": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Transparency%20Report%20IDRX%20November%202026.pdf"
       },
       {
-        "label": "IDRX public document index record 21; record created November 11, 2026 at 05:20:49Z",
+        "label": "IDRX public document index record 22; record created December 11, 2026 at 16:05:08Z",
         "url": "https://idrx.co/api/documents?page=1&take=100"
       },
       {
@@ -124,59 +124,59 @@
         "url": "https://www.bca.co.id/id/individu/produk/investasi-dan-asuransi/obligasi/pasar-perdana/-/media/Files/campaign/2026/ORI30/20260706-memorandum-ori030t6"
       }
     ],
-    "rationale": "The issuer's document family changed: index record 21 is a Reserve Account Report carrying an independent limited-assurance conclusion under SPA 3000 from Crowe Teramihardja, Pradhono & Chandra (report 0008/TPC-AS/TBD/26, signed November 6, 2026), replacing the monthly agreed-upon-procedures series. The report body states a cut-off of October 29, 2026 at 14:12 WIB on every page; the file name and index record say October 28, and the body date is used. Its seven balances are ORI030 Rp4,005,850,153; Bank Ina Rp2,074,897,149; Bank Nationalnobu Rp6,551,295,287; Bank Mandiri Rp606,033,655; Duitku Rp1,028,760,993; PINTU Rp998,811,267; and Indodax Rp746,751,938. They sum exactly to the stated Rp16,012,400,442 reserve assets against 15,874,022,396 IDRX in circulation, an excess of Rp138,378,046. Weights are each exact balance divided by that denominator without rounding. Versus September 30, no Bank Rakyat Indonesia balance is reported, so its slice is removed; Nationalnobu rises from Rp67,784,983 to the largest bank balance; Bank Ina falls to Rp2,074,897,149; Mandiri rises to Rp606,033,655; the ORI030 balance is unchanged. Report criteria measure ORI030 at market price at the cut-off. The ORI030 slice keeps only the conservative July 15, 2032 latest documented series maturity, now 2,086 calendar days from the October 29 snapshot; the report does not identify the held tranche, and this is a contractual worst-case maximum, not a tranche identification, weighted-average maturity, rapid sale guarantee or final settlement bound. The accountant compared contract addresses with published addresses, observed banking and platform dashboards, and obtained a GHP Consulting Pte. Ltd. balance statement for the ORI030 account, consistent with the existing custody profile. Report circulation enumerates Polygon, Celo, Base, BSC, Kaia, Solana and Lisk; the registry also lists gnosis, etherlink and worldchain deployments, so the enumeration is not established as a complete current multichain liability census. Neither the report nor account balances establish realization horizons, so no immediate-liquidity assumption is carried.",
-    "compositionBasis": "Seven institution/instrument balances in the October 29, 2026 limited-assurance Reserve Account Report complete reserve table, divided by Rp16,012,400,442",
-    "compositionAsOf": "2026-10-29",
+    "rationale": "Crowe Teramihardja, Pradhono & Chandra issued a limited-assurance conclusion under SPA 3000 (report 0012/TPC-AS/TBD/26, signed December 7, 2026) on IDRX's Reserve Account Report with a cut-off of November 30, 2026 at 10:30 WIB. The seven balances are Bank Mandiri Rp10,283,539,527, ORI030 Rp4,005,850,153, Bank Ina Rp2,026,608,085, Duitku Rp1,062,663,202, Bank Nationalnobu Rp1,051,150,651, PINTU Rp999,971,069 and Indodax Rp997,785,030. They sum exactly to Rp20,427,567,717 of reserve assets against 20,014,767,676 IDRX in circulation, an excess of Rp412,800,041. Each weight is the exact balance divided by that total. Since October 29, Bank Mandiri rose from Rp606,033,655 to about half of the reserves and Bank Nationalnobu fell from Rp6,551,295,287. The ORI030 balance is unchanged, but the report now measures it at nominal value instead of market price. ORI030 keeps the latest documented series maturity, July 15, 2032, which is 2,054 days after the cut-off; the report does not say which tranche is held, so this is a contractual worst case and not an average or a sale guarantee. ORI030 is managed through GHP Consulting Pte. Ltd. under an escrow account agreement. The circulation table lists Polygon, Celo, Base, BNB Smart Chain, Kaia and Solana; tokens on Lisk were burned and reissued on Celo. The registry also lists Gnosis, Etherlink and World Chain deployments, so the table is not shown to be a complete count of all chains. The balances do not show how fast they could be paid out, so no immediate liquidity is assumed.",
+    "compositionBasis": "Seven institution/instrument balances in the November 30, 2026 limited-assurance Reserve Account Report complete reserve table, divided by Rp20,427,567,717",
+    "compositionAsOf": "2026-11-30",
     "scope": "full-composition",
-    "knownUnknownExposure": "All seven reported reserve balances are identified. The ORI030 exact tranche and underlying depository, enforceable segregation, bankruptcy remoteness, rehypothecation protections and stressed realization horizons are not established, and report criteria measure ORI030 at market price at the cut-off. Only a conservative maximum over the documented ORI030T3/T6 contractual maturities is known. A report-complete reserve table is not a complete current liability census.",
+    "knownUnknownExposure": "All seven reported reserve balances are identified. The exact ORI030 tranche and underlying depository, enforceable segregation, bankruptcy remoteness, rehypothecation protections and stressed realization horizons are not established, and the report measures ORI030 at nominal value at the cut-off. Only a conservative maximum over the documented ORI030T3/T6 contractual maturities is known. A complete reserve table is not a complete count of the tokens outstanding on every chain.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "ORI030 Indonesian government security",
-        "pct": 25.01717445494797,
+        "pct": 19.610020186917783,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The report identifies this IDR-denominated instrument or institution balance as an external reserve asset, not a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 1,
         "reserveName": "IDR bank deposits at PT Bank Ina Perdana Tbk",
-        "pct": 12.958064323432813,
+        "pct": 9.920946600575647,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The report identifies this IDR-denominated instrument or institution balance as an external reserve asset, not a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 2,
         "reserveName": "IDR bank deposits at PT Bank Nationalnobu Tbk",
-        "pct": 40.9138861517363,
+        "pct": 5.145745521750116,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The report identifies this IDR-denominated instrument or institution balance as an external reserve asset, not a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 3,
         "reserveName": "IDR bank deposits at PT Bank Mandiri (Persero) Tbk",
-        "pct": 3.7847770369918656,
+        "pct": 50.341478092088025,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The report identifies this IDR-denominated instrument or institution balance as an external reserve asset, not a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 4,
         "reserveName": "IDR balance held at Duitku (PT Kharisma Catur Mandala)",
-        "pct": 6.424776826724829,
+        "pct": 5.202103435523762,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The report identifies this IDR-denominated instrument or institution balance as an external reserve asset, not a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 5,
         "reserveName": "IDR balance held at PINTU (PT Pintu Kemana Saja)",
-        "pct": 6.2377360010317435,
+        "pct": 4.895203789572145,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The report identifies this IDR-denominated instrument or institution balance as an external reserve asset, not a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 6,
         "reserveName": "IDR balance held at Indodax (PT Indodax Nasional Indonesia)",
-        "pct": 4.6635852051344795,
+        "pct": 4.884502373572526,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The report identifies this IDR-denominated instrument or institution balance as an external reserve asset, not a tracked stablecoin dependency."
       }
@@ -187,62 +187,62 @@
       {
         "name": "GHP Consulting Pte. Ltd. (ORI030 account confirmation; underlying custodian undisclosed)",
         "role": "other",
-        "sharePct": 25.01717445494797,
+        "sharePct": 19.610020186917783,
         "jurisdiction": "Singapore"
       },
       {
         "name": "PT Bank Ina Perdana Tbk",
         "role": "bank",
-        "sharePct": 12.958064323432813,
+        "sharePct": 9.920946600575647,
         "jurisdiction": "Indonesia"
       },
       {
         "name": "PT Bank Nationalnobu Tbk",
         "role": "bank",
-        "sharePct": 40.9138861517363,
+        "sharePct": 5.145745521750116,
         "jurisdiction": "Indonesia"
       },
       {
         "name": "PT Bank Mandiri (Persero) Tbk",
         "role": "bank",
-        "sharePct": 3.7847770369918656,
+        "sharePct": 50.341478092088025,
         "jurisdiction": "Indonesia"
       },
       {
         "name": "PT Kharisma Catur Mandala",
         "role": "other",
-        "sharePct": 6.424776826724829,
+        "sharePct": 5.202103435523762,
         "jurisdiction": "Indonesia"
       },
       {
         "name": "PT Pintu Kemana Saja",
         "role": "other",
-        "sharePct": 6.2377360010317435,
+        "sharePct": 4.895203789572145,
         "jurisdiction": "Indonesia"
       },
       {
         "name": "PT Indodax Nasional Indonesia",
         "role": "other",
-        "sharePct": 4.6635852051344795,
+        "sharePct": 4.884502373572526,
         "jurisdiction": "Indonesia"
       }
     ],
     "segregation": "unknown",
     "bankruptcyRemoteness": "unknown",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-12-22",
-    "reviewer": "Pharos custody share alignment 2026-12-22 (October 29 reserve basis)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818), November 30 reserve basis",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Crowe Teramihardja, Pradhono & Chandra IDRX Reserve Account Report, cut-off October 29, 2026; report 0008/TPC-AS/TBD/26, signed November 6, 2026",
-        "url": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Account%20IDRX%20as%20of%20Oct%2028%2C%202026.pdf"
+        "label": "Crowe Teramihardja, Pradhono & Chandra IDRX Reserve Account Report, cut-off November 30, 2026 at 10:30 WIB; limited assurance under SPA 3000, report 0012/TPC-AS/TBD/26, signed Jakarta December 7, 2026",
+        "url": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Transparency%20Report%20IDRX%20November%202026.pdf"
       },
       {
-        "label": "IDRX public document index record 21; record created November 11, 2026 at 05:20:49Z",
+        "label": "IDRX public document index record 22; record created December 11, 2026 at 16:05:08Z",
         "url": "https://idrx.co/api/documents?page=1&take=100"
       }
     ],
-    "uncertainty": "Provider shares follow the October 29, 2026 reported balances only. GHP supplies an account confirmation, not identified underlying ORI030 custody. The limited-assurance report establishes neither holder segregation, bankruptcy remoteness nor anti-rehypothecation protections, and does not state reserve realization or redemption settlement bounds."
+    "uncertainty": "Provider shares follow the balances reported for November 30, 2026 only. GHP Consulting manages the ORI030 holding under an escrow account agreement and confirms its balance; the underlying custodian is not named. Appendix 2 of the report describes the reserves as held in segregated, unencumbered fiduciary accounts for IDRX holders. That is management's description, and no trust deed or insolvency terms were found, so segregation, bankruptcy remoteness and reuse of the assets stay unknown. The report does not state how fast reserves can be realized or redemptions settled."
   }
 }
