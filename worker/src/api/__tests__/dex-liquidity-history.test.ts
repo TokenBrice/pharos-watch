@@ -4,12 +4,13 @@ import { mockD1 } from "@shared/test-utils/mock-d1";
 import { makeDexLiquidityHistoryRow } from "../../test-helpers/__shared/fixtures";
 import { registerStablecoinParameterContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { handleDexLiquidityHistory, handleDexLiquidityChartHistory } from "../dex-liquidity-history";
+import { DEX_TVL_NULL_EFFECTIVE_SEC } from "../../lib/dex-liquidity-response";
 import { summarizeDexVolumeWindow } from "@shared/lib/dex-volume-availability";
 import { DexLiquidityHistoryResponseSchema } from "@shared/types/dex-liquidity";
 
-function usdtHistory(rows: Record<string, unknown>[]) {
+function usdtHistory(rows: Record<string, unknown>[], clock?: () => number) {
   const db = mockD1([{ match: "dex_liquidity_history", rows }]);
-  return handleDexLiquidityHistory(db, new URL("https://x/api/dex-liquidity-history?stablecoin=usdt-tether"));
+  return handleDexLiquidityHistory(db, new URL("https://x/api/dex-liquidity-history?stablecoin=usdt-tether"), clock);
 }
 
 describe("handleDexLiquidityHistory", () => {
@@ -56,6 +57,17 @@ describe("handleDexLiquidityHistory", () => {
       hasMeasuredLiquidityEvidence: false, trendworthy: false,
     });
     expect(body[1].exitRouteObservations).toBeUndefined();
+  });
+
+  it("publishes null TVL for an invalid point only from the announced date and keeps a measured zero", async () => {
+    const rows = [
+      makeDexLiquidityHistoryRow({ total_tvl_usd: 0 }),
+      makeDexLiquidityHistoryRow({ snapshot_date: row.snapshot_date + 86_400, total_tvl_usd: 5, coverage_class: "invalid" }),
+    ];
+    for (const [nowSec, tvl] of [[DEX_TVL_NULL_EFFECTIVE_SEC - 1, 5], [DEX_TVL_NULL_EFFECTIVE_SEC, null]] as const) {
+      const body = DexLiquidityHistoryResponseSchema.parse(await readJsonResponse(await usdtHistory(rows, () => nowSec), 200));
+      expect(body.map((point) => point.tvl)).toEqual([0, tvl]);
+    }
   });
 
   it("returns 200 with history array", async () => {

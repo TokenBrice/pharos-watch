@@ -4,6 +4,7 @@ import { afterEach, describe, it, expect, vi } from "vitest";
 import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { makeDexLiquidityRow } from "../../test-helpers/__shared/fixtures";
 import { handleDexLiquidity } from "../dex-liquidity";
+import { DEX_TVL_NULL_EFFECTIVE_SEC } from "../../lib/dex-liquidity-response";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { summarizeDexVolumeWindow, type DexPoolVolumeObservationInput } from "@shared/lib/dex-volume-availability";
@@ -237,6 +238,18 @@ describe("handleDexLiquidity", () => {
       liquidityEvidenceClass: null, hasMeasuredLiquidityEvidence: false, trendworthy: false,
       tvlChange24h: null, tvlChange7d: null, scoreComponents: null, exitRouteObservations: null,
     });
+  });
+
+  it("publishes null TVL for invalid evidence only from the announced date and keeps a measured zero", async () => {
+    const rows = [
+      makeDexLiquidityRow({ total_tvl_usd: 0, effective_tvl_usd: 0 }),
+      makeDexLiquidityRow({ stablecoin_id: "usdc-circle", total_tvl_usd: 5, effective_tvl_usd: null, coverage_class: "invalid" }),
+    ];
+    for (const [nowSec, tvl, effective] of [[DEX_TVL_NULL_EFFECTIVE_SEC - 1, 5, 0], [DEX_TVL_NULL_EFFECTIVE_SEC, null, null]] as const) {
+      const body = DexLiquidityMapSchema.parse(await (await handleDexLiquidity(dexDb(rows), undefined, false, () => nowSec)).json());
+      expect(body["usdt-tether"]).toMatchObject({ totalTvlUsd: 0, effectiveTvlUsd: 0 });
+      expect(body["usdc-circle"]).toMatchObject({ totalTvlUsd: tvl, effectiveTvlUsd: effective, unavailableReason: "invalid-coverage-evidence" });
+    }
   });
 
   it.each([
