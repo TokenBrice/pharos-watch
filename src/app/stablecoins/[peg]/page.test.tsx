@@ -163,7 +163,7 @@ describe("PegPage", () => {
     for (const slug of ["usd", "eur", "gold"]) {
       expect(inbound.filter((page) => page.slug === slug).length).toBeGreaterThan(1);
     }
-    expect(PEG_TAXONOMY_PAGE_BY_SLUG.get("myr")?.intro).toContain("August 2026 reserve examination");
+    expect(PEG_TAXONOMY_PAGE_BY_SLUG.get("myr")?.intro).toContain("October 2026 reserve examination");
   });
 
   it("serves each all-pre-launch peg as a hub with launch copy and no live table", async () => {
