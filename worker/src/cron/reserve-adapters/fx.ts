@@ -164,7 +164,7 @@ export const fetchFxReserves: AdapterFn = async (_coin, config, signal, ctx) => 
       { label: "manager-paused", contract: POOL_MANAGER, data: PAUSED_SELECTOR },
       ...FX_POOL_KEYS.map((key) => ({ label: key, contract: TOKEN_META[key].poolAddress, data: IS_REDEEM_PAUSED_SELECTOR })),
     ],
-    chain: input.chain, rpcMode: input.rpcMode, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
+    chain: input.chain, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
     signal, ctx, timeoutMs: 12_000,
   });
 
