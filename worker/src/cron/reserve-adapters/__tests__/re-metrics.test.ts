@@ -55,6 +55,8 @@ describe("fetchReMetricsReserves", () => {
     "activePayoutToken()": SUSDE,
     "availableBalance(address)": 10n * E18,
     "getRemainingDailyLimit()": 25n * E18,
+    "getRemainingUserLimit(address)": 12n * E18,
+    "paused()": false,
     "feeBps()": 25,
     ...overrides,
   });
@@ -88,6 +90,8 @@ describe("fetchReMetricsReserves", () => {
 
   it.each([
     ["the remaining daily allowance", { "getRemainingDailyLimit()": 3n * E18 }, 6, "open"],
+    ["the daily allowance of one wallet", { "getRemainingUserLimit(address)": 2n * E18 }, 4, "open"],
+    ["a paused redemption module", { "ethereum:0xa31deebb3680a3007120e74bcbdf4df36f042a40:paused()": true }, 0, "paused"],
     ["an open redemption window", { [`${GATEWAY}:currentMode()`]: 2 }, 0, "paused"],
   ])("bounds instant capacity by %s", async (_label, overrides, capacityUsd, routeStatus) => {
     const { result } = await runReusd(overrides);
@@ -96,6 +100,7 @@ describe("fetchReMetricsReserves", () => {
 
   it.each([
     ["an unreadable vault balance", { "availableBalance(address)": null }],
+    ["an unreadable pause flag", { "paused()": null }],
     ["a replaced redemption module", { [`${GATEWAY}:instantRedemption()`]: VAULT }],
     ["a different payout token", { "activePayoutToken()": CUSTODY }],
   ])("withholds route capacity but keeps the book for %s", async (_label, overrides) => {

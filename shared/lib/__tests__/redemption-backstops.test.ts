@@ -189,7 +189,6 @@ describe("getRedemptionBackstopConfig", () => {
 
   it.each([
     ["susdai-usd-ai", ["cost", "settlement"]],
-    ["reusd-re-protocol", ["capacity", "settlement", "cost"]],
   ] as const)(
     "keeps %s all-in costs and conditional queue terms unbounded at every tested notional",
     (id, gaps) => {

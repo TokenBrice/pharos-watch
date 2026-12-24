@@ -101,6 +101,8 @@ const ABI: Abi = parseAbi([
   "function activePayoutToken() view returns (address)",
   "function availableBalance(address) view returns (uint256)",
   "function getRemainingDailyLimit() view returns (uint256)",
+  "function getRemainingUserLimit(address) view returns (uint256)",
+  "function paused() view returns (bool)",
   "function feeBps() view returns (uint16)",
 ]);
 
@@ -125,7 +127,11 @@ async function readBook(book: (typeof BOOKS)[number], signal: AbortSignal, ctx: 
         routeField("module", REDEMPTION_GATEWAY, "instantRedemption"),
         routeField("payout", PAYOUT_REGISTRY, "activePayoutToken"),
         routeField("available", REDEMPTION_VAULT, "availableBalance", [TOKENS.susde.priceAddress]),
-        routeField("remaining", INSTANT_REDEMPTION, "getRemainingDailyLimit"),
+        routeField("daily", INSTANT_REDEMPTION, "getRemainingDailyLimit"),
+        // A wallet that has not redeemed today, so its full daily allowance.
+        routeField("wallet", INSTANT_REDEMPTION, "getRemainingUserLimit", [`0x${"0".repeat(40)}`]),
+        routeField("gateway-paused", REDEMPTION_GATEWAY, "paused"),
+        routeField("module-paused", INSTANT_REDEMPTION, "paused"),
         routeField("fee", INSTANT_REDEMPTION, "feeBps"),
       ] : []),
     ],
@@ -141,14 +147,15 @@ async function readBook(book: (typeof BOOKS)[number], signal: AbortSignal, ctx: 
 }
 
 function buildRedemption({ block, values }: Awaited<ReturnType<typeof readBook>>, susdePrice: number) {
-  const { mode, module, payout, available, remaining, fee } = values;
-  if (typeof mode !== "number" || typeof fee !== "number" || typeof available !== "bigint" || typeof remaining !== "bigint" ||
+  const { mode, module, payout, available, daily, wallet, fee, "gateway-paused": gatewayPaused, "module-paused": modulePaused } = values;
+  if (typeof mode !== "number" || typeof fee !== "number" || typeof gatewayPaused !== "boolean" || typeof modulePaused !== "boolean" ||
+      typeof available !== "bigint" || typeof daily !== "bigint" || typeof wallet !== "bigint" ||
       String(module).toLowerCase() !== INSTANT_REDEMPTION || String(payout).toLowerCase() !== TOKENS.susde.priceAddress) {
     return null;
   }
-  const open = mode === GATEWAY_INSTANT_MODE;
+  const open = mode === GATEWAY_INSTANT_MODE && !gatewayPaused && !modulePaused;
   // The payout leaves the vault only; the custody wallet refills it later.
-  const payable = available < remaining ? available : remaining;
+  const payable = [daily, wallet].reduce((lowest, limit) => (limit < lowest ? limit : lowest), available);
   return buildRedemptionSnapshotMetadata({
     capacityUsd: open ? decimalNumberFromBigInt(payable, 18) * susdePrice : 0,
     capacityKind: "live-direct-bounded",

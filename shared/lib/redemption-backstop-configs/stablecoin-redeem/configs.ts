@@ -903,6 +903,39 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "The holder-facing USDC custodian is proxy 0x4f95c5ba0c7c69fb2f9340e190ccee890b3bd87c, whose EIP-1967 slot resolves to implementation 0x0a2d27a86a2ea07bcc34e457c65aeca7631c0f10 at Ethereum block 26356959 (2026-11-06T16:18:59Z), pinned via https://api-ethereum-mainnet-erigon.n.dwellir.com. Inventory and execution must target the proxy; the 10,000 bps bound covers issuer fees only, not rounding, gas, or downstream USDC redemption.",
     ],
   }),
+  "reusd-re-protocol": defineStablecoinRedeemConfig({
+    accessModel: "whitelisted-onchain",
+    holderEligibility: "verified-customer",
+    settlementModel: "atomic",
+    executionModel: "rules-based-nav",
+    outputAssets: ["susde-ethena"],
+    capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["susde-ethena"] },
+    reviewedAt: "2026-12-24",
+    costModel: documentedVariableFee(
+      "The Ethereum contract deducts its current fee from the sUSDe payout: 25 bps, raised from 6 bps on December 21, 2026. Issuer documentation still states 6 bps. A role holder can change the fee up to 10%. Gas is separate.",
+      "formula",
+    ),
+    v9RouteReviewTerms: {
+      settlementModel: "atomic",
+      settlementDelaySec: 0,
+      reviewedAt: "2026-12-24",
+      docs: [
+        sourceRef("Re instant redemption contract on Ethereum (verified source)", "https://etherscan.io/address/0xa31deebb3680a3007120e74bcbdf4df36f042a40#code", ["route", "access", "capacity", "fees", "settlement"]),
+        sourceRef("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions", ["route", "access", "capacity"]),
+      ],
+    },
+    docs: [
+      sourceRef("Re instant redemption contract on Ethereum (verified source)", "https://etherscan.io/address/0xa31deebb3680a3007120e74bcbdf4df36f042a40#code", ["route", "access", "capacity", "fees", "settlement"]),
+      sourceRef("Re Protocol contract addresses", "https://docs.re.xyz/protocol/smart-contract-addresses", ["route"]),
+      sourceRef("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions", ["route", "access", "capacity"]),
+      sourceRefFull("Re Protocol about reUSD", "https://docs.re.xyz/products/about-reusd"),
+    ],
+    notes: [
+      "KYC-approved holders can redeem reUSD for sUSDe in one Ethereum transaction. Capacity is the sUSDe free in the redemption vault, or the remaining daily or per-wallet allowance if that is lower. One transaction can redeem at most $1,000,000 of reUSD.",
+      "Avalanche, Arbitrum and Base have the same route, but together they held less than $1,200 on December 24, 2026, so they are not counted.",
+      "The issuer describes a pro rata queue with no guaranteed payout date once the buffer falls below 1% of reUSD supply, but the contracts do not switch to it automatically: a protocol administrator must open the queue window, and none had been opened on Ethereum as of 24 December 2026. Instant redemption stops while a window is open.",
+    ],
+  }),
   "jupusd-jupiter": defineStablecoinRedeemConfig({
     accessModel: "whitelisted-onchain",
     outputAssets: ["usdc-circle"],

@@ -579,35 +579,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     telemetrySubject: "the pool's idle USDT balance",
     settlementConstraint: "the FIFO queue",
   }),
-  "reusd-re-protocol": defineQueueRedeemConfig({
-    accessModel: "whitelisted-onchain",
-    outputAssetType: "stable-basket",
-    outputAssets: ["usdc-circle", "dai-makerdao", "susde-ethena", "usde-ethena"],
-    capacityModel: { kind: "unquantified" },
-    reviewedAt: "2026-12-18",
-    costModel: documentedVariableFee(
-      "Instant redemption fee read onchain on Ethereum: 25 bps, raised from 6 bps on 21 December 2026. Issuer documentation still states 6 bps. Gas and third-party charges remain separate, leaving the all-in cost unbounded.",
-      "formula",
-    ),
-    v9RouteReviewTerms: {
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "settlement", "cost"],
-      reviewedAt: "2026-12-18",
-      rationale: "Instant redemptions are capped at 20% daily and 10% per wallet against each chain's reserve capacity high-water mark, with a maximum of $1,000,000 of reUSD value per transaction. Remaining allowances and spendable inventory require onchain verification. The pro rata queue has no guaranteed completion time and the protocol fee leaves total costs unknown.",
-      docs: [
-        sourceRefFull("Re Protocol about reUSD", "https://docs.re.xyz/products/about-reusd"),
-        sourceRefFull("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions"),
-      ],
-    },
-    docs: [
-      sourceRefFull("Re Protocol about reUSD", "https://docs.re.xyz/products/about-reusd"),
-      sourceRefFull("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions"),
-    ],
-    notes: [
-      "Eligible KYC-approved holders can redeem instantly subject to available liquidity and chain, wallet and transaction limits. Aggregate vault balances do not establish executable capacity.",
-      "The issuer describes a pro rata queue with no guaranteed payout date once the buffer falls below 1% of reUSD supply, but the contracts do not switch to it automatically: a protocol administrator must open the queue window, and none had been opened on Ethereum as of 23 December 2026.",
-    ],
-  }),
   "susdai-usd-ai": defineReviewedQueueRedeemConfig("2026-04-04", {
     costModel: documentedVariableFee(
       "sUSDai redemptions use conservative NAV while deposits use optimistic NAV; the dynamic forward-pricing spread varies with loan repayments rather than a fixed redemption fee, and no same-notional bound is evaluated",
