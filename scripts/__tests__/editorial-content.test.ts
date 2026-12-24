@@ -107,7 +107,11 @@ describe("authored editorial JSON", () => {
     const bad = "Supply — fell.";
     history[0].summary = bad;
     withTempRepo("pharos-editorial-content", {
-      "data/ai-summaries.json": JSON.stringify({ demo: { title: bad, text: "Delve into the market." } }),
+      "data/ai-summaries.json": JSON.stringify({
+        demo: { title: bad, text: "Delve into the market." },
+        ranked: { title: "T", text: "Exit is the weakest pillar on the {{grade}} card." },
+        rested: { title: "T", text: "The exit pillar of the {{grade}} card rests on one route." },
+      }),
       "shared/data/annotations/coins/demo.json": JSON.stringify([{ label: bad, quoted: true, note: bad }, { label: bad }]),
       "shared/data/methodology-changelogs/depeg-dews/v6.json": JSON.stringify(history),
       "src/data/changelogs/2026-08-23.json": JSON.stringify({
@@ -143,6 +147,7 @@ describe("authored editorial JSON", () => {
       const issues = checkEditorialContent(cwd);
       const hard = issues.filter((issue) => issue.includes("[no-clause-dash]")).join("\n");
       for (const key of ["demo.title", "[0].note", "[1].label", ".summary", ":headline", ":fieldNotes"]) expect(hard).toContain(key);
+      expect(issues.filter((issue) => issue.includes("[no-pillar-ranking]")).map((issue) => issue.split(" ")[0])).toEqual(["data/ai-summaries.json:ranked.text"]);
       expect(hard).not.toContain("[0].label");
       expect(hard).not.toContain(".impact[");
       for (const rule of ["headline-length", "summary-count", "label-length", "description-length", "stale-editorial-allowance"]) {
