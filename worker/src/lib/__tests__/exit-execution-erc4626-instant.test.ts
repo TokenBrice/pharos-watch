@@ -248,6 +248,8 @@ function compileObservedRoute(
 beforeEach(() => { Object.assign(state, initialState); vi.useFakeTimers(); vi.setSystemTime(CLOCK * 1000); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
+/** A vault that burns shares into a queue once its cash runs out. */
+const queued = () => Object.assign(state, { deferIlliquid: true, optimisticMax: true });
 const expectInconsistent = (callArgs: Parameters<typeof observeVault>[0] = args) =>
   expect(observeVault(callArgs)).rejects.toThrow("erc4626-realized-output-inconsistent");
 
@@ -522,7 +524,7 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
     expect(points.every(point => point.executableUsd === 0 && point.certification === "diagnostic" && point.reason === "erc4626-redeem-reverted")).toBe(true);
   });
   it.each([false, true])("certifies only the transferred instant lower bound when a larger redeem burns (or escrows: %s) shares into a queue", async (escrow) => {
-    state.deferIlliquid = true; state.optimisticMax = true; state.liquidity = 10_000_000_000n; state.escrow = escrow;
+    queued(); state.liquidity = 10_000_000_000n; state.escrow = escrow;
     expect(await firstPoint()).toMatchObject({
       requestedRawInput: "100000000000", executedRawInput: "9375000000", executableUsd: 9_375,
       certification: "exact-lower-bound", reason: "erc4626-liquidity-limited", outputs: [{ rawUnits: "9375000000" }],
@@ -543,14 +545,14 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
     await expectInconsistent();
   });
   it("never certifies queued share burns when every bounded probe transfers no underlying", async () => {
-    state.deferIlliquid = true; state.optimisticMax = true; state.liquidity = 0n;
+    queued(); state.liquidity = 0n;
     await expectInconsistent();
     expect(await observeRoutes({ circulatingUsd: 10_000_000 })).toMatchObject({
       observations: [], failures: [{ reason: "erc4626-realized-output-inconsistent" }],
     });
   });
   it("replays the winning receipt for fee minting when the final probes are queued", async () => {
-    state.deferIlliquid = true; state.optimisticMax = true; state.liquidity = 40_000_000_000n; state.feeShares = 10n;
+    queued(); state.liquidity = 40_000_000_000n; state.feeShares = 10n;
     expect(await firstPoint()).toMatchObject({
       executedRawInput: "37500000000", executableUsd: 37_500, certification: "exact-lower-bound", outputs: [{ rawUnits: "37500000000" }],
       canonicalAttempt: {
@@ -560,7 +562,7 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
     });
   });
   it.each(["burn", "return", "supply", "escrow"])("rejects an inconsistent canonical queue %s receipt before smaller probes", async (fault) => {
-    state.deferIlliquid = true; state.optimisticMax = true; state.liquidity = 10_000_000_000n;
+    queued(); state.liquidity = 10_000_000_000n;
     if (fault === "escrow") { state.escrow = true; state.feeRecipientDelta = 1n; }
     if (fault === "burn") state.holderBurnMismatch = true;
     if (fault === "return") state.grossReturn = true;
@@ -732,16 +734,16 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
     expect(compileAt(200_000_000).route).toMatchObject({ scoreEligible: true, status: { observationState: "known" } });
     expect(evaluateAt(212_000_000, CLOCK + certificate.sourceMaxAgeSec + 1).routes[0]!.included).toBe(false);
 
-    const rejected = compileAt(211_000_000, CLOCK + certificate.sourceMaxAgeSec + 1);
-    expect(rejected.route).toMatchObject({ scoreEligible: false, status: { observationState: "unsupported" } });
-    expect(rejected.asset.evidence.find(evidence => rejected.route.status.evidenceRefIds.includes(evidence.evidenceId)))
-      .toMatchObject({ disposition: "rejected", rejection: { code: "execution-source-stale" } });
+    const expectRejected = ({ route: rejected, asset }: ReturnType<typeof compileAt>, code: string) => {
+      expect(rejected).toMatchObject({ scoreEligible: false, status: { observationState: "unsupported" } });
+      expect(asset.evidence.find(({ evidenceId }) => rejected.status.evidenceRefIds.includes(evidenceId)))
+        .toMatchObject({ disposition: "rejected", rejection: { code } });
+    };
+    expectRejected(compileAt(211_000_000, CLOCK + certificate.sourceMaxAgeSec + 1), "execution-source-stale");
 
     certificate.points[0]!.outputs[0]!.observedAtSec = CLOCK - certificate.priceMaxAgeSec - 1;
     const priceStale = compileAt(211_000_000);
-    expect(priceStale.route).toMatchObject({ scoreEligible: false, status: { observationState: "unsupported" } });
-    expect(priceStale.asset.evidence.find(evidence => priceStale.route.status.evidenceRefIds.includes(evidence.evidenceId)))
-      .toMatchObject({ disposition: "rejected", rejection: { code: "execution-price-stale" } });
+    expectRejected(priceStale, "execution-price-stale");
     expect(evaluateV9Exit({ assetId: "fixture-vault", clockSec: CLOCK, circulatingUsd: 211_000_000, routes: [priceStale.projected] }, envelope).routes[0]!.included).toBe(false);
   });
   it.each(["steakusdg-steakhouse", "krusdc-keyrock", "steakeurcv-steakhouse", "susdc-spark-v1"])("keeps %s scheduled baseline capacity unquantified without an execution receipt", async (assetId) => {
@@ -884,24 +886,29 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
   it("applies FX-closure freshness across capture, compile, output valuation and exit evaluation for EUR FX legs", async () => {
     const parseSec = (iso: string) => Date.parse(iso) / 1000;
     const setClock = (sec: number) => { state.blockTimestamp = sec; vi.setSystemTime(sec * 1000); };
+    const expectStale = async (env: ReturnType<typeof makeFxEnv>, priceLeg: object = { capturePriceMaxAgeSec: 10_800 }) =>
+      expect((await observeReviewed(env)).failures)
+        .toContainEqual(expect.objectContaining({ reason: "execution-price-leg-stale:output", priceLeg: expect.objectContaining(priceLeg) }));
+    const expectRoute = ({ route, evaluated }: ReturnType<typeof compileObservedRoute>, scoreEligible: boolean) => {
+      expect(route).toMatchObject(scoreEligible
+        ? { scoreEligible, status: { observationState: "known" }, output: { status: { observationState: "known" }, valuation: { freshness: { state: "current", maxAgeSec: 21_600 } } } }
+        : { scoreEligible, status: { observationState: "unsupported" } });
+      expect(evaluated.routes[0]?.included).toBe(scoreEligible);
+    };
     const captureSec = parseSec("2026-10-03T08:14:00Z");
     const fxPrintSec = parseSec("2026-10-03T07:04:00Z");
     const evalSec = parseSec("2026-10-03T12:16:00Z");
     setClock(captureSec);
     expect((await observeReviewed(makeFxEnv(captureSec, captureSec - 11_400))).failures).toEqual([]);
-    expect((await observeReviewed(makeFxEnv(captureSec, captureSec - 14_401))).failures)
-      .toContainEqual(expect.objectContaining({ reason: "execution-price-leg-stale:output", priceLeg: expect.objectContaining({ capturePriceMaxAgeSec: 14_400 }) }));
-    expect((await observeReviewed(makeFxEnv(captureSec, captureSec - 60, { tokenQuoteSec: captureSec - 11_400 }))).failures)
-      .toContainEqual(expect.objectContaining({ reason: "execution-price-leg-stale:output", priceLeg: expect.objectContaining({ capturePriceMaxAgeSec: 10_800, sourceId: "coingecko" }) }));
+    await expectStale(makeFxEnv(captureSec, captureSec - 14_401), { capturePriceMaxAgeSec: 14_400 });
+    await expectStale(makeFxEnv(captureSec, captureSec - 60, { tokenQuoteSec: captureSec - 11_400 }), { capturePriceMaxAgeSec: 10_800, sourceId: "coingecko" });
 
     const earlyClosureSec = parseSec("2026-10-03T00:00:00Z");
     setClock(earlyClosureSec);
-    expect((await observeReviewed(makeFxEnv(earlyClosureSec, parseSec("2026-10-02T20:50:00Z")))).failures)
-      .toContainEqual(expect.objectContaining({ reason: "execution-price-leg-stale:output", priceLeg: expect.objectContaining({ capturePriceMaxAgeSec: 10_800 }) }));
+    await expectStale(makeFxEnv(earlyClosureSec, parseSec("2026-10-02T20:50:00Z")));
     const weekdaySec = parseSec("2026-10-06T08:14:00Z");
     setClock(weekdaySec);
-    expect((await observeReviewed(makeFxEnv(weekdaySec, weekdaySec - 11_400))).failures)
-      .toContainEqual(expect.objectContaining({ reason: "execution-price-leg-stale:output", priceLeg: expect.objectContaining({ capturePriceMaxAgeSec: 10_800 }) }));
+    await expectStale(makeFxEnv(weekdaySec, weekdaySec - 11_400));
 
     setClock(captureSec);
     const produced = await observeReviewed(makeFxEnv(captureSec, fxPrintSec));
@@ -909,31 +916,22 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
     const evalEur = (obs: (typeof produced.observations)[number], atSec: number, updatedAtSec = captureSec) =>
       compileObservedRoute(obs, { clockSec: atSec, updatedAtSec, generationId: "redemption:fixture-eur-closure", redemptionMaxAgeSec: 21_600 });
 
-    const inClosure = evalEur(produced.observations[0]!, evalSec);
-    expect(inClosure.route).toMatchObject({ scoreEligible: true, status: { observationState: "known" }, output: { status: { observationState: "known" }, valuation: { freshness: { state: "current", maxAgeSec: 21_600 } } } });
-    expect(inClosure.evaluated.routes[0]?.included).toBe(true);
+    expectRoute(evalEur(produced.observations[0]!, evalSec), true);
 
     const graceCaptureSec = parseSec("2026-10-04T20:18:54Z");
     setClock(graceCaptureSec);
     const graceObs = (await observeReviewed(makeFxEnv(graceCaptureSec, parseSec("2026-10-04T19:05:27Z")))).observations[0]!;
-    const withinGrace = evalEur(graceObs, parseSec("2026-10-05T00:17:44Z"), graceCaptureSec);
-    expect(withinGrace.route).toMatchObject({ scoreEligible: true, status: { observationState: "known" }, output: { status: { observationState: "known" }, valuation: { freshness: { state: "current", maxAgeSec: 21_600 } } } });
-    expect(withinGrace.evaluated.routes[0]?.included).toBe(true);
+    expectRoute(evalEur(graceObs, parseSec("2026-10-05T00:17:44Z"), graceCaptureSec), true);
 
     const lateClosureCaptureSec = parseSec("2026-10-04T20:59:59Z");
     setClock(lateClosureCaptureSec);
     const lateClosureObs = (await observeReviewed(makeFxEnv(lateClosureCaptureSec, parseSec("2026-10-04T20:00:00Z")))).observations[0]!;
-    const pastGrace = evalEur(lateClosureObs, parseSec("2026-10-05T01:00:01Z"), lateClosureCaptureSec);
-    expect(pastGrace.route).toMatchObject({ scoreEligible: false, status: { observationState: "unsupported" } });
-    expect(pastGrace.evaluated.routes[0]?.included).toBe(false);
+    expectRoute(evalEur(lateClosureObs, parseSec("2026-10-05T01:00:01Z"), lateClosureCaptureSec), false);
 
     const postReopenCaptureSec = parseSec("2026-10-04T21:15:00Z");
     setClock(postReopenCaptureSec);
-    expect((await observeReviewed(makeFxEnv(postReopenCaptureSec, postReopenCaptureSec - 11_400))).failures)
-      .toContainEqual(expect.objectContaining({ reason: "execution-price-leg-stale:output", priceLeg: expect.objectContaining({ capturePriceMaxAgeSec: 10_800 }) }));
+    await expectStale(makeFxEnv(postReopenCaptureSec, postReopenCaptureSec - 11_400));
     const postReopenObs = (await observeReviewed(makeFxEnv(postReopenCaptureSec, parseSec("2026-10-04T21:05:00Z")))).observations[0]!;
-    const postReopenStale = evalEur(postReopenObs, parseSec("2026-10-05T02:05:01Z"), postReopenCaptureSec);
-    expect(postReopenStale.route).toMatchObject({ scoreEligible: false, status: { observationState: "unsupported" } });
-    expect(postReopenStale.evaluated.routes[0]?.included).toBe(false);
+    expectRoute(evalEur(postReopenObs, parseSec("2026-10-05T02:05:01Z"), postReopenCaptureSec), false);
   });
 });

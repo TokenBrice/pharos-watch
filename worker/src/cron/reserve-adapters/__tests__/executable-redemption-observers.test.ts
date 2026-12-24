@@ -287,27 +287,24 @@ function lidoClient(overrides: Record<string, Hex | null> = {}): ExecutableRedem
   };
 }
 
-const observeLido = (overrides: Record<string, Hex | null> = {}) => observeRoute(
-  "earnusd-lido", lidoPin.identities.shares.address, new AbortController().signal, undefined,
-  { client: lidoClient(overrides), nowSec: lidoPin.blockTimestamp },
-);
+const observeNoon = (readClient: ExecutableRedemptionReadClient) =>
+  observeRoute("susn-noon", NOON_SUSN_VAULT, new AbortController().signal, undefined, { client: readClient, nowSec: NOW });
+const observeEarn = (readClient: ExecutableRedemptionReadClient) =>
+  observeRoute("eearn-ember", EARN_VAULT, new AbortController().signal, undefined, { client: readClient, nowSec: NOW });
+const observeLidoWith = (client: ExecutableRedemptionReadClient, observerId?: "lido-earnusd-queue", signal = new AbortController().signal, options = {}) =>
+  observeRoute("earnusd-lido", lidoPin.identities.shares.address, signal, undefined, { client, nowSec: lidoPin.blockTimestamp, ...options }, observerId);
+const observeLido = (overrides: Record<string, Hex | null> = {}) => observeLidoWith(lidoClient(overrides));
 
 describe("Lido earnUSD queue observation", () => {
   it("fails closed on a pre-aborted run without accepting route facts", async () => {
     const controller = new AbortController();
     controller.abort(new Error("scheduled run aborted"));
-    await expect(observeRoute(
-      "earnusd-lido", lidoPin.identities.shares.address, controller.signal, undefined,
-      { client: lidoClient(), nowSec: lidoPin.blockTimestamp }, "lido-earnusd-queue",
-    )).rejects.toThrow("scheduled run aborted");
+    await expect(observeLidoWith(lidoClient(), "lido-earnusd-queue", controller.signal)).rejects.toThrow("scheduled run aborted");
   });
   it("withholds observations when the block transport fails", async () => {
     const client = lidoClient();
     client.blockNumber = async () => null;
-    await expect(observeRoute(
-      "earnusd-lido", lidoPin.identities.shares.address, new AbortController().signal, undefined,
-      { client, nowSec: lidoPin.blockTimestamp }, "lido-earnusd-queue",
-    )).rejects.toThrow(/block number unavailable/);
+    await expect(observeLidoWith(client, "lido-earnusd-queue")).rejects.toThrow(/block number unavailable/);
   });
   it.each([
     { delta: -MAX_AGE_SEC, admitted: true },
@@ -318,10 +315,7 @@ describe("Lido earnUSD queue observation", () => {
     const client = lidoClient();
     const timestamp = lidoPin.blockTimestamp + delta;
     client.blockTimestamp = async () => timestamp;
-    const result = observeRoute(
-      "earnusd-lido", lidoPin.identities.shares.address, new AbortController().signal, undefined,
-      { client, nowSec: lidoPin.blockTimestamp }, "lido-earnusd-queue",
-    );
+    const result = observeLidoWith(client, "lido-earnusd-queue");
     if (admitted) {
       await expect(result).resolves.toMatchObject({ sourceTimestamp: timestamp, capacityState: "unquantified" });
     } else {
@@ -338,10 +332,7 @@ describe("Lido earnUSD queue observation", () => {
       vi.spyOn(client, "blockNumber"), vi.spyOn(client, "blockTimestamp"),
       vi.spyOn(client, "codeHash"), vi.spyOn(client, "storage"), vi.spyOn(client, "multicall"),
     ];
-    await observeRoute(
-      "earnusd-lido", lidoPin.identities.shares.address, new AbortController().signal, undefined,
-      { client, nowSec: lidoPin.blockTimestamp, rpcOptions: { chainRpcs, beforeRequest, extraRpcUrls, deadlineMs } },
-    );
+    await observeLidoWith(client, undefined, undefined, { rpcOptions: { chainRpcs, beforeRequest, extraRpcUrls, deadlineMs } });
     for (const spy of spies) {
       expect(spy).toHaveBeenCalled();
       for (const args of spy.mock.calls) {
@@ -449,10 +440,7 @@ describe("Lido earnUSD queue observation", () => {
   it("rejects current implementation drift rather than continuing with a historical queue", async () => {
     const readClient = lidoClient();
     readClient.storage = async () => storageWord(EARN_VAULT);
-    await expect(observeRoute(
-      "earnusd-lido", lidoPin.identities.shares.address, new AbortController().signal, undefined,
-      { client: readClient, nowSec: lidoPin.blockTimestamp },
-    )).rejects.toThrow(/implementation identity drift/);
+    await expect(observeLidoWith(readClient)).rejects.toThrow(/implementation identity drift/);
   });
 });
 
@@ -490,13 +478,7 @@ describe("specialized executable redemption observers", () => {
   it.each([[0n, "any-holder"], [1n, "whitelisted-primary"]] as const)(
     "measures eEARN queue state and fee with %s allowed holders without counting idle USDC",
     async (withdrawAllowListCount, holderEligibility) => {
-      const observation = await observeRoute(
-        "eearn-ember",
-        EARN_VAULT,
-        new AbortController().signal,
-        undefined,
-        { client: client("earn", { earnOverrides: { withdrawAllowListCount } }), nowSec: NOW },
-      );
+      const observation = await observeEarn(client("earn", { earnOverrides: { withdrawAllowListCount } }));
 
       const telemetry = buildExecutableRedemptionCapacityTelemetry(observation!, 100n)!;
       const nested = projectErc4626RedemptionTelemetry(telemetry);
@@ -523,13 +505,7 @@ describe("specialized executable redemption observers", () => {
   );
 
   it("withholds the unproven-settlement-bound marker when eEARN withdrawals are paused", async () => {
-    const observation = await observeRoute(
-      "eearn-ember",
-      EARN_VAULT,
-      new AbortController().signal,
-      undefined,
-      { client: client("earn", { earnOverrides: { withdrawalsPaused: true } }), nowSec: NOW },
-    );
+    const observation = await observeEarn(client("earn", { earnOverrides: { withdrawalsPaused: true } }));
 
     // A paused queue is a measured pause, not an evidence gap: the zero stays
     // a measured zero and V9 keeps the no-viable-exit-path treatment.
@@ -557,13 +533,7 @@ describe("specialized executable redemption observers", () => {
   });
 
   it("publishes the measured idle USN with the live 7-day withdrawPeriod bound", async () => {
-    const observation = await observeRoute(
-      "susn-noon",
-      NOON_SUSN_VAULT,
-      new AbortController().signal,
-      undefined,
-      { client: client("noon"), nowSec: NOW },
-    );
+    const observation = await observeNoon(client("noon"));
 
     expect(observation).toMatchObject({
       capacityRaw: 35_610_286_304_365_360_371_879_357n,
@@ -591,27 +561,15 @@ describe("specialized executable redemption observers", () => {
       address.toLowerCase() === NOON_SUSN_VAULT && slot === EIP1967_IMPLEMENTATION_SLOT
         ? storageWord("0xebbcbc6672683e1956125e7c5e89e14ceac8cd3d")
         : readStorage(address, slot, block, options);
-    await expect(observeRoute(
-      "susn-noon", NOON_SUSN_VAULT, new AbortController().signal, undefined,
-      { client: readClient, nowSec: NOW },
-    )).rejects.toThrow(/implementation identity drift/);
+    await expect(observeNoon(readClient)).rejects.toThrow(/implementation identity drift/);
   });
 
   it("rejects code drift on the newly reviewed Noon implementation", async () => {
-    await expect(observeRoute(
-      "susn-noon", NOON_SUSN_VAULT, new AbortController().signal, undefined,
-      { client: client("noon", { driftAddress: NOON_SUSN_VAULT_IMPL }), nowSec: NOW },
-    )).rejects.toThrow(/implementation identity drift/);
+    await expect(observeNoon(client("noon", { driftAddress: NOON_SUSN_VAULT_IMPL }))).rejects.toThrow(/implementation identity drift/);
   });
 
   it("fails susn-noon closed on withdrawal-handler pointer drift", async () => {
-    await expect(observeRoute(
-      "susn-noon",
-      NOON_SUSN_VAULT,
-      new AbortController().signal,
-      undefined,
-      { client: client("noon", { handlerPointer: storageWord(USN_NOON) }), nowSec: NOW },
-    )).rejects.toThrow(/withdrawal-handler pointer/);
+    await expect(observeNoon(client("noon", { handlerPointer: storageWord(USN_NOON) }))).rejects.toThrow(/withdrawal-handler pointer/);
   });
 
   it.each([
@@ -620,24 +578,12 @@ describe("specialized executable redemption observers", () => {
   ] satisfies SusnNoonOverrides[])(
     "leaves the susn-noon settlement bound unknown when the live read fails or is out of range: %o",
     async (susnNoonOverrides) => {
-      await expect(observeRoute(
-        "susn-noon",
-        NOON_SUSN_VAULT,
-        new AbortController().signal,
-        undefined,
-        { client: client("noon", { susnNoonOverrides }), nowSec: NOW },
-      )).rejects.toThrow(/failed closed/);
+      await expect(observeNoon(client("noon", { susnNoonOverrides }))).rejects.toThrow(/failed closed/);
     },
   );
 
   it("publishes a measured zero with the live bound while the noon vault is paused", async () => {
-    const observation = await observeRoute(
-      "susn-noon",
-      NOON_SUSN_VAULT,
-      new AbortController().signal,
-      undefined,
-      { client: client("noon", { susnNoonOverrides: { vaultPaused: true } }), nowSec: NOW },
-    );
+    const observation = await observeNoon(client("noon", { susnNoonOverrides: { vaultPaused: true } }));
     expect(observation).toMatchObject({ capacityRaw: 0n, routeStatus: "paused", settlementDelaySec: 604_800 });
   });
 });
