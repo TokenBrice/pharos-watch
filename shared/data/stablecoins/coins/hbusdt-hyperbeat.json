@@ -39,8 +39,8 @@
         "url": "https://docs.hyperbeat.org/hyperbeat-earn/usdt-vault"
       },
       {
-        "label": "Accountable Hyperbeat transparency",
-        "url": "https://accountable.hyperbeat.org/"
+        "label": "Hyperbeat proof-of-solvency documentation",
+        "url": "https://docs.hyperbeat.org/resources/proof-of-solvency"
       },
       {
         "label": "hbUSDT HyperEVM contract creation transaction",
@@ -53,8 +53,8 @@
   "geckoId": "hyperbeat-usdt",
   "proofOfReserves": {
     "type": "self-reported",
-    "url": "https://accountable.hyperbeat.org/",
-    "provider": "Accountable proof-of-solvency dashboard; the historical August 7-8, 2026 review recorded HTTP 503, while the October 9, 2026 source review could not resolve accountable.hyperbeat.org. No current full-allocation proof was retrieved; the issuer's solvency documentation alone does not establish current constituent weights.",
+    "url": "https://docs.hyperbeat.org/resources/proof-of-solvency",
+    "provider": "Accountable proof-of-solvency dashboard; the historical August 7-8, 2026 review recorded HTTP 503, while the October 9 and December 24, 2026 reviews could not resolve accountable.hyperbeat.org. No current full-allocation proof was retrieved; the issuer's solvency documentation alone does not establish current constituent weights.",
     "attestorTier": "undisclosed",
     "cadence": "undisclosed"
   },

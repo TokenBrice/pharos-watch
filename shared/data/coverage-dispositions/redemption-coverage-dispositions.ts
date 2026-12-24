@@ -167,7 +167,7 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
       "Issuer terms proving direct EUROT redemption for euros, including eligibility, minimums, fees, and settlement.",
     evidenceUrls: [
       "https://www.token.com.tr/rezerv-tokenlar/euro-token-eurot/",
-      "https://www.token.com.tr/rezerv-kanitlari/",
+      "https://web.archive.org/web/20260722203305/https://www.token.com.tr/rezerv-kanitlari/",
     ],
     allowedRouteFamilyIfProven: null,
   }),
@@ -259,7 +259,7 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     rationale:
       "Issuer marketing claims and owner-controlled mint/burn permissions do not create a holder redemption right.",
     evidenceNeeded: "Audited reserve evidence and binding official redemption terms backed by a live route.",
-    evidenceUrls: ["https://alphapartner.vip/", "https://ap-organization-1.gitbook.io/alpha-partners"],
+    evidenceUrls: ["https://ap-organization-1.gitbook.io/alpha-partners"],
     allowedRouteFamilyIfProven: null,
   }),
   reviewedOn("2026-12-18", {

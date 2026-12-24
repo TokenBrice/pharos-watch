@@ -93,7 +93,7 @@
       },
       {
         "label": "Falcon Finance smart-contract addresses",
-        "url": "https://docs.falcon.finance/resources/app-smart-contracts"
+        "url": "https://docs.falcon.finance/resources/smart-contracts/"
       },
       {
         "label": "Ethereum USDf LockReleaseTokenPool",
@@ -152,7 +152,7 @@
           },
           {
             "label": "Falcon Finance smart-contract addresses",
-            "url": "https://docs.falcon.finance/resources/app-smart-contracts"
+            "url": "https://docs.falcon.finance/resources/smart-contracts/"
           }
         ]
       },
@@ -190,7 +190,7 @@
           },
           {
             "label": "Falcon Finance smart-contract addresses",
-            "url": "https://docs.falcon.finance/resources/app-smart-contracts"
+            "url": "https://docs.falcon.finance/resources/smart-contracts/"
           },
           {
             "label": "BSC USDf BurnMintERC20",
@@ -236,7 +236,7 @@
           },
           {
             "label": "Falcon Finance smart-contract addresses",
-            "url": "https://docs.falcon.finance/resources/app-smart-contracts"
+            "url": "https://docs.falcon.finance/resources/smart-contracts/"
           },
           {
             "label": "Base USDf BurnMintERC20",
@@ -282,7 +282,7 @@
           },
           {
             "label": "Falcon Finance smart-contract addresses",
-            "url": "https://docs.falcon.finance/resources/app-smart-contracts"
+            "url": "https://docs.falcon.finance/resources/smart-contracts/"
           },
           {
             "label": "XDC USDf BurnMintERC20",

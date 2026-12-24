@@ -28,7 +28,7 @@
       },
       {
         "label": "VNX Gold",
-        "url": "https://vnx.li/gold/"
+        "url": "https://vnx.li/vnxau"
       }
     ],
     "rationale": "Write-time re-open 2026-07-28: the AREVA AUP still reconciles generated VNXAU across Ethereum, Q, Polygon, Solana, and Base to 13,100.00 brutto grams on Philoro Edelmetallhandel AG's custody statement as of December 31, 2025, finds the Philoro statement is in VNX Commodities AG's name, documents a 1.13-token Solana difference from holder burns, and finds generated supply did not exceed the reported gold balance. The live VNX Gold page still states every token is backed by allocated physical LBMA-certified gold with segregated storage in Liechtenstein and a serial-number allocation lookup. AREVA did not physically observe the gold or validate quality, value, or legal property rights.",

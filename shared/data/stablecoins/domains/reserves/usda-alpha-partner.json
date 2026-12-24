@@ -24,10 +24,6 @@
     "confidence": "manual-review",
     "sources": [
       {
-        "label": "Alpha Partners official website and shipped scripts re-opened 2026-10-03 for reserve disclosure",
-        "url": "https://alphapartner.vip/"
-      },
-      {
         "label": "Alpha Partners official documentation (full GitBook corpus) re-opened 2026-10-03 for reserve disclosure",
         "url": "https://ap-organization-1.gitbook.io/alpha-partners"
       },

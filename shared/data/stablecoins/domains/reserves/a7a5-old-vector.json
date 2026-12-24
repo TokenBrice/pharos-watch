@@ -19,20 +19,20 @@
       {
         "label": "What is A7A5?",
         "quoted": true,
-        "url": "https://docs.a7a5.io/introduction-to-a7a5/readme.md"
+        "url": "https://docs-en.a7a5.tech/"
       },
       {
         "label": "A7A5: Terms of Use §4.2-4.3",
-        "url": "https://docs.a7a5.io/legal/terms-of-use.md"
+        "url": "https://docs-en.a7a5.tech/legal/terms-of-use"
       },
       {
-        "label": "How to Earn Using A7A5?",
+        "label": "How to Earn Using A7A5? (archived 2026-08-18)",
         "quoted": true,
-        "url": "https://docs.a7a5.io/introduction-to-a7a5/how-to-earn-using-a7a5.md"
+        "url": "https://web.archive.org/web/20260818144747/https://docs.a7a5.io/introduction-to-a7a5/how-to-earn-using-a7a5.md"
       },
       {
         "label": "A7A5 transparency page (no reserve schedule): re-opened 2026-09-29",
-        "url": "https://docs.a7a5.io/legal/transparency.md"
+        "url": "https://docs-en.a7a5.tech/legal/transparency"
       },
       {
         "label": "A7A5 audit.pdf, re-opened 2026-09-29: still serves the SPA HTML shell (HTTP 200, text/html), no reserve document",
@@ -40,7 +40,7 @@
       },
       {
         "label": "A7A5 documentation corpus index (llms.txt), opened 2026-09-29: no reserve-report page exists in the docs corpus, only smart-contract code audits",
-        "url": "https://docs.a7a5.io/llms.txt"
+        "url": "https://docs-en.a7a5.tech/llms.txt"
       },
       {
         "label": "a7a5.kg transparency page, opened 2026-09-29: renders only per-network token distribution, no reserve composition or audit review",
@@ -55,7 +55,7 @@
         "url": "https://www.gov.uk/government/news/uk-targets-sanctions-circumvention-and-crypto-networks-exploited-by-russia"
       }
     ],
-    "rationale": "Independent write-time re-derivation 2026-07-30 (rejected-redo cohort; no prior claims reused). The issuer introduction still states a 1:1 Russian-rouble peg with 'Fiat deposits in Roubles… held in top-tier banks with a correspondent network connected to Kyrgyz Republic and high overnight interest rates,' and income from overnight bank deposits. Terms §4.2 to 4.3 still describe the token as 'collateralised by RUR fiat' and as a diversified basket of 'fiat deposits held in leading banks… as well as high interest rates on short-term assets,' without constituent weights, institutions, or a reserve schedule. How-to-earn still describes overnight bank-deposit income at the CBR key rate minus 1 pp, banks unnamed. The transparency page still contains no reserve composition, attestation, or bank identities, only distribution through licensed brokers/exchanges. The previously cited issuer reserve document at a7a5.io/audit.pdf no longer serves a PDF: as of 2026-07-30 it returns the SPA HTML shell, so no issuer or independent assurance artifact is currently published at that address. Because the live issuer descriptions still conflict in scope (deposits/overnight emphasis vs deposits-plus-short-term-asset basket) and no instrument-level schedule or independent assurance artifact exists, the complete reserve remains one unresolved aggregate at 100% known-unknown; the documented unknown residual is preserved rather than forced into unsupported slices. U.S. Treasury (re-opened 2026-07-30) still designates Old Vector LLC and describes A7A5 as a ruble-backed digital asset created with Garantex for A7 (Shor/Promsvyazbank-owned); UK FCDO (re-opened 2026-07-30) still lists OLD VECTOR LLC in the 2025-08-20 package targeting the A7A5 network. Sanctions create material legal and access risk but do not establish that any specific reserve account is frozen. Third-party investigative claims naming Promsvyazbank as the deposit bank are not adopted into composition because the issuer does not currently name reserve banks and no dual primary pin for a present-day PSB allocation was re-verified. Kyrgyz VASP registration is not prudential reserve verification. Negative search re-verified 2026-09-29 (GLM issue-sweep ResvOndoA7a5): the transparency page still publishes only the licensed-distribution sentence with no reserve schedule, attestation, or bank identities; a7a5.io/audit.pdf still returns the SPA HTML shell (HTTP 200, text/html, 500 bytes) rather than a reserve document; the documentation corpus index at docs.a7a5.io/llms.txt lists no reserve-report page anywhere in the corpus (only smart-contract code audits); and a7a5.kg/transparency renders only per-network token-distribution counts with no reserve composition or audit review. The precise missing datum remains a dated reserve composition — instruments, weights, and/or reserve-bank identities — from the issuer or an independent attestor. The 100% known-unknown envelope is preserved unchanged.",
+    "rationale": "Independent write-time re-derivation 2026-07-30 (rejected-redo cohort; no prior claims reused). The issuer introduction still states a 1:1 Russian-rouble peg with 'Fiat deposits in Roubles… held in top-tier banks with a correspondent network connected to Kyrgyz Republic and high overnight interest rates,' and income from overnight bank deposits. Terms §4.2 to 4.3 still describe the token as 'collateralised by RUR fiat' and as a diversified basket of 'fiat deposits held in leading banks… as well as high interest rates on short-term assets,' without constituent weights, institutions, or a reserve schedule. How-to-earn still describes overnight bank-deposit income at the CBR key rate minus 1 pp, banks unnamed. The transparency page still contains no reserve composition, attestation, or bank identities, only distribution through licensed brokers/exchanges. The previously cited issuer reserve document at a7a5.io/audit.pdf no longer serves a PDF: as of 2026-07-30 it returns the SPA HTML shell, so no issuer or independent assurance artifact is currently published at that address. Because the live issuer descriptions still conflict in scope (deposits/overnight emphasis vs deposits-plus-short-term-asset basket) and no instrument-level schedule or independent assurance artifact exists, the complete reserve remains one unresolved aggregate at 100% known-unknown; the documented unknown residual is preserved rather than forced into unsupported slices. U.S. Treasury (re-opened 2026-07-30) still designates Old Vector LLC and describes A7A5 as a ruble-backed digital asset created with Garantex for A7 (Shor/Promsvyazbank-owned); UK FCDO (re-opened 2026-07-30) still lists OLD VECTOR LLC in the 2025-08-20 package targeting the A7A5 network. Sanctions create material legal and access risk but do not establish that any specific reserve account is frozen. Third-party investigative claims naming Promsvyazbank as the deposit bank are not adopted into composition because the issuer does not currently name reserve banks and no dual primary pin for a present-day PSB allocation was re-verified. Kyrgyz VASP registration is not prudential reserve verification. Negative search re-verified 2026-09-29 (GLM issue-sweep ResvOndoA7a5): the transparency page still publishes only the licensed-distribution sentence with no reserve schedule, attestation, or bank identities; a7a5.io/audit.pdf still returns the SPA HTML shell (HTTP 200, text/html, 500 bytes) rather than a reserve document; the documentation corpus index at docs.a7a5.io/llms.txt lists no reserve-report page anywhere in the corpus (only smart-contract code audits); and a7a5.kg/transparency renders only per-network token-distribution counts with no reserve composition or audit review. The precise missing datum remains a dated reserve composition — instruments, weights, and/or reserve-bank identities — from the issuer or an independent attestor. The 100% known-unknown envelope is preserved unchanged. On 2026-12-24 the issuer documentation had moved from docs.a7a5.io to docs-en.a7a5.tech; its Terms §4.3 now describe overnight Russian-ruble bank deposits only and no longer mention short-term assets, still without bank names, weights, or a reserve report.",
     "compositionBasis": "Conflicting current issuer descriptions of the eligible Russian-ruble reserve envelope (deposits/overnight vs deposits plus short-term assets); no published weights; negative search re-verified 2026-09-29",
     "compositionAsOf": "2026-09-29",
     "scope": "full-composition",
@@ -88,16 +88,16 @@
       {
         "label": "What is A7A5?",
         "quoted": true,
-        "url": "https://docs.a7a5.io/introduction-to-a7a5/readme.md"
+        "url": "https://docs-en.a7a5.tech/"
       },
       {
         "label": "A7A5: Terms of Use §4.3",
-        "url": "https://docs.a7a5.io/legal/terms-of-use.md"
+        "url": "https://docs-en.a7a5.tech/legal/terms-of-use"
       },
       {
         "label": "Information on the Risks",
         "quoted": true,
-        "url": "https://docs.a7a5.io/additional/information-on-the-risks.md"
+        "url": "https://docs-en.a7a5.tech/legal/information-on-the-risks"
       }
     ],
     "uncertainty": "Re-reviewed 2026-10-01: the issuer introduction, Terms, risk page, transparency page, and complete 24-page documentation index identify no reserve-bank or asset-custodian allocation, provider jurisdictions or shares, segregated accounts, bankruptcy-remoteness terms, reuse restrictions, or continuity controls. The reserve basket remains unnamed bank deposits and short-term assets. The risk page acknowledges potential operational or systemic failures in fiat-deposit management; the former audit.pdf endpoint serves an application HTML shell. No reserve or composition date is refreshed by this negative search.",

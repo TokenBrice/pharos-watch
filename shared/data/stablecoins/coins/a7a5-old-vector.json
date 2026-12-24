@@ -14,8 +14,8 @@
   "pegMechanism": "Fiat-backed 1:1 peg to the Russian ruble enforced via off-chain primary-market mint and redemption with KYC-verified authorized partners (e.g. a7a5.kg for Russian-account holders depositing or withdrawing RUB); the issuer roadmap also identifies A7A5/USDT swaps on Tron, while A7A5's peg currency remains RUB; since 2026-02-09 the issuer (Old Vector LLC) distributes nearly all overnight reserve income to holders as additional A7A5 using a formula of the Central Bank of Russia key rate minus 1 percentage point, recalculated when the key rate changes",
   "proofOfReserves": {
     "type": "self-reported",
-    "url": "https://docs.a7a5.io/legal/transparency.md",
-    "provider": "A7A5 issuer transparency page (reviewed 2026-10-01: no current reserve report or composition is published there; the former audit.pdf endpoint serves an application HTML shell)",
+    "url": "https://docs-en.a7a5.tech/legal/transparency",
+    "provider": "A7A5 issuer transparency page (reviewed 2026-12-24: it says weekly reserve updates are posted on Telegram and publishes no reserve report or composition; the former audit.pdf endpoint serves an application HTML shell)",
     "attestorTier": "none",
     "cadence": "none"
   },
@@ -34,7 +34,7 @@
     },
     {
       "label": "Docs",
-      "url": "https://docs.a7a5.io"
+      "url": "https://docs-en.a7a5.tech/"
     }
   ],
   "jurisdiction": {

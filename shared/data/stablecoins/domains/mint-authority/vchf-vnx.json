@@ -88,10 +88,6 @@
           {
             "label": "Blockscout VNX token implementation (vnxc.sol)",
             "url": "https://eth.blockscout.com/address/0xd1d7193ce1aa7808d577058f48ef8289fc2f81fc/contracts"
-          },
-          {
-            "label": "VNX platform docs",
-            "url": "https://vnx.gitbook.io/vnx-platform/"
           }
         ],
         "evidence": "At Ethereum block 26689140 the proxy resolves to implementation 0xd1d7193ce1aa7808d577058f48ef8289fc2f81fc. rbacManager is 0xEA89cbb5aDee7534C8bb01556D36a27e0000910d with minterRoleId 2 and assetProtectionRoleId 0, and owner() is EOA 0x45a149f42FF0B77D148d05904Dd7577dF36A545a. mint() requires minter role 2 and a per-minter allowance; 0x45a149f42FF0B77D148d05904Dd7577dF36A545a is the only role-2 bearer, with a 1e27 raw allowance. The previous minter 0x7b0c15f39cd987a7d3f5d8d10b57ac6d633e9403 holds no role and has zero allowance.",
@@ -1117,8 +1113,8 @@
     "review": {
       "sources": [
         {
-          "label": "VNX transparency",
-          "url": "https://vnx.li/transparency/"
+          "label": "VNX transparency (archived 2026-07-25)",
+          "url": "https://web.archive.org/web/20260725174838/https://vnx.li/transparency/"
         },
         {
           "label": "Blockscout VNX token implementation",
@@ -1189,12 +1185,8 @@
           "url": "https://horizon.stellar.org/accounts/GDXLSLCOPPHTWOQXLLKSVN4VN3G67WD2ENU7UMVAROEYVJLSPSEWXIZN"
         },
         {
-          "label": "AREVA VNX fiat-token report for 2024",
-          "url": "https://vnx.li/wp-content/uploads/2025/02/VNX-COMMODITIES-AG_Report-per-31.12.2024_comp.pdf"
-        },
-        {
-          "label": "AREVA VNX fiat-token report for 2023",
-          "url": "https://vnx.li/wp-content/uploads/2024/01/VNX-COMMODITIES-AG_Reserve-Report-31.12.2023.pdf"
+          "label": "AREVA VNX fiat-token report for 2023 (archived 2024-10-13)",
+          "url": "https://web.archive.org/web/20241013050449/https://vnx.li/wp-content/uploads/2024/01/VNX-COMMODITIES-AG_Reserve-Report-31.12.2023.pdf"
         },
         {
           "label": "Liechtenstein FMA register search - VNX",
@@ -1202,10 +1194,10 @@
         },
         {
           "label": "VNX exchange-operations suspension notice",
-          "url": "https://vnx.li/important-notice-upcoming-suspension-of-exchange-operations-on-the-vnx-platform/"
+          "url": "https://vnx.li/news/vnx-platform-closure.html"
         }
       ],
-      "evidence": "Mint-path review through 2026-08-27 confirms that all 12 authored routes are issuer-native and none is a bridge representation. Ethereum was re-read at block 26689140: token owner, VNXProxyAdmin 0x1ac2207df6e9f1fadce44d881f0c5e0128d8df53 owner, the only upgrade-role bearer and the only minter are EOA 0x45a149f42FF0B77D148d05904Dd7577dF36A545a; VNXManager 0xEA89cbb5aDee7534C8bb01556D36a27e0000910d has two EOA superadmins, 0x45a1...545a and 0xAcC5...311A; no delay applies. Current RPC and verified-source reads re-confirmed the Base, Arbitrum, Avalanche, Celo, Polygon, and Fraxtal VNXCToken implementations, chain-local owner-context mint/admin authority, EIP-1967 proxy admins, and zero-delay admin ownership at the recorded 2026-08-16 blocks. On those six chains 0xAcC56EBcC391108A725F269FDD82D6cbe65b311A is a second superadmin, and on Polygon it also holds the upgrade role. Solana parsed mint state identifies issuer signer 51b5UJs8hyyDunrZMWL6ACDXY8FQc1hLLA3M54UksxaY as mint authority; Tezos storage identifies the FA2 owner, RBAC contract, active RBAC bearer set, and mutable implementation; XRPL validated account_info identifies the VCHF issuer account; the live ICP dashboard API identifies the ledger's three controllers, with the principal specification resolving cpbhu as a canister and the other two as key-backed self-authenticating principals; and Stellar Horizon confirms the issuer account's two signers and zero thresholds. These controls are native issuance evidence and are intentionally not duplicated as bridge controls. The latest AREVA fiat-token report still covers 2024-12-31 and the expected 2025 annual report remains unavailable, so current whole-supply reconciliation is unknown. Issuer-controlled EOAs and canister/FA2 administrators can mint directly or replace mint logic without a recorded delay, preserving the unbounded-or-compromised posture.",
+      "evidence": "Mint-path review through 2026-08-27 confirms that all 12 authored routes are issuer-native and none is a bridge representation. Ethereum was re-read at block 26689140: token owner, VNXProxyAdmin 0x1ac2207df6e9f1fadce44d881f0c5e0128d8df53 owner, the only upgrade-role bearer and the only minter are EOA 0x45a149f42FF0B77D148d05904Dd7577dF36A545a; VNXManager 0xEA89cbb5aDee7534C8bb01556D36a27e0000910d has two EOA superadmins, 0x45a1...545a and 0xAcC5...311A; no delay applies. Current RPC and verified-source reads re-confirmed the Base, Arbitrum, Avalanche, Celo, Polygon, and Fraxtal VNXCToken implementations, chain-local owner-context mint/admin authority, EIP-1967 proxy admins, and zero-delay admin ownership at the recorded 2026-08-16 blocks. On those six chains 0xAcC56EBcC391108A725F269FDD82D6cbe65b311A is a second superadmin, and on Polygon it also holds the upgrade role. Solana parsed mint state identifies issuer signer 51b5UJs8hyyDunrZMWL6ACDXY8FQc1hLLA3M54UksxaY as mint authority; Tezos storage identifies the FA2 owner, RBAC contract, active RBAC bearer set, and mutable implementation; XRPL validated account_info identifies the VCHF issuer account; the live ICP dashboard API identifies the ledger's three controllers, with the principal specification resolving cpbhu as a canister and the other two as key-backed self-authenticating principals; and Stellar Horizon confirms the issuer account's two signers and zero thresholds. These controls are native issuance evidence and are intentionally not duplicated as bridge controls. The latest AREVA fiat-token report covers 2024-12-31 (its file on vnx.li returned 403 on 2026-12-24) and the expected 2025 annual report remains unavailable, so current whole-supply reconciliation is unknown. Issuer-controlled EOAs and canister/FA2 administrators can mint directly or replace mint logic without a recorded delay, preserving the unbounded-or-compromised posture.",
       "reviewer": "Codex lane 1 control-plane identity refresh",
       "reviewedAt": "2026-08-27"
     }

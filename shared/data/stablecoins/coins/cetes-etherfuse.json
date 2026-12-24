@@ -128,12 +128,16 @@
     {
       "type": "info",
       "title": "KYC onboarding, U.S. restriction and issuer-backed claim",
-      "message": "Primary CETES minting and redemption require Etherfuse KYC/KYB onboarding, and U.S. persons are excluded from Etherfuse Stablebonds. CETES represents a contractual claim on Etherfuse backed by Mexican federal CETES bonds held through participating brokerages via INDEVAL; neither the Mexican federal government nor INDEVAL guarantees the token.",
-      "asOf": "2026-11-27",
+      "message": "Primary CETES minting and redemption require Etherfuse KYC/KYB onboarding, and Etherfuse does not serve individuals resident in the United States. The token is issued by Etherfuse, not by the Mexican government, and is backed by Mexican federal CETES bonds held through brokerages that use INDEVAL custody.",
+      "asOf": "2026-12-24",
       "sources": [
         {
-          "label": "Etherfuse Stablebonds CETES overview",
-          "url": "https://docs.etherfuse.com/stablebonds/cetes-or-mexico"
+          "label": "Etherfuse: CETES product page",
+          "url": "https://etherfuse.com/products/stablebonds/cetes"
+        },
+        {
+          "label": "Etherfuse: restricted countries",
+          "url": "https://etherfuse.com/legal/legal-qa"
         },
         {
           "label": "Etherfuse Proof of Reserves",

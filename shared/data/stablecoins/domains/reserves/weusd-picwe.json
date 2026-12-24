@@ -25,16 +25,16 @@
     "confidence": "probable",
     "sources": [
       {
-        "label": "PicWe What is WEUSD (retrieved 2026-11-22; Phase 1 100% USDC claim, no itemized reserve report)",
-        "url": "https://docs.picwe.org/what-is-weusd"
+        "label": "PicWe What is WEUSD (retrieved 2026-11-22; Phase 1 100% USDC claim, no itemized reserve report) (archived 2026-07-21)",
+        "url": "https://web.archive.org/web/20260721102945/https://docs.picwe.org/what-is-weusd"
       },
       {
-        "label": "PicWe mint and redeem (retrieved 2026-11-22; 1:1 USDC mint/redeem narrative)",
-        "url": "https://docs.picwe.org/mint-and-redeem"
+        "label": "PicWe mint and redeem (retrieved 2026-11-22; 1:1 USDC mint/redeem narrative) (archived 2026-08-09)",
+        "url": "https://web.archive.org/web/20260809051416/https://docs.picwe.org/mint-and-redeem"
       },
       {
-        "label": "PicWe contract directory (retrieved 2026-11-22; BSC, Base, Arbitrum, HashKey, Plume, and Movement addresses)",
-        "url": "https://docs.picwe.org/developers/contracts"
+        "label": "PicWe contract directory (retrieved 2026-11-22; BSC, Base, Arbitrum, HashKey, Plume, and Movement addresses) (archived 2026-07-21)",
+        "url": "https://web.archive.org/web/20260721101734/https://docs.picwe.org/developers/contracts"
       },
       {
         "label": "Pinned BSC WEUSD and WeUSDMintRedeem reads at finalized block 135105062 (2026-11-22T15:43:09Z; cross-checked at block 134557903)",
@@ -116,20 +116,20 @@
     "confidence": "probable",
     "sources": [
       {
-        "label": "PicWe What is WEUSD (smart-contract managed; on-chain reserves; no named custodian)",
-        "url": "https://docs.picwe.org/what-is-weusd"
+        "label": "PicWe What is WEUSD (smart-contract managed; on-chain reserves; no named custodian) (archived 2026-07-21)",
+        "url": "https://web.archive.org/web/20260721102945/https://docs.picwe.org/what-is-weusd"
       },
       {
-        "label": "PicWe mint and redeem (USDC locked in mint contract narrative)",
-        "url": "https://docs.picwe.org/mint-and-redeem"
+        "label": "PicWe mint and redeem (USDC locked in mint contract narrative) (archived 2026-08-09)",
+        "url": "https://web.archive.org/web/20260809051416/https://docs.picwe.org/mint-and-redeem"
       },
       {
-        "label": "PicWe contract directory",
-        "url": "https://docs.picwe.org/developers/contracts"
+        "label": "PicWe contract directory (archived 2026-07-21)",
+        "url": "https://web.archive.org/web/20260721101734/https://docs.picwe.org/developers/contracts"
       },
       {
-        "label": "PicWe security (pause mechanisms / multi-sig marketing; no reserve custodian identity)",
-        "url": "https://docs.picwe.org/developers/security"
+        "label": "PicWe security (pause mechanisms / multi-sig marketing; no reserve custodian identity) (archived 2026-08-09)",
+        "url": "https://web.archive.org/web/20260809034417/https://docs.picwe.org/developers/security"
       },
       {
         "label": "Movement current package resources",

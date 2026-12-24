@@ -59,8 +59,8 @@
         "observedBlock": 432742753,
         "sources": [
           {
-            "label": "Hubble docs",
-            "url": "https://docs.hubbleprotocol.io"
+            "label": "Hubble docs (archived 2026-07-18)",
+            "url": "https://web.archive.org/web/20260718165033/https://docs.hubbleprotocol.io"
           },
           {
             "label": "Solana RPC getAccountInfo",
@@ -111,8 +111,8 @@
       "reviewedAt": "2026-08-15",
       "sources": [
         {
-          "label": "Hubble docs",
-          "url": "https://docs.hubbleprotocol.io"
+          "label": "Hubble docs (archived 2026-07-18)",
+          "url": "https://web.archive.org/web/20260718165033/https://docs.hubbleprotocol.io"
         },
         {
           "label": "Solana RPC getAccountInfo",

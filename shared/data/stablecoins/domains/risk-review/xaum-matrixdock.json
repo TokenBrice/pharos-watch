@@ -55,7 +55,7 @@
     "sources": [
       {
         "label": "Matrixdock XAUm contract addresses",
-        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/smart-contract/contract-address"
+        "url": "https://docs.matrixdock.com/#/english/gold-token-xaum/smart-contract/contract-address"
       },
       {
         "label": "Matrixdock XAUm multichain update",
@@ -67,7 +67,7 @@
       },
       {
         "label": "Matrixdock retired networks notice",
-        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/announcements/discontinuation-of-xaum-support-on-polygon-hashkey-chain-and-tron"
+        "url": "https://docs.matrixdock.com/#/english/announcements/discontinuation-of-xaum-support-on-polygon-hashkey-chain-and-tron"
       },
       {
         "label": "HyperEVM XAUm proxy and verified implementation",
@@ -206,7 +206,7 @@
         "sources": [
           {
             "label": "Matrixdock official XAUm Stellar contract address",
-            "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/smart-contract/contract-address"
+            "url": "https://docs.matrixdock.com/#/english/gold-token-xaum/smart-contract/contract-address"
           },
           {
             "label": "Stellar mainnet Soroban RPC: contract and authority accounts at ledger 64756409",
@@ -250,7 +250,7 @@
         "sources": [
           {
             "label": "Matrixdock XAUm contract addresses and cross-chain contract description",
-            "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/smart-contract/contract-address"
+            "url": "https://docs.matrixdock.com/#/english/gold-token-xaum/smart-contract/contract-address"
           },
           {
             "label": "HyperEVM XAUm proxy and verified MTokenSide implementation",
@@ -284,7 +284,7 @@
         "sources": [
           {
             "label": "Matrixdock XAUm contract addresses",
-            "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/smart-contract/contract-address"
+            "url": "https://docs.matrixdock.com/#/english/gold-token-xaum/smart-contract/contract-address"
           },
           {
             "label": "Arc mainnet RPC reads at block 37788008 (2026-12-23)",

@@ -17,8 +17,8 @@
   "geckoId": "gram-gold",
   "proofOfReserves": {
     "type": "self-reported",
-    "url": "https://www.token.com.tr/en/reserve-tokens/gram-gold-gramg/",
-    "provider": "Token Teknoloji reserve proof page (no reserve figure renders - the supply widget is empty; the Turkish page claims physical gold >90% at the Turkish Central Bank while the English page says GRAMG is collateralized by PAXG - irreconcilable backing descriptions; evidence widget links an Ethereum address while copy says Avalanche)",
+    "url": "https://web.archive.org/web/20260618015607/https://www.token.com.tr/en/reserve-tokens/gram-gold-gramg/",
+    "provider": "Token Teknoloji reserve proof page (withdrawn: returned 404 on 2026-12-24, archived copy from 2026-06-18 linked; no reserve figure renders - the supply widget is empty; the Turkish page claims physical gold >90% at the Turkish Central Bank while the English page says GRAMG is collateralized by PAXG - irreconcilable backing descriptions; evidence widget links an Ethereum address while copy says Avalanche)",
     "attestorTier": "self",
     "cadence": "ad-hoc",
     "attestorJurisdiction": "Turkey"
@@ -26,7 +26,7 @@
   "links": [
     {
       "label": "Website",
-      "url": "https://www.token.com.tr/rezerv-tokenlar/gram-gold-gramg/"
+      "url": "https://www.token.com.tr/"
     },
     {
       "label": "Twitter",
@@ -69,8 +69,8 @@
     "rationale": "GRAMG is a one-gram gold claim issued through Token Teknoloji's mint/redeem and exchange conversion route. Migrated to commodity-claim under methodology v9.14. The issuer's public materials conflict on the backing form: product copy says equivalent PAXG is held on-chain, while the same page's FAQ and reserve disclosures say physical gold is held at Turkish banks, the Central Bank, and company vaults. The coin carries no curated mechanism overlay, and its commodity components stay on the conservative compiler fallback until that contradiction is resolved.",
     "sources": [
       {
-        "label": "Token Teknoloji Gram Gold (GRAMG) product page",
-        "url": "https://www.token.com.tr/rezerv-tokenlar/gram-gold-gramg/"
+        "label": "Token Teknoloji Gram Gold (GRAMG) product page (archived 2026-08-13)",
+        "url": "https://web.archive.org/web/20260813183015/https://www.token.com.tr/rezerv-tokenlar/gram-gold-gramg/"
       }
     ]
   }

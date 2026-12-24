@@ -21,7 +21,7 @@
       },
       {
         "label": "SG-FORGE EURCV MiCA white paper (September 2026)",
-        "url": "https://www.sgforge.com/wp-content/uploads/2026/09/EURCV-WP-Ethereum_Solana_XRPL_Stellar_Canton_2026-09-30.pdf"
+        "url": "https://www.sgforge.com/wp-content/uploads/2026/12/EURCV-whitepaper-30092026.pdf"
       }
     ]
   },
@@ -103,7 +103,7 @@
       },
       {
         "label": "SG-FORGE current CoinVertible MiCA white paper (September 2026)",
-        "url": "https://www.sgforge.com/wp-content/uploads/2026/09/EURCV-WP-Ethereum_Solana_XRPL_Stellar_Canton_2026-09-30.pdf",
+        "url": "https://www.sgforge.com/wp-content/uploads/2026/12/EURCV-whitepaper-30092026.pdf",
         "sourceKind": "issuer-disclosure",
         "accessedAt": "2026-10-07",
         "sourceDate": "2026-09-30"
@@ -120,7 +120,7 @@
         "https://www.govinfo.gov/content/pkg/FR-2026-09-30/html/2026-19966.htm (SCRC procedural interim final rule, not a named issuer approval)",
         "Independent search: (Monerium OR SG-FORGE OR CoinVertible) AND (GENIUS OR permitted payment stablecoin issuer) across occ.gov, home.treasury.gov, federalreserve.gov, fdic.gov, dfs.ny.gov and ncua.gov; no matching named authorization located.",
         "https://www.sgforge.com/product/coinvertible/ (issuer, redemption terms and daily self-reported reserves)",
-        "https://www.sgforge.com/wp-content/uploads/2026/09/EURCV-WP-Ethereum_Solana_XRPL_Stellar_Canton_2026-09-30.pdf",
+        "https://www.sgforge.com/wp-content/uploads/2026/12/EURCV-whitepaper-30092026.pdf",
         "https://www.sgforge.com/legal-information/ (exact issuer and French licenses; securities-registration warning is not GENIUS authorization evidence)",
         "Independent searches: site:sgforge.com GENIUS; CoinVertible GENIUS site:occ.gov; SG-FORGE GENIUS enforcement; no public filing intention, token-specific U.S. approval or GENIUS action located."
       ],
@@ -156,7 +156,7 @@
       "references": [
         {
           "label": "SG-FORGE current CoinVertible MiCA white paper",
-          "url": "https://www.sgforge.com/wp-content/uploads/2026/09/EURCV-WP-Ethereum_Solana_XRPL_Stellar_Canton_2026-09-30.pdf",
+          "url": "https://www.sgforge.com/wp-content/uploads/2026/12/EURCV-whitepaper-30092026.pdf",
           "sourceKind": "issuer-disclosure",
           "accessedAt": "2026-10-07",
           "sourceDate": "2026-09-30"
