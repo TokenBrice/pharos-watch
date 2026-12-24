@@ -115,8 +115,8 @@ describe("site-only stablecoin live summary", () => {
     expect(resolveStablecoinDetail).toHaveBeenCalledExactlyOnceWith(db, id, ctx, "provider-key");
   });
 
-  it.each([-1, NaN, Infinity, Number.MAX_VALUE, 50])("withholds malformed or earlier GHO checkpoints (%s), without older-row rescue", (value) => {
-    const id = value === 50 ? "gho-aave" : "";
+  it.each([-1, NaN, Infinity, Number.MAX_VALUE, 50])("withholds malformed or earlier EURQ checkpoints (%s), without older-row rescue", (value) => {
+    const id = value === 50 ? "eurq-quantoz" : "";
     const buckets = { peggedUSD: value, peggedEUR: value };
     const tokens = [0, 1, 7, 30].flatMap((days) => [
       { date: NOW - days * DAY - 1, totalCirculatingUSD: { peggedUSD: 50 }, totalCirculating: { peggedUSD: 25 } },
