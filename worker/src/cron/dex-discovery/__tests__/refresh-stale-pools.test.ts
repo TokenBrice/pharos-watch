@@ -1,3 +1,4 @@
+import { encodeAbiParameters, numberToHex, parseAbiParameters } from "viem/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import type { CgPool } from "../../../lib/coingecko-onchain";
@@ -167,6 +168,40 @@ describe("refreshStaleRegistryPools", () => {
     expect(await read(false)).toEqual({ transport: 2, tempo: 1, tvl: [5_000_000, 5_000_000, 5_000_000] });
     sqlite.exec("DELETE FROM kv_config");
     expect(await read(true)).toEqual({ transport: 0, tempo: 1, tvl: [13_052_143, 137, 5_000_000] });
+  });
+
+  it("bounds an untraded pool by what its own contract holds on chain", async () => {
+    const savUsd = "0x06d47f3fb376649c3a9dafe069b3d6e35572219e", avUsd = "0x24de8771bc5ddb3362db529fc3358f2df3a0e346";
+    // savUSD / avUSD on Trader Joe, block 103951160: CoinGecko still lists the balances from before the pool was drained.
+    const pool = (address: string, dex = "traderjoe-v2-2-avalanche", volume = "0.0") => {
+      const row = coinGeckoPool({ address, baseToken: savUsd, quoteToken: avUsd, reserve: "1041916.8639", volume, dex });
+      Object.assign(row.attributes, { base_token_balance: "0.000002208904753698", quote_token_balance: "1000175.35837324" });
+      return row as CgPool;
+    };
+    const [drained, traded, shared] = [addr("b7", 1), addr("b7", 2), addr("b7", 3)] as const;
+    const value = async (held: readonly bigint[] | null) => {
+      const { db } = fixtures.open();
+      const fetchMock = vi.fn(async (_url: unknown, init?: RequestInit) => held == null ? new Response("", { status: 404 }) : Response.json({
+        jsonrpc: "2.0", id: (JSON.parse(String(init?.body)) as { id: number }).id,
+        result: encodeAbiParameters(parseAbiParameters("(bool success, bytes returnData)[]"),
+          [held.flatMap((raw) => [raw, 18n]).map((word) => ({ success: true, returnData: numberToHex(word, { size: 32 }) }))]),
+      }));
+      vi.stubGlobal("fetch", fetchMock);
+      const values = await createCgPoolValuer(db, async () => new Map([["avusd-avant", 1], ["savusd-avant", 1.2265]]),
+        new Map([[`avalanche:${savUsd}`, "savusd-avant"], [`avalanche:${avUsd}`, "avusd-avant"]]),
+        new Map([["avalanche", { chainId: "avalanche", chainName: "Avalanche", type: "evm", explorerUrl: "", endpoints: [{ url: "https://rpc.test",
+          operator: "public", keyed: false, position: "registry", stateHistory: "unknown", logsHistory: "unknown" }] }]]),
+      )("avalanche", [pool(drained), pool(traded, undefined, "750.5"), pool(shared, "fluid-avalanche")]);
+      vi.unstubAllGlobals();
+      return [drained, traded, shared].map((address) => values.get(address));
+    };
+
+    const [bounded, ...untouched] = await value([55_616_336_861_954_576_630n, 226_405_310_206_286_759_667n]);
+    expect(bounded).toBeCloseTo(226.4053, 3);
+    expect(untouched).toEqual([1_041_916.8639, 1_041_916.8639]);
+    // Neither a failed read nor a double zero is evidence: the retained row stands.
+    expect((await value(null))[0]).toBeNull();
+    expect((await value([0n, 0n]))[0]).toBeNull();
   });
 
   it("records a reserve below the floor and ignores a zero that either side's balance contradicts", async () => {

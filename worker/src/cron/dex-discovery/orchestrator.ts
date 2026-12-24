@@ -6,6 +6,7 @@ import { isCensusProviderSetSupersededByRegistry } from "@shared/lib/dex-deploym
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
+import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { DEX_LIQUIDITY_PUBLISHED_ROW_FILTER } from "../../lib/dex-liquidity";
 import { loadPriceValidationReferences } from "../../lib/price-validation";
 import type { DexValuationPrices } from "../../lib/dex-api-token-pricing";
@@ -435,6 +436,7 @@ export async function syncDexDiscovery(
   cgApiKey: string | null,
   signal?: AbortSignal,
   onProgress?: CronProgressReporter,
+  chainRpcs?: Map<string, ChainRpcConfig>,
 ): Promise<CronResult> {
   const startedAtMs = Date.now();
   const deadlineMs = startedAtMs + DEX_DISCOVERY_RUN_BUDGET_MS;
@@ -585,7 +587,7 @@ export async function syncDexDiscovery(
         logWorkerEventArgs("handler", "warn", "DEX market marks unavailable", toErrorMessage(err));
         return undefined;
       });
-    const valuePools = createCgPoolValuer(db, loadMarketPrices, buildSymbolLookups().chainAddressToId);
+    const valuePools = createCgPoolValuer(db, loadMarketPrices, buildSymbolLookups().chainAddressToId, chainRpcs);
     deploymentOutcomesWritten += await upsertDexDeploymentOutcomes(
       db,
       buildStaticInaccessibleDeploymentOutcomes(nowSec),

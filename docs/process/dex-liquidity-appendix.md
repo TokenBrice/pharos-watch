@@ -224,7 +224,7 @@ CG Onchain/GeckoTerminal are isolated discovery sources writing registry observa
 
 `coingecko-onchain-shared.ts` / `geckoterminal-shared.ts` own parsing. Fee/locked context does not measure reserve composition: CG balance stays unmeasured/neutral; locked liquidity is not live durability. Token prices/ratios alone establish no balance health. Inventory/price/volume clocks follow the registry contract.
 
-`coingecko-pool-value.ts` bounds rows of $100K or more, read again through `/pools/multi` with `include_composition=true` under the same limits. A pool without composition keeps its published value.
+`coingecko-pool-value.ts` bounds rows of $100K or more, read again through `/pools/multi` with `include_composition=true` under the same limits. A pool without composition keeps its published value. Untraded ones add one Multicall3 `latest` read per batch and chain, in series.
 ### DexScreener Discovery
 
 DexScreener runs only in isolated discovery against contracts/tradedContracts registered deployments. Exhaustive successful CG/GT queries suppress it, including completed empty; failed/degraded/capped queries do not. Provider registry, not a fixed chain count, owns scope.

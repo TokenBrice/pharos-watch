@@ -1,6 +1,9 @@
 import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
+import { encodeFunctionData, parseAbi } from "viem/utils";
+import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { DexValuationPrices } from "../../lib/dex-api-token-pricing";
-import type { CgPool } from "../../lib/coingecko-onchain";
+import { cgPoolVolume24hReading, type CgPool } from "../../lib/coingecko-onchain";
+import { fetchEvmMulticall3Aggregate3AtBlock } from "../../lib/evm-rpc";
 import { rethrowIfAborted } from "../../lib/abort";
 import { isBlockedDexId, isSharedExchangeBalance } from "../../lib/dex-cron-constants";
 import { parseCgPool } from "../dex-liquidity/coingecko-onchain-shared";
@@ -11,6 +14,7 @@ import {
   loadIndependentTokenPrices,
   type PoolValueLeg,
 } from "../dex-liquidity/independent-pool-value";
+import { decodeStagedMulticallResult, mapStagedMulticallResults, rawAmountToDecimal } from "../dex-liquidity/staged-pool-recovery";
 import type { SymbolLookups } from "../dex-liquidity/types";
 
 /** Smaller pools keep CoinGecko's reserve: reading their balances would cost more than it corrects. */
@@ -22,9 +26,61 @@ export function needsCgPoolValue(chain: string, parsed: Pick<ParsedPool, "dexId"
 }
 
 /**
+ * CoinGecko can keep the balances a pool had before it was drained, for as long
+ * as nobody trades in it. These exchanges keep both tokens in the pool contract,
+ * so the chain can answer instead. Others are left out: `balanceOf` proves
+ * nothing where a shared contract holds the tokens (Balancer, Fluid, Metric) or
+ * a pool can hold native ETH (Curve).
+ */
+const SELF_CUSTODY_DEX_ID = /^(?:uniswap[-_]v[23]|pancakeswap[-_]v[23]|traderjoe|merchant-moe-liquidity-book|kyberswap_elastic|biswap|quickswap)(?=$|[-_])/;
+const EVM_POOL_CONTRACT = /^0x[0-9a-f]{40}$/;
+const POOL_BALANCE_TIMEOUT_MS = 8_000;
+const ERC20_ABI = parseAbi([
+  "function balanceOf(address account) view returns (uint256)",
+  "function decimals() view returns (uint8)",
+]);
+
+function needsHeldBalances(pool: CgPool, parsed: ParsedPool): boolean {
+  return !cgPoolVolume24hReading(pool.attributes) &&
+    SELF_CUSTODY_DEX_ID.test(parsed.dexId) && EVM_POOL_CONTRACT.test(parsed.poolAddress);
+}
+
+/** Base and quote amounts in each pool contract. A failed read is absent, and so is a double zero, which some RPCs serve wrongly. */
+async function readHeldBalances(
+  chain: string,
+  pools: readonly ParsedPool[],
+  chainRpcs: Map<string, ChainRpcConfig>,
+  signal?: AbortSignal,
+): Promise<ReadonlyMap<string, readonly [number, number]>> {
+  const held = new Map<string, readonly [number, number]>();
+  if (pools.length === 0) return held;
+  const results = mapStagedMulticallResults(await fetchEvmMulticall3Aggregate3AtBlock(
+    chain,
+    pools.flatMap(({ poolAddress, baseTokenAddress, quoteTokenAddress }) =>
+      [baseTokenAddress, quoteTokenAddress].flatMap((target, side) => [
+        { label: `${poolAddress}-${side}-held`, target, allowFailure: true,
+          callData: encodeFunctionData({ abi: ERC20_ABI, functionName: "balanceOf", args: [poolAddress as `0x${string}`] }) },
+        { label: `${poolAddress}-${side}-decimals`, target, allowFailure: true,
+          callData: encodeFunctionData({ abi: ERC20_ABI, functionName: "decimals" }) },
+      ])),
+    "latest",
+    { chainRpcs, signal, timeoutMs: POOL_BALANCE_TIMEOUT_MS },
+  ) ?? []);
+  for (const { poolAddress } of pools) {
+    const [base, quote] = [0, 1].map((side) => {
+      const raw = decodeStagedMulticallResult<bigint>(results.get(`${poolAddress}-${side}-held`), ERC20_ABI, "balanceOf");
+      const decimals = decodeStagedMulticallResult<number>(results.get(`${poolAddress}-${side}-decimals`), ERC20_ABI, "decimals");
+      return raw == null || decimals == null ? null : rawAmountToDecimal(raw, decimals);
+    });
+    if (base != null && quote != null && base + quote > 0) held.set(poolAddress, [base, quote]);
+  }
+  return held;
+}
+
+/**
  * Pool address to the value its balances support at independent prices. A pool
  * is absent when CoinGecko gave no composition for it, and null when its prices
- * could not be read, so the retained row must stay as it is.
+ * or its balances on chain could not be read, so the retained row must stay as it is.
  */
 export type CgPoolValues = ReadonlyMap<string, number | null>;
 export type CgPoolValuer = (chain: string, pools: readonly CgPool[], signal?: AbortSignal) => Promise<CgPoolValues>;
@@ -38,22 +94,32 @@ export function createCgPoolValuer(
   db: D1Database,
   loadTrackedPrices: () => Promise<DexValuationPrices | undefined>,
   chainAddressToId: SymbolLookups["chainAddressToId"],
+  chainRpcs?: Map<string, ChainRpcConfig>,
 ): CgPoolValuer {
   const prices = new Map<string, number | null>();
   return async (chain, pools, signal) => {
     const values = new Map<string, number | null>();
     const legsByPool = new Map<string, { publishedUsd: number; legs: PoolValueLeg[]; keys: string[] }>();
-    for (const pool of pools) {
+    const large = pools.flatMap((pool) => {
       const parsed = parseCgPool(pool, chain);
-      if (!parsed || !needsCgPoolValue(chain, parsed)) continue;
+      return parsed && needsCgPoolValue(chain, parsed) ? [{ pool, parsed }] : [];
+    });
+    const quiet = chainRpcs?.has(chain) ? large.filter(({ pool, parsed }) => needsHeldBalances(pool, parsed)) : [];
+    const held = await readHeldBalances(chain, quiet.map(({ parsed }) => parsed), chainRpcs!, signal);
+    for (const { pool, parsed } of large) {
+      const heldSides = held.get(parsed.poolAddress);
+      if (!heldSides && quiet.some((row) => row.parsed === parsed)) {
+        values.set(parsed.poolAddress, null);
+        continue;
+      }
       const sides = [
         [parsed.baseTokenAddress, cgTokenBalance(pool.attributes.base_token_balance)],
         [parsed.quoteTokenAddress, cgTokenBalance(pool.attributes.quote_token_balance)],
       ] as const;
       if (!sides.every(([, amount]) => Number.isFinite(amount) && amount >= 0)) continue;
       const trackedPrices = await loadTrackedPrices();
-      const legs = sides.map(([address, amount]) => ({
-        chain, address, amount,
+      const legs = sides.map(([address, amount], side) => ({
+        chain, address, amount: Math.min(amount, heldSides?.[side] ?? Infinity),
         trackedPriceUsd: trackedPrices?.get(chainAddressToId.get(canonicalExitRouteAssetKey(chain, address)) ?? "") ?? null,
       }));
       legsByPool.set(parsed.poolAddress, { publishedUsd: parsed.tvlUsd, legs, keys: independentPriceKeys(parsed.tvlUsd, legs) });
