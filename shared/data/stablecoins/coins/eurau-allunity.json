@@ -32,11 +32,33 @@
   "detailProvider": "defillama",
   "geckoId": "allunity-eur",
   "proofOfReserves": {
-    "type": "self-reported",
+    "type": "independent-audit",
     "url": "https://allunity.com/trust-center/",
-    "provider": "AllUnity Trust Center; linked Deloitte reports not yet reviewed for EURAU",
-    "attestorTier": "undisclosed",
-    "cadence": "undisclosed"
+    "provider": "Deloitte GmbH Wirtschaftsprüfungsgesellschaft",
+    "attestorTier": "big4",
+    "cadence": "monthly",
+    "attestorJurisdiction": "Germany",
+    "attestorLicense": "German public audit firm (Wirtschaftsprüfungsgesellschaft)",
+    "latestReport": {
+      "periodEnd": "2026-10-31",
+      "publishedAt": "2026-12-18",
+      "publishedAtBasis": "signed-date-standin",
+      "assuranceMethod": "examination",
+      "scope": "assets-and-liabilities",
+      "liabilityReconciliation": "full",
+      "reviewer": "Pharos report renewal 2026-12-24 (October report read in full; DEC-20261224-1 item 15)",
+      "confidence": "verified",
+      "sources": [
+        {
+          "label": "Deloitte independent auditor report on AllUnity's reserve report as of 31 October 2026 (signed 18 December 2026; download behind terms)",
+          "url": "https://dataexchangesuite.deloitte.de/isae/file/0M13e5asUoBDnr8put1i/2026-10_IndependentAuditorReport_AllUnityReserveReport.pdf"
+        },
+        {
+          "label": "AllUnity Trust Center: Deloitte reports listed for July to October 2026 (observed 2026-12-24)",
+          "url": "https://allunity.com/trust-center/"
+        }
+      ]
+    }
   },
   "links": [
     {

@@ -52,8 +52,8 @@
     "reserveDisclosurePresent": true,
     "reserveDisclosureUrl": "https://allunity.com/trust-center",
     "redemptionPolicyPresent": true,
-    "monthlyAttestationPresent": false,
-    "notes": "Current issuer whitepaper disclaims a U.S. offer and separately restricts U.S./U.S.-person offers or sales, with specified Securities Act exemptions and additional U.S.-person definitions. These terms do not establish a registered GENIUS foreign exception. The 2026-10-07 public-source review found no AllUnity GmbH EURAU PPSI approval, state-qualified designation, official GENIUS application or foreign-issuer registration. BaFin EMI authorization and the exact ESMA token entry establish EU context only. Direct mint accounts are institutional/professional; public redemption policy provides par redemption subject to identity, AML and banking requirements. Trust Center contains reserve-model disclosures but labels reserve audit reports coming soon; no monthly independent reserve attestation was found. Expected statutory fallback is January 18, 2027. not-yet-restricted records the current GENIUS timing only and does not override issuer restrictions or other law.",
+    "monthlyAttestationPresent": true,
+    "notes": "Current issuer whitepaper disclaims a U.S. offer and separately restricts U.S./U.S.-person offers or sales, with specified Securities Act exemptions and additional U.S.-person definitions. These terms do not establish a registered GENIUS foreign exception. The 2026-10-07 public-source review found no AllUnity GmbH EURAU PPSI approval, state-qualified designation, official GENIUS application or foreign-issuer registration. BaFin EMI authorization and the exact ESMA token entry establish EU context only. Direct mint accounts are institutional/professional; public redemption policy provides par redemption subject to identity, AML and banking requirements. The Trust Center lists monthly Deloitte reserve reports for July to October 2026; the October report, read 2026-12-24, covers EURAU at 30 September and 31 October 2026. Expected statutory fallback is January 18, 2027. not-yet-restricted records the current GENIUS timing only and does not override issuer restrictions or other law.",
     "references": [
       {
         "label": "OCC GENIUS Act proposed rule",
@@ -119,6 +119,13 @@
         "url": "https://www.dfs.ny.gov/apps_and_licensing/virtual_currency_businesses",
         "sourceKind": "state-regulator",
         "accessedAt": "2026-10-07"
+      },
+      {
+        "label": "Deloitte independent auditor report on AllUnity's reserve report as of 31 October 2026 (signed 18 December 2026; download behind terms)",
+        "url": "https://dataexchangesuite.deloitte.de/isae/file/0M13e5asUoBDnr8put1i/2026-10_IndependentAuditorReport_AllUnityReserveReport.pdf",
+        "sourceKind": "auditor-report",
+        "accessedAt": "2026-12-24",
+        "sourceDate": "2026-12-18"
       }
     ],
     "negativeEvidenceReview": {
