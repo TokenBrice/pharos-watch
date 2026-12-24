@@ -5,6 +5,7 @@ import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtim
 import { getExecutableRedemptionObserver, observeExecutableRedemptionRoute } from "../redemption-backstop-capacity/observers/executable-redemption-observers";
 import { createStacksReadClient } from "../redemption-backstop-capacity/observers/stacks-read-client";
 import { resolveCoinContractAddress } from "../reserve-observation/evm";
+import { decimalNumberFromBigInt } from "../bigint";
 import type { ExitProviderFailure } from "../exit-execution/erc4626-instant";
 import { observeReviewedExitExecutionRoutes } from "../exit-execution/runtime";
 import { selectAdmittedRedemptionBackstopRun } from "../redemption-backstops-store";
@@ -421,6 +422,10 @@ export async function buildRedemptionBackstopEntry(
         ...(capacity.settlementBoundUnproven ? { settlementBoundUnproven: true as const } : {}),
       }
     : undefined;
+  // Every observer pays a dollar coin and is valued at that coin's price. The exit lane charges
+  // the payout discount itself, so its curve needs the coins paid, up to all issued coins.
+  const grossObservedCapacityUsd = directObservation && capacity.scoringCapacityUsd != null
+    ? Math.min(decimalNumberFromBigInt(directObservation.capacityRaw, directObservation.underlyingDecimals), supplyUsd ?? Infinity) : null;
   const exitRouteObservation = liveMetadata.v9SfrxusdCrosschainRouteState
     ? buildSfrxusdCrosschainV9ExitRouteObservation({
         state: liveMetadata.v9SfrxusdCrosschainRouteState,
@@ -439,7 +444,7 @@ export async function buildRedemptionBackstopEntry(
             ? { v9RouteCostTerms: undefined } : {}),
         },
         capacityProfile: baseCapacityProfile,
-        scoringCapacityUsd: capacity.scoringCapacityUsd,
+        scoringCapacityUsd: grossObservedCapacityUsd ?? capacity.scoringCapacityUsd,
         supplyUsd,
         routeStatus,
         resolutionState,
@@ -456,6 +461,7 @@ export async function buildRedemptionBackstopEntry(
         executionChain: descriptor?.chain ?? (capacity.consumedReserveCapacity ? liveMetadata.executionChain : undefined),
         ...(capacity.consumedReserveCapacity && liveMetadata.capacityValueBasis
           ? { capacityValueBasis: liveMetadata.capacityValueBasis } : {}),
+        ...(grossObservedCapacityUsd != null ? { capacityValueBasis: "gross-input" as const } : {}),
         ...(capacity.sharedResourceKey ? { sharedResourceKey: capacity.sharedResourceKey } : {}),
         resolvedFeeBps: observerModel ? (outputBound ? directObservation?.allInFeeBps ?? null : null) : staticFields.feeBps,
         fiatReferences,

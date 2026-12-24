@@ -58,6 +58,7 @@ describe("fetchReMetricsReserves", () => {
     "getRemainingUserLimit(address)": 12n * E18,
     "paused()": false,
     "feeBps()": 25,
+    "maxRedemption()": 1_000_000n * E18,
     ...overrides,
   });
   const quote = (price: number) => ({ price, timestamp: nowSec, confidence: 0.99 });
@@ -65,12 +66,13 @@ describe("fetchReMetricsReserves", () => {
     [`ethereum:${SUSDE}`]: quote(2),
     "ethereum:0x4c9edd5852cd905f086c759e8383e09bff1e68b3": quote(1),
     "ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": quote(1),
-    "ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7": quote(1),
+    // Older than the off-chain feed, so it dates the whole book.
+    "ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7": { ...quote(1), timestamp: nowSec - 50_000 },
   } };
   const fixture = adapterFixture("re-metrics", "reusd-re-protocol", nowSec);
-  const runReusd = (overrides?: Record<string, AdapterRpcValue>, options?: Parameters<typeof fixture>[1]) => fixture({
+  const runReusd = (overrides?: Record<string, AdapterRpcValue>, options?: Parameters<typeof fixture>[1], susde: object = quote(2)) => fixture({
     rpc: rpc(overrides), block: { timestamp: nowSec - 60 },
-    json: { [`https://coins.llama.fi/prices/current/${Object.keys(prices.coins).sort().join(",")}`]: prices },
+    json: { [`https://coins.llama.fi/prices/current/${Object.keys(prices.coins).sort().join(",")}`]: { coins: { ...prices.coins, [`ethereum:${SUSDE}`]: susde } } },
   }, options);
 
   it("adds every documented wallet, redemption balances included, to the attested off-chain capital", async () => {
@@ -82,15 +84,22 @@ describe("fetchReMetricsReserves", () => {
       expectedSlice("re-metrics:token:reusd/susde", "reUSD / sUSDe LP position", 2, "high"),
     ]);
     expect(result.metadata).toMatchObject({
-      totalReserveUsd: 200, offchainCapitalUsd: 90, sourceTimestamp: nowSec - 40_000, freshnessMode: "verified",
+      totalReserveUsd: 200, offchainCapitalUsd: 90, sourceTimestamp: nowSec - 50_000, freshnessMode: "verified",
       redemption: { capacityUsd: 20, routeStatus: "open", feeBps: 25, holderEligibility: "verified-customer", outputAssetKeys: ["susde-ethena"] },
     });
     expectWarnings(result, ["re-metrics-token-attribution-withheld"]);
   });
 
+  it.each([undefined, nowSec + 601])("claims no verified date for the book when the sUSDe quote is dated %s", async (timestamp) => {
+    const { metadata } = (await runReusd({}, {}, { ...quote(2), timestamp })).result;
+    expect(metadata).toMatchObject({ totalReserveUsd: 200, freshnessMode: "unverified", details: { observedBlocks: expect.any(Array) } });
+    expect(metadata).not.toHaveProperty("sourceTimestamp");
+  });
+
   it.each([
     ["the remaining daily allowance", { "getRemainingDailyLimit()": 3n * E18 }, 6, "open"],
     ["the daily allowance of one wallet", { "getRemainingUserLimit(address)": 2n * E18 }, 4, "open"],
+    ["the limit of one transaction", { "maxRedemption()": 5n * E18 }, 5, "open"],
     ["a paused redemption module", { "ethereum:0xa31deebb3680a3007120e74bcbdf4df36f042a40:paused()": true }, 0, "paused"],
     ["an open redemption window", { [`${GATEWAY}:currentMode()`]: 2 }, 0, "paused"],
   ])("bounds instant capacity by %s", async (_label, overrides, capacityUsd, routeStatus) => {
@@ -100,6 +109,7 @@ describe("fetchReMetricsReserves", () => {
 
   it.each([
     ["an unreadable vault balance", { "availableBalance(address)": null }],
+    ["an unreadable transaction limit", { "maxRedemption()": null }],
     ["an unreadable pause flag", { "paused()": null }],
     ["a replaced redemption module", { [`${GATEWAY}:instantRedemption()`]: VAULT }],
     ["a different payout token", { "activePayoutToken()": CUSTODY }],
@@ -116,6 +126,8 @@ describe("fetchReMetricsReserves", () => {
     ["an off-chain feed older than three days", {
       [`${FEED}:latestRoundData()`]: encodeLatestRoundData({ answer: 90n * 10n ** 8n, updatedAt: nowSec - 260_000 }),
     }],
+    ["a stale Base head", { "base:eth_getBlockByNumber:latest": { timestamp: nowSec - 601 } }],
+    ["a Base head from the future", { "base:eth_getBlockByNumber:latest": { timestamp: nowSec + 601 } }],
   ])("publishes no book after %s", async (_label, overrides) => {
     await expect(runReusd(overrides, { validate: false })).rejects.toThrow();
   });

@@ -22,11 +22,14 @@ import {
 import { measureCoingeckoMicroVolumeDeviation } from "../../lib/coingecko-simple-price";
 import { HIVE_MARKET_POLICY } from "../../lib/hive-market-price";
 import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
+import { shareRateQuoteChain } from "@shared/lib/onchain-supply-probe";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   type AuthoritativeLivePriceOverrideStats,
   fetchAuthoritativeLivePriceOverrides,
+  hasAuthoritativePriceRoute,
 } from "../../lib/authoritative-price-sources";
+import { isDefiLlamaContractQuoteExcluded } from "../../lib/defillama-contract-quote-exclusions";
 import { priceCacheObservationClock, type PriceCacheEntry, type PriceCacheWriteEntry } from "../../lib/price-cache";
 import { detectDepegEvents } from "../detect-depegs";
 import { confirmPendingDepegs } from "../confirm-pending-depegs";
@@ -76,6 +79,18 @@ import { abortResult, returnIfAborted } from "./runtime";
 
 const PRICE_CACHE_TTL = 6 * 60 * 60;
 
+const CONTRACT_QUOTE_SOURCES = ["defillama-contract", "dexscreener-exact", "coingecko-onchain-address"];
+
+/** A staged or cached quote that this release would no longer collect for the asset. */
+function isRetiredQuote(assetId: string, source: string | null | undefined, chain?: string): boolean {
+  const parts = splitCompositePriceSource(source ?? "");
+  const quoteChain = shareRateQuoteChain(assetId);
+  // Cached rows never say which chain's vault they price, so they cannot stand in for the quoted one.
+  if (quoteChain && chain !== quoteChain && CONTRACT_QUOTE_SOURCES.some((key) => parts.includes(key))) return true;
+  return isDefiLlamaContractQuoteExcluded(assetId) && (parts.includes("defillama-contract") ||
+    // Its inherited price was withdrawn by the same review. Other retired routes age out on their own budget.
+    (parts.includes("protocol-redeem") && !hasAuthoritativePriceRoute(assetId)));
+}
 
 export interface PostEnrichmentInput {
   assets: PeggedAsset[];
@@ -244,6 +259,11 @@ export async function runPostEnrichmentPricePipeline(
   const priceCacheReadAbort = returnIfAborted(signal, `${abortStagePrefix}read-price-cache`);
   if (priceCacheReadAbort) return priceCacheReadAbort;
   const { byId: staged, summary: priceObservationEffectiveness } = await loadPriceCorroborationObservations(db, now, signal);
+  for (const [id, observations] of staged) {
+    const admitted = observations.filter((row) => !isRetiredQuote(id, row.source, row.chain));
+    priceObservationEffectiveness.publication.policyRejected += observations.length - admitted.length;
+    staged.set(id, admitted);
+  }
   const assetsById = new Map(assets.map((asset) => [asset.id, asset]));
   const pending = stillMissing.map((asset) => ({ asset, candidates: staged.get(asset.id) ?? [] }));
   const reviewedGaps = resolveStablecoinPriceGapReviews([...WORKER_ACTIVE_META_BY_ID.keys()], now).activeById;
@@ -280,7 +300,10 @@ export async function runPostEnrichmentPricePipeline(
       }
       return false;
     };
-    const priceCache = input.priceCache;
+    const replayableQuote = (assetId: string): PriceCacheEntry | undefined => {
+      const cached = input.priceCache.get(assetId);
+      return isRetiredQuote(assetId, cached?.source) ? undefined : cached;
+    };
     const contractQuoteRows: { id: string; price: number; lineageGroup: string; tokenKey?: string }[] = [];
     for (const [id, observations] of staged) {
       for (const observation of observations) {
@@ -309,7 +332,7 @@ export async function runPostEnrichmentPricePipeline(
       }
     }
     for (const asset of stillMissing) {
-      const cached = priceCache.get(asset.id);
+      const cached = replayableQuote(asset.id);
       if (cached?.source === "defillama-contract" && typeof cached.price === "number" && cached.price > 0) {
         contractQuoteRows.push({
           id: asset.id,
@@ -394,7 +417,7 @@ export async function runPostEnrichmentPricePipeline(
         break;
       }
       if (!hasMissingPrice(asset)) continue;
-      const cached = priceCache.get(asset.id);
+      const cached = replayableQuote(asset.id);
       if (!cached) continue;
       if (isWithheldByPrimaryQualityGate(asset, cached.source, cached.price)) continue;
       const observedAt = priceCacheObservationClock(cached);

@@ -19,9 +19,10 @@ import {
   installFetch,
 } from "./enrich-prices.test-support";
 import { enrichMissingPrices, type PeggedAsset } from "../sync-stablecoins/enrich-prices";
-import { DEXSCREENER_ROTATION_INTERVAL_MS, runDexScreenerPass } from "../sync-stablecoins/enrich-prices-dexscreener-pass";
+import { buildDexScreenerTargets, DEXSCREENER_ROTATION_INTERVAL_MS, runDexScreenerPass } from "../sync-stablecoins/enrich-prices-dexscreener-pass";
 import { runDlContractPasses } from "../sync-stablecoins/enrich-prices-defillama-pass";
 import { runShortLivedPriceRefresh } from "../sync-stablecoins/price-short-lived-refresh";
+import { buildAddressPriceTargets } from "../../lib/address-price-providers";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { makePeggedAsset } from "../sync-stablecoins/__tests__/_fixtures";
 
@@ -193,14 +194,19 @@ describe("enrichMissingPrices", () => {
 
   it("prices svZCHF only from the Ethereum vault its price quotes, even when another vault's quote is fresher", async () => {
     const now = Math.floor(Date.now() / 1000);
-    const ethereumKey = "ethereum:0xe5f130253ff137f9917c0107659a4c5262abf6b0";
+    const ethereumKey = "ethereum:0xe5f130253ff137f9917c0107659a4c5262abf6b0", baseKey = "base:0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585";
     const coins: Record<string, unknown> = {
       "gnosis:0x6165946250dd04740ab1409217e95a4f38374fe9": dlQuote(1.20419, "svZCHF", { timestamp: now }),
+      [baseKey]: dlQuote(1.172, "svZCHF", { timestamp: now }),
       [ethereumKey]: dlQuote(1.19253, "svZCHF", { timestamp: now - 60 }),
     };
     mockFetch([{ match: "coins.llama.fi/prices/current/", body: { coins } }]);
-    const asset = () => makePeggedAsset({ id: "svzchf-frankencoin", symbol: "svZCHF", pegType: "peggedCHF", navToken: true, price: null });
+    const asset = () => makePeggedAsset({ id: "svzchf-frankencoin", symbol: "svZCHF", pegType: "peggedCHF", navToken: true, price: null, address: baseKey });
     const [priced, unpriced] = [asset(), asset()];
+    expect(buildDexScreenerTargets(asset()).map(({ chain, address }) => `${chain}:${address}`)).toEqual([ethereumKey]);
+    // A deployment saved from an earlier read of another vault must not stop the refresh.
+    const deploymentHints = new Map([["svzchf-frankencoin", { chain: "base", address: baseKey.slice(5) }]]);
+    expect(buildAddressPriceTargets({ assets: [asset()], deploymentHints }).map(({ chain, address }) => `${chain}:${address}`)).toEqual([ethereumKey]);
     await runDlContractPasses([priced], undefined);
     expect(priced.price).toBe(1.19253);
     delete coins[ethereumKey];

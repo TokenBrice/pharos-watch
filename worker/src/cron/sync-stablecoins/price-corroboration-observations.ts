@@ -2,6 +2,7 @@ import { readRecord } from "@shared/lib/type-guards";
 import { z } from "zod";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
+import { shareRateQuoteChain } from "@shared/lib/onchain-supply-probe";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { PriceObservedAtModeSchema } from "@shared/types/price";
 import { getCache, setCacheIfNewer } from "../../lib/db-cache";
@@ -90,7 +91,12 @@ export function filterStageablePriceObservations(
   observations: readonly PriceCorroborationObservation[],
   slotStartedAt: number,
 ): PriceCorroborationObservation[] {
-  return observations.filter((observation) => canObservationReachNextPublication(observation, slotStartedAt));
+  // Every pass now quotes a per-chain share price on one chain. The mark lets replay tell its rows from older ones.
+  return observations.filter((observation) => canObservationReachNextPublication(observation, slotStartedAt))
+    .map((observation) => {
+      const chain = observation.chain ?? shareRateQuoteChain(observation.id);
+      return chain ? { ...observation, chain } : observation;
+    });
 }
 
 export interface PriceObservationEffectiveness {

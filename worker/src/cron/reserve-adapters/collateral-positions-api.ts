@@ -438,6 +438,13 @@ export function adaptCollateralPositions(
   }
 
   const timestampSummary = summarizeSourceTimestampsRequiringCoverage(priceTimestamps);
+  // The oldest clock dates the mix, so a newer impossible one must be caught here.
+  const collateralClockAhead = (timestampSummary.latestSourceTimestamp ?? 0) > nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC;
+  if (collateralClockAhead) {
+    warnings.push(reserveDegradedWarning(
+      "collateral-price-clock-ahead", `A collateral price is dated more than ${MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC}s ahead`,
+    ));
+  }
   if (timestampSummary.untimestampedCount > 0) {
     warnings.push(reserveDegradedWarning("price-timestamp-coverage", "Only part of the active collateral price basket has source timestamps"));
   }
@@ -454,7 +461,7 @@ export function adaptCollateralPositions(
       totalReserveUsd: total,
       mintedCoverageComplete,
       debtPricesFresh,
-      ...(mintedUsd > 0 && mintedCoverageComplete && debtPricesFresh
+      ...(mintedUsd > 0 && mintedCoverageComplete && debtPricesFresh && !collateralClockAhead
         ? {
             totalLiabilitiesUsd: mintedUsd,
             collateralizationRatio: total / mintedUsd,
@@ -717,11 +724,16 @@ export const fetchCollateralPositionsApiReserves: AdapterFn = async (_coin, conf
     ? await fetchBridgeBasketImmediateRedeemableUsd(params.redemptionBridgeBasket, details.data, prices.data, signal, ctx)
     : null;
   const { bridgeInventories, eurUsdReference } = bridgeBasketProbe ?? {};
+  const fxTimestamp = summarizeSourceTimestampsRequiringCoverage([
+    prices.data[params.redemptionBridgeBasket?.eurUsdPriceAddress.toLowerCase() ?? ""]?.timestamp,
+  ]).sourceTimestamp;
+  const fxClockValid = fxTimestamp != null &&
+    fxTimestamp <= (ctx?.nowSec ?? Math.floor(Date.now() / 1000)) + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC;
   // Bridge tokens are euro stablecoins taken at face value, so face times EUR/USD values them.
-  const bridgeHoldings = params.redemptionBridgeBasket && bridgeInventories && eurUsdReference != null
+  const bridgeHoldings = params.redemptionBridgeBasket && bridgeInventories && eurUsdReference != null && fxClockValid
     ? {
         holdings: bridgeInventories.map(({ label, inventoryEur }) => ({ label, usd: inventoryEur * eurUsdReference })),
-        priceTimestamp: prices.data[params.redemptionBridgeBasket.eurUsdPriceAddress.toLowerCase()]?.timestamp,
+        priceTimestamp: fxTimestamp,
       }
     : undefined;
   const redemptionCapacityUsd = bridgeBasketProbe?.capacityUsd ?? immediateRedeemableUsd?.usd;

@@ -43,13 +43,15 @@ export async function withExitExecutionTiming<T>(run: () => Promise<T>) {
  * prices when no provider answers (#2814). Only the source budget changes, so the
  * limit runs from the original reading however often it is held. A last run
  * without an admitted reading of the vault holds nothing, and neither does a payout
- * token that has since lost more than the request's cost budget.
+ * token that has since lost more than the request's cost budget, nor a vault seen
+ * with fewer issued shares than the reading redeemed.
  */
 function holdLastVaultReading(
   previous: readonly ExitRouteObservation[] | null,
   review: ExitExecutionModelReview,
   args: Pick<Parameters<typeof admitExitExecutionCertificate>[0], "assetId" | "clockSec" | "envelope" | "request">,
   payoutUnitValueUsd: number,
+  issuedShares: bigint | undefined,
 ): ExitRouteObservation | null {
   const sourceMaxAgeSec = args.envelope.policy.semantic.exit.executionModels[review.modelId]?.heldReadingMaxAgeSec;
   const digests = exitExecutionReviewDigests(review);
@@ -59,6 +61,7 @@ function holdLastVaultReading(
     if (sourceMaxAgeSec === undefined || !last || !observation.scoreEligible || !digests.includes(last.reviewDigest)) continue;
     const certificate = { ...last, sourceMaxAgeSec };
     const point = resolveExitExecutionBoundPoint(certificate, args.request);
+    if (point && issuedShares !== undefined && BigInt(point.executedRawInput) > issuedShares) continue;
     if (point?.outputs.every((leg) => payoutUnitValueUsd >= leg.unitValueUsd * retained) && admitExitExecutionCertificate({
       ...args, certificate, request: point, reviews: [review], inputGenerationId: certificate.inputGenerationId,
       observationGenerationId: certificate.observationGenerationId,
@@ -358,7 +361,7 @@ export async function observeReviewedExitExecutionRoutes(args: {
         ...(error instanceof Erc4626CanonicalAttemptError ? { canonicalAttempt: error.canonicalAttempt } : {}) });
       if (error instanceof Erc4626ProviderReadError && args.loadPreviousRoutes && outputReference) {
         const held = holdLastVaultReading(await args.loadPreviousRoutes(), review,
-          { assetId: args.assetId, clockSec: args.clockSec, envelope, request }, outputReference.unitValueUsd);
+          { assetId: args.assetId, clockSec: args.clockSec, envelope, request }, outputReference.unitValueUsd, error.issuedShares);
         if (held) observations.push(held);
       }
     } finally {

@@ -2,6 +2,7 @@ import { parseAbi } from "viem/utils";
 import type { Abi } from "abitype";
 import type { ReserveSlice } from "@shared/types/reserves";
 import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
+import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { abiObservation, executeEvmObservationPlan, pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import type { AdapterContext, AdapterFn } from "./types";
@@ -14,6 +15,7 @@ import {
   requireOnchainInput,
   reserveInfoWarning,
   slicesFromValues,
+  unverifiedFreshnessMetadata,
   verifiedFreshnessMetadata,
 } from "./helpers";
 
@@ -92,6 +94,8 @@ const REDEMPTION_GATEWAY = "0x8aeb9453ef22cb38abc7a3af9c208f65c1bfe31e";
 const INSTANT_REDEMPTION = "0xa31deebb3680a3007120e74bcbdf4df36f042a40";
 const PAYOUT_REGISTRY = "0xf788624278dc0d5b4e494f834932e6938aa2bdc3";
 const GATEWAY_INSTANT_MODE = 1;
+/** Wallet balances are current state: an RPC head this far behind cannot sit beside today's off-chain report. */
+const MAX_BLOCK_AGE_SEC = 10 * 60;
 
 const ABI: Abi = parseAbi([
   "function balanceOf(address) view returns (uint256)",
@@ -104,6 +108,7 @@ const ABI: Abi = parseAbi([
   "function getRemainingUserLimit(address) view returns (uint256)",
   "function paused() view returns (bool)",
   "function feeBps() view returns (uint16)",
+  "function maxRedemption() view returns (uint256)",
 ]);
 
 const field = (label: string, contract: string, functionName: string, args?: readonly unknown[]) =>
@@ -133,6 +138,8 @@ async function readBook(book: (typeof BOOKS)[number], signal: AbortSignal, ctx: 
         routeField("gateway-paused", REDEMPTION_GATEWAY, "paused"),
         routeField("module-paused", INSTANT_REDEMPTION, "paused"),
         routeField("fee", INSTANT_REDEMPTION, "feeBps"),
+        // Largest reUSD value one call accepts, in USD with 18 decimals. A role holder can change it.
+        routeField("transaction", INSTANT_REDEMPTION, "maxRedemption"),
       ] : []),
     ],
     read: (calls) => fetchOnchainMulticall3({ calls, chain, signal, ctx: plan.ctx }),
@@ -147,17 +154,19 @@ async function readBook(book: (typeof BOOKS)[number], signal: AbortSignal, ctx: 
 }
 
 function buildRedemption({ block, values }: Awaited<ReturnType<typeof readBook>>, susdePrice: number) {
-  const { mode, module, payout, available, daily, wallet, fee, "gateway-paused": gatewayPaused, "module-paused": modulePaused } = values;
+  const { mode, module, payout, available, daily, wallet, fee, transaction, "gateway-paused": gatewayPaused, "module-paused": modulePaused } = values;
   if (typeof mode !== "number" || typeof fee !== "number" || typeof gatewayPaused !== "boolean" || typeof modulePaused !== "boolean" ||
-      typeof available !== "bigint" || typeof daily !== "bigint" || typeof wallet !== "bigint" ||
+      typeof available !== "bigint" || typeof daily !== "bigint" || typeof wallet !== "bigint" || typeof transaction !== "bigint" ||
       String(module).toLowerCase() !== INSTANT_REDEMPTION || String(payout).toLowerCase() !== TOKENS.susde.priceAddress) {
     return null;
   }
   const open = mode === GATEWAY_INSTANT_MODE && !gatewayPaused && !modulePaused;
   // The payout leaves the vault only; the custody wallet refills it later.
   const payable = [daily, wallet].reduce((lowest, limit) => (limit < lowest ? limit : lowest), available);
-  return buildRedemptionSnapshotMetadata({
-    capacityUsd: open ? decimalNumberFromBigInt(payable, 18) * susdePrice : 0,
+  const availableUsd = open ? decimalNumberFromBigInt(payable, 18) * susdePrice : 0;
+  return { availableUsd, ...buildRedemptionSnapshotMetadata({
+    // The route is one atomic call, so inventory above the transaction limit cannot fill a larger request.
+    capacityUsd: Math.min(availableUsd, decimalNumberFromBigInt(transaction, 18)),
     capacityKind: "live-direct-bounded",
     freshnessKind: "same-run-onchain",
     sourceTimestamp: block.timestamp,
@@ -174,7 +183,7 @@ function buildRedemption({ block, values }: Awaited<ReturnType<typeof readBook>>
     feeBps: fee,
     outputAssetKeys: ["susde-ethena"],
     sourceUrls: ["https://docs.re.xyz/protocol/smart-contract-addresses.md", `https://etherscan.io/address/${REDEMPTION_GATEWAY}`],
-  });
+  }) };
 }
 
 /**
@@ -184,7 +193,7 @@ function buildRedemption({ block, values }: Awaited<ReturnType<typeof readBook>>
 export const fetchReMetricsReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const now = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
-  const [books, feedResults, { prices, warnings }] = await Promise.all([
+  const [books, feedResults, { prices, warnings, observations }] = await Promise.all([
     mapWithConcurrency(BOOKS, 4, (book) => readBook(book, signal, ctx)),
     fetchOnchainMulticall3({ calls: chainlinkFeedCalls(OFFCHAIN_FEED.address), chain: OFFCHAIN_FEED.chain, signal, ctx: { ...ctx, observedBlock: undefined } }),
     fetchDefiLlamaPrices(
@@ -197,13 +206,23 @@ export const fetchReMetricsReserves: AdapterFn = async (_coin, config, signal, c
     return value;
   };
   const feed = parseChainlinkFeed(feedResults, "chainlink-por", now, DASHBOARD_SOURCE_MAX_AGE_SEC);
+  const blockTimes = books.map(({ block }) => block.timestamp);
+  if (blockTimes.some((time) => !(time >= now - MAX_BLOCK_AGE_SEC && time <= now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC))) {
+    throw new Error(`${ADAPTER_KEY}: block clock outside the ${MAX_BLOCK_AGE_SEC}s budget`);
+  }
+  // One quote without an admissible clock leaves the date of the whole book unproven.
+  const quoteTimes = [...observations.values()].map(({ quoteTimestamp }) =>
+    quoteTimestamp != null && quoteTimestamp <= now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC ? quoteTimestamp : NaN);
+  const bookTime = Math.min(feed.updatedAt, ...blockTimes, ...quoteTimes);
+  const freshness = Number.isNaN(bookTime)
+    ? unverifiedFreshnessMetadata(ADAPTER_KEY, "A token quote carries no usable timestamp") : verifiedFreshnessMetadata(bookTime);
   const offchainCapitalUsd = decimalNumberFromBigInt(feed.answer, feed.decimals);
   const tokenUsd = Object.fromEntries((Object.keys(TOKENS) as TokenKey[]).map((key) => [key, price(key) * books
     .flatMap(({ amounts }) => amounts).reduce((sum, [token, amount]) => sum + (token === key ? amount : 0), 0)])) as Record<TokenKey, number>;
   const ethereum = books[0];
   const lpUsd = decimalNumberFromBigInt(ethereum.values["lp-balance"] as bigint, 18)
     * decimalNumberFromBigInt(ethereum.values["lp-virtual-price"] as bigint, 18);
-  const redemption = buildRedemption(ethereum, price("susde"));
+  const { availableUsd, redemption } = buildRedemption(ethereum, price("susde")) ?? {};
 
   return {
     slices: slicesFromValues([
@@ -232,9 +251,13 @@ export const fetchReMetricsReserves: AdapterFn = async (_coin, config, signal, c
       offchainCapitalUsd,
       totalReserveUsd: offchainCapitalUsd + lpUsd + Object.values(tokenUsd).reduce((sum, value) => sum + value, 0),
       stableAssetUsd: tokenUsd.usdc + tokenUsd.usdt,
-      ...verifiedFreshnessMetadata(feed.updatedAt),
-      ...(redemption ?? {}),
-      details: { observedBlocks: books.map(({ block }) => block) },
+      ...freshness,
+      ...(redemption ? { redemption } : {}),
+      details: {
+        ...("details" in freshness ? freshness.details : {}),
+        observedBlocks: books.map(({ block }) => block),
+        ...(availableUsd != null ? { redemptionAvailableUsd: availableUsd } : {}),
+      },
     },
   };
 };

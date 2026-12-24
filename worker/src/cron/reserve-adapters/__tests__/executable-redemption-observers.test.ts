@@ -38,6 +38,7 @@ import { observeApyusdUnlockReceipt } from "../../../lib/redemption-backstop-cap
 import monetrix from "./fixtures/monetrix-observer-pinned.json";
 import saturn from "./fixtures/saturn-observer-pinned.json";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";
 import { buildRedemptionBackstopEntry } from "../../../lib/redemption-backstop/sources";
 import { resolveExecutableObserverCapacity } from "../../../lib/redemption-backstop-capacity/executable-observer";
@@ -738,6 +739,12 @@ const {
   "midas-mfone-instant": MF_ONE_OBSERVER,
 } = EXECUTABLE_REDEMPTION_OBSERVERS;
 
+it("pays a dollar coin from every direct observer, as the exit curve assumes", () => {
+  const pegs = Object.values(EXECUTABLE_REDEMPTION_OBSERVERS).filter(({ sourceLane }) => sourceLane === "direct")
+    .flatMap(({ outputAssetKeys }) => outputAssetKeys.map((key) => WORKER_TRACKED_META_BY_ID.get(key)?.flags.pegCurrency));
+  expect(new Set(pegs)).toEqual(new Set(["USD"]));
+});
+
 interface Fixture {
   block: { number: number; timestamp: number; hash: string };
   identities: { address: string; codeHash: string; implementationAddress?: string; implementationCodeHash?: string }[];
@@ -1071,9 +1078,11 @@ describe("OnRe ONyc offer on Ethereum", () => {
 describe("Hermetica USDh reserve on Stacks", () => {
   const hash = `0x${"ab".repeat(32)}` as const;
   const uint = (value: number) => `01${value.toString(16).padStart(32, "0")}`;
-  // The live answer for one approved wallet at Stacks tip on 2026-12-24.
-  const wallet = (adjustment: number, approved = true) =>
-    `0x0c000000050b626c6f636b2d64656c6179${uint(2)}0f637573746f64792d616464726573730a06162a554e032dff998a8882a98229fd214c54e2516f1672656465656d696e672d726573657276652d76312d32066d696e746572030e70726963652d736c697070616765${uint(adjustment)}0872656465656d6572${approved ? "03" : "04"}`;
+  // The custody contract as read on 2026-12-24.
+  const CUSTODY = "0a06162a554e032dff998a8882a98229fd214c54e2516f1672656465656d696e672d726573657276652d76312d32";
+  const wallet = (adjustment: number, approved = true, custody = approved ? CUSTODY : "09") =>
+    `0x0c000000050b626c6f636b2d64656c6179${uint(10)}0f637573746f64792d61646472657373${custody}066d696e746572030e70726963652d736c697070616765${uint(adjustment)}0872656465656d6572${approved ? "03" : "04"}`;
+  let active = 0, peak = 0;
   const read = (overrides: Record<string, string | null> = {}) => {
     const values: Record<string, string | null> = {
       "get-balance": `0x07${uint(8_547_877_507)}`, "check-is-enabled": "0x0703", "get-redeem-enabled": "0x03",
@@ -1082,12 +1091,19 @@ describe("Hermetica USDh reserve on Stacks", () => {
     const client: ExecutableRedemptionReadClient = {
       blockNumber: async () => BLOCK, blockTimestamp: async () => NOW, blockHeader: async () => ({ number: BLOCK, timestamp: NOW, hash }),
       codeHash: async () => null, storage: async () => null, multicall: async () => null,
-      clarityCall: async (_contract, name, _args, pin) => { expect(pin).toBe(hash); return values[name]!; },
+      clarityCall: async (_contract, name, _args, pin) => {
+        expect(pin).toBe(hash);
+        peak = Math.max(peak, ++active);
+        await Promise.resolve();
+        active--;
+        return values[name]!;
+      },
     };
     return observeExecutableRedemptionRoute("usdh-hermetica", HERMETICA_USDH_OBSERVER.inputContract, new AbortController().signal, undefined, { client, nowSec: NOW }, "hermetica-usdh-reserve");
   };
   it("measures the USDCx reserve and the highest cost among approved wallets", async () => {
     expect(await read()).toMatchObject({ capacityRaw: 8_547_877_507n, capacityState: "measured", routeStatus: "open", settlementDelaySec: 0, feeBps: 0, allInFeeBps: 1 });
+    expect(peak).toBe(1);
     // The contract's fee is a share of the wallet's price adjustment: 5% of 10 bps, rounded up.
     expect(await read({ "get-redeem-fee": `0x${uint(500)}`, "get-whitelist": wallet(10) })).toMatchObject({ feeBps: 11, allInFeeBps: 12 });
     expect(await read({ "get-redeem-fee": `0x${uint(500)}` })).toMatchObject({ feeBps: 0, allInFeeBps: 1 });
@@ -1104,7 +1120,8 @@ describe("Hermetica USDh reserve on Stacks", () => {
       await expect(read({ [name]: "0x09" }), name).rejects.toThrow("malformed");
     }
     for (const bad of ["0x08", `0x08${uint(1006)}`, `0x08${uint(1004)}00`]) await expect(read({ "check-is-enabled": bad })).rejects.toThrow("malformed protocol state");
-    for (const bad of [`0x08${wallet(0).slice(2)}`, wallet(0).replace("0a0616", "0a0716"), wallet(0).replace("1672", "1772"), wallet(0).replace("1672", "16ff")]) await expect(read({ "get-whitelist": bad })).rejects.toThrow("malformed redeemer");
+    for (const custody of ["0a0", "0a05", CUSTODY.slice(0, -2), CUSTODY.replace("0a06", "0a07"), CUSTODY.replace("1672", "1772"), CUSTODY.replace("1672", "16ff")]) await expect(read({ "get-whitelist": wallet(0, true, custody) })).rejects.toThrow("malformed redeemer");
+    await expect(read({ "get-whitelist": `0x08${wallet(0).slice(2)}` })).rejects.toThrow("malformed redeemer");
     await expect(read({ "get-contract-active": "0x04" })).rejects.toThrow("inactive");
     await expect(read({ "get-whitelist": wallet(0, false) })).rejects.toThrow("approved");
   });

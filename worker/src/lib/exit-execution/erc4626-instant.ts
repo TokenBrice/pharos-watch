@@ -3,7 +3,7 @@ import type { ExitExecutionCanonicalAttempt, ExitExecutionCertificate, ExitExecu
 import { requestedExitRawInput, exitRawUsd, exitUsdBoundary } from "@shared/lib/safety-score-v9/exit-execution-units";
 import { sha256Hex } from "@shared/lib/sha256";
 import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
-import { fetchEvmBlockNumber, fetchEvmBlockHeader, fetchEvmCodeAtBlock, fetchEvmStorageAtBlock, fetchEvmRpcBatchDetailed, evmRpcUrlsForCalls, isRpcExecutionRevertError, MULTICALL3_ADDRESS, type EvmRpcBatchError, type EvmRpcOptions } from "../evm-rpc";
+import { fetchEvmBlockNumber, fetchEvmBlockHeader, fetchEvmCodeStatusAtBlock, fetchEvmStorageAtBlock, fetchEvmRpcBatchDetailed, evmRpcUrlsForCalls, isRpcExecutionRevertError, MULTICALL3_ADDRESS, type EvmRpcBatchError, type EvmRpcOptions } from "../evm-rpc";
 
 const ABI = parseAbi([
   "function asset() view returns (address)", "function decimals() view returns (uint8)",
@@ -36,6 +36,8 @@ export class Erc4626CanonicalAttemptError extends Error {
 
 /** The provider gave no usable answer, so another one may. A contract answer (revert, drift, inconsistency) is never this error. */
 export class Erc4626ProviderReadError extends Error {
+  /** The fewest issued shares any attempt read, so no older reading can stand for more than that. */
+  issuedShares?: bigint;
   constructor(reason: string, public readonly providerReason: string) {
     super(reason);
   }
@@ -78,16 +80,19 @@ export async function observeErc4626InstantExit(args: Parameters<typeof observeO
     ...(producer.externalShareToken ? [{ method: "eth_estimateGas", params: [] }] : []),
   ], args.rpcOptions).slice(0, MAX_PROVIDER_ATTEMPTS);
   let adverseAnswer = false;
+  let issuedShares: bigint | undefined;
   for (let attempt = 0; ; attempt++) {
     const url = urls[attempt];
     try {
       return await observeOnOneProvider({
         ...args, rpcOptions: { ...args.rpcOptions, onlyRpcUrl: url }, onAdverseAnswer: () => { adverseAnswer = true; },
+        onIssuedShares: (raw) => { if (issuedShares === undefined || raw < issuedShares) issuedShares = raw; },
       });
     } catch (error) {
       if (!(error instanceof Erc4626ProviderReadError) || signal?.aborted) throw error;
       const exhausted = attempt + 1 >= urls.length || (deadlineMs !== undefined && Date.now() >= deadlineMs);
       args.onProviderFailure?.({ provider: url ? new URL(url).hostname : "none", reason: error.providerReason, exhausted });
+      error.issuedShares = issuedShares;
       if (exhausted) throw adverseAnswer ? new Error(error.message) : error;
     }
   }
@@ -106,8 +111,9 @@ async function observeOnOneProvider(args: {
   rpcOptions?: EvmRpcOptions;
   blockNumber?: number;
   refreshInputFromOutput?: boolean;
-  /** The vault is paused, reverts or cannot pay the request in full, even if a later read of this attempt fails. */
+  /** The vault is paused, reverts, costs too much or cannot pay the request in full, even if a later read of this attempt fails. */
   onAdverseAnswer?: () => void;
+  onIssuedShares?: (raw: bigint) => void;
 }) {
   if (args.review.producer.kind !== "erc4626-instant") throw new Error("erc4626-model-mismatch");
   const config = args.review.producer;
@@ -133,37 +139,37 @@ async function observeOnOneProvider(args: {
   const header = available(await fetchEvmBlockHeader(config.chain, block, args.rpcOptions), "eth_getBlockByNumber");
   const options = { ...args.rpcOptions, stateBlockHash: header.hash };
   const pin = { blockHash: header.hash, requireCanonical: true };
-  const readCode = async (address: string) => available(await fetchEvmCodeAtBlock(config.chain, address, block, options), "eth_getCode");
   const readStorage = async (address: string, slot: string) => available(await fetchEvmStorageAtBlock(config.chain, address, slot, block, options), "eth_getStorageAt");
-  const code = await readCode(vault);
-  const multicallCode = await readCode(HOLDER);
-  if (sha256Hex(code) !== config.codeSha256 || sha256Hex(multicallCode) !== config.multicallCodeSha256) throw new Error("erc4626-code-identity-mismatch");
+  // Each identity is compared before the next read, so a provider that fails later cannot turn a seen change into an outage.
+  const checkCode = async (address: string, codeSha256: string, mismatch: string) => {
+    const read = await fetchEvmCodeStatusAtBlock(config.chain, address, block, options);
+    if (read.status === "unavailable") throw new Erc4626ProviderReadError("erc4626-read-unavailable:eth_getCode", "no-answer");
+    if (read.status === "absent" || sha256Hex(read.code) !== codeSha256) throw new Error(mismatch);
+    return read.code;
+  };
+  const code = await checkCode(vault, config.codeSha256, "erc4626-code-identity-mismatch");
+  await checkCode(HOLDER, config.multicallCodeSha256, "erc4626-code-identity-mismatch");
   const implementation = await readStorage(vault, config.implementation?.slot ?? IMPLEMENTATION_SLOT);
-  const beacon = await readStorage(vault, BEACON_SLOT);
-  if (uint(beacon) !== 0n) throw new Error("erc4626-proxy-identity-unavailable");
   if (config.implementation) {
-    const implementationCode = await readCode(config.implementation.address);
     const implementationAddress = config.implementation.slot
       ? `0x${implementation.slice(-40)}`
       : /^0x363d3d373d3d3d363d73[0-9a-fA-F]{40}5af43d82803e903d91602b57fd5bf3$/.test(code) ? `0x${code.slice(22, 62)}` : null;
-    if (implementationAddress?.toLowerCase() !== config.implementation.address.toLowerCase() ||
-        sha256Hex(implementationCode) !== config.implementation.codeSha256) throw new Error("erc4626-implementation-mismatch");
+    if (implementationAddress?.toLowerCase() !== config.implementation.address.toLowerCase()) throw new Error("erc4626-implementation-mismatch");
   } else if (implementation.toLowerCase() !== ZERO_SLOT) throw new Error("erc4626-implementation-unreviewed");
+  if (uint(await readStorage(vault, BEACON_SLOT)) !== 0n) throw new Error("erc4626-proxy-identity-unavailable");
+  if (config.implementation) await checkCode(config.implementation.address, config.implementation.codeSha256, "erc4626-implementation-mismatch");
   for (const dependency of config.dependencyCodeIdentities ?? []) {
-    const dependencyCode = await readCode(dependency.address);
-    if (sha256Hex(dependencyCode) !== dependency.codeSha256) throw new Error("erc4626-dependency-identity-mismatch");
+    await checkCode(dependency.address, dependency.codeSha256, "erc4626-dependency-identity-mismatch");
   }
   if (externalShares) {
     if (config.chain !== "ethereum" || config.maxFunctions !== "binding") throw new Error("erc4626-external-share-model-unsupported");
-    const shareCode = await readCode(shareToken);
+    await checkCode(shareToken, externalShares.codeSha256, "erc4626-share-token-identity-mismatch");
     const shareImplementation = await readStorage(shareToken, IMPLEMENTATION_SLOT);
-    const shareBeacon = await readStorage(shareToken, BEACON_SLOT);
-    if (sha256Hex(shareCode) !== externalShares.codeSha256 || uint(shareBeacon) !== 0n) throw new Error("erc4626-share-token-identity-mismatch");
     if (externalShares.implementation) {
-      const implementationCode = await readCode(externalShares.implementation.address);
-      if (`0x${shareImplementation.slice(-40)}`.toLowerCase() !== externalShares.implementation.address.toLowerCase() ||
-          sha256Hex(implementationCode) !== externalShares.implementation.codeSha256) throw new Error("erc4626-share-implementation-mismatch");
+      if (`0x${shareImplementation.slice(-40)}`.toLowerCase() !== externalShares.implementation.address.toLowerCase()) throw new Error("erc4626-share-implementation-mismatch");
     } else if (shareImplementation.toLowerCase() !== ZERO_SLOT) throw new Error("erc4626-share-implementation-unreviewed");
+    if (uint(await readStorage(shareToken, BEACON_SLOT)) !== 0n) throw new Error("erc4626-share-token-identity-mismatch");
+    if (externalShares.implementation) await checkCode(externalShares.implementation.address, externalShares.implementation.codeSha256, "erc4626-share-implementation-mismatch");
   }
   const balanceKey = keccak256(encodeAbiParameters(parseAbiParameters("bytes32,bytes32"), config.balanceStorage.keyOrder === "account-slot"
     ? [word(BigInt(HOLDER)) as `0x${string}`, config.balanceStorage.slot as `0x${string}`]
@@ -180,8 +186,10 @@ async function observeOnOneProvider(args: {
       ]] })
     : calldata("redeem", [amount, HOLDER, HOLDER]);
   let overrideVerified = false;
-  async function batch(calls: readonly { to: string; data: string }[], shares?: bigint) {
+  /** `inspect` judges the answers that arrived, a failed row being undefined, before a failed sibling can end the attempt. */
+  async function batch(calls: readonly { to: string; data: string }[], shares?: bigint, inspect?: (values: readonly (bigint | undefined)[]) => void) {
     const response = await fetchEvmRpcBatchDetailed(config.chain, calls.map((call) => ({ method: "eth_call", params: [{ ...call, from: HOLDER, gas: "0x989680" }, pin, ...(shares === undefined ? [] : [override(shares)])] })), options);
+    if (response) inspect?.(response.results.map((value) => typeof value === "string" ? uint(value) : undefined));
     const failedIndex = response?.errors.find(isRpcExecutionRevertError)?.index ?? response?.errors[0]?.index ?? 0;
     const selector = calls[failedIndex]?.data.slice(0, 10) ?? "batch";
     const unavailable = shares !== undefined && !overrideVerified ? "erc4626-state-override-unsupported" : `erc4626-read-unavailable:${selector}`;
@@ -192,24 +200,28 @@ async function observeOnOneProvider(args: {
   const chainResult = await fetchEvmRpcBatchDetailed(config.chain, [{ method: "eth_chainId", params: [] }], options);
   const chainId = available(chainResult && !chainResult.errors.length && typeof chainResult.results[0] === "string" ? chainResult.results[0] : null, "eth_chainId");
   if (BigInt(chainId) !== BigInt(config.chainId)) throw new Error("erc4626-chain-identity-mismatch");
+  const gates = config.unrestrictedGateSelectors;
   const identity = await batch([
     { to: vault, data: calldata("asset") }, { to: shareToken, data: calldata("decimals") },
     { to: underlying, data: calldata("decimals") }, { to: vault, data: calldata("totalSupply") },
-    ...config.unrestrictedGateSelectors.map((data) => ({ to: vault, data })),
+    ...gates.map((data) => ({ to: vault, data })),
     ...(config.pausedSelector ? [{ to: vault, data: config.pausedSelector }] : []),
-  ]);
-  if (uint(identity[0]!) !== BigInt(underlying) || uint(identity[1]!) !== BigInt(config.inputDecimals) || uint(identity[2]!) !== BigInt(config.outputDecimals)) throw new Error("erc4626-asset-identity-mismatch");
-  if (identity.slice(4, 4 + config.unrestrictedGateSelectors.length).some((value) => uint(value) !== 0n)) throw new Error("erc4626-holder-gate-active");
+  ], undefined, (values) => {
+    if ([BigInt(underlying), BigInt(config.inputDecimals), BigInt(config.outputDecimals)].some((expected, index) => (values[index] ?? expected) !== expected)) {
+      throw new Error("erc4626-asset-identity-mismatch");
+    }
+    if (gates.some((_, index) => values[4 + index])) throw new Error("erc4626-holder-gate-active");
+    if (values[3] !== undefined) args.onIssuedShares?.(values[3]);
+    if (values[4 + gates.length]) args.onAdverseAnswer?.();
+  });
   const totalSupply = uint(identity[3]!);
-  const paused = config.pausedSelector ? uint(identity[identity.length - 1]!) !== 0n : false;
-  if (paused) args.onAdverseAnswer?.();
+  const paused = config.pausedSelector ? uint(identity[4 + gates.length]!) !== 0n : false;
   let nativeReference: ExitExecutionCertificate["inputReference"] | undefined;
   if (externalShares) {
     const shareIdentity = await batch([{ to: vault, data: externalShares.identitySelector }]);
     if (uint(shareIdentity[0]!) !== BigInt(shareToken)) throw new Error("erc4626-external-share-identity-mismatch");
     const feed = externalShares.nativeUsdFeed;
-    const feedCode = await readCode(feed.address);
-    if (sha256Hex(feedCode) !== feed.codeSha256) throw new Error("erc4626-native-feed-identity-mismatch");
+    await checkCode(feed.address, feed.codeSha256, "erc4626-native-feed-identity-mismatch");
     const oracleAbi = parseAbi(["function decimals() view returns (uint8)", "function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)"]);
     const oracleReads = await batch((["decimals", "latestRoundData"] as const).map((functionName) => ({
       to: feed.address, data: encodeFunctionData({ abi: oracleAbi, functionName }),
@@ -253,6 +265,7 @@ async function observeOnOneProvider(args: {
     };
   }
   if (!inputReference) throw new Error("erc4626-input-reference-unavailable");
+  const inputUnitValueUsd = inputReference.unitValueUsd;
   // Two distinct sentinels detect ignored overrides as well as wrong mapping layouts.
   const probe = await batch([{ to: shareToken, data: calldata("balanceOf", [HOLDER]) }], 37n);
   const probe2 = await batch([{ to: shareToken, data: calldata("balanceOf", [HOLDER]) }], 71n);
@@ -339,6 +352,10 @@ async function observeOnOneProvider(args: {
       uint(result[proofCalls.length - 1]!.returnData) === uint(result[0]!.returnData) + shares;
   }
   const points: ExitExecutionRequestPoint[] = [];
+  const record = (point: ExitExecutionRequestPoint) => {
+    if (point.reason !== null && point.reason !== "erc4626-request-clamped-to-issued-shares") args.onAdverseAnswer?.();
+    points.push(point);
+  };
   let provenShares = 0n;
   for (const request of args.requests) {
     const requested = requestedExitRawInput(request.requestedNotionalUsd, inputReference.unitValueUsd, config.inputDecimals);
@@ -351,17 +368,22 @@ async function observeOnOneProvider(args: {
     // only be a lower bound, and a vault without issued shares proves nothing.
     const clamped = requested > totalSupply;
     const simulated = clamped ? totalSupply : requested;
-    if (simulated === 0n) { points.push(empty("erc4626-request-exceeds-issued-shares")); continue; }
+    if (simulated === 0n) { record(empty("erc4626-request-exceeds-issued-shares")); continue; }
     const bounds = await batch([
       { to: vault, data: calldata("maxRedeem", [HOLDER]) }, { to: vault, data: calldata("maxWithdraw", [HOLDER]) },
       { to: vault, data: calldata("convertToAssets", [simulated]) },
-    ], simulated);
+    ], simulated, ([redeemable, withdrawable, assets]) => {
+      if (assets === 0n) args.onAdverseAnswer?.();
+      if (config.maxFunctions === "reviewed-non-binding-zero") {
+        if (redeemable || withdrawable) throw new Error("erc4626-reviewed-max-behavior-changed");
+        return;
+      }
+      if (redeemable !== undefined && redeemable > simulated) throw new Error("erc4626-max-redeem-inconsistent");
+      if ((redeemable ?? simulated) < simulated || withdrawable === 0n) args.onAdverseAnswer?.();
+    });
     const maxRedeem = uint(bounds[0]!); const maxWithdraw = uint(bounds[1]!); const grossRequest = uint(bounds[2]!);
-    if (config.maxFunctions === "reviewed-non-binding-zero" && (maxRedeem !== 0n || maxWithdraw !== 0n)) throw new Error("erc4626-reviewed-max-behavior-changed");
-    if (config.maxFunctions === "binding" && maxRedeem > simulated) throw new Error("erc4626-max-redeem-inconsistent");
-    if (config.maxFunctions === "binding" && maxRedeem < simulated) args.onAdverseAnswer?.();
     if (paused) {
-      points.push(empty("erc4626-paused", "exact-lower-bound")); continue;
+      record(empty("erc4626-paused", "exact-lower-bound")); continue;
     }
     const inverse = await batch([
       { to: vault, data: calldata("convertToShares", [grossRequest]) },
@@ -383,6 +405,15 @@ async function observeOnOneProvider(args: {
     if (quoted.length !== 2 || !quoted[0]!.success) throw new Error("erc4626-quote-invalid");
     let gross = uint(quoted[0]!.returnData); let preview = quoted[1]!.success ? uint(quoted[1]!.returnData) : null;
     if (preview !== null && (preview === 0n || preview > gross)) throw new Error("erc4626-preview-max-inconsistent");
+    /** Cost in bps of receiving `paid` for the current amount. Gas is known only at the end. */
+    const costBps = (paid: bigint, unitValueUsd = args.outputReference.unitValueUsd, gasUsd = 0n) => {
+      const inputUsd = exitRawUsd(amount, config.inputDecimals, inputUnitValueUsd);
+      const outputUsd = exitRawUsd(paid, config.outputDecimals, unitValueUsd);
+      const haircutBps = Number((gross > paid ? gross - paid : 0n) * 1_000_000n / gross) / 100;
+      return inputUsd === 0n ? haircutBps
+        : Math.max(haircutBps, Number((((inputUsd > outputUsd ? inputUsd - outputUsd : 0n) + gasUsd) * 1_000_000n + inputUsd - 1n) / inputUsd) / 100);
+    };
+    if (preview !== null && costBps(preview) > request.maxCostBps) args.onAdverseAnswer?.();
     const calls = [
       { target: underlying, allowFailure: false, callData: calldata("balanceOf", [HOLDER]) },
       { target: shareToken, allowFailure: false, callData: calldata("balanceOf", [HOLDER]) },
@@ -415,7 +446,7 @@ async function observeOnOneProvider(args: {
       revertData: results[2]!.success ? null : results[2]!.returnData,
       reason: "erc4626-realized-output-inconsistent",
     };
-    if (!results[2]!.success || canonicalAttempt.receivedRawOutput === "0") args.onAdverseAnswer?.();
+    if (!results[2]!.success || costBps(BigInt(canonicalAttempt.receivedRawOutput ?? 0)) > request.maxCostBps) args.onAdverseAnswer?.();
     if (!results[2]!.success) {
       if (canonicalAttempt.shareBalanceBefore !== simulated.toString() ||
           canonicalAttempt.shareBalanceAfter !== canonicalAttempt.shareBalanceBefore ||
@@ -505,7 +536,7 @@ async function observeOnOneProvider(args: {
       const disabled = config.maxFunctions === "binding" && (maxRedeem === 0n || maxWithdraw === 0n);
       const point = empty(disabled ? "erc4626-withdrawal-disabled" : "erc4626-redeem-reverted", disabled ? "exact-lower-bound" : "diagnostic");
       point.canonicalAttempt = canonicalAttempt;
-      points.push(point); continue;
+      record(point); continue;
     }
     const before = uint(results[0]!.returnData); const after = uint(results[3]!.returnData);
     const sharesBefore = uint(results[1]!.returnData); const sharesAfter = uint(results[4]!.returnData);
@@ -545,7 +576,7 @@ async function observeOnOneProvider(args: {
     if (executableUsd === 0) {
       const point = empty("erc4626-liquidity-below-resolution", config.maxFunctions === "binding" ? "exact-lower-bound" : "diagnostic");
       point.canonicalAttempt = canonicalAttempt;
-      points.push(point); continue;
+      record(point); continue;
     }
     let gasRaw = 0n;
     if (externalShares) {
@@ -571,17 +602,11 @@ async function observeOnOneProvider(args: {
       gasRaw = BigInt(estimate) * (BigInt(history.baseFeePerGas[0]!) + BigInt(history.reward[0]![0]!));
       if (gasRaw <= 0n || !nativeReference) throw new Error("erc4626-pinned-gas-unavailable");
     }
-    const inputUsd = exitRawUsd(amount, config.inputDecimals, inputReference.unitValueUsd);
-    const outputUsd = exitRawUsd(received, config.outputDecimals, args.outputReference.unitValueUsd);
-    const haircutBps = Number((gross > received ? gross - received : 0n) * 1_000_000n / gross) / 100;
     const gasUsd = nativeReference ? exitRawUsd(gasRaw, nativeReference.decimals, nativeReference.unitValueUsd) : 0n;
-    const cost = (outputValue: bigint) => Math.max(haircutBps, Number((((inputUsd > outputValue ? inputUsd - outputValue : 0n) + gasUsd) * 1_000_000n + inputUsd - 1n) / inputUsd) / 100);
-    const allInCostBps = cost(outputUsd);
-    const executionCostBps = externalShares
-      ? cost(exitRawUsd(received, config.outputDecimals, args.outputReference.expectedUnitValueUsd))
-      : allInCostBps;
+    const allInCostBps = costBps(received, args.outputReference.unitValueUsd, gasUsd);
+    const executionCostBps = externalShares ? costBps(received, args.outputReference.expectedUnitValueUsd, gasUsd) : allInCostBps;
     const aboveBudget = allInCostBps > request.maxCostBps || executionCostBps > request.maxCostBps;
-    points.push({ requestedNotionalUsd: request.requestedNotionalUsd, maxCostBps: request.maxCostBps, requestedRawInput: requested.toString(), executedRawInput: amount.toString(),
+    record({ requestedNotionalUsd: request.requestedNotionalUsd, maxCostBps: request.maxCostBps, requestedRawInput: requested.toString(), executedRawInput: amount.toString(),
       executableUsd,
       executionCostBps, allInCostBps, fees: [
         { kind: "vault-withdrawal-haircut", rawUnits: (gross > received ? gross - received : 0n).toString(), assetKey: args.outputReference.assetKey },
