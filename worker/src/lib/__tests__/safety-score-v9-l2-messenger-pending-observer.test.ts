@@ -166,6 +166,8 @@ beforeEach(() => {
   }));
 });
 
+const depositLog = (amount: bigint, logIndex: number) => eventLog("arbitrum", source.l2Bridge, "DepositFinalized", { l1Token: source.l1Token, from: user, to: recipient }, "uint256", [amount], 0, logIndex);
+
 describe("canonical messenger pending liabilities", () => {
   it("carries authenticated messenger pins but never upgrades predecessor state", async () => {
     expect((await observe()).status).toBe("accepted");
@@ -261,7 +263,7 @@ describe("canonical messenger pending liabilities", () => {
     const scheduled = eventLog("arbitrum", source.retryableTx, "RedeemScheduled", { ticketId: id, retryTxHash, sequenceNum: 0n },
       "uint64,address,uint256,uint256", [200000n, user, 0n, 0n], 0);
     logs.arbitrum!.push(scheduled);
-    const finalization = eventLog("arbitrum", source.l2Bridge, "DepositFinalized", { l1Token: source.l1Token, from: user, to: recipient }, "uint256", [23n], 0, 2);
+    const finalization = depositLog(23n, 2);
     finalization.transactionHash = retryTxHash;
     receipts[retryTxHash] = { transactionHash: retryTxHash, blockNumber: "0x2", blockHash: header("arbitrum", 2).hash, status: "0x1", logs: [finalization] };
     const settled = await observe(pending.checkpoint);
@@ -320,7 +322,7 @@ describe("bounded dense bridge histories", () => {
     for (let index = 0; index <= 128; index++) {
       const retryTxHash = hash(6000 + index);
       logs.arbitrum!.push(eventLog("arbitrum", source.retryableTx, "RedeemScheduled", { ticketId: id, retryTxHash, sequenceNum: BigInt(index) }, "uint64,address,uint256,uint256", [200000n, user, 0n, 0n], index, 1));
-      const finalization = eventLog("arbitrum", source.l2Bridge, "DepositFinalized", { l1Token: source.l1Token, from: user, to: recipient }, "uint256", [23n], 0, 2);
+      const finalization = depositLog(23n, 2);
       finalization.transactionHash = retryTxHash;
       receipts[retryTxHash] = { transactionHash: retryTxHash, blockNumber: "0x2", blockHash: header("arbitrum", 2).hash, status: index === 128 ? "0x1" : "0x0", logs: index === 128 ? [finalization] : [] };
     }
@@ -359,7 +361,7 @@ describe("bounded dense bridge histories", () => {
     const id = first.checkpoint.messages[0]!.id, retryTxHash = hash(5000);
     receipts[id] = { transactionHash: id, blockNumber: "0x1", blockHash: header("arbitrum", 1).hash, status: "0x1", logs: [] };
     logs.arbitrum!.push(eventLog("arbitrum", source.retryableTx, "RedeemScheduled", { ticketId: id, retryTxHash, sequenceNum: 0n }, "uint64,address,uint256,uint256", [200000n, user, 0n, 0n], 0, 1));
-    const finalization = eventLog("arbitrum", source.l2Bridge, "DepositFinalized", { l1Token: source.l1Token, from: user, to: recipient }, "uint256", [23n], 0, 3);
+    const finalization = depositLog(23n, 3);
     finalization.transactionHash = retryTxHash;
     receipts[retryTxHash] = { transactionHash: retryTxHash, blockNumber: "0x3", blockHash: header("arbitrum", 3).hash, status: "0x1", logs: [finalization] };
     const waiting = await observe(first.checkpoint);
@@ -413,7 +415,7 @@ describe("bounded dense bridge histories", () => {
     if (source.protocol !== "arbitrum") throw new Error("fixture");
     const original = vi.mocked(fetchEvmRpcBatch).getMockImplementation()!, retryableTx = source.retryableTx;
     const scheduledTopic = encodeEventTopics({ abi: eventAbi, eventName: "RedeemScheduled" })[0]!;
-    const finalization = eventLog("arbitrum", source.l2Bridge, "DepositFinalized", { l1Token: source.l1Token, from: user, to: recipient }, "uint256", [1n], 0, 2);
+    const finalization = depositLog(1n, 2);
     const scheduledData = encodeAbiParameters(parseAbiParameters("uint64,address,uint256,uint256"), [200000n, user, 0n, 0n]);
     const scheduledByTicket = new Map<string, TestLog>();
     // Every ticket already settled at these pins. Build its receipt/log evidence

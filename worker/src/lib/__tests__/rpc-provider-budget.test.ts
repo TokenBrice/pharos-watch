@@ -72,6 +72,8 @@ function readLedgerValue(sqlite: DatabaseSync, key: string): unknown {
   return row == null ? null : JSON.parse(row.value);
 }
 
+const invalidBudget = (label: string, value: string) => ({ label, value, capCredits: DWELLIR_DEFAULT_MAX_CREDITS_PER_MONTH });
+
 describe("loadDwellirBudgetState", () => {
   it("reports not-configured without touching the ledger", async () => {
     const db = makeNoopD1();
@@ -165,13 +167,13 @@ describe("loadDwellirBudgetState", () => {
 
   it.each([
     { label: "unset", value: undefined, capCredits: DWELLIR_DEFAULT_MAX_CREDITS_PER_MONTH },
-    { label: "empty", value: "", capCredits: DWELLIR_DEFAULT_MAX_CREDITS_PER_MONTH },
-    { label: "whitespace", value: "   ", capCredits: DWELLIR_DEFAULT_MAX_CREDITS_PER_MONTH },
-    { label: "zero", value: "0", capCredits: DWELLIR_DEFAULT_MAX_CREDITS_PER_MONTH },
-    { label: "negative", value: "-25", capCredits: DWELLIR_DEFAULT_MAX_CREDITS_PER_MONTH },
-    { label: "non-numeric", value: "abc", capCredits: DWELLIR_DEFAULT_MAX_CREDITS_PER_MONTH },
-    { label: "fractional", value: "12.5", capCredits: DWELLIR_DEFAULT_MAX_CREDITS_PER_MONTH },
-    { label: "unsafe integer", value: "9007199254740993", capCredits: DWELLIR_DEFAULT_MAX_CREDITS_PER_MONTH },
+    invalidBudget("empty", ""),
+    invalidBudget("whitespace", "   "),
+    invalidBudget("zero", "0"),
+    invalidBudget("negative", "-25"),
+    invalidBudget("non-numeric", "abc"),
+    invalidBudget("fractional", "12.5"),
+    invalidBudget("unsafe integer", "9007199254740993"),
     { label: "valid", value: "2500", capCredits: 2500 },
   ])("resolves the monthly cap for a $label value", async ({ value, capCredits }) => {
     const db = makeCreditLedgerDb({ [SEPTEMBER_LEDGER_KEY]: septemberRow(0) });
