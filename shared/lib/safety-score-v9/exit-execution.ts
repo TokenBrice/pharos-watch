@@ -305,6 +305,13 @@ function admitsRequestedInputUnits(point: ExitExecutionRequestPoint, inputRefere
   return point.certification === "exact-complete" ? requested === expected : requested > 0n && requested <= expected;
 }
 
+/** The last good reading, standing in while no provider answers. Its budget is the mark. */
+export function isHeldExitExecutionCertificate(
+  certificate: Pick<ExitExecutionCertificate, "modelId" | "sourceMaxAgeSec">, envelope: V9ValidatedPolicyEnvelope,
+): boolean {
+  return certificate.sourceMaxAgeSec === envelope.policy.semantic.exit.executionModels[certificate.modelId]?.heldReadingMaxAgeSec;
+}
+
 export function admitExitExecutionCertificate(args: {
   certificate: unknown;
   envelope: V9ValidatedPolicyEnvelope;
@@ -328,7 +335,9 @@ export function admitExitExecutionCertificate(args: {
   if (Date.parse(review.reviewedAt) / 1000 > args.clockSec || Date.parse(review.expiresAt) / 1000 < args.clockSec) return unavailable("execution-review-expired", "method-unsupported");
   if (certificate.inputGenerationId !== args.inputGenerationId || certificate.observationGenerationId !== args.observationGenerationId) return unavailable("execution-generation-mismatch");
   const fresh = (time: number, age: number) => time <= args.clockSec + model.futureSkewSec && args.clockSec - time <= age;
-  if (certificate.sourceMaxAgeSec !== model.sourceMaxAgeSec || certificate.priceMaxAgeSec !== model.priceMaxAgeSec || !fresh(certificate.observedAtSec, model.sourceMaxAgeSec) || !fresh(certificate.source.timestamp, model.sourceMaxAgeSec)) return unavailable("execution-source-stale");
+  const held = isHeldExitExecutionCertificate(certificate, args.envelope);
+  const { sourceMaxAgeSec } = certificate;
+  if ((sourceMaxAgeSec !== model.sourceMaxAgeSec && !held) || certificate.priceMaxAgeSec !== model.priceMaxAgeSec || !fresh(certificate.observedAtSec, sourceMaxAgeSec) || !fresh(certificate.source.timestamp, sourceMaxAgeSec)) return unavailable("execution-source-stale");
   const point = resolveExitExecutionRequestPoint(certificate, args.request);
   if (!point) return unavailable("execution-exact-request-missing");
   const outputDeployment = `${review.producer.chain}:${review.producer.outputToken.toLowerCase()}`;
@@ -385,7 +394,8 @@ export function admitExitExecutionCertificate(args: {
   }
   const priceFreshness = selectBindingExitExecutionPriceLegFreshness(
     [certificate.inputReference, ...point.outputs, ...certificate.feeReferences],
-    args.clockSec,
+    // A held reading keeps the prices it was taken at; its own age is the bound.
+    held ? certificate.observedAtSec : args.clockSec,
     model.priceMaxAgeSec,
     model.futureSkewSec,
     certificate.observedAtSec,
@@ -401,7 +411,7 @@ export function admitExitExecutionCertificate(args: {
   if (!model.permittedBases.includes(certificate.capacityBasis) || certificate.capacityBasis === "documented-only" || point.certification === "diagnostic" || model.maximumCertification === "diagnostic" || (model.maximumCertification === "exact-lower-bound" && point.certification === "exact-complete")) return unavailable(point.reason ?? "execution-proof-insufficient");
   for (const gateId of model.requiredGates) {
     const gate = certificate.gates.find((entry) => entry.gateId === gateId);
-    if (gate && !fresh(gate.observedAtSec, model.sourceMaxAgeSec)) return unavailable(`execution-gate-stale:${gateId}`);
+    if (gate && !fresh(gate.observedAtSec, sourceMaxAgeSec)) return unavailable(`execution-gate-stale:${gateId}`);
     if (!gate || gate.verdict === "unsupported" || gate.verdict === "unavailable") return unavailable(gate?.reason ?? `execution-gate-missing:${gateId}`, gate?.reason === "issuer-undisclosed" ? "issuer-undisclosed" : "producer-failed");
     if (gate.verdict === "closed" && point.executableUsd !== 0) return unavailable(`execution-gate-closed:${gateId}`);
   }

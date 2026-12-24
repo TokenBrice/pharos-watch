@@ -832,6 +832,7 @@
           "sourceMaxAgeSec": 18000,
           "priceMaxAgeSec": 18000,
           "evaluationLagSec": 7200,
+          "heldReadingMaxAgeSec": 46800,
           "futureSkewSec": 60,
           "permittedBases": ["transaction-simulation"],
           "maximumCertification": "exact-complete"

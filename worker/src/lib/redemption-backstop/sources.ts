@@ -6,6 +6,8 @@ import { getExecutableRedemptionObserver, observeExecutableRedemptionRoute } fro
 import { resolveCoinContractAddress } from "../reserve-observation/evm";
 import type { ExitProviderFailure } from "../exit-execution/erc4626-instant";
 import { observeReviewedExitExecutionRoutes } from "../exit-execution/runtime";
+import { selectAdmittedRedemptionBackstopRun } from "../redemption-backstops-store";
+import { logWorkerEventArgs } from "../structured-log";
 import { buildExitOutputPriceById } from "../report-cards-snapshot";
 import {
   deriveModelConfidenceWithDetails,
@@ -594,6 +596,15 @@ export async function buildRedemptionBackstopEntry(
     assetId: stablecoinId, circulatingUsd: supplyUsd, clockSec: now, db, signal: options.signal, rpcOptions: options.rpcOptions,
     stablecoinsCache: options.stablecoinsCache, envelope: options.exitExecutionEnvelope, reviews: options.exitExecutionReviews,
     onProviderFailure: options.onExitProviderFailure,
+    loadPreviousRoutes: async () => {
+      try {
+        const { map } = await selectAdmittedRedemptionBackstopRun(db, new Set([stablecoinId]));
+        return map[stablecoinId]?.capacityProfile?.exitRouteObservations ?? [];
+      } catch (error) {
+        logWorkerEventArgs("lib", "warn", `[redemption-backstop] No previous vault reading to hold for ${stablecoinId}`, error);
+        return null;
+      }
+    },
   });
   if (executionRoutes.observations.length > 0) {
     const routeObservations = [...(finalizedEntry.capacityProfile?.exitRouteObservations ?? [])];

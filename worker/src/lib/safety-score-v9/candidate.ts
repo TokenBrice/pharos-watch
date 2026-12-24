@@ -14,6 +14,7 @@ import {
   type V9ProjectedEvaluatedSet,
 } from "@shared/lib/safety-score-v9/evaluate-set";
 import { testedExitInput, type V9ExitHolderEligibility } from "@shared/lib/safety-score-v9/exit";
+import { isHeldExitExecutionCertificate } from "@shared/lib/safety-score-v9/exit-execution";
 import { DEX_ROUTE_SOURCE_CAPABILITIES } from "@shared/lib/p4-exit-route-capacity";
 import {
   assertV9ValidatedPolicyEnvelope,
@@ -251,6 +252,7 @@ function publicExitHolderEligibility(
 export function publicDisplayMetadata(
   asset: CompiledV9FactSetV3["assets"][number],
   metaById: ReadonlyMap<string, V9ExtensionRegistryMeta>,
+  clockSec: number,
 ) {
   const labels: Record<string, string> = {
     mint: "Native mint authority",
@@ -298,7 +300,11 @@ export function publicDisplayMetadata(
   for (const { route, base } of routeLabels) {
     const index = (labelIndexes.get(base) ?? 0) + 1;
     labelIndexes.set(base, index);
-    labels[route.routeKey] = (labelTotals.get(base) ?? 0) > 1 ? `${base} ${index}` : base;
+    const certificate = route.executionCertificate;
+    const heldHours = certificate && isHeldExitExecutionCertificate(certificate, V9_CANDIDATE_POLICY_V1)
+      ? Math.max(1, Math.round((clockSec - certificate.observedAtSec) / 3_600)) : null;
+    labels[route.routeKey] = `${base}${(labelTotals.get(base) ?? 0) > 1 ? ` ${index}` : ""}${
+      heldHours === null ? "" : ` (last good reading, ${heldHours} ${heldHours === 1 ? "hour" : "hours"} old)`}`;
   }
   const evidenceById = new Map(
     asset.evidence.map((evidence) => [evidence.evidenceId, evidence]),
@@ -675,7 +681,7 @@ export function projectV9PublicationAssetFacts(
   reserveRejections: ReadonlyMap<string, V9ReserveCompositionAdmission> | undefined,
 ) {
   return {
-    display: publicDisplayMetadata(asset, metaById),
+    display: publicDisplayMetadata(asset, metaById, fixedInput.clockSec),
     backingFromLiveReserves: asset.reserveExposures.some((exposure) => exposure.provenance === "live"),
     dexObservedAtSec: fixedInput.dexLiqMap[asset.assetId]?.updatedAt ?? null,
     dependencyMetadata: {
