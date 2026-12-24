@@ -114,15 +114,18 @@ describe("registry drift", () => {
 
   it("reads old proxy slots and never takes a failed call for an empty one", async () => {
     const word = (address: string) => `0x${address.slice(2).padStart(64, "0")}`;
-    const read = (answer: (method: string, target: string) => object, blockAgeHours = 0) => createControlReader(async (_, init) => {
+    const read = (answer: (method: string, target: string) => object, blockAgeHours = 0, status = 200) => createControlReader(async (_, init) => {
       const { method, params } = JSON.parse(String(init!.body));
       if (method === "eth_getBlockByNumber") return Response.json({ result: { timestamp: `0x${Math.floor(Date.now() / 1000 - blockAgeHours * 3600).toString(16)}` } });
-      return Response.json(answer(method, method === "eth_call" ? params[0].data : params[1].slice(0, 6)));
+      return Response.json(answer(method, method === "eth_call" ? params[0].data : params[1].slice(0, 6)), { status });
     }, 60_000, 0)("https://rpc.test", addr("a"), new Set(["implementation", "owner"]));
     const old: Record<string, string> = { "0x7050": addr("d"), "0x10d6": addr("b") };
     expect(await read((method, target) => method === "eth_call" ? { error: { code: 3, message: "execution reverted" } } : { result: word(old[target] ?? "0x0") }))
       .toEqual({ implementation: addr("d"), admin: addr("b"), adminOwner: null, owner: null });
-    await expect(read(() => ({ error: { message: "rate limit" } }))).rejects.toThrow("control-read-failed");
+    const [result, error] = [word(addr("d")), { message: "rate limit" }];
+    for (const [answer, status] of [[{ error }, 200], [{ result }, 503], [{ result, error }, 200]] as const) {
+      await expect(read(() => answer, 0, status)).rejects.toThrow("control-read-failed");
+    }
     for (const hours of [2, -2]) await expect(read(() => ({ result: word("0x0") }), hours)).rejects.toThrow("control-read-stale");
   });
 

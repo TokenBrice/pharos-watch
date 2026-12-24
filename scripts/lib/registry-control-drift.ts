@@ -171,14 +171,20 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
   const rpc = async (url: string, method: string, params: unknown[]): Promise<string | null> => {
     for (let attempt = 1; ; attempt++) {
       if (limit.aborted || ++requests > REQUEST_LIMIT) throw new Error("control-read-limit");
-      const body: unknown = await fetchImpl(url, {
+      const answer: unknown = await fetchImpl(url, {
         method: "POST", headers: { "Content-Type": "application/json", "User-Agent": "registry-drift-check/1" }, redirect: "error",
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.any([limit, AbortSignal.timeout(15_000)]),
-      }).then((response) => response.json()).catch(() => null);
+      }).then(async (response) => {
+        if (response.ok) return response.json();
+        await response.body?.cancel();
+        return null;
+      }).catch(() => null);
+      const { result, error } = isRecord(answer) ? answer : {};
       // A block is read only for its time.
-      const result = isRecord(body) && isRecord(body.result) ? body.result.timestamp : isRecord(body) && body.result;
-      if (typeof result === "string") return result;
-      if (isRecord(body) && isRecord(body.error) && /revert|execution error|opcode/i.test(String(body.error.message))) return null;
+      const value = isRecord(result) ? result.timestamp : result;
+      // An answer with both a result and an error proves neither.
+      if (typeof value === "string" && error == null) return value;
+      if (result == null && isRecord(error) && /revert|execution error|opcode/i.test(String(error.message))) return null;
       if (attempt === 3) throw new Error("control-read-failed");
       await delay(attempt * retryDelayMs);
     }
