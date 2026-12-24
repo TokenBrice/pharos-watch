@@ -2,6 +2,7 @@ import { LIVE_RESERVE_FRESHNESS_SEC } from "../../../lib/live-reserve-policy";
 import { describe, expect, it } from "vitest";
 
 import { adaptCollateralPositions } from "../collateral-positions-api";
+import type { AdapterResult } from "../types";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { readRedemptionBackstopLiveMetadata } from "../../../lib/redemption-backstop/live-metadata";
 import { liveSnapshot } from "../../../lib/__tests__/redemption-backstop-sources.test-support";
@@ -70,21 +71,6 @@ describe("adaptCollateralPositions", () => {
     });
   });
 
-  it("emits a warning for symbols not in canonical or protocol-specific risk maps", () => {
-    const result = adaptCollateralPositions(
-      {
-        "0xabc": positionAsset("0xabc", "Unknown Token", "XYZZY", 18, [{ collateralBalance: "1000000000000000000" }]),
-      },
-      {
-        "0xabc": { price: { usd: 100 } },
-      },
-    );
-    expect(result.warnings).toBeDefined();
-    expect(result.warnings!.some(
-      (w) => w.code === "unknown-asset",
-    )).toBe(true);
-  });
-
   it("surfaces unknown assets as an explicit slice instead of folding them into Other collateral", () => {
     const result = adaptCollateralPositions(
       {
@@ -103,6 +89,7 @@ describe("adaptCollateralPositions", () => {
       1,
     );
 
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "unknown-asset" }));
     const unknownSlice = result.slices.find((s) => s.name === "Unknown assets");
     const otherSlice = result.slices.find((s) => s.name === "Other collateral");
     expect(unknownSlice).toBeDefined();
@@ -444,83 +431,53 @@ describe("fetchCollateralPositionsApiReserves bridge basket", () => {
     expect(telemetry).not.toHaveProperty("outputValuation");
   });
 
-  it("values the basket from member market prices when every output token is priced", async () => {
-    const { result } = await runBridgeBasket({ prices: { ...BASE_PRICES, ...memberPricesWith() } });
+  const memberPrices = () => ({ ...BASE_PRICES, ...memberPricesWith() }) as NonNullable<BridgeBasketOptions["prices"]>;
+  const admit = ({ metadata, warnings = [] }: AdapterResult) => readRedemptionBackstopLiveMetadata(
+    "deuro-deuro", liveSnapshot("deuro-deuro", metadata, { fetchedAt: BRIDGE_NOW, warnings, warningCount: warnings.length }), BRIDGE_NOW,
+  );
 
+  it.each([1.2, 0.96])("values the basket and capacity from member market prices (EURA at %s USD)", async (euraUsd) => {
+    const { result } = await runBridgeBasket({ prices: { ...BASE_PRICES, ...memberPricesWith({ [EURA_TOKEN]: euraUsd }) } });
+    const euraWeight = 5 / 126.26;
+    // Capacity follows market value, not the nominal EUR face amount.
     expect(result.metadata?.redemption).toMatchObject({
       capacityEur: expect.closeTo(126.26, 6),
-      capacityUsd: expect.closeTo(151.512, 6),
+      capacityUsd: expect.closeTo((126.26 - 5) * 1.2 + 5 * euraUsd, 6),
       eurUsdReference: 1.2,
       outputValuation: {
-        unitValueUsd: expect.closeTo(1.2, 10),
+        unitValueUsd: expect.closeTo(euraWeight * euraUsd + (1 - euraWeight) * 1.2, 10),
         expectedUnitValueUsd: 1.2,
-        basketWeights: expect.arrayContaining([
-          { assetId: "asset:eura", weight: expect.closeTo(5 / 126.26, 8) },
-        ]),
+        basketWeights: expect.arrayContaining([{ assetId: "asset:eura", weight: expect.closeTo(euraWeight, 8) }]),
       },
     });
     expect(result.metadata?.redemption).not.toHaveProperty("outputValuationUnavailableReason");
   });
 
-  it("reduces the observed basket value when a member trades below its EUR expectation", async () => {
-    const euraUsd = 0.96;
-    const { result } = await runBridgeBasket({
-      prices: { ...BASE_PRICES, ...memberPricesWith({ [EURA_TOKEN]: euraUsd }) },
-    });
-
-    const valuation = result.metadata?.redemption?.outputValuation;
-    const euraWeight = 5 / 126.26;
-    expect(valuation?.expectedUnitValueUsd).toBe(1.2);
-    expect(valuation?.unitValueUsd).toBeCloseTo(euraWeight * euraUsd + (1 - euraWeight) * 1.2, 10);
-    expect(valuation!.unitValueUsd).toBeLessThan(1.2);
-    // Capacity follows the market value of the measured inventory rather than
-    // its nominal EUR face amount.
-    expect(result.metadata?.redemption?.capacityUsd).toBeCloseTo((126.26 - 5) * 1.2 + 5 * euraUsd, 6);
-  });
-
-  it.each([
-    ["missing", undefined],
-    ["stale", BRIDGE_NOW - LIVE_RESERVE_FRESHNESS_SEC - 1],
-    ["future", BRIDGE_NOW + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC + 1],
-  ] as const)("withholds output valuation for a %s weighted member clock", async (_name, timestamp) => {
-    const prices: NonNullable<BridgeBasketOptions["prices"]> = { ...BASE_PRICES, ...memberPricesWith() };
-    prices[EURA_TOKEN] = { ...prices[EURA_TOKEN], timestamp };
+  it.each([["member", EURA_TOKEN], ["FX reference", DEURO]].flatMap(([name, token]) => [
+    [name, "missing", token, undefined],
+    [name, "stale", token, BRIDGE_NOW - LIVE_RESERVE_FRESHNESS_SEC - 1],
+    [name, "future", token, BRIDGE_NOW + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC + 1],
+  ] as const))("withholds output valuation when the %s clock is %s", async (_name, _state, token, timestamp) => {
+    const prices = memberPrices();
+    prices[token] = { ...prices[token], timestamp };
     const { result } = await runBridgeBasket({ prices });
     expect(result.metadata?.redemption).not.toHaveProperty("outputValuation");
     expect(result.metadata?.redemption?.outputValuationUnavailableReason).toBe("output-price-freshness");
-    const admitted = readRedemptionBackstopLiveMetadata("deuro-deuro", liveSnapshot("deuro-deuro", result.metadata, {
-      fetchedAt: BRIDGE_NOW,
-      warnings: result.warnings ?? [],
-      warningCount: result.warnings?.length ?? 0,
-    }), BRIDGE_NOW);
-    expect(admitted.v9OutputValuation).toBeNull();
+    expect(admit(result).v9OutputValuation).toBeNull();
   });
 
   it("normalizes milliseconds and dates the admitted valuation to its oldest contributor", async () => {
-    const prices: NonNullable<BridgeBasketOptions["prices"]> = { ...BASE_PRICES, ...memberPricesWith() };
+    const prices = memberPrices();
     prices[DEURO] = { ...prices[DEURO], timestamp: BRIDGE_NOW * 1000 };
     prices[EURA_TOKEN] = { ...prices[EURA_TOKEN], timestamp: (BRIDGE_NOW - 120) * 1000 };
     const { result } = await runBridgeBasket({ prices });
     expect(result.metadata?.redemption?.outputValuation?.observedAt).toBe(BRIDGE_NOW - 120);
-    const admitted = readRedemptionBackstopLiveMetadata("deuro-deuro", liveSnapshot("deuro-deuro", result.metadata, {
-      fetchedAt: BRIDGE_NOW,
-      warnings: result.warnings ?? [],
-      warningCount: result.warnings?.length ?? 0,
-    }), BRIDGE_NOW);
-    expect(admitted).toMatchObject({ executionChain: "ethereum", capacityValueBasis: "valued-output",
+    expect(admit(result)).toMatchObject({ executionChain: "ethereum", capacityValueBasis: "valued-output",
       v9OutputValuation: { observedAt: BRIDGE_NOW - 120, sourceId: expect.stringContaining(DEURO) } });
   });
 
-  it.each([undefined, BRIDGE_NOW - LIVE_RESERVE_FRESHNESS_SEC - 1, BRIDGE_NOW + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC + 1])("requires a qualified FX reference clock (%s)", async (timestamp) => {
-    const prices: NonNullable<BridgeBasketOptions["prices"]> = { ...BASE_PRICES, ...memberPricesWith() };
-    prices[DEURO] = { ...prices[DEURO], timestamp };
-    const { result } = await runBridgeBasket({ prices });
-    expect(result.metadata?.redemption).not.toHaveProperty("outputValuation");
-    expect(result.metadata?.redemption?.outputValuationUnavailableReason).toBe("output-price-freshness");
-  });
-
   it("retains a zero-inventory bridge identity without requiring its unused quote", async () => {
-    const prices: NonNullable<BridgeBasketOptions["prices"]> = { ...BASE_PRICES, ...memberPricesWith() };
+    const prices = memberPrices();
     delete prices[EURA_TOKEN];
     const { result } = await runBridgeBasket({ inventories: { [EURA_TOKEN]: 0n }, prices });
     expect(result.metadata?.redemption?.outputValuation).toMatchObject({ observedAt: BRIDGE_NOW, unitValueUsd: expect.closeTo(1.2, 10) });
@@ -529,9 +486,8 @@ describe("fetchCollateralPositionsApiReserves bridge basket", () => {
     expect(weights).toContainEqual({ assetId: "asset:eura", weight: 0 });
   });
 
-  it("withholds the whole redemption block when one bridge inventory read fails", async () => {
-    const { result } = await runBridgeBasket({ failedInventoryLabel: "EURS" });
-
+  it.each([{ failedInventoryLabel: "EURS" }, { mismatchedUnderlyingLabel: "EURS" }])("withholds the whole redemption block and reserve weights on %j", async (fault) => {
+    const { result } = await runBridgeBasket(fault);
     expect(result.metadata?.redemption).toBeUndefined();
     expectAdapterWarning(result, "bridge-holdings-unavailable", "degraded");
   });
@@ -550,12 +506,6 @@ describe("fetchCollateralPositionsApiReserves bridge basket", () => {
       expectedSlice("collateral-positions-api:bridge:eurc", "EURC held by the EURC bridge", expect.closeTo(3_000 / 100.08, 8), "low", "eurc-circle", "collateral"),
       expectedSlice("collateral-positions-api:bridge:veur", "VEUR held by the VEUR bridge", expect.closeTo(1_008 / 100.08, 8), "low"),
     ]);
-  });
-
-  it("withholds the whole redemption block on an underlying identity mismatch", async () => {
-    const { result } = await runBridgeBasket({ mismatchedUnderlyingLabel: "EURS" });
-
-    expect(result.metadata?.redemption).toBeUndefined();
   });
 
   it("publishes zero capacity without asserting the route open", async () => {

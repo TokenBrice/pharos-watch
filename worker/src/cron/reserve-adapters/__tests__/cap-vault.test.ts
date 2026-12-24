@@ -118,11 +118,12 @@ describe("untyped Cap declarations", () => {
 });
 
 
+type CapState = Parameters<typeof adaptCapVaultState>[0];
+const adaptCap = (state: Pick<CapState, "assets"> & Partial<CapState>) => adaptCapVaultState({ contractAddress: CAP_VAULT, supplyUsd: 100, ...state });
+
 describe("adaptCapVaultState", () => {
   it("uses total supplied assets for reserve slices and available unpaused balances for redemption capacity", () => {
-    const result = adaptCapVaultState({
-      contractAddress: "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
-      supplyUsd: 100,
+    const result = adaptCap({
       assets: [
         makeCapAsset({
           coinId: "usdc-circle",
@@ -163,10 +164,8 @@ describe("adaptCapVaultState", () => {
     expect(result.warnings?.some((warning) => warning.code === "cap-asset-paused")).toBe(true);
   });
 
-  const split = (overrides: Partial<NonNullable<Parameters<typeof adaptCapVaultState>[0]["assets"][number]["deployment"]>> = {}) =>
-    adaptCapVaultState({
-      contractAddress: CAP_VAULT,
-      supplyUsd: 100,
+  const split = (overrides: Partial<NonNullable<CapState["assets"][number]["deployment"]>>) =>
+    adaptCap({
       assets: [makeCapAsset({
         coinId: "usdc-circle", depType: "collateral", totalBorrowed: 40, available: 60,
         deployment: {
@@ -180,18 +179,6 @@ describe("adaptCapVaultState", () => {
       })],
     });
 
-  it("splits a vault asset into idle units, loans and strategy positions without moving capacity", () => {
-    const result = split();
-    const key = `cap-vault:${USDC.toLowerCase()}`;
-    expect(result.slices).toEqual([
-      expectedSlice(`${key}:loans`, "Loans", 40, "high"),
-      expectedSlice(`${key}:${WTGXX}`, "Aave", 38, "medium", "usdc-circle", "collateral"),
-      expectedSlice(`${key}:${WTGXX_ORACLE}`, "rUSDY", 20, "medium", "usdy-ondo-finance", "collateral"),
-      expectedSlice(key, "Idle USDC", 2, "low", "usdc-circle", "collateral"),
-    ]);
-    expect(result.metadata).toMatchObject({ totalReserveUsd: 100, unknownExposurePct: 0, redemption: { capacityUsd: 60 } });
-  });
-
   it("publishes units in unreviewed strategies as unknown and rejects contradicting books", () => {
     const unmapped = split({ strategies: [] });
     expect(unmapped.metadata).toMatchObject({ unknownExposurePct: expect.closeTo(58) });
@@ -202,9 +189,7 @@ describe("adaptCapVaultState", () => {
   });
 
   it("emits the on-chain redeem fee in redemption telemetry and passes validation", () => {
-    const result = adaptCapVaultState({
-      contractAddress: "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
-      supplyUsd: 100,
+    const result = adaptCap({
       redemptionFeeBps: 0,
       assets: [makeCapAsset({ coinId: "usdc-circle", priceUsd: 1 })],
     });
@@ -215,9 +200,7 @@ describe("adaptCapVaultState", () => {
   });
 
   it("retains measured zero float without inventing a pause", () => {
-    const result = adaptCapVaultState({
-      contractAddress: "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
-      supplyUsd: 100,
+    const result = adaptCap({
       assets: [makeCapAsset({ totalBorrowed: 100, available: 0 })],
     });
 
@@ -229,9 +212,7 @@ describe("adaptCapVaultState", () => {
   });
 
   it("emits cap-vault-peg-assumed info warning when any active asset lacks priceUsd", () => {
-    const result = adaptCapVaultState({
-      contractAddress: "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
-      supplyUsd: 100,
+    const result = adaptCap({
       assets: [makeCapAsset()],
     });
 
@@ -242,28 +223,13 @@ describe("adaptCapVaultState", () => {
     expect(result.metadata?.redemption?.capacityUsd).toBe(100);
   });
 
-  it("fails closed for an unknown non-USD-like asset with positive supply", () => {
-    expect(() =>
-      adaptCapVaultState({
-        contractAddress: "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
-        supplyUsd: 100,
-        assets: [makeCapAsset({
-          address: "0x9999999999999999999999999999999999999999",
-          name: "WBTC",
-          risk: "high",
-          configured: false,
-          decimals: 8,
-          totalSupplied: 25,
-          available: 25,
-        })],
-      }),
-    ).toThrow('cap-vault asset "WBTC" missing priceUsd and is not USD-like');
+  it.each([["WBTC", false, '"WBTC" missing priceUsd'], ["WETH", true, "missing priceUsd: WETH"]])("fails closed for the non-USD-like asset %s without priceUsd (configured=%s)", (name, configured, error) => {
+    expect(() => adaptCap({ assets: [makeCapAsset({ address: WTGXX, name, configured, totalSupplied: 25, available: 25 })] }))
+      .toThrow(error);
   });
 
   it("warns when an unknown USD-like asset uses the 1 USD peg assumption", () => {
-    const result = adaptCapVaultState({
-      contractAddress: "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
-      supplyUsd: 100,
+    const result = adaptCap({
       assets: [makeCapAsset({
         address: "0x9999999999999999999999999999999999999999",
         name: "USDC",
@@ -280,25 +246,6 @@ describe("adaptCapVaultState", () => {
       expect.objectContaining({ code: "cap-vault-unknown-asset-peg-assumed", severity: "info" }),
     ]));
     expect(result.metadata?.totalReserveUsd).toBe(25);
-  });
-
-  it("fails closed for configured non-USD-like assets without priceUsd", () => {
-    expect(() =>
-      adaptCapVaultState({
-        contractAddress: "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
-        supplyUsd: 100,
-        assets: [
-          makeCapAsset({
-            address: "0x4200000000000000000000000000000000000006",
-            name: "WETH",
-            risk: "medium",
-            decimals: 18,
-            totalSupplied: 1,
-            available: 1,
-          }),
-        ],
-      }),
-    ).toThrow(/missing priceUsd/);
   });
 
   it("scales totals by priceUsd when configured and omits the peg-assumed warning", () => {
@@ -472,19 +419,13 @@ describe("fetchCapVaultReserves", () => {
     expectValidAdapterOutput("cap-vault", result);
   });
 
-  it("reads getRedeemFee() and converts the ray value to bps", async () => {
-    const { result, network } = await runCap(capNetwork({ redeemFee: 1_000000000000000000000000n }));
+  it.each([[1_000000000000000000000000n, 10], [null, undefined]])("converts getRedeemFee() %s from ray to %s bps at the pinned block", async (redeemFee, feeBps) => {
+    const { result, network } = await runCap(capNetwork({ redeemFee }));
     expect(result.metadata?.observedBlock).toEqual({ chain: "ethereum", number: 12345, timestamp: CAP_NOW });
     expect(network.rpcCalls.every((call) => call.block === "0x3039")).toBe(true);
     expect(result.metadata).not.toHaveProperty("redemptionFeeBps");
-    expect(result.metadata?.redemption).toMatchObject({ feeBps: 10 });
+    expect(result.metadata?.redemption?.feeBps).toBe(feeBps);
     expectValidAdapterOutput("cap-vault", result);
-  });
-
-  it("omits the redemption fee when getRedeemFee() is unreadable", async () => {
-    const { result } = await runCap(capNetwork({ redeemFee: null }));
-    expect(result.metadata).not.toHaveProperty("redemptionFeeBps");
-    expect(result.metadata?.redemption).not.toHaveProperty("feeBps");
   });
 
   it("fails closed for an unconfigured on-chain asset that is not symbol-recognized as USD-like", async () => {
@@ -526,11 +467,12 @@ describe("fetchCapVaultReserves", () => {
   });
 
   it("reads the USDC split at the pinned block and rejects another reserve vault", async () => {
-    const reads = { invested: 20_000_000n, totalBorrows: { [USDC]: 30_000_000n }, available: { [USDC]: 20_000_000n } };
+    const reads = { invested: 20_000_000n, totalBorrows: { [USDC]: 25_000_000n }, available: { [USDC]: 25_000_000n } };
     const { result } = await runCap(capNetwork(reads));
     expect(result.slices.map(({ name, pct }) => [name, pct])).toEqual([
-      ["Loans to registered Cap borrowers", 60], ["Aave V3 USDC supply", 20], ["Ondo rUSDY (rebasing USDY)", 20],
+      ["Loans to registered Cap borrowers", 50], ["Aave V3 USDC supply", 20], ["Ondo rUSDY (rebasing USDY)", 20], ["Idle USDC", 10],
     ]);
+    expect(result.metadata).toMatchObject({ totalReserveUsd: 50, unknownExposurePct: 0, redemption: { capacityUsd: 25 } });
     expectValidAdapterOutput("cap-vault", result);
     await expect(runCap(capNetwork({ ...reads, reserveVault: 1n }))).rejects.toThrow("not the reviewed contract");
   });
@@ -541,14 +483,10 @@ describe("fetchCapVaultReserves", () => {
     await expect(runCap(network)).rejects.toThrow("WTGXX Chainlink NAV read failed");
   });
 
-  it("accepts the future-clock allowance boundary and rejects a NAV one second beyond it", async () => {
-    const { result } = await runCap(capNetwork({ assets: [WTGXX], navUpdatedAt: CAP_NOW + 600 }));
-    expect(result.metadata?.redemption?.outputValuation?.observedAt).toBe(CAP_NOW + 600);
-    await expect(runCap(capNetwork({ assets: [WTGXX], navUpdatedAt: CAP_NOW + 601 }))).rejects.toThrow("WTGXX Chainlink NAV timestamp is in the future (601s)");
-  });
-
-  it("fails the CUSD basket snapshot closed when WTGXX Chainlink NAV is stale", async () => {
-    const now = CAP_NOW;
-    await expect(runCap(capNetwork({ assets: [USDC, WTGXX], navUpdatedAt: now - 345_601 }), { nowSec: now })).rejects.toThrow(/WTGXX Chainlink NAV is stale/);
+  it("accepts the future-clock allowance boundary and rejects a NAV beyond it or stale", async () => {
+    const run = (navUpdatedAt: number) => runCap(capNetwork({ assets: [WTGXX], navUpdatedAt }));
+    expect((await run(CAP_NOW + 600)).result.metadata?.redemption?.outputValuation?.observedAt).toBe(CAP_NOW + 600);
+    await expect(run(CAP_NOW + 601)).rejects.toThrow("WTGXX Chainlink NAV timestamp is in the future (601s)");
+    await expect(run(CAP_NOW - 345_601)).rejects.toThrow(/WTGXX Chainlink NAV is stale/);
   });
 });

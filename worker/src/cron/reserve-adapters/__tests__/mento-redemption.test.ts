@@ -249,14 +249,9 @@ describe("USDm V3 output pools", () => {
     await expect(fetchMeta({ ...config, pools: [pools[0], pools[0]] } as typeof config)).rejects.toThrow("duplicate");
     expect(pinnedBlockPlan).not.toHaveBeenCalled();
   });
-  it("rejects an actual quote above the output reserve", async () => {
+  it.each([["above the output reserve", [1_000_000_000n]], ["that fails on the final read", [999_999_999n, null]]])("rejects a quote %s", async (_case, quotes) => {
     setup();
-    vi.mocked(fetchOnchainUint256).mockResolvedValue(1_000_000_000n);
-    await expect(fetchMeta(config)).rejects.toThrow("quote");
-  });
-  it("rejects a failed final quote rather than admitting partial inventory", async () => {
-    setup();
-    vi.mocked(fetchOnchainUint256).mockResolvedValueOnce(999_999_999n).mockResolvedValueOnce(null);
+    for (const quote of quotes) vi.mocked(fetchOnchainUint256).mockResolvedValueOnce(quote);
     await expect(fetchMeta(config)).rejects.toThrow("quote");
   });
   it("retains a successful zero executable quote rather than treating it as unreadable", async () => {
