@@ -4,18 +4,30 @@
       "_order": 133,
       "assetId": "axcnh-anchorx",
       "archetype": "fiat-cash",
-      "reviewedAt": "2026-08-08",
+      "reviewedAt": "2026-12-24T11:16:08Z",
       "sources": [
         {
-          "label": "AnchorX About Us (AFSA stablecoin-issuance license claim and AxCNH 1:1 CNH redeemability statement)",
-          "url": "https://www.anchorx.org/about-us"
+          "label": "Kreston AxCNH agreed-upon procedures report for June 30 2026, dated July 15 2026 (read December 24 2026)",
+          "url": "https://anchorx-my.sharepoint.com/:b:/g/personal/sophiepu_anchorx_org/IQCIICwRyIxqTYlcEFCq_xhaARpGXEQU5c1pBNN5NowZ0HA?e=9k7D0I"
         },
         {
-          "label": "AnchorX official website",
-          "url": "https://www.anchorx.org/"
+          "label": "AnchorX Terms of Service (read December 24 2026)",
+          "url": "https://www.anchorx.org/terms"
+        },
+        {
+          "label": "AnchorX risk disclosure and disclaimer (read December 24 2026)",
+          "url": "https://www.anchorx.org/disclaimer"
+        },
+        {
+          "label": "AnchorX report list (Dec 2025, Mar 2026 and Jun 2026; read December 24 2026)",
+          "url": "https://raw.githubusercontent.com/v3-Swampy/anchorx-reserves/main/data.json"
+        },
+        {
+          "label": "AnchorX About Us (AFSA licence and 1:1 CNH redemption statement)",
+          "url": "https://www.anchorx.org/about-us"
         }
       ],
-      "notes": "AnchorX's own About page states that AxCNH is an offshore-yuan-pegged stablecoin that is always redeemable 1:1 for CNH fiat currency and that AnchorX has received a license from the Astana Financial Services Authority (AFSA) in Kazakhstan to issue stablecoins (the curated coin file records license AFSA-A-LA-2025-0013). This issuer self-disclosure of the redemption commitment and licensing supports only a limited claim-and-segregation rating: no terms of service, trust deed, or reserve-segregation agreement was located on the issuer site, and the AFSA license was not independently verified against the AFSA public register during this pass. NOT established: named reserve custodians (issuer and secondary listing materials describe only 'segregated custody accounts at regulated financial institutions' without naming them), any segregation or bankruptcy-remoteness terms, and any third-party attestation or audit of the CNH reserves — the issuer transparency page is JavaScript-rendered, could not be reviewed, and has no usable archive snapshot. Custody continuity and assurance and reconciliation therefore remain bounded-unknown.\n\n2026-07-29 preparation-only evidence delta under docs/process/mechanism-overlay-evidence-standard.md. custodyContinuity = unavailable: The reviewed AxCNH disclosure surface at https://www.anchorx.org/about-us does not publish the active reserve custodian or venue set, provider allocations, anti-rehypothecation controls, and failure, replacement, or successor-custody mechanics. The missing evidence is recorded as issuer-undisclosed; no weak or failed grade is inferred from its absence. Every unavailable conclusion is sourced nondisclosure that retains the bounded gap; it is not a weak or failed grade. This full replacement candidate preserves all existing non-target components, metrics, and sources. It is non-score-bearing pending independent review and later curation authorization.",
+      "notes": "Evidence read again on December 24 2026. The earlier review found no terms or attestation; both are now readable. Claim and segregation stays limited, on new grounds. Kreston's agreed-upon procedures report for June 30 2026 records bank documents showing an account in the name of AnchorX Global Limited with 39,221,874 CNH, against 39,128,445 AxCNH issued by that company. That supports a dedicated reserve account confirmed by a named third party, and nothing higher: the report is not an assurance engagement, and the statements that the funds are free of other claims and may not be used for other purposes are the company's own confirmations. The Terms of Service give holders no stated redemption right or claim on the reserve. They limit services to Hong Kong Professional Investors and allow access to be ended at any time for any reason, and the disclaimer rejects any fiduciary role and any responsibility for loss of value. The AFSA licence cited in the earlier review belongs to AnchorX.KZ Limited, which had no tokens in circulation in the same report, so it no longer supports this rating. Custody continuity stays unavailable: the report does not name the bank, and no replacement custodian, reuse limit or failure procedure is published. Assurance is left to the dated report record, so it is not rated here.",
       "metrics": {},
       "components": {
         "claimAndSegregation": {
@@ -23,8 +35,8 @@
         },
         "custodyContinuity": {
           "applicability": "unavailable",
-          "rationale": "The reviewed AxCNH disclosure surface at https://www.anchorx.org/about-us does not publish the active reserve custodian or venue set, provider allocations, anti-rehypothecation controls, and failure, replacement, or successor-custody mechanics. The missing evidence is recorded as issuer-undisclosed; no weak or failed grade is inferred from its absence.",
-          "sourceUrl": "https://www.anchorx.org/about-us"
+          "rationale": "The June 2026 Kreston report confirms a reserve account in the company's name but does not name the bank. AnchorX publishes no custodian list, allocation, reuse limit or replacement procedure.",
+          "sourceUrl": "https://anchorx-my.sharepoint.com/:b:/g/personal/sophiepu_anchorx_org/IQCIICwRyIxqTYlcEFCq_xhaARpGXEQU5c1pBNN5NowZ0HA?e=9k7D0I"
         }
       }
     }
