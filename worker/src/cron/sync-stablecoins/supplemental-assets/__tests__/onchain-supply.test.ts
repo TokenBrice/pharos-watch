@@ -48,10 +48,10 @@ import { fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, fetchOnChainSupplyP
 import { resolveCuratedAggregateSupplementalSupply } from "../shared";
 import * as xrplSupply from "../xrpl-supply";
 const BLOCK_HASH = `0x${"1".repeat(64)}` as const;
-const solanaMintAccount = (supply: bigint): SolanaAccount => {
+const solanaMintAccount = (supply: bigint, decimals = 6): SolanaAccount => {
   const data = new Uint8Array(82);
   new DataView(data.buffer).setBigUint64(36, supply, true);
-  data[44] = 6; // decimals
+  data[44] = decimals;
   data[45] = 1; // initialized
   return { owner: SOLANA_TOKEN_PROGRAM, data };
 };
@@ -170,6 +170,23 @@ describe("joined EVM supply observations", () => {
     expect(vi.mocked(evmRpc.fetchEvmUint256AtBlock).mock.calls.map(([chain]) => chain)).toEqual(["ethereum", "base", "robinhood"]);
     read.mockResolvedValue(null);
     await expectNoMcap(meta, 3000);
+  });
+
+  it("adds IDRX's two exchangeable Solana mints at one slot or withholds the total", async () => {
+    const meta = TRACKED_META_BY_ID.get("idrx-idrx")!;
+    const observedAt = Math.floor(Date.now() / 1000) - 40;
+    const [current, retired] = meta.contracts!.filter(({ chain }) => chain === "solana").map(({ address }) => address);
+    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (_chain, _contract, data) => data === TOTAL_SUPPLY_SELECTOR ? 10_000n : 0n);
+    const census = (retiredMint: SolanaAccount | null) => fetchSolanaAccountsMock.mockReset().mockResolvedValue({
+      observedBlock: { chain: "solana", number: 456, timestamp: observedAt },
+      accounts: new Map([[current, solanaMintAccount(10_000_000_000n, 2)], [retired, retiredMint]]),
+    });
+    census(solanaMintAccount(7_700_000_000n, 2));
+    // Two registers without decimals and seven with two hold 10,000 raw units each.
+    await expect(fetchCuratedAggregateOnChainMcap(meta, 1)).resolves.toMatchObject({ nativeSupply: 177_020_700, observedAt });
+    expect(fetchSolanaAccountsMock.mock.calls.map(([addresses]) => addresses)).toEqual([[current, retired]]);
+    census(null);
+    await expectNoMcap(meta, 1);
   });
 
   it("withholds wrapper stock until the reviewed perimeter cutover", async () => {

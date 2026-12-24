@@ -505,6 +505,27 @@ async function readClockedSolanaExcludedSupply(input: {
   return { rawSupply: adjustedRaw, excludedRaw: mint.rawSupply - adjustedRaw, observedAt, supplySource: "onchain-circulating-supply" };
 }
 
+/** Mints of one token on Solana can be exchanged for each other, so their supplies add up only at one slot. */
+async function readSolanaMintsAtOneSlot(
+  contracts: readonly NonNullable<WorkerStablecoinMetaView["contracts"]>[number][],
+  signal: AbortSignal,
+  chainRpcs?: Map<string, ChainRpcConfig>,
+): Promise<ReadonlyMap<string, { rawSupply: bigint; observedAt: number }>> {
+  const census = await fetchSolanaAccounts(contracts.map(({ address }) => address), signal, { chainRpcs });
+  const observedAt = census.observedBlock.timestamp;
+  try {
+    return new Map(contracts.map((contract) => {
+      const mint = readSolanaMint(census.accounts.get(contract.address), observedAt);
+      if (!isFixedDecimalDeployment(contract) || mint.decimals !== contract.decimals || mint.multiplier !== 1) {
+        throw new Error("Solana mint decimals or scaled-UI accounting mismatch");
+      }
+      return [contract.address, { rawSupply: mint.rawSupply, observedAt }] as const;
+    }));
+  } catch (error) {
+    throw new OnchainSupplyValidationError(error instanceof Error ? error.message : String(error));
+  }
+}
+
 interface ContractOnChainMcapResult {
   mcap: number;
   nativeSupply?: number;
@@ -564,6 +585,8 @@ export async function fetchOnChainSupplyForContract(input: {
     excludedDeposits?: CuratedOnchainSupplyContractConfig["excludedDeposits"];
   };
   observedBlocks?: Map<string, EvmBlockHeader>;
+  /** The one-slot read of every Solana mint of this coin, when it has more than one. */
+  solanaMints?: ReturnType<typeof readSolanaMintsAtOneSlot>;
   /** Refuse a read without its own fresh chain clock, whatever the coin's plan asks. */
   requireStateClock?: boolean;
   onFailure?: (reason: PartitionReadFailure) => void;
@@ -644,6 +667,8 @@ export async function fetchOnChainSupplyForContract(input: {
           signal: supplySignal,
           chainRpcs: input.chainRpcs,
         })
+        : input.solanaMints
+          ? (await input.solanaMints).get(supplyContract.address) ?? null
         : family === "solana" && stateClockRequired
           ? await observeSolanaTokenSupply(supplyContract.address, supplySignal, { jsonRequestExecutor }, rpcUrl, fallbackRpcUrl)
           : family === "stellar" && stateClockRequired
@@ -928,6 +953,8 @@ export async function fetchCuratedAggregateOnChainMcap(
   let stateClocked = true;
   let supplySource: SupplementalOnChainSupplySource = "onchain-total-supply";
   const observedBlocks = new Map<string, EvmBlockHeader>();
+  const solanaContracts = selectedContracts.flatMap(({ contract }) => contract.chain === "solana" ? [contract] : []);
+  let solanaMints: ReturnType<typeof readSolanaMintsAtOneSlot> | undefined;
 
   let totalMcap = 0;
   let totalNativeSupply = 0;
@@ -962,6 +989,9 @@ export async function fetchCuratedAggregateOnChainMcap(
         dwellirNative,
         curated,
         observedBlocks,
+        solanaMints: supplyContract.chain === "solana" && solanaContracts.length > 1
+          ? solanaMints ??= readSolanaMintsAtOneSlot(solanaContracts, signal ?? AbortSignal.timeout(10_000), chainRpcs)
+          : undefined,
         // Passing a wrapper unconditionally would switch the reader's
         // preserve-observed-zero path even for callers without diagnostics.
         onFailure: onFailure && ((reason) => { batchFailures[index] = reason; }),
