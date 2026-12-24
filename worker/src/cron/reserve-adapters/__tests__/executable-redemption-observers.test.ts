@@ -1068,6 +1068,7 @@ describe("Hermetica USDh reserve on Stacks", () => {
   const uint = (value: number) => `01${value.toString(16).padStart(32, "0")}`;
   const wallet = (adjustment: number, approved = true) =>
     `0x0c000000050e70726963652d736c697070616765${uint(adjustment)}0872656465656d6572${approved ? "03" : "04"}`;
+  let active = 0, peak = 0;
   const read = (overrides: Record<string, string | null> = {}) => {
     const values: Record<string, string | null> = {
       "get-balance": `0x07${uint(8_547_877_507)}`, "check-is-enabled": "0x0703", "get-redeem-enabled": "0x03",
@@ -1076,12 +1077,19 @@ describe("Hermetica USDh reserve on Stacks", () => {
     const client: ExecutableRedemptionReadClient = {
       blockNumber: async () => BLOCK, blockTimestamp: async () => NOW, blockHeader: async () => ({ number: BLOCK, timestamp: NOW, hash }),
       codeHash: async () => null, storage: async () => null, multicall: async () => null,
-      clarityCall: async (_contract, name, _args, pin) => { expect(pin).toBe(hash); return values[name]!; },
+      clarityCall: async (_contract, name, _args, pin) => {
+        expect(pin).toBe(hash);
+        peak = Math.max(peak, ++active);
+        await Promise.resolve();
+        active--;
+        return values[name]!;
+      },
     };
     return observeExecutableRedemptionRoute("usdh-hermetica", HERMETICA_USDH_OBSERVER.inputContract, new AbortController().signal, undefined, { client, nowSec: NOW }, "hermetica-usdh-reserve");
   };
   it("measures the USDCx reserve and the highest cost among approved wallets", async () => {
     expect(await read()).toMatchObject({ capacityRaw: 8_547_877_507n, capacityState: "measured", routeStatus: "open", settlementDelaySec: 0, feeBps: 0, allInFeeBps: 1 });
+    expect(peak).toBe(1);
     // The contract's fee is a share of the wallet's price adjustment: 5% of 10 bps, rounded up.
     expect(await read({ "get-redeem-fee": `0x${uint(500)}`, "get-whitelist": wallet(10) })).toMatchObject({ feeBps: 11, allInFeeBps: 12 });
     expect(await read({ "get-redeem-fee": `0x${uint(500)}` })).toMatchObject({ feeBps: 0, allInFeeBps: 1 });

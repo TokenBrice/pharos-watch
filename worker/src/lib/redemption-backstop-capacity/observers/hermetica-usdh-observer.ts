@@ -38,7 +38,8 @@ export const observeHermeticaUsdh: ExecutableRedemptionObserverDescriptor["obser
     ...REVIEWED_REDEEMER_ARGS.map((wallet): [string, string, string[]] =>
       [`${HERMETICA}.minting-auto-state-v1`, "get-whitelist", [wallet, USDCX_ARG]]),
   ];
-  const [balance, hqEnabled, redeemEnabled, activeV12, activeV13, supported, redeemFee, ...redeemers] = await mapWithConcurrency(calls, 4, async ([contract, functionName, args]) => {
+  // One call at a time: the resolver running this observer has one of the lane's three declared connections.
+  const [balance, hqEnabled, redeemEnabled, activeV12, activeV13, supported, redeemFee, ...redeemers] = await mapWithConcurrency(calls, 1, async ([contract, functionName, args]) => {
     const value = await runAdapterIo(ctx, `usdh-${functionName}`, () => clarityCall(contract, functionName, args, pin, rpcOptions), { signal });
     return value ?? fail(COIN_ID, `${functionName} unavailable`);
   });
