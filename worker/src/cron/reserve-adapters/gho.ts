@@ -2,20 +2,23 @@ import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-p
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
-import { TOTAL_SUPPLY_SELECTOR, encodeAddress, encodeUint256 } from "../../lib/evm-selectors";
+import { TOTAL_SUPPLY_SELECTOR, encodeAddress, encodeBalanceOfCallData, encodeUint256 } from "../../lib/evm-selectors";
 import { mapWithConcurrency } from "../../lib/concurrency";
-import type { AdapterFn, AdapterResult } from "./types";
+import type { AdapterContext, AdapterFn, AdapterResult } from "./types";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
   bindAdapterCalls,
+  fetchOnchainMulticall3,
   notApplicableFreshnessMetadata,
   type OnchainCallers,
   reserveDegradedWarning,
   requireOnchainInput,
   slicesFromValues,
+  SOURCE_TOTAL_RECONCILIATION_THRESHOLD_PCT,
 } from "./helpers";
-import { decodeAddressArrayWord, decodeStrictAddressWord, decodeStrictBoolWord } from "../../lib/evm-abi-codec";
+import { multicallResultOrNull } from "./erc4626";
+import { decodeAddressArrayWord, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 
 const GHO_TOKEN = "0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f";
 const GET_FACILITATORS_LIST_SELECTOR = "0x1ec90f2e";
@@ -48,8 +51,8 @@ const REVIEWED_FACILITATORS: Readonly<Record<string, {
     issuerOrObligor: "Aave GHO flash mint facility",
   },
   "0x2bd010ab5393ab51b601b99c4b33ba148d9466e9": {
-    bucket: "aave-v3-direct",
-    issuerOrObligor: "Aave V3 Plasma market",
+    bucket: "unknown",
+    issuerOrObligor: "Aave DAO Plasma GHO Reserve and remote GSM",
   },
   "0xe9ac5231faecb633da0fe85fcb2785b8363427d2": {
     bucket: "unknown",
@@ -86,6 +89,8 @@ export interface GhoFacilitatorSnapshot {
   label: string;
   bucketLevel: bigint;
   bucketCapacity: bigint;
+  /** Part of the bucket still held by the facilitator's GhoReserve: minted, never issued. */
+  unissued?: bigint;
 }
 
 export interface GhoTrackedModuleSnapshot {
@@ -104,6 +109,8 @@ export interface GhoTrackedModuleSnapshot {
 export interface GhoFacilitatorData {
   facilitators: GhoFacilitatorSnapshot[];
   trackedModules: GhoTrackedModuleSnapshot[];
+  /** Other-chain modules back their parent's bucket but give no mainnet redemption capacity. */
+  remoteModules?: (GhoTrackedModuleSnapshot & { chain: string })[];
   trackedModuleReadIncomplete?: boolean;
   totalSupply?: bigint;
 }
@@ -153,6 +160,11 @@ function decodeFacilitator(raw: string): { bucketCapacity: bigint; bucketLevel: 
     bucketLevel,
     label: textDecoder.decode(labelBytes),
   };
+}
+
+function currentBackingFor(used: bigint, backing: { excess: bigint; deficit: bigint }): bigint {
+  if (backing.deficit === 0n) return used + backing.excess;
+  return used > backing.deficit ? used - backing.deficit : 0n;
 }
 
 function decodeCurrentBacking(raw: string): { excess: bigint; deficit: bigint } | null {
@@ -282,12 +294,7 @@ async function loadTrackedModule(
     ));
   }
 
-  const currentBackingGho =
-    currentBacking.deficit > 0n
-      ? used > currentBacking.deficit
-        ? used - currentBacking.deficit
-        : 0n
-      : used + currentBacking.excess;
+  const currentBackingGho = currentBackingFor(used, currentBacking);
 
   let buyFeeBps: number | null = null;
   const feeStrategyAddress =
@@ -329,6 +336,56 @@ async function loadTrackedModule(
   };
 }
 
+type GhoReserveConfig = NonNullable<LiveReserveAdapterParamsByKey["gho"]["ghoReserves"]>[number];
+
+/** Split one facilitator bucket into unissued GHO and, on other chains, its module's issuance. */
+async function loadGhoReserve(
+  reserve: GhoReserveConfig,
+  facilitator: GhoFacilitatorSnapshot,
+  onchain: OnchainCallers,
+  ghoToken: string,
+  signal: AbortSignal,
+  ctx: AdapterContext | undefined,
+): Promise<{ unissued: bigint; module?: GhoTrackedModuleSnapshot & { chain: string } } | null> {
+  const balanceCall = encodeBalanceOfCallData(reserve.address);
+  if (!reserve.remote) {
+    const unissued = await onchain.uint256(ghoToken, balanceCall);
+    return unissued == null || unissued > facilitator.bucketLevel ? null : { unissued };
+  }
+  const { chain, ghoTokenAddress, gsm, rpcUrl, fallbackRpcUrl } = reserve.remote;
+  const rpc = { chain, signal, rpcUrl, fallbackRpcUrl };
+  const plan = await pinnedBlockPlan({ ...rpc, ctx: { ...ctx, observedBlock: undefined } });
+  const results = await fetchOnchainMulticall3({
+    ...rpc,
+    ctx: plan.ctx,
+    calls: [
+      { label: "unissued", contract: ghoTokenAddress, data: balanceCall },
+      { label: "used", contract: gsm.address, data: GET_USED_SELECTOR },
+      { label: "backing", contract: gsm.address, data: GET_CURRENT_BACKING_SELECTOR },
+    ],
+  });
+  const unissued = decodeUint256Word(multicallResultOrNull(results, "unissued"));
+  const used = decodeUint256Word(multicallResultOrNull(results, "used"));
+  const backing = decodeCurrentBacking(multicallResultOrNull(results, "backing") ?? "0x");
+  if (unissued == null || used == null || !backing || unissued > facilitator.bucketLevel) return null;
+  // The chains are read at different blocks, so allow the shared source tolerance.
+  const gap = facilitator.bucketLevel - unissued - used;
+  if (Number(gap < 0n ? -gap : gap) * 100 > Number(facilitator.bucketLevel) * SOURCE_TOTAL_RECONCILIATION_THRESHOLD_PCT) return null;
+  return {
+    unissued,
+    module: {
+      ...gsm,
+      chain,
+      facilitatorAddress: reserve.facilitatorAddress,
+      risk: gsm.risk ?? "low",
+      currentBackingGho: currentBackingFor(used, backing),
+      isFrozen: null,
+      isSeized: null,
+      buyFeeBps: null,
+    },
+  };
+}
+
 interface GhoFacilitatorAllocation {
   facilitator: GhoFacilitatorSnapshot;
   share: bigint;
@@ -348,7 +405,7 @@ interface GhoSliceValue {
 /** Replace backing only inside the issuing parent; never spread deductions across unrelated buckets. */
 function allocateGhoExposure(data: GhoFacilitatorData) {
   const modulesByParent = new Map<string, GhoTrackedModuleSnapshot[]>();
-  for (const gsmModule of data.trackedModules) {
+  for (const gsmModule of [...data.trackedModules, ...(data.remoteModules ?? [])]) {
     const key = gsmModule.facilitatorAddress.toLowerCase();
     const modules = modulesByParent.get(key) ?? [];
     modules.push(gsmModule);
@@ -358,13 +415,17 @@ function allocateGhoExposure(data: GhoFacilitatorData) {
   const allocations: GhoFacilitatorAllocation[] = [];
   let issuedRaw = 0n;
   let coveredRaw = 0n;
+  let unissuedRaw = 0n;
   for (const facilitator of data.facilitators) {
-    if (facilitator.bucketLevel <= 0n) continue;
-    issuedRaw += facilitator.bucketLevel;
+    const unissued = facilitator.unissued ?? 0n;
+    const level = facilitator.bucketLevel - unissued;
+    unissuedRaw += unissued;
+    if (level <= 0n) continue;
+    issuedRaw += level;
     const modules = (modulesByParent.get(facilitator.address.toLowerCase()) ?? [])
       .filter((module) => module.currentBackingGho > 0n);
     const backingRaw = modules.reduce((sum, module) => sum + module.currentBackingGho, 0n);
-    const parentCoveredRaw = backingRaw < facilitator.bucketLevel ? backingRaw : facilitator.bucketLevel;
+    const parentCoveredRaw = backingRaw < level ? backingRaw : level;
     let allocatedRaw = 0n;
     for (const [index, module] of modules.entries()) {
       const share = index === modules.length - 1
@@ -374,15 +435,16 @@ function allocateGhoExposure(data: GhoFacilitatorData) {
       coveredModules.push({ ...module, currentBackingGho: share });
     }
     coveredRaw += parentCoveredRaw;
-    allocations.push({ facilitator, share: facilitator.bucketLevel - parentCoveredRaw });
+    allocations.push({ facilitator, share: level - parentCoveredRaw });
   }
-  const exposureRaw = data.totalSupply != null && data.totalSupply > issuedRaw ? data.totalSupply : issuedRaw;
-  return { coveredModules, allocations, issuedRaw, exposureRaw, coveredRaw };
+  const issuedSupply = (data.totalSupply ?? 0n) - unissuedRaw;
+  const exposureRaw = issuedSupply > issuedRaw ? issuedSupply : issuedRaw;
+  return { coveredModules, allocations, issuedRaw, unissuedRaw, exposureRaw, coveredRaw };
 }
 
 /** Preserve measured parent remainders plus any supply not reconciled to the registry. */
 function buildGhoSlices(
-  trackedModules: readonly GhoTrackedModuleSnapshot[],
+  trackedModules: readonly (GhoTrackedModuleSnapshot & { chain?: string })[],
   facilitatorAllocations: readonly GhoFacilitatorAllocation[],
   residualRaw: bigint,
 ): { values: GhoSliceValue[]; unknownResidualRaw: bigint } {
@@ -390,7 +452,7 @@ function buildGhoSlices(
   for (const trackedModule of trackedModules) {
     if (trackedModule.currentBackingGho <= 0n) continue;
     values.push({
-      sourceKey: `gho:${trackedModule.address.toLowerCase()}`,
+      sourceKey: `gho:${trackedModule.chain ? `${trackedModule.chain}:` : ""}${trackedModule.address.toLowerCase()}`,
       name: trackedModule.label,
       value: scale18ToUsd(trackedModule.currentBackingGho),
       risk: trackedModule.risk,
@@ -401,6 +463,8 @@ function buildGhoSlices(
         ? "Circle (USDC issuer) held at Aave GHO Stability Module"
         : trackedModule.coinId === "usdt-tether"
           ? "Tether (USDT issuer) held at Aave GHO Stability Module"
+          : trackedModule.coinId === "usat-tether"
+          ? "Anchorage Digital Bank (USAT issuer) held at Aave GHO Stability Module"
           : "Aave GHO Stability Module backing asset",
     });
   }
@@ -441,7 +505,7 @@ function buildGhoSlices(
 }
 
 export function adaptGhoFacilitators(data: GhoFacilitatorData): AdapterResult {
-  const { coveredModules, allocations, issuedRaw, exposureRaw, coveredRaw } = allocateGhoExposure(data);
+  const { coveredModules, allocations, issuedRaw, unissuedRaw, exposureRaw, coveredRaw } = allocateGhoExposure(data);
   const trackedObservationsComplete = !data.trackedModuleReadIncomplete
     && data.trackedModules.every((module) => module.isFrozen != null && module.isSeized != null);
   const trackedBackingRaw = data.trackedModules.reduce((sum, module) => sum + module.currentBackingGho, 0n);
@@ -479,7 +543,7 @@ export function adaptGhoFacilitators(data: GhoFacilitatorData): AdapterResult {
 
   return {
     slices: slicesFromValues(values),
-    ...(data.totalSupply != null && issuedRaw > data.totalSupply
+    ...(data.totalSupply != null && issuedRaw + unissuedRaw > data.totalSupply
       ? { warnings: [reserveDegradedWarning(
           "facilitator-issuance-exceeds-supply",
           "Observed facilitator issuance exceeds the supply observation; measured exposures are retained without global reallocation",
@@ -500,6 +564,7 @@ export function adaptGhoFacilitators(data: GhoFacilitatorData): AdapterResult {
       residualSupplyUsd: residualRaw > 0n ? scale18ToUsd(residualRaw) : 0,
       ...(typeof data.totalSupply === "bigint" ? { supplyUsd, totalReserveUsd: exposureUsd } : {}),
       ...(typeof data.totalSupply === "bigint" ? { onchainSupplyUsd: supplyUsd } : {}),
+      ...(unissuedRaw > 0n ? { unissuedGho: scale18ToUsd(unissuedRaw) } : {}),
       ...(unknownExposurePct > 0 ? { unknownExposurePct } : {}),
       ...(buyFeeBpsValues.length > 0
         ? {
@@ -558,9 +623,29 @@ export const fetchGhoReserves: AdapterFn = async (_coin, config, signal, ctx) =>
     ...trackedResults.flatMap((result) => result.warnings),
   ];
 
+  const remoteModules: NonNullable<GhoFacilitatorData["remoteModules"]> = [];
+  await mapWithConcurrency(params.ghoReserves ?? [], FACILITATOR_READ_CONCURRENCY, async (reserve) => {
+    const facilitator = facilitators.find(({ address }) => address.toLowerCase() === reserve.facilitatorAddress.toLowerCase());
+    if (!facilitator) return;
+    const split = await loadGhoReserve(reserve, facilitator, onchain, ghoToken, signal, ctx).catch((error: unknown) => {
+      if (signal.aborted) throw error;
+      return null;
+    });
+    if (!split) {
+      warnings.push(reserveDegradedWarning(
+        "gho-reserve-unreconciled",
+        `${facilitator.label}: unissued GHO could not be read or does not reconcile with the facilitator bucket; the whole bucket stays unattributed`,
+      ));
+      return;
+    }
+    facilitator.unissued = split.unissued;
+    if (split.module) remoteModules.push(split.module);
+  });
+
   const adapted = adaptGhoFacilitators({
     facilitators,
     trackedModules,
+    remoteModules,
     trackedModuleReadIncomplete: trackedModules.length !== params.gsmModules.length,
     totalSupply,
   });

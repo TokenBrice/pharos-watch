@@ -1309,6 +1309,39 @@ describe("GHO fetch boundary", () => {
     expectDegradedGho(result, warning);
   });
 
+  it.each([[70n, true], [60n, false]])("splits unissued GHO out and attributes a remote module only when it reconciles (used=%s)", async (used, reconciles) => {
+    const [reserve, remoteGsm, remoteToken] = ["7", "8", "9"].map((digit) => `0x${digit.repeat(40)}`);
+    const network = makeNetwork({ available: 60n * WAD });
+    Object.assign(network.rpc!, {
+      [`ethereum:${GHO_TOKEN}:balanceOf(address)`]: 40n * WAD,
+      [`arbitrum:${remoteToken}:balanceOf(address)`]: 30n * WAD,
+      [`arbitrum:${remoteGsm}:0x9abeb940`]: used * WAD,
+      [`arbitrum:${remoteGsm}:0x476cce03`]: `0x${encodeUint256(0n)}${encodeUint256(0n)}`,
+    });
+    const config = { ...CONFIG, params: { ...CONFIG.params, ghoReserves: [
+      { address: reserve, facilitatorAddress: GSM },
+      { address: reserve, facilitatorAddress: CORE, remote: {
+        chain: "arbitrum", ghoTokenAddress: remoteToken,
+        gsm: { address: remoteGsm, label: "Remote GSM", coinId: "usdt-tether", depType: "collateral" },
+      } },
+    ] } };
+    const { result } = await runGho(network, { ...COIN, liveReservesConfig: config });
+    const issued = reconciles ? 130 : 160;
+    expect(result.metadata).toMatchObject({ unissuedGho: 200 - issued, totalReserveUsd: issued });
+    expect(usdcSlice(result)?.pct).toBeCloseTo(6_000 / issued, 10);
+    // Another chain's module never adds mainnet redemption capacity.
+    expectRedemption(result, { capacityUsd: 60 });
+    const remote = result.slices.find((slice) => slice.sourceKey === `gho:arbitrum:${remoteGsm}`);
+    if (reconciles) {
+      expect(remote).toMatchObject({ coinId: "usdt-tether", pct: expect.closeTo(7_000 / issued, 10) });
+      expect(coreMinterPct(result)).toBeUndefined();
+    } else {
+      expect(remote).toBeUndefined();
+      expect(coreMinterPct(result)).toBeCloseTo(10_000 / issued, 10);
+      expectDegradedGho(result, "gho-reserve-unreconciled");
+    }
+  });
+
   it("publishes explicit seizure as paused and degraded rather than throwing", async () => {
     const { result } = await runGho(makeNetwork({ seized: 1n }));
     expectRedemption(result, { routeStatus: "paused", capacityUsd: 0 });

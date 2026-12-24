@@ -1703,6 +1703,18 @@ const ghoParamsSchema = z
     ...OptionalEvmRpcFields,
     gsmModules: z.array(ghoGsmModuleSchema).min(1),
     ghoTokenAddress: EvmAddressSchema.optional(),
+    /** Contracts holding minted but unissued GHO. A remote entry adds the stability
+     *  module that issues from it, so the parent's bucket splits into the two. */
+    ghoReserves: z.array(z.object({
+      ...EvmAddressFields,
+      facilitatorAddress: EvmAddressSchema,
+      remote: z.object({
+        chain: z.string().trim().min(1),
+        ghoTokenAddress: EvmAddressSchema,
+        gsm: ghoGsmModuleSchema.omit({ facilitatorAddress: true }),
+        ...OptionalEvmRpcFields,
+      }).strict().optional(),
+    }).strict()).min(1).optional(),
   })
   .strict();
 
@@ -1774,6 +1786,31 @@ const mentoLiquityV2CrRedemptionParamsSchema = z
 
 
 // Reviewed USDm output pools; identities and native units are checked live.
+const usdxlFacilitatorsParamsSchema = z
+  .object({
+    tokenAddress: EvmAddressSchema,
+    stabilityModule: z.object({
+      ...EvmAddressFields,
+      name: z.string(),
+      risk: LiveReserveRiskSchema,
+      coinId: z.string(),
+      depType: LiveReserveDependencyTypeSchema,
+      underlyingAddress: EvmAddressSchema,
+      underlyingDecimals: z.number().int().nonnegative().max(18),
+      issuerOrObligor: z.string(),
+    }).strict(),
+    loans: z.object({
+      facilitatorAddress: EvmAddressSchema,
+      name: z.string(),
+      risk: LiveReserveRiskSchema,
+      issuerOrObligor: z.string(),
+    }).strict(),
+    /** Registered facilitators with nothing outstanding; their issuance would show as unknown. */
+    otherFacilitators: z.array(EvmAddressSchema),
+    ...OptionalEvmRpcFields,
+  })
+  .strict();
+
 const mentoFpmmPoolsRedemptionParamsSchema = z.object({
   kind: z.literal("fpmm-pools"),
   selfTokenAddress: EvmAddressSchema,
@@ -1783,6 +1820,9 @@ const mentoFpmmPoolsRedemptionParamsSchema = z.object({
     counterAsset: z.object({
       address: EvmAddressSchema,
       decimals: z.number().int().nonnegative().max(36),
+      assetId: z.string().trim().min(1).optional(),
+      /** Mento oracle feed that prices a non-dollar output token's currency in USD. */
+      usdRate: z.object({ oracleAddress: EvmAddressSchema, feedAddress: EvmAddressSchema }).strict().optional(),
     }).strict(),
   }).strict()).min(1).max(2),
   ...OptionalSourceUrlsFields,
@@ -3040,6 +3080,10 @@ const ADAPTER_DECLARATIONS = {
       maxSourceAgeSec: DISCLOSURE_SOURCE_MAX_AGE_SEC,
       allowedFreshnessModes: VERIFIED_ONLY_FRESHNESS,
     },
+  }),
+  "usdxl-facilitators": declareAdapter(usdxlFacilitatorsParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
+    preferredFreshnessMode: "not-applicable",
+    validation: LATEST_STATE_WITH_UNKNOWN_CAP_VALIDATION,
   }),
   "usdd-data-platform": declareAdapter(usddDataPlatformParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     // v2: collateral rows dropping `lockedValue` fail the sync closed instead

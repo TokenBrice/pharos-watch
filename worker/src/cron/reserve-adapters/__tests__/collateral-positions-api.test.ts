@@ -319,8 +319,9 @@ const BRIDGE_INVENTORY: Array<{
   { label: "EURA", bridge: "0x05620f4bb92246b4e067ebc0b6f5c7ff6b771702", token: "0x1a7e4e63778b4f12a199c062f3efdd288afcbce8", decimals: 18, inventoryRaw: 5n * 10n ** 18n },
 ];
 
+const POSITION = "0x0000000000000000000000000000000000000aaa";
 const POSITIONS_PAYLOAD = {
-  wbtc: positionAsset(WBTC_ADDRESS, "Wrapped BTC", "WBTC", 8, [{ collateralBalance: "100000000", principal: "0", interest: "0", deuroDecimals: 18 }]),
+  wbtc: positionAsset(WBTC_ADDRESS, "Wrapped BTC", "WBTC", 8, [{ position: POSITION, collateralBalance: "100000000", principal: "0", interest: "0", deuroDecimals: 18 }]),
 };
 
 const BRIDGE_NOW = 1_780_000_000;
@@ -330,6 +331,7 @@ const BASE_PRICES = {
 };
 
 interface BridgeBasketOptions {
+  positionCollateralRaw?: bigint;
   inventories?: Record<string, bigint>;
   failedInventoryLabel?: string;
   mismatchedUnderlyingLabel?: string;
@@ -337,7 +339,9 @@ interface BridgeBasketOptions {
 }
 
 function bridgeBasketNetwork(options: BridgeBasketOptions = {}): AdapterNetworkSpec {
-  const rpc: Record<string, AdapterRpcValue> = {};
+  const rpc: Record<string, AdapterRpcValue> = {
+    [`${WBTC_ADDRESS}:balanceOf(address)`]: options.positionCollateralRaw ?? 100_000_000n,
+  };
   for (const bridge of BRIDGE_INVENTORY) {
     rpc[`${bridge.bridge}:0x7439ae59`] = bridge.label === options.mismatchedUnderlyingLabel
       ? "0x0000000000000000000000000000000000000001"
@@ -369,6 +373,7 @@ const memberPricesWith = (usd: Record<string, number> = {}) =>
     { price: { usd: usd[bridge.token] ?? 1.2, eur: (usd[bridge.token] ?? 1.2) / 1.2 }, timestamp: BRIDGE_NOW },
   ]));
 
+const EMPTY_INVENTORIES = Object.fromEntries(BRIDGE_INVENTORY.map((bridge) => [bridge.token, 0n]));
 const EURA_TOKEN = BRIDGE_INVENTORY.find((bridge) => bridge.label === "EURA")!.token;
 
 it.each([0, -LIVE_RESERVE_FRESHNESS_SEC - 1, MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC + 1])(
@@ -398,10 +403,11 @@ describe("fetchCollateralPositionsApiReserves bridge basket", () => {
       .map((request) => request.url)
       .sort();
     expect(jsonUrls).toEqual([POSITIONS_URL, PRICES_URL].sort());
-    expect(network.rpcCalls).toHaveLength(BRIDGE_INVENTORY.length * 5);
+    expect(network.rpcCalls.filter((call) => call.data)).toHaveLength(BRIDGE_INVENTORY.length * 5 + 1);
 
     expect(result.slices).toEqual([
-      expectedSlice("collateral-positions-api:wbtc", "WBTC (Wrapped BTC)", 100, "medium"),
+      expectedSlice("collateral-positions-api:wbtc", "WBTC (Wrapped BTC)", expect.closeTo(100_000 / 1_001.51512, 8), "medium"),
+      expect.objectContaining({ name: "Other collateral" }),
     ]);
     expect(result.metadata).toMatchObject({
       redemption: {
@@ -527,6 +533,23 @@ describe("fetchCollateralPositionsApiReserves bridge basket", () => {
     const { result } = await runBridgeBasket({ failedInventoryLabel: "EURS" });
 
     expect(result.metadata?.redemption).toBeUndefined();
+    expectAdapterWarning(result, "bridge-holdings-unavailable", "degraded");
+  });
+
+  it("weighs bridge tokens beside position collateral re-read at the same block", async () => {
+    const eurc = BRIDGE_INVENTORY.find((bridge) => bridge.label === "EURC")!.token;
+    const veur = BRIDGE_INVENTORY.find((bridge) => bridge.label === "VEUR")!.token;
+    const { result } = await runBridgeBasket({
+      positionCollateralRaw: 60_000n,
+      inventories: { ...EMPTY_INVENTORIES, [eurc]: 25_000_000n, [veur]: 8n * 10n ** 18n + 4n * 10n ** 17n },
+    });
+    // 60 USD of WBTC (the API reported 100,000), 30 USD of EURC and 10.08 USD of untracked VEUR.
+    expect(result.metadata?.totalReserveUsd).toBeCloseTo(100.08, 8);
+    expect(result.slices).toEqual([
+      expectedSlice("collateral-positions-api:wbtc", "WBTC (Wrapped BTC)", expect.closeTo(6_000 / 100.08, 8), "medium"),
+      expectedSlice("collateral-positions-api:bridge:eurc", "EURC held by the EURC bridge", expect.closeTo(3_000 / 100.08, 8), "low", "eurc-circle", "collateral"),
+      expectedSlice("collateral-positions-api:bridge:veur", "VEUR held by the VEUR bridge", expect.closeTo(1_008 / 100.08, 8), "low"),
+    ]);
   });
 
   it("withholds the whole redemption block on an underlying identity mismatch", async () => {
@@ -536,8 +559,7 @@ describe("fetchCollateralPositionsApiReserves bridge basket", () => {
   });
 
   it("publishes zero capacity without asserting the route open", async () => {
-    const emptyInventories = Object.fromEntries(BRIDGE_INVENTORY.map((bridge) => [bridge.token, 0n]));
-    const { result } = await runBridgeBasket({ inventories: emptyInventories });
+    const { result } = await runBridgeBasket({ inventories: EMPTY_INVENTORIES });
 
     expect(result.metadata?.redemption).not.toHaveProperty("basketWeights");
     expect(result.metadata?.redemption).toMatchObject({
@@ -558,6 +580,7 @@ describe("collateral positions liability admission through fetch and validation"
   const now = 1_780_000_000;
   type Position = Parameters<typeof adaptCollateralPositions>[0][string]["positions"][number];
   const debtPosition: Position = {
+    position: POSITION,
     collateralBalance: "1000000",
     principal: "900000000000000000",
     interest: "100000000000000000",
@@ -570,7 +593,9 @@ describe("collateral positions liability admission through fetch and validation"
     debtTimestamp: number | undefined,
     collateralDecimals = 6,
   ) {
-    const network = bridgeBasketNetwork();
+    const network = bridgeBasketNetwork({
+      inventories: EMPTY_INVENTORIES, positionCollateralRaw: 10n ** BigInt(collateralDecimals),
+    });
     network.json = {
       [POSITIONS_URL]: {
         collateral: positionAsset(WBTC_ADDRESS, "Wrapped BTC", "WBTC", collateralDecimals, [

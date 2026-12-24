@@ -125,8 +125,8 @@ describe("generate-reserve-coverage-audit", () => {
     expect(extractRows([{ id: "coin", sync: { status } }])).toEqual([{ id: "coin", syncStatus: null, scoringEligible: null, freshnessMode: null }]);
   });
 
-  it("keeps the tGBP and USDXL suspensions non-executable and due at their own review boundary", () => {
-    const ids = ["tgbp-tokenised", "usdxl-last"];
+  it("keeps the tGBP suspension non-executable and due at their own review boundary", () => {
+    const ids = ["tgbp-tokenised"];
     const dormAt = (generatedAt: string) => new Map(buildAudit({ generatedAt }).configCensus.dormantConfigs.filter((r) => ids.includes(r.coinId)).map((r) => [r.coinId, r]));
     const rows = dormAt("2027-01-16T00:00:00.000Z");
     expect([...rows.keys()].sort()).toEqual([...ids].sort());

@@ -328,14 +328,6 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     scoreGradePlausible: false,
     note: "Require a current EUR-specific amount, accounting date and liability reconciliation. Neither page metadata nor sibling-token reports can date EUROT reserves; reject unscoped report selection.",
   },
-  "usdxl-last": {
-    sourceUrl: "https://app.hypurrfi.com/",
-    sourceQuality: "weak-proof",
-    expectedAdapterFamily: "complete facilitator, borrower collateral/debt and USDT0 PSM reader",
-    freshnessEvidence: "Reviewed 2026-10-07: authored evm-branch-balances config has been suspended since August 27; it measures pool cash, omits gross aToken collateral and USDT0 PSM. Docs expose unavailable content; Last publishes no reserve snapshot. Reviewed 2026-12-18 at HyperEVM block 54244629. WHYPE pool cash differed from gross receipt supply and the separate GSM reported 56,927.571252 USDt0 available. Suspension continues pending a complete facilitator and borrower census, next review 2027-01-15.",
-    scoreGradePlausible: false,
-    note: "Require current complete facilitator/borrower collateral, debts and PSM census, then repair or replace the suspended model. The effective registry is unconfigured despite an authored binding; never unsuspend the cash-only 17-branch roster to inflate coverage.",
-  },
   "emxn-telcoin": {
     sourceUrl: "https://www.telco.in/en/digital-cash",
     sourceQuality: "weak-proof",

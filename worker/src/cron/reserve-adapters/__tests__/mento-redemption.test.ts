@@ -89,6 +89,29 @@ describe("Mento spread fee conversion", () => {
   });
 });
 describe("USDm V3 output pools", () => {
+  const usdRate = { oracleAddress: diagnosticOracle, feedAddress: "0x0000000000000000000000000000000000001002" };
+  const euroPools = (): typeof config => ({ ...config, pools: [
+    { ...config.pools[0]!, counterAsset: { ...config.pools[0]!.counterAsset, assetId: "usdc-circle" } },
+    { ...config.pools[1]!, counterAsset: { ...config.pools[1]!.counterAsset, assetId: "eurc-circle", usdRate } },
+  ] });
+  it("values a euro output through its oracle feed and keeps each pool's capacity and fee", async () => {
+    setup({ usdOracle: address(diagnosticOracle), usdRate: diagnosticRate(0, true, 3n, 2n) });
+    const { redemption } = await fetchMeta(euroPools());
+    expect(redemption?.capacityUsd).toBeCloseTo(999.999999 * 2.5, 6);
+    expect(redemption).toMatchObject({
+      feeBps: 2,
+      basketWeights: [{ assetId: "usdc-circle", weight: expect.closeTo(0.4, 10) }, { assetId: "eurc-circle", weight: expect.closeTo(0.6, 10) }],
+      poolCapacities: [expect.objectContaining({ feeBps: 2 }), expect.objectContaining({ capacityUsd: expect.closeTo(1499.9999985, 6), feeBps: 2 })],
+    });
+  });
+  it.each([
+    { usdOracle: address(self), usdRate: diagnosticRate(0, true, 3n, 2n) },
+    { usdOracle: address(diagnosticOracle), usdRate: diagnosticRate(1, true, 3n, 2n) },
+  ])("withholds capacity when the output's USD rate is not the pool oracle's live rate (%#)", async (change) => {
+    setup(change);
+    await expect(fetchMeta(euroPools())).rejects.toThrow("output USD rate unavailable");
+  });
+
   it("sums distinct six-decimal outputs below inventory, checks both directions at one block", async () => {
     setup();
     const result = await fetchMeta(config);
