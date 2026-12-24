@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 3,
+  "receiptMode": "prospective-offline",
+  "kind": "safety-score-v9-new-asset-admission-receipt",
+  "assetId": "usdinfra-dawn",
+  "prospectiveInputId": "prospective-admission:v1:412ce6b81fc14e7e99713e94f34f35b19318630d001ffdcbc21263afebf797ad",
+  "admissionClockSec": 1798143846,
+  "evaluatedCohortIds": [
+    "m-m0",
+    "usdinfra-dawn"
+  ],
+  "absentRuntimeLanes": [
+    "chain-supply",
+    "dex",
+    "live-reserves",
+    "peg",
+    "redemption"
+  ],
+  "supplyObservation": {
+    "circulating": {
+      "peggedUSD": 86026400.12716924
+    },
+    "observedAtSec": null,
+    "url": "https://stablecoins.llama.fi/stablecoins?includePrices=true",
+    "field": "peggedAssets[id=497].circulating.peggedUSD",
+    "retrievedAtSec": 1798109195
+  },
+  "registryFingerprint": "044f313e07c53abe48e622786f7b6879fbeea464a14874b73ece70ed9e1b24f8",
+  "evaluationBuildDigest": "b4641f388a4642f5312ffaefc25f6d4609bd73ab976e314a843e5b21dc7b8cb1",
+  "card": {
+    "id": "usdinfra-dawn",
+    "openBucketQuestionsCarried": 3,
+    "inheritedOpenBucketQuestionsCarried": 0,
+    "openBucketObligationsCarried": 3,
+    "documentationObligationsCarried": 4
+  },
+  "questions": [
+    {
+      "questionKey": "usdinfra-dawn|component|exit-routes",
+      "bucket": "open",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "missing-runtime-route-evidence",
+          "obligations": 1,
+          "documentation": false
+        }
+      ]
+    },
+    {
+      "questionKey": "usdinfra-dawn|component|peg",
+      "bucket": "open",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "missing-peg-input",
+          "obligations": 1,
+          "documentation": false
+        }
+      ]
+    },
+    {
+      "questionKey": "usdinfra-dawn|reserve-exposure|reserve:c27c8699cb7be6008cc5da8e",
+      "bucket": "open",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "material-reserve-slice-unstructured",
+          "obligations": 1,
+          "documentation": false
+        }
+      ]
+    },
+    {
+      "questionKey": "usdinfra-dawn|component|chain-supply",
+      "bucket": "documentation",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "missing-pillar-evidence",
+          "obligations": 1,
+          "documentation": true
+        }
+      ]
+    },
+    {
+      "questionKey": "usdinfra-dawn|component|mechanism-review:durationAndLiquidity",
+      "bucket": "documentation",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "missing-pillar-evidence",
+          "obligations": 1,
+          "documentation": true
+        }
+      ]
+    },
+    {
+      "questionKey": "usdinfra-dawn|component|mechanism-review:lossRecoveryDesign",
+      "bucket": "documentation",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "missing-pillar-evidence",
+          "obligations": 1,
+          "documentation": true
+        }
+      ]
+    },
+    {
+      "questionKey": "usdinfra-dawn|component|mechanism-review:navValuation",
+      "bucket": "documentation",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "missing-pillar-evidence",
+          "obligations": 1,
+          "documentation": true
+        }
+      ]
+    }
+  ]
+}
