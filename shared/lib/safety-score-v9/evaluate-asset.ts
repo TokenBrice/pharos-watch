@@ -1917,6 +1917,8 @@ export function resolveV9ParentLimitInput(
   envelope: V9ValidatedPolicyEnvelope,
   options?: {
     immutableVault?: boolean;
+    /** The concentrated holding a lapsed review stopped proving; its cap stays until a new review replaces it (#2785). */
+    heldCollateral?: V9ResolvedDependencyInputs["basket"][number];
     immutableVaultContext?: {
       control: Pick<V9EconomicControlResult, "components" | "structuralFailures">;
       localControlPillar: Pick<
@@ -1933,7 +1935,7 @@ export function resolveV9ParentLimitInput(
       ? qualifiesForV9ImmutableVaultCap({ asset, ...options.immutableVaultContext, envelope })
       : false);
   const serial = parentInput(asset, inputs, evaluatedById, envelope, { immutableVault }, false);
-  const collateral = resolveV9SingleCollateralParent(asset.dependencies.status, inputs, asset.reserveExposures);
+  const collateral = resolveV9SingleCollateralParent(asset.dependencies.status, inputs, asset.reserveExposures) ?? options?.heldCollateral;
   if (!collateral || (serial.required && serial.score === null)) return serial;
   const upstream = evaluatedById.get(collateral.upstreamAssetId);
   const trace = upstream?.trace;
@@ -2070,33 +2072,14 @@ function parentInput(
   };
 }
 
-interface V9EvaluateAssetInput {
-  asset: V9AssetFactsV3;
-  resolved: V9ResolvedDependencyInputs;
-  dependencyPlan: V9DependencyEvaluationPlan;
-  envelope: V9ValidatedPolicyEnvelope;
-  evaluatedById: ReadonlyMap<string, V9UpstreamEvaluatedAsset>;
-  unavailabilityRootsById: ReadonlyMap<string, readonly string[]>;
-  identity: V9ProductionScoreInput["identity"];
-  marketRank: number | null;
-  dependencySignals: readonly V9StructuralSignal[];
-}
-
-export function evaluateV9Asset({
-  asset,
-  resolved,
-  dependencyPlan,
-  envelope,
-  evaluatedById,
-  unavailabilityRootsById,
-  identity,
-  marketRank,
-  dependencySignals,
-}: V9EvaluateAssetInput): {
-  evaluatedAsset: V9EvaluatedAsset;
-  unavailabilityRoots: readonly string[];
-} {
-  const gapIndex = createV9GapIndex(asset.gaps);
+function evaluateBackingFacts(
+  asset: V9AssetFactsV3,
+  resolved: V9ResolvedDependencyInputs,
+  gapIndex: V9EvaluationGapIndex,
+  { evaluatedById, unavailabilityRootsById, envelope, identity }: Pick<
+    V9EvaluateAssetInput, "evaluatedById" | "unavailabilityRootsById" | "envelope" | "identity">,
+  hasLapsedSubject = false,
+): { backing: V9BackingResult; liquidationCapacitySelection: V9CdpLiquidationCapacitySelection | undefined } {
   const cdpReview = asset.mechanismRiskReview.review?.archetype === "cdp" ? asset.mechanismRiskReview.review : null;
   const liquidationCapacitySelection =
     asset.archetype === "cdp"
@@ -2108,7 +2091,6 @@ export function evaluateV9Asset({
         )
       : undefined;
   const inheritedStablecoinBacking = resolveInheritedStablecoinBacking(asset, resolved, evaluatedById, envelope);
-  const trackRecordMonths = conservativeTrackRecordMonths(asset.implementation.launchedAtSec, identity.asOfSec);
   const dependencyStatusGaps = gapsForV9Ids(gapIndex, asset.dependencies.status.gapIds);
   const backingAsset = {
     assetId: asset.assetId,
@@ -2147,13 +2129,98 @@ export function evaluateV9Asset({
     ...(asset.expiredReviewedAdmittedReserveScore === undefined
       ? {}
       : { admittedScoreCeiling: asset.expiredReviewedAdmittedReserveScore }),
-    trackRecordMonths,
+    trackRecordMonths: conservativeTrackRecordMonths(asset.implementation.launchedAtSec, identity.asOfSec),
     asOfSec: identity.asOfSec,
+    ...(hasLapsedSubject && { hasLapsedSubject }),
   };
   const backing =
     asset.mechanismRiskReview.review === null
       ? createUnavailableV9BackingResult(backingAsset, asset, envelope)
       : evaluateV9Backing(backingAsset, asset.mechanismRiskReview.review, envelope);
+  return { backing, liquidationCapacitySelection };
+}
+
+/**
+ * A review that lapsed for age alone never raises Backing (#2785). The published
+ * reading prices at the lower of itself and the same coin read with lapsed
+ * reviews in date, and keeps the adverse signals and the failure domains, which
+ * holders of the coin concentrate on, that the lapse would drop. A binding
+ * ceiling rewrites every scored row, as the v10.48 reserve ceiling does, so the
+ * breakdown reconciles and no capped value reads as an uncapped one.
+ */
+function capLapsedBacking(
+  published: V9BackingResult,
+  inDate: V9BackingResult,
+  evidenceRefIds: ReadonlySet<string>,
+): V9BackingResult {
+  const lostSignals = inDate.structuralReasons.filter((lost) => !published.structuralReasons.some((kept) =>
+    kept.kind === lost.kind && kept.severity === lost.severity && kept.pathKey === lost.pathKey));
+  const held = {
+    ...published,
+    failureDomains: canonicalDomains([...published.failureDomains, ...inDate.failureDomains]),
+    structuralReasons: [
+      ...published.structuralReasons,
+      ...lostSignals.map((reason) => ({ ...reason, evidenceRefIds: reason.evidenceRefIds.filter((id) => evidenceRefIds.has(id)) })),
+    ].sort((left, right) =>
+      compareText(`${left.kind}:${left.severity}:${left.pathKey}`, `${right.kind}:${right.severity}:${right.pathKey}`)),
+  };
+  if (published.score === null || inDate.score === null || inDate.score >= published.score) return held;
+  const ceiling = inDate.score;
+  return {
+    ...held,
+    score: ceiling,
+    ...(inDate.collateralizationApplications && { collateralizationApplications: inDate.collateralizationApplications }),
+    contributions: held.contributions.map((row) => row.score === null ? row : {
+      ...row, score: ceiling, weightedScore: ceiling * row.normalizedWeight, admittedScoreCeiling: ceiling,
+    }),
+  };
+}
+
+interface V9EvaluateAssetInput {
+  asset: V9AssetFactsV3;
+  resolved: V9ResolvedDependencyInputs;
+  /** One per `asset.inDateBackings` reading, in the same order. */
+  inDateResolved?: readonly V9ResolvedDependencyInputs[];
+  dependencyPlan: V9DependencyEvaluationPlan;
+  envelope: V9ValidatedPolicyEnvelope;
+  evaluatedById: ReadonlyMap<string, V9UpstreamEvaluatedAsset>;
+  unavailabilityRootsById: ReadonlyMap<string, readonly string[]>;
+  identity: V9ProductionScoreInput["identity"];
+  marketRank: number | null;
+  dependencySignals: readonly V9StructuralSignal[];
+}
+
+export function evaluateV9Asset({
+  asset,
+  resolved,
+  inDateResolved = [],
+  dependencyPlan,
+  envelope,
+  evaluatedById,
+  unavailabilityRootsById,
+  identity,
+  marketRank,
+  dependencySignals,
+}: V9EvaluateAssetInput): {
+  evaluatedAsset: V9EvaluatedAsset;
+  unavailabilityRoots: readonly string[];
+} {
+  const gapIndex = createV9GapIndex(asset.gaps);
+  const backingContext = { evaluatedById, unavailabilityRootsById, envelope, identity };
+  const trackRecordMonths = conservativeTrackRecordMonths(asset.implementation.launchedAtSec, identity.asOfSec);
+  let heldCollateral: V9ResolvedDependencyInputs["basket"][number] | undefined;
+  const inDateReadings = (asset.inDateBackings ?? []).map((facts, index) => {
+    const inputs = inDateResolved[index]!;
+    heldCollateral ??= resolveV9SingleCollateralParent(facts.dependencies.status, inputs, facts.reserveExposures);
+    const inDateAsset = { ...asset, expiredReviewedAdmittedReserveScore: undefined, ...facts };
+    return evaluateBackingFacts(inDateAsset, inputs, createV9GapIndex(inDateAsset.gaps), backingContext).backing;
+  });
+  const publishedBacking = evaluateBackingFacts(
+    asset, resolved, gapIndex, backingContext, inDateReadings.some(({ score }) => score !== null),
+  );
+  const { liquidationCapacitySelection } = publishedBacking;
+  const evidenceIds = new Set(asset.evidence.map(({ evidenceId }) => evidenceId));
+  const backing = inDateReadings.reduce((held, inDate) => capLapsedBacking(held, inDate, evidenceIds), publishedBacking.backing);
   const control = evaluateV9EconomicControl({
     facts: asset,
     ...asset.economicControlReview,
@@ -2285,8 +2352,13 @@ export function evaluateV9Asset({
   }
   // Evaluate the 6-condition immutable-vault gate against pre-dominance local Control.
   const parent = resolveV9ParentLimitInput(asset, resolved, evaluatedById, envelope, {
+    heldCollateral,
     immutableVaultContext: { control, localControlPillar: basePillars.control, asOfSec: identity.asOfSec },
   });
+  const dependencyInputs = heldCollateral && parent.wrapperParentLimit?.parentAssetId === heldCollateral.upstreamAssetId ? {
+    ...resolved,
+    basket: [...resolved.basket.filter((row) => row.upstreamAssetId !== heldCollateral!.upstreamAssetId), heldCollateral],
+  } : resolved;
   if (parent.ratingStatus === "pipeline-gap") {
     for (const pillar of ["backing", "exit"] as const) {
       basePillars[pillar] = {
@@ -2414,7 +2486,7 @@ export function evaluateV9Asset({
       exit,
       control,
       access,
-      dependencyInputs: resolved,
+      dependencyInputs,
       scoreInput: emittedScoreInput,
       trace,
       compactTrace: projectCompactV9ScoreTrace(trace),

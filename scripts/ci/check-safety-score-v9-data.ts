@@ -24,7 +24,7 @@ const LiveRatioRowsSchema = z.array(z.object({
   stablecoin_id: z.string().refine(isCanonicalStablecoinId), ratio: z.number(), ratio_type: z.enum(["integer", "real"]),
 })).min(1);
 
-/** What Backing applies at this clock: an expired overlay explains nothing and an expired haircut is skipped. */
+/** Only current reviews explain a live ratio. Backing keeps an expired haircut, but the sweep lists it for renewal. */
 function overlaysInForce(overlays: readonly SafetyScoreV9MechanismReviewOverlay[], clockSec: number) {
   return overlays.filter((overlay) => isMechanismOverlayCurrent(overlay, clockSec)).map((overlay) => {
     const measuredAt = overlay.collateralizationMeasurement?.measuredAt;

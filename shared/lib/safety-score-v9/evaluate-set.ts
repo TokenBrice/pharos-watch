@@ -30,6 +30,7 @@ import {
   createV9DependencyResolutionContext,
   distinctV9RootLiabilityIds,
   resolveV9DependencyInput,
+  resolveV9InDateDependencyInputs,
   type V9CommonModeMember,
   type V9DependencyEvaluationPlan,
   type V9DependencyPlanningAsset,
@@ -171,7 +172,23 @@ export type V9PlanningFacts = Pick<V9AssetFactsV3, "assetId" | "assetIssuerKey" 
     routes: readonly Pick<V9PlanningBridge["routes"][number], "controlKey" | "tier" | "lapsedReview">[];
   };
   dexExposureByDomain: ReadonlyMap<string, V9ConservativeShareBounds>;
+  readAfterAssetIds?: readonly string[];
 };
+
+/** Every evaluated upstream read comes from a dependency or a tracked reserve claim. */
+function upstreamAssetIds(facts: {
+  dependencies: { edges: readonly { upstreamAssetId: string }[] };
+  reserveExposures: readonly { trackedAssetId: string | null }[];
+}): string[] {
+  return [
+    ...facts.dependencies.edges.map((edge) => edge.upstreamAssetId),
+    ...facts.reserveExposures.flatMap(({ trackedAssetId }) => trackedAssetId === null ? [] : [trackedAssetId]),
+  ];
+}
+
+export function planningUpstreamAssetIds(facts: V9PlanningFacts): string[] {
+  return uniqueSorted([...upstreamAssetIds(facts), ...(facts.readAfterAssetIds ?? [])]);
+}
 
 export function projectPlanningFacts(asset: V9AssetFactsV3, envelope: V9ValidatedPolicyEnvelope): V9PlanningFacts {
   return {
@@ -197,6 +214,7 @@ export function projectPlanningFacts(asset: V9AssetFactsV3, envelope: V9Validate
       routes: asset.economicControlReview.bridge.routes.map(({ controlKey, tier, lapsedReview }) => ({ controlKey, tier, lapsedReview })),
     },
     dexExposureByDomain: summarizeDexDomainExposure(asset, envelope),
+    ...(asset.inDateBackings && { readAfterAssetIds: uniqueSorted(asset.inDateBackings.flatMap(upstreamAssetIds)) }),
   } satisfies V9PlanningFacts & V9DependencyPlanningAsset;
 }
 
@@ -1386,11 +1404,7 @@ function evaluateV9FactSetRead(
   };
   if (projection) {
     for (const asset of planningAssets) {
-      // Every evaluated upstream read comes from a dependency or a tracked reserve claim.
-      const upstreams = uniqueSorted([
-        ...asset.dependencies.edges.map((edge) => edge.upstreamAssetId),
-        ...asset.reserveExposures.flatMap((exposure) => exposure.trackedAssetId === null ? [] : [exposure.trackedAssetId]),
-      ]);
+      const upstreams = planningUpstreamAssetIds(asset);
       projection.upstreams.set(asset.assetId, upstreams);
       for (const upstreamId of upstreams) {
         projection.remainingReaders.set(upstreamId, (projection.remainingReaders.get(upstreamId) ?? 0) + 1);
@@ -1417,6 +1431,7 @@ function evaluateV9FactSetRead(
     const { evaluatedAsset, unavailabilityRoots } = evaluateV9Asset({
       asset,
       resolved,
+      inDateResolved: resolveV9InDateDependencyInputs(dependencyResolutionContext, asset, upstreamResultsById),
       dependencyPlan,
       envelope,
       evaluatedById: downstreamEvaluatedById,

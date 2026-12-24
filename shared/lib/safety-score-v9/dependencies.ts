@@ -45,6 +45,8 @@ export interface V9DependencyPlanningAsset {
     { executionScope?: V9DeploymentControlFactV2["executionScope"] | true; executionScopeContributors?: V9DeploymentControlFactV2["executionScopeContributors"] | true })[];
   peg: FailureDomainCarrier;
   supply: FailureDomainCarrier;
+  /** Assets to evaluate first without depending on them: a lapsed review read as if in date still prices them. */
+  readAfterAssetIds?: readonly string[];
 }
 
 export interface V9DependencyPathPlan {
@@ -514,7 +516,16 @@ export function buildV9DependencyEvaluationPlan(args: {
     });
   }
   const graphEdges = [...graphEdgeByPair.values()];
-  const order = orderDependencyGraphNodes(activeAssetIds, graphEdges);
+  const readAfterEdges = args.assets.flatMap((asset) => (asset.readAfterAssetIds ?? [])
+    .filter((from) => activeSet.has(from) && from !== asset.assetId)
+    .map((from): DependencyGraphEdge => ({ from, to: asset.assetId, weight: 0, type: "collateral" })));
+  let order = orderDependencyGraphNodes(activeAssetIds, [...graphEdges, ...readAfterEdges]);
+  if (readAfterEdges.length > 0) {
+    // Reading order alone must never create a cycle: drop the reads that would sit inside one.
+    const cycleByAsset = new Map(order.cyclicComponents.flatMap((members, index) => members.map((id) => [id, index] as const)));
+    order = orderDependencyGraphNodes(activeAssetIds, [...graphEdges, ...readAfterEdges.filter(({ from, to }) =>
+      !cycleByAsset.has(from) || cycleByAsset.get(from) !== cycleByAsset.get(to))]);
+  }
   const serialCycleAssetIds = serialCycleMembers(order.cyclicComponents, serialPaths);
   const serialCycleMemberSet = new Set(serialCycleAssetIds);
   const core: Omit<V9DependencyEvaluationPlan, "planDigest"> = {
@@ -610,6 +621,20 @@ function scoreForDimension(
   if (dimension === "access") return result.accessScore ?? null;
   if (dimension === "control") return result.controlScore ?? null;
   return result.oracleNavScore ?? null;
+}
+
+/** Per in-date reading, the edges the asset would still carry, resolved against the same upstream results. */
+export function resolveV9InDateDependencyInputs(
+  context: V9DependencyResolutionContext,
+  asset: V9DependencyPlanningAsset & { inDateBackings?: readonly { dependencies: V9DependencyPlanningAsset["dependencies"] }[] },
+  upstreamResults: ReadonlyMap<string, V9UpstreamResult>,
+): V9ResolvedDependencyInputs[] {
+  return (asset.inDateBackings ?? []).map(({ dependencies }) => {
+    const { paths } = selectDependencyRoles([{ ...asset, dependencies }]);
+    return resolveV9DependencyInput(
+      { ...context, pathsByAssetId: new Map([[asset.assetId, [...paths].sort(comparePath)]]) }, asset.assetId, upstreamResults,
+    );
+  });
 }
 
 export function resolveV9DependencyInput(

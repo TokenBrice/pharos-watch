@@ -352,11 +352,35 @@ export const SAFETY_SCORE_V9_MECHANISM_REVIEW_OVERLAYS_DIGEST = reviewedRegistry
   ]),
 );
 
-const MECHANISM_REVIEW_OVERLAYS = createReviewedAssetRegistry({
+/** Reviewed overlays by coin. Production always reads the reviewed registry; replays and guards may inject another reader. */
+export interface V9MechanismOverlayReader {
+  get(assetId: string): MechanismReviewOverlay | undefined;
+}
+export const MECHANISM_REVIEW_OVERLAYS: V9MechanismOverlayReader = createReviewedAssetRegistry({
   rows: mechanismEnvelope.overlays, schema: SafetyScoreV9MechanismReviewOverlaySchema, path: "mechanismReviews.overlays",
 });
 
 const DAY_SEC = 86_400;
+
+/** The same review dated the day before the clock when it lapsed for age alone; otherwise unchanged. */
+export function renewLapsedReviewDate(reviewedAt: string, maxAgeSec: number, clockSec: number): string {
+  return parseIsoDateOrUtcInstantSec(reviewedAt) + maxAgeSec <= clockSec
+    ? new Date((clockSec - DAY_SEC) * 1_000).toISOString().slice(0, 10) : reviewedAt;
+}
+
+/** Same object when neither the overlay nor a component review lapsed. */
+export function renewLapsedMechanismOverlay(overlay: MechanismReviewOverlay, clockSec: number): MechanismReviewOverlay {
+  const renew = (reviewedAt: string) => renewLapsedReviewDate(reviewedAt, MECHANISM_OVERLAY_MAX_AGE_SEC, clockSec);
+  const reviewedAt = renew(overlay.reviewedAt);
+  const components = Object.fromEntries(Object.entries(overlay.components).map(([key, component]) => {
+    const componentReviewedAt = component.review && renew(component.review.reviewedAt);
+    return [key, componentReviewedAt === component.review?.reviewedAt ? component
+      : { ...component, review: { ...component.review, reviewedAt: componentReviewedAt } }];
+  })) as MechanismReviewOverlay["components"];
+  return reviewedAt === overlay.reviewedAt &&
+    Object.entries(components).every(([key, component]) => component === overlay.components[key as keyof typeof components])
+    ? overlay : { ...overlay, reviewedAt, components };
+}
 
 /** A family label, inherited ticker, or reserve total cannot establish a holder claim. */
 export function hasAdmittedSafetyScoreV9NativeFamily(
@@ -376,8 +400,10 @@ export function hasAdmittedSafetyScoreV9NativeFamily(
 }
 
 
-function currentMechanismOverlay(assetId: string, archetype: string, clockSec: number): MechanismReviewOverlay | null {
-  const overlay = MECHANISM_REVIEW_OVERLAYS.get(assetId);
+function currentMechanismOverlay(
+  assetId: string, archetype: string, clockSec: number, overlays: V9MechanismOverlayReader,
+): MechanismReviewOverlay | null {
+  const overlay = overlays.get(assetId);
   return overlay && overlay.archetype === archetype && isMechanismOverlayCurrent(overlay, clockSec) ? overlay : null;
 }
 
@@ -385,12 +411,13 @@ export function getSafetyScoreV9MechanismReviewGapDisposition(
   assetId: string,
   archetype: string,
   clockSec: number,
+  overlays: V9MechanismOverlayReader = MECHANISM_REVIEW_OVERLAYS,
 ): {
   responsibility: "method-unsupported";
   rationale: string;
   componentKeys: string[];
 } | null {
-  const overlay = MECHANISM_REVIEW_OVERLAYS.get(assetId);
+  const overlay = overlays.get(assetId);
   if (!overlay || overlay.archetype !== archetype) return null;
   const componentKeys = Object.entries(overlay.components).filter(([, component]) => {
     const reviewedAt = component.review?.reviewedAt ?? overlay.reviewedAt;
@@ -426,8 +453,9 @@ export function getSafetyScoreV9MechanismReviewedUnavailableComponents(
   assetId: string,
   archetype: string,
   clockSec: number,
+  overlays: V9MechanismOverlayReader = MECHANISM_REVIEW_OVERLAYS,
 ): V9MechanismReviewedUnavailableComponent[] {
-  const overlay = MECHANISM_REVIEW_OVERLAYS.get(assetId);
+  const overlay = overlays.get(assetId);
   if (!overlay || overlay.archetype !== archetype ||
       parseIsoDateOrUtcInstantSec(overlay.reviewedAt) > clockSec) return [];
   // Mirrors `expandOverlayReview`: a projected profile component wins over the
@@ -455,18 +483,19 @@ export function getSafetyScoreV9MechanismOverlayEvidence(
   assetId: string,
   archetype: string,
   clockSec: number,
-  options: { history?: boolean } = {},
+  options: { history?: boolean; overlays?: V9MechanismOverlayReader } = {},
 ): {
   reviewedAt: string;
   sources: MechanismReviewOverlay["sources"];
   payload: MechanismReviewOverlay;
   maxAgeSec: number;
 } | null {
-  const historical = options.history ? MECHANISM_REVIEW_OVERLAYS.get(assetId) : null;
+  const overlays = options.overlays ?? MECHANISM_REVIEW_OVERLAYS;
+  const historical = options.history ? overlays.get(assetId) : null;
   const overlay = options.history
     ? historical && historical.archetype === archetype &&
       reviewAdmissionSec(historical.reviewedAt) <= clockSec ? historical : null
-    : currentMechanismOverlay(assetId, archetype, clockSec);
+    : currentMechanismOverlay(assetId, archetype, clockSec, overlays);
   return overlay
     ? {
         reviewedAt: overlay.reviewedAt,
@@ -482,8 +511,9 @@ export function getSafetyScoreV9MechanismComponentEvidence(
   assetId: string,
   archetype: string,
   clockSec: number,
+  overlays: V9MechanismOverlayReader = MECHANISM_REVIEW_OVERLAYS,
 ) {
-  const overlay = currentMechanismOverlay(assetId, archetype, clockSec);
+  const overlay = currentMechanismOverlay(assetId, archetype, clockSec, overlays);
   if (!overlay) return [];
   return Object.entries(overlay.components).flatMap(([componentKey, component]) => {
     if (!component.review || reviewAdmissionSec(component.review.reviewedAt) > clockSec) return [];
@@ -539,8 +569,9 @@ export function getSafetyScoreV9MechanismExitFacts(
   assetId: string,
   archetype: string,
   clockSec: number,
+  overlays: V9MechanismOverlayReader = MECHANISM_REVIEW_OVERLAYS,
 ): V9MechanismExitFactProjection[] {
-  const overlay = currentMechanismOverlay(assetId, archetype, clockSec);
+  const overlay = currentMechanismOverlay(assetId, archetype, clockSec, overlays);
   if (overlay === null) return [];
   if (overlay.archetype === "commodity-claim") {
     const component = overlay.components.physicalRedemption;
@@ -573,9 +604,10 @@ export function buildSafetyScoreV9MechanismReview(
   meta: MechanismMeta,
   archetype: string,
   recordAssuranceSource?: (source: "report" | "overlay") => void,
+  overlays: V9MechanismOverlayReader = MECHANISM_REVIEW_OVERLAYS,
 ): V9MechanismRiskReview | null {
   if (!hasAdmittedSafetyScoreV9NativeFamily(meta, archetype, fixedInput.clockSec)) return null;
-  const overlay = currentMechanismOverlay(meta.id, archetype, fixedInput.clockSec);
+  const overlay = currentMechanismOverlay(meta.id, archetype, fixedInput.clockSec, overlays);
   if (overlay) {
     const fallbackReview = buildSimpleReview(fixedInput, meta, archetype);
     const expanded = expandOverlayReview(overlay, fallbackReview, fixedInput.clockSec);

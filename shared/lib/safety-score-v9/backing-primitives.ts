@@ -109,6 +109,8 @@ export interface V9BackingAssetInput {
    * the published reserve component prices at min(fallback, this).
    */
   readonly admittedScoreCeiling?: number;
+  /** A review that lapsed for age alone proved a backing subject: absence stays priced instead of leaving the pillar out. */
+  readonly hasLapsedSubject?: boolean;
   readonly gaps: readonly V9FactGapV3[];
   readonly gapIndex?: V9GapIndex;
   readonly resolvedUpstreamExposures: readonly V9ResolvedUpstreamExposure[];

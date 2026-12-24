@@ -147,9 +147,10 @@ its source URL, evidence references, and `measuredAt` (the measurement's own
 `measuredAt` when authored, otherwise the overlay's evidence-pin `reviewedAt`
 date or exact UTC instant); it uses the existing
 `evidenceExpiry.mechanismOverlayMaxAgeSec` budget and the same admission rule as
-the overlay. An expired, undated, or unevidenced measurement is unknown and
-produces neither a haircut nor credit; a current measured ratio below one
-scales Backing and its ceiling, while ratios at or above one grant no credit.
+the overlay. An undated or unevidenced measurement is unknown and produces
+neither a haircut nor credit. An admitted ratio below one scales Backing and its
+ceiling, and keeps doing so past that budget until a newer measurement replaces
+it (#2785); ratios at or above one grant no credit.
 
 Every authored measurement requires a stable `measurementId` identifying the
 measured subject and immutable pin (for an on-chain census: asset, chain, block).
@@ -168,9 +169,8 @@ source, a rationale and `downToRatio`, the lowest ratio the reason explains.
 `npm run check:safety-score-v9-data` enforces this for recorded ratios. The weekly
 [curation sweep](./safety-score-curation-expiry-sweep.md) applies the same rule to live
 reserve ratios through `--live-ratios` and lists the coins that fail. There an expired
-overlay or measurement no longer counts, as in Backing, and unreadable ratios fail the
-sweep. MUSD (Mezo) is
-exempt until the owner decides whether the protocol's own MUSD counts as a liability (#2785).
+overlay or measurement no longer counts, so a haircut that Backing still applies is listed
+for renewal, and unreadable ratios fail the sweep.
 
 ## Process requirements
 

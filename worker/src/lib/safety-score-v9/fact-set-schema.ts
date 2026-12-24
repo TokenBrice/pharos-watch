@@ -355,6 +355,39 @@ const AssetAdmissionQuarantineSchema = z
   .strict();
 export type SafetyScoreV9AssetAdmissionQuarantine = z.infer<typeof AssetAdmissionQuarantineSchema>;
 
+const MechanismReviewGapDispositionSchema = z
+  .object({
+    responsibility: z.literal("method-unsupported"),
+    rationale: CanonicalTextSchema,
+    componentKeys: canonicalArrayBy(CanonicalTextSchema, (componentKey) => componentKey),
+  })
+  .strict();
+
+const MechanismReviewedUnavailableSchema = canonicalArrayBy(
+  z
+    .object({
+      componentKey: CanonicalTextSchema,
+      rationale: CanonicalTextSchema,
+      sourceUrl: CanonicalTextSchema,
+      reviewedAt: CanonicalTextSchema,
+      searchedSurfaces: z.array(z.string().url()).min(1),
+    })
+    .strict(),
+  (row) => row.componentKey,
+);
+
+const ExpiredReviewedReserveCompositionSchema = z.object({
+  compositionAsOfSec: z.number().int(),
+  maxAgeSec: z.number().int().positive(),
+  admittedReserveRows: ReviewedStaticReserveRowsSchema,
+  reserveClassifications: canonicalArrayBy(ReserveClassificationSchema, (row) => row.exposureKey),
+  reserveBoundFacts: canonicalArrayBy(ReserveBoundedFactSchema, (row) => row.factKey),
+  researchEvidence: canonicalArrayBy(ResearchEvidenceSchema, (evidence) => evidence.evidenceKey),
+  componentEvidence: canonicalArrayBy(ComponentEvidenceBindingSchema, (binding) => binding.componentKey),
+  /** v10.64: carried from a withdrawn book; the ceiling binds, the gap keeps its own attribution. */
+  withdrawn: z.literal(true).optional(),
+}).strict();
+
 const AssetExtensionSchema = z
   .object({
     assetId: CanonicalTextSchema,
@@ -364,30 +397,12 @@ const AssetExtensionSchema = z
     wrapperOperator: z.enum(WRAPPER_OPERATOR_VALUES).optional(),
     launchedAtSec: UnixSecondsSchema.nullable(),
     mechanismRiskReview: V9MechanismRiskReviewSchema.nullable(),
-    mechanismReviewGapDisposition: z
-      .object({
-        responsibility: z.literal("method-unsupported"),
-        rationale: CanonicalTextSchema,
-        componentKeys: canonicalArrayBy(CanonicalTextSchema, (componentKey) => componentKey),
-      })
-      .strict()
-      .optional(),
+    mechanismReviewGapDisposition: MechanismReviewGapDispositionSchema.optional(),
     // Mechanism components the reviewer adjudicated as reviewed-but-unpublished.
     // The facts stay bounded-unknown, so this changes no score; it carries the
     // adjudication to the gap message, which is the only place a reader can
     // tell a completed review from an outstanding one.
-    mechanismReviewedUnavailable: canonicalArrayBy(
-      z
-        .object({
-          componentKey: CanonicalTextSchema,
-          rationale: CanonicalTextSchema,
-          sourceUrl: CanonicalTextSchema,
-          reviewedAt: CanonicalTextSchema,
-          searchedSurfaces: z.array(z.string().url()).min(1),
-        })
-        .strict(),
-      (row) => row.componentKey,
-    ).optional(),
+    mechanismReviewedUnavailable: MechanismReviewedUnavailableSchema.optional(),
     mechanismExitFacts: canonicalArrayBy(
       MechanismExitFactOverlaySchema,
       (fact) => fact.factKey,
@@ -407,17 +422,23 @@ const AssetExtensionSchema = z
     // age budgets stretched), solely to price the ceiling on the fallback's
     // reserve component. It is set only when that admitted price is computable;
     // otherwise the asset keeps its pre-v10.48 treatment.
-    expiredReviewedReserveComposition: z.object({
-      compositionAsOfSec: z.number().int(),
-      maxAgeSec: z.number().int().positive(),
-      admittedReserveRows: ReviewedStaticReserveRowsSchema,
+    expiredReviewedReserveComposition: ExpiredReviewedReserveCompositionSchema.optional(),
+    // Present only when a mechanism review, reserve classification or reserve
+    // composition lapsed for age alone: the backing inputs read as if the lapsed
+    // reviews were in date, one reading per combination when several lapsed. They only price a ceiling on the published reading.
+    inDateBackings: z.array(z.object({
+      archetype: V9ResolvedMechanismArchetypeSchema,
+      mechanismRiskReview: V9MechanismRiskReviewSchema.nullable(),
+      mechanismReviewGapDisposition: MechanismReviewGapDispositionSchema.optional(),
+      mechanismReviewedUnavailable: MechanismReviewedUnavailableSchema.optional(),
+      dependencies: EffectiveDependenciesOverlaySchema.nullable(),
       reserveClassifications: canonicalArrayBy(ReserveClassificationSchema, (row) => row.exposureKey),
-      reserveBoundFacts: canonicalArrayBy(ReserveBoundedFactSchema, (row) => row.factKey),
+      reserveBoundFacts: canonicalArrayBy(ReserveBoundedFactSchema, (row) => row.factKey).optional(),
+      reviewedStaticReserveRows: ReviewedStaticReserveRowsSchema.nullable().optional(),
+      expiredReviewedReserveComposition: ExpiredReviewedReserveCompositionSchema.optional(),
       researchEvidence: canonicalArrayBy(ResearchEvidenceSchema, (evidence) => evidence.evidenceKey),
       componentEvidence: canonicalArrayBy(ComponentEvidenceBindingSchema, (binding) => binding.componentKey),
-      /** v10.64: carried from a withdrawn book; the ceiling binds, the gap keeps its own attribution. */
-      withdrawn: z.literal(true).optional(),
-    }).strict().optional(),
+    }).strict()).min(1).optional(),
     reserveScopeAdmissions: z.array(ReserveScopedAdmissionSchema).optional(),
     routeReviews: canonicalArrayBy(RouteReviewSchema, (row) => `${row.lane}:${row.routeId}`),
     retainedRoutes: canonicalArrayBy(
