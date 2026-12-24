@@ -113,7 +113,7 @@
     "compositionBasis": "Outside collateral valued at the protocol's own oracle prices at Ethereum block 26699904; frxUSD is counted at face value and DUSD issued by Alto itself is excluded",
     "compositionAsOf": "2026-12-24",
     "scope": "selected-slices",
-    "knownUnknownExposure": "Outside collateral of $1,410,153.00 compares with 1,725,245.13 DUSD in circulation, or 81.7%. The rest of the credit line's collateral is about 1,204,235.92 DUSD that Alto issued itself, held in the same Curve pool; it is not outside backing and is left out of the slices. The slices therefore describe what the outside collateral is made of, not full coverage of supply. The frxUSD share of the pool moves with trading in the pool. The July and October records used nominal debt per market and did not look through the credit-line pool.",
+    "knownUnknownExposure": "Outside collateral of $1,410,153.00 compares with 1,725,245.13 DUSD in circulation, or 81.7%. The rest of the credit line's collateral is about 1,204,235.92 DUSD that Alto issued itself, held in the same Curve pool by a Safe with the same owners as Alto's governance Safe. It is not outside backing and is left out of the slices. Coins the protocol holds itself need no backing, so the 81.7% is not counted as a shortfall. The slices describe what the outside collateral is made of, not full coverage of supply. The frxUSD share of the pool moves with trading in the pool. The July and October records used nominal debt per market and did not look through the credit-line pool.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
