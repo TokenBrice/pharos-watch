@@ -2275,6 +2275,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // frxUSD: burn-and-mint. The Fraxtal and Ethereum adapters hold 0 frxUSD. 3,207,965.63 (499716080);
   // 99.99% is in USDso's custodian (0xEBc8...66D9). USDso is a wrapper outside the market total, so it is counted once.
   "frxusd-frax": { missingLegs: [supplyProbeChain("somnia", { fallbackRpcUrl: "https://somnia.publicnode.com" })] },
+  // UUSD: issued separately on each chain, no bridge. Robinhood Chain 100,000,000 less 99,574,251.12 in the issuer's inventory
+  // Safe (145851574), the address DefiLlama leaves out on BNB Chain: 425,748.88. Ethereum and Base hold no supply.
+  "uusd-anything-labs": {
+    missingLegs: [supplyProbeChain("robinhood", { excludedHolders: ["0xd73ad673103c44649f40e0328b81391d34738804"] })],
+  },
   // USDm: burn-and-mint (the NTT manager holds 0 USDm on Celo) plus a local reserve minter. 142,269.25 (99615362).
   "cusd-celo": { missingLegs: [{ chain: "polygon" }] },
 };

@@ -666,7 +666,7 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://www.matrixdock.com/xaum",
     marketWide: false,
   },
-  // ADR-8(e) (#2813): a chain the provider leaves out joins three totals. A leg starts only on this clock's UTC day.
+  // ADR-8(e) (#2813): a chain the provider leaves out joins four totals. A leg starts only on this clock's UTC day.
   {
     stablecoinId: "wars-argentine-peso",
     changedAt: RELEASE_2026_12_24_CHANGED_AT,
@@ -686,6 +686,13 @@ export const SUPPLY_PERIMETER_CHANGES = [
     changedAt: RELEASE_2026_12_24_CHANGED_AT,
     chainIds: ["polygon"],
     evidenceUrl: "https://polygonscan.com/token/0xbc69212b8e4d445b2307c9d32dd68e2a4df00115",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "uusd-anything-labs",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["robinhood"],
+    evidenceUrl: "https://uusd.ai/developers",
     marketWide: false,
   },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
