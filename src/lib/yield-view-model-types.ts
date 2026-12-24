@@ -28,6 +28,7 @@ import type {
 import type {
   YieldBenchmarkMeta,
   YieldBenchmarkRegistry,
+  YieldRanking,
 } from "@shared/types/yield";
 import type { YieldWorkbenchRanking } from "@/lib/yield-row-types";
 
@@ -104,6 +105,7 @@ export type YieldViewModelRow = YieldWorkbenchRanking & {
   viewRank: number;
   rankLabel: string;
   opportunity: Exclude<YieldOpportunityFilter, "all">;
+  sourceTvlBasis?: YieldRanking["sourceTvlBasis"];
   sourceDepthLens: YieldSourceDepthLens;
   sourcePosture: YieldSourcePosture;
   cohortPercentile: YieldCohortPercentile | null;

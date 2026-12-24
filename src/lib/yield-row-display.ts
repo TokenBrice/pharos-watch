@@ -67,6 +67,7 @@ export function deriveYieldRowDisplay(
       yieldType: row.yieldType,
       sourceRole,
       sourceTvlUsd: row.sourceTvlUsd,
+      sourceTvlBasis: row.sourceTvlBasis,
     }),
     isCurrencyMismatchedBenchmark:
       getYieldBenchmarkSelectionMode(row) === "fallback-usd" && row.peg !== null && row.peg !== "USD",
@@ -77,9 +78,9 @@ function formatYieldRowLabels(row: YieldViewModelRow) {
   const grade = row.safetyGrade;
   const safetyScore = row.safetyScore;
   // A native row has no outside venue to size, so a null TVL reads "Native"
-  // instead of a dash.
+  // instead of a dash, unless the coin's own supply should have sized it.
   const tvlIsNative =
-    row.sourceTvlUsd === null && isNativeYieldSource(getYieldWorkbenchSourceRole(row), row.yieldType);
+    row.sourceTvlUsd === null && isNativeYieldSource(getYieldWorkbenchSourceRole(row), row.yieldType, row.sourceTvlBasis);
   const tvlLabel =
     row.sourceTvlUsd !== null ? formatCurrency(row.sourceTvlUsd) : tvlIsNative ? "Native" : "—";
   const apyLabel = formatPercent(row.apy30d);

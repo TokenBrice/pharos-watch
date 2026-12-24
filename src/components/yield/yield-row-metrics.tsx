@@ -335,6 +335,7 @@ export function YieldSourceDetails({
     yieldType: row.yieldType,
     sourceRole: getYieldWorkbenchSourceRole(row),
     sourceTvlUsd: row.sourceTvlUsd,
+    sourceTvlBasis: row.sourceTvlBasis,
   });
   const sourceRiskSummary = formatYieldSourceRiskSummary(row.sourceRisk);
   const selectionReason = isYieldRankingSummary(row)

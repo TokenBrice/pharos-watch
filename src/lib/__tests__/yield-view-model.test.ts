@@ -455,7 +455,7 @@ describe("buildYieldViewModel", () => {
 
   it("consolidates same-source variants under parent", () => {
     const mk = ([id, u, apy30d, sourceKey, name = id]: [string, string, number, string, string?]) =>
-      makeYieldRanking({ id, symbol: id, name, yieldSourceUrl: `https://${u}`, apy30d, provenance: makeYieldProvenance({ sourceKey }) });
+      makeYieldRanking({ id, symbol: id, name, yieldType: "governance-set", yieldSourceUrl: `https://${u}`, apy30d, provenance: makeYieldProvenance({ sourceKey }) });
     const u = prepareYieldUniverse(([
       ["zchf-frankencoin", "a.frankencoin.com", 3.5, "dl"], ["svzchf-frankencoin", "frankencoin.com", 3.5, "x", "SavingsVault"],
       ["usds-sky", "sky.money/s", 30, "linked-variant:stusds-sky:x"], ["stusds-sky", "sky.money/s", 30, "x"], ["susds-sky", "sky.money", 4, "y"],
@@ -466,6 +466,7 @@ describe("buildYieldViewModel", () => {
     ] as [string, string, number, string, string?][]).map(mk), new Set(["stusds-sky"]), new Map([["svzchf-frankencoin", [{ kind: "quarantined" }]]]));
     const all = buildYieldViewModel(u, { risk: "any" });
     expect(visibleIds(all).sort()).toEqual(["bbqusdc-steakhouse", "eurcv-societe-generale-forge", "rusd-reservoir", "steakusdc-steakhouse", "susds-sky", "syusd-aegis", "usdc-circle", "usds-sky", "witry-brix", "yusd-aegis", "zchf-frankencoin"]);
+    expect(["susds-sky", "usdc-circle"].map((id) => all.visibleRows.find((r) => r.id === id)?.sourceTvlBasis)).toEqual(["coin-supply", undefined]);
     expect(visibleIds(buildYieldViewModel(u, { risk: "any", watchlist: "only" }))).toEqual(["usds-sky"]);
     expect(all.options.currencyTabs.find((o) => o.value === "CHF")?.count).toBe(1);
     expect(visibleIds(buildYieldViewModel(u, { risk: "any", q: "SavingsVault" }))).toEqual(["zchf-frankencoin"]);

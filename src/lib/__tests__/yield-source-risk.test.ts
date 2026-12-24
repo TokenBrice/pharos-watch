@@ -123,6 +123,7 @@ describe("getYieldSourceDepthDisplay", () => {
     ["external opportunity with no venue TVL as unknown", { depthLens: "unknown" as const, yieldType: "lending-opportunity" as const, sourceRole: "external-opportunity" as const, sourceTvlUsd: null }, { lens: "unknown", phrase: "Unknown depth", isNativeUnmeasured: false }],
     ["measured depth verbatim, native or not", { depthLens: "deep" as const, yieldType: "lending-vault" as const, sourceRole: "canonical-holder" as const, sourceTvlUsd: 10_000_000 }, { lens: "deep", phrase: "Deep depth", isNativeUnmeasured: false }],
     ["native row with measured TVL but missing ratio as unknown", { depthLens: "unknown" as const, yieldType: "lending-vault" as const, sourceRole: "canonical-holder" as const, sourceTvlUsd: 10_000_000 }, { lens: "unknown", isNativeUnmeasured: false }],
+    ["coin with no published supply as unknown", { depthLens: "unknown" as const, yieldType: "rebase" as const, sourceTvlUsd: null, sourceTvlBasis: "coin-supply" as const }, { lens: "unknown" }],
   ])("reads %s", (_name, input, expected) => {
     expect(getYieldSourceDepthDisplay(input)).toMatchObject(expected);
   });

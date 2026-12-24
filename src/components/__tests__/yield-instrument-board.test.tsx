@@ -277,10 +277,13 @@ describe("YieldInstrumentBoard", () => {
     expectNoText("Depth: Unknown");
   });
 
-  it("keeps the em dash and unknown depth for an external opportunity with no venue TVL", () => {
+  it.each([
+    ["an external opportunity with no venue TVL", { yieldType: "lending-opportunity" }],
+    ["a coin with no published supply", { yieldType: "rebase", sourceTvlBasis: "coin-supply" }],
+  ])("keeps the em dash and unknown depth for %s", (_case, overrides) => {
     const row = {
       ...baseRow,
-      yieldType: "lending-opportunity",
+      ...overrides,
       sourceTvlUsd: null,
       sourceDepthLens: "unknown",
     } as YieldViewModelRow;

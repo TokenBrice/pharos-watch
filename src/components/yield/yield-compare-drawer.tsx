@@ -105,7 +105,7 @@ function formatVenueTier(row: YieldViewModelRow): string {
 /** Same native/not-applicable TVL read the board and mobile card use. */
 function formatTvlDisplay(row: YieldViewModelRow): string {
   if (row.sourceTvlUsd !== null) return formatCurrency(row.sourceTvlUsd);
-  return isNativeYieldSource(getYieldWorkbenchSourceRole(row), row.yieldType) ? "Native" : "—";
+  return isNativeYieldSource(getYieldWorkbenchSourceRole(row), row.yieldType, row.sourceTvlBasis) ? "Native" : "—";
 }
 
 function formatEvidenceQualification(row: YieldViewModelRow): string {
@@ -206,6 +206,7 @@ const COMPARE_ROW_DESCRIPTORS: readonly CompareRowDescriptor[] = [
       yieldType: row.yieldType,
       sourceRole: getYieldWorkbenchSourceRole(row),
       sourceTvlUsd: row.sourceTvlUsd,
+      sourceTvlBasis: row.sourceTvlBasis,
     }).label,
   },
   {
