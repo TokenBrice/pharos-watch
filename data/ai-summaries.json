@@ -7525,5 +7525,71 @@
         "factsAsOf": "2026-12-21"
       }
     ]
+  },
+  "usdinfra-dawn": {
+    "title": "DAWN's settlement dollar on M0",
+    "text": "USD.infra is the dollar token of DAWN, a protocol that lends to internet and computing infrastructure projects. It is a one-for-one Solana wrapper over M0's M, so holders rely on the Treasury collateral behind M. {{supplyUsd}} is outstanding. The token was first minted in February 2026 as USD.tel and renamed in September. Pharos dates its launch from September 22, 2026, when DAWN's lending vault opened; eight days earlier fewer than 2,000 tokens existed. DAWN keeps the income on that collateral, and USD.infra itself pays no yield. The yield-bearing token is sUSD.infra, a separate claim on DAWN's loan book. On December 24, 2026, the on-chain vault held enough M to cover all USD.infra. The vault program matches its published source, although an M0 multisig can replace it after a three-day delay. A DAWN multisig can freeze accounts or pause transfers after a two-day delay. Its report card grade is {{grade}}. The way out needs attention: DAWN says selling USD.infra for USDC is not a guaranteed 1:1 redemption, and the listed exchange pool is very small next to supply. DAWN also does not name the legal entity that mints the token. Holders therefore have well-documented backing but no published right to redeem at par.",
+    "updatedAt": "2026-12-24",
+    "authoredBy": "ai",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
+    "claimTokens": [
+      {
+        "token": "supplyUsd",
+        "placeholder": "{{supplyUsd}}",
+        "source": "stablecoin.circulating-usd",
+        "factsAsOf": "2026-12-24"
+      },
+      {
+        "token": "grade",
+        "placeholder": "{{grade}}",
+        "source": "report-card.grade",
+        "factsAsOf": "2026-12-24"
+      }
+    ]
+  },
+  "argt-twin": {
+    "title": "Peso token concentrated in one wallet",
+    "text": "ARGt tracks the Argentine peso and is issued by Twin Finance, a company in Uruguay. {{supplyUsd}} is in circulation, but the figure needs context: on December 24, 2026, one multisig wallet held about 98.5% of ARGt, most of it through a lending vault. The wallet's owner is not publicly named. That day ARGt traded about 6% below the official peso rate, close to the peso's rate on crypto exchanges. Twin's reserves report for September 30, 2026 lists only Argentine government securities, worth 1.09 times the tokens then in circulation. Supply has since grown to about 19.3 billion, more than the 17.4 billion pesos of reserves in that report, and Twin has published no newer one. An accountant agreed the figures to Twin's own documents without giving an audit opinion, and the report does not name the bonds or their maturities. Twin's two-of-five multisig can mint, burn, freeze and replace the token code without delay, and a single-key account can also mint on three chains. Its report card grade is {{grade}}. Approved businesses can redeem at par within five business days. Everyone else depends on a very small Curve pool. Twin's terms give no holder a claim on the reserves themselves; approved businesses have only a contractual right to redeem.",
+    "updatedAt": "2026-12-24",
+    "authoredBy": "ai",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
+    "claimTokens": [
+      {
+        "token": "supplyUsd",
+        "placeholder": "{{supplyUsd}}",
+        "source": "stablecoin.circulating-usd",
+        "factsAsOf": "2026-12-24"
+      },
+      {
+        "token": "grade",
+        "placeholder": "{{grade}}",
+        "source": "report-card.grade",
+        "factsAsOf": "2026-12-24"
+      }
+    ]
+  },
+  "roxusdcy-rockawayx": {
+    "title": "USDC lent against reinsurance and fund tokens",
+    "text": "RockawayX USDC Yield is a share in a Morpho vault on Ethereum that lends USDC and adds the interest to the share price. {{supplyUsd}} is outstanding, and RockawayX picks the markets. On December 24, 2026, about 40% of the vault was lent against OnRe's ONyc, a tokenized reinsurance product, or its Pendle principal token. Another 23% was lent against fxSAVE or its principal token, and 12% against Huma's PST. These tokens are priced from reported values rather than market trades, so a wrong value could hide a loan that lacks enough collateral. Unpaid loans lower the share price, and no insurance fund was found. Four of eight RockawayX signers can raise caps after three days, while four single-key accounts can move funds between approved markets at once. Its report card grade is {{grade}}. Ordinary withdrawals draw mainly on one ONyc market, which had about $1.0 million free that day, roughly 4% of the vault. Larger exits depend on borrowers repaying, new deposits or a 0.5% penalty to pull USDC from other markets.",
+    "updatedAt": "2026-12-24",
+    "authoredBy": "ai",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
+    "claimTokens": [
+      {
+        "token": "supplyUsd",
+        "placeholder": "{{supplyUsd}}",
+        "source": "stablecoin.circulating-usd",
+        "factsAsOf": "2026-12-24"
+      },
+      {
+        "token": "grade",
+        "placeholder": "{{grade}}",
+        "source": "report-card.grade",
+        "factsAsOf": "2026-12-24"
+      }
+    ]
   }
 }

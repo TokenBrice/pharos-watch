@@ -1,0 +1,169 @@
+{
+  "id": "roxusdcy-rockawayx",
+  "mintAuthority": {
+    "mintPath": "wrapped-or-variant-inherited",
+    "authorityPosture": "none-resolved-mint",
+    "confidence": "verified",
+    "headline": "Shares are minted only when USDC is deposited or fees accrue. Circle controls the supply of USDC itself.",
+    "summary": "The vault contract cannot be upgraded. It mints shares only for deposited USDC or for the 5% fee on interest. A RockawayX Safe can change caps, fees and allocators, but nobody can mint shares freely or create USDC.",
+    "inheritedFrom": "usdc-circle",
+    "economicCapSemantics": "bounded",
+    "reconciliation": "not-applicable",
+    "supervision": "none",
+    "upgradeability": {
+      "model": "immutable",
+      "deploymentRefs": [
+        "ethereum:0xe0181090c22579b6a217f1522cbf8c9f1f0c1965"
+      ],
+      "canChangeMintLogic": false,
+      "controlRef": "roxUSDCy vault share issuance",
+      "observedAt": "2026-12-24",
+      "observedBlock": 26699962,
+      "sources": [
+        {
+          "label": "Vault source verified on Sourcify",
+          "url": "https://sourcify.dev/server/v2/contract/1/0xe0181090c22579b6a217f1522cbf8c9f1f0c1965?fields=sources,compilation"
+        },
+        {
+          "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+          "url": "https://etherscan.io/block/26699962"
+        }
+      ]
+    },
+    "controls": [
+      {
+        "chain": "ethereum",
+        "address": "0xe0181090c22579b6a217f1522cbf8c9f1f0c1965",
+        "deploymentRefs": [
+          "ethereum:0xe0181090c22579b6a217f1522cbf8c9f1f0c1965"
+        ],
+        "label": "roxUSDCy vault share issuance",
+        "role": "wrapper",
+        "authorityType": "contract",
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "sources": [
+          {
+            "label": "Vault source verified on Sourcify",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xe0181090c22579b6a217f1522cbf8c9f1f0c1965?fields=sources,compilation"
+          },
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          }
+        ],
+        "evidence": "The verified Vault V2 source mints shares after USDC is transferred in, and mints fee shares from accrued interest. The performance fee was 5% and the management fee was zero at block 26699888. The contract is not a proxy."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xbbacdcfb9691dfa1066ab29edfcc4a73f6def918",
+        "deploymentRefs": [
+          "ethereum:0xe0181090c22579b6a217f1522cbf8c9f1f0c1965"
+        ],
+        "label": "RockawayX owner and curator Safe",
+        "role": "governor",
+        "authorityType": "safe",
+        "threshold": 4,
+        "signerCount": 8,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x76ba6426e9bbd46165de1b9c11dab271183ddc2d",
+            "0xfccdb6a3310604e2fa61b89892b5e16961667ecc",
+            "0xdd25ee88880e055c3a673408d4ebe90206bc01a8",
+            "0x62158d6d53ecb92460aee5bd9e5bbc0986e65048",
+            "0xd680500657b9c844900f092191c6737d1bc4ebfa",
+            "0x24275dceffb57e6bbade9b0110e704d36a0881fc",
+            "0x734cc4964b434fb75e2142b927eb1842a0afddf3",
+            "0xb4389ed07968f740bc3672385cbd299816f17071"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 26699888,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "none-detected",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699888,
+        "sources": [
+          {
+            "label": "RockawayX vault Safe on Ethereum",
+            "url": "https://etherscan.io/address/0xbbacdcfb9691dfa1066ab29edfcc4a73f6def918"
+          },
+          {
+            "label": "Ethereum block 26699888: vault role reads on two operators",
+            "url": "https://etherscan.io/block/26699888"
+          }
+        ],
+        "evidence": "owner() and curator() both return this Safe. It can appoint allocators with no delay. New adapters, higher market caps and fee changes take three days, and removing an adapter takes seven days. None of these powers creates shares or USDC."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x1cda83fe97a2e0a8f94a9cf32da947c23b72ba02",
+        "deploymentRefs": [
+          "ethereum:0xe0181090c22579b6a217f1522cbf8c9f1f0c1965"
+        ],
+        "label": "RockawayX allocator keys",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699888,
+        "failureDomainKeys": [
+          "eoa:ethereum:0x1cda83fe97a2e0a8f94a9cf32da947c23b72ba02",
+          "eoa:ethereum:0xbda66c6704d1170ce3479a9a53465faa2482f9e5",
+          "eoa:ethereum:0xdf758f044e3761ad52e1b96e1a468f03f565334b",
+          "eoa:ethereum:0xac851fcda514c09e36323124ec5dd8181f923a49"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum block 26699888: vault role reads on two operators",
+            "url": "https://etherscan.io/block/26699888"
+          },
+          {
+            "label": "Morpho: RockawayX USDC Yield vault",
+            "url": "https://app.morpho.org/ethereum/vault/0xE0181090c22579B6A217f1522cbf8c9f1F0C1965/rockawayx-usdc-yield"
+          }
+        ],
+        "evidence": "Four single-key accounts can move USDC between approved markets within the caps, with no delay: 0x1cda83fe97a2e0a8f94a9cf32da947c23b72ba02, 0xbda66c6704d1170ce3479a9a53465faa2482f9e5, 0xdf758f044e3761ad52e1b96e1a468f03f565334b, 0xac851fcda514c09e36323124ec5dd8181f923a49. The fixed-term adapter 0x9f1e0fade2cb50ca9d817d3a24904a2ea4b92892 is also an allocator. Allocators cannot raise caps, add adapters or mint shares."
+      }
+    ],
+    "review": {
+      "sources": [
+        {
+          "label": "Vault source verified on Sourcify",
+          "url": "https://sourcify.dev/server/v2/contract/1/0xe0181090c22579b6a217f1522cbf8c9f1f0c1965?fields=sources,compilation"
+        },
+        {
+          "label": "Lending adapter source verified on Sourcify",
+          "url": "https://sourcify.dev/server/v2/contract/1/0xce0b17e6e94c9068b760557ba11a7bb1943f5674?fields=sources,compilation"
+        },
+        {
+          "label": "RockawayX vault Safe on Ethereum",
+          "url": "https://etherscan.io/address/0xbbacdcfb9691dfa1066ab29edfcc4a73f6def918"
+        },
+        {
+          "label": "Ethereum block 26699888: vault role reads on two operators",
+          "url": "https://etherscan.io/block/26699888"
+        },
+        {
+          "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+          "url": "https://etherscan.io/block/26699962"
+        }
+      ],
+      "evidence": "Read at Ethereum blocks 26699888 and 26699962 on December 24, 2026 on two operators. Shares mint only after a USDC transfer or from accrued fees. The owner and curator Safe needs four of eight signers and has no modules or guard. Allocators are four single-key accounts and the fixed-term adapter; two smaller Safes can lower caps. Who controls the individual keys is not public.",
+      "reviewer": "Pharos roxUSDCy addition review",
+      "reviewedAt": "2026-12-24",
+      "disposition": "scoreable"
+    }
+  }
+}

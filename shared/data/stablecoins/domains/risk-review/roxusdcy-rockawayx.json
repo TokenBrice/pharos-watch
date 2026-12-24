@@ -1,0 +1,1328 @@
+{
+  "id": "roxusdcy-rockawayx",
+  "blacklistabilityReview": {
+    "reviewedStatus": "inherited",
+    "sources": [
+      {
+        "label": "Vault source verified on Sourcify",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xe0181090c22579b6a217f1522cbf8c9f1f0c1965?fields=sources,compilation"
+      },
+      {
+        "label": "Morpho: gate documentation",
+        "url": "https://docs.morpho.org/curate/concepts/gates.md"
+      },
+      {
+        "label": "Ethereum block 26699888: vault role reads on two operators",
+        "url": "https://etherscan.io/block/26699888"
+      }
+    ],
+    "evidence": "The vault has no function to freeze or seize shares. At Ethereum block 26699888 all four transfer and deposit gates were unset, and RockawayX had permanently given up the power to set them. Circle can still freeze USDC, including USDC held by the vault, the Morpho contract or a holder's withdrawal address.",
+    "reviewer": "Pharos roxUSDCy addition review",
+    "reviewedAt": "2026-12-24"
+  },
+  "bridgeRouteRisk": {
+    "tier": "single-chain-or-native",
+    "summary": "This record covers one vault contract on Ethereum. The contract has no bridge function, and no version on another chain was found.",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos roxUSDCy addition review",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "Morpho: RockawayX USDC Yield vault",
+        "url": "https://app.morpho.org/ethereum/vault/0xE0181090c22579B6A217f1522cbf8c9f1F0C1965/rockawayx-usdc-yield"
+      },
+      {
+        "label": "Vault source verified on Sourcify",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xe0181090c22579b6a217f1522cbf8c9f1f0c1965?fields=sources,compilation"
+      }
+    ],
+    "routes": [
+      {
+        "id": "ethereum:0xe0181090c22579b6a217f1522cbf8c9f1f0c1965",
+        "destinationChain": "ethereum",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0xe0181090c22579b6a217f1522cbf8c9f1f0c1965",
+        "protocol": "Morpho Vault V2",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Shares are minted on Ethereum when USDC is deposited.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "sources": [
+          {
+            "label": "Morpho: RockawayX USDC Yield vault",
+            "url": "https://app.morpho.org/ethereum/vault/0xE0181090c22579B6A217f1522cbf8c9f1F0C1965/rockawayx-usdc-yield"
+          },
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          }
+        ]
+      }
+    ]
+  },
+  "oracleRisk": {
+    "tier": "privileged-internal-pricing",
+    "role": "collateral-pricing",
+    "summary": "The vault's largest loans are priced from reported values, not market trades. ONyc uses an OnRe price with a yearly growth cap, fxSAVE uses its own net asset value, and PST uses a calculated exchange rate. RedStone supplies single feeds for three other tokens. If a reported value is wrong, loans can look safer than they are.",
+    "branchModel": "multi-branch",
+    "branchApplicability": {
+      "disposition": "branches-required",
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos roxUSDCy addition review",
+      "rationale": "The vault lends USDC in 15 Morpho markets. Each market has its own collateral, oracle and liquidation threshold, so each is a separate branch.",
+      "sources": [
+        {
+          "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+          "url": "https://etherscan.io/block/26699962"
+        },
+        {
+          "label": "Morpho: liquidation and bad debt",
+          "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+        }
+      ]
+    },
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos roxUSDCy addition review",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+        "url": "https://etherscan.io/block/26699962"
+      },
+      {
+        "label": "Lending adapter source verified on Sourcify",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xce0b17e6e94c9068b760557ba11a7bb1943f5674?fields=sources,compilation"
+      },
+      {
+        "label": "Morpho: liquidation and bad debt",
+        "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+      }
+    ],
+    "paths": [
+      {
+        "id": "share-accounting",
+        "chain": "ethereum",
+        "address": "0xe0181090c22579b6a217f1522cbf8c9f1f0c1965",
+        "pricingAuthority": "none",
+        "applicability": {
+          "disposition": "not-applicable",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos roxUSDCy addition review",
+          "confidence": "verified",
+          "rationale": "The vault computes its share price from idle USDC and the asset values its adapters report. It reads no price feed itself.",
+          "sources": [
+            {
+              "label": "Vault source verified on Sourcify",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xe0181090c22579b6a217f1522cbf8c9f1f0c1965?fields=sources,compilation"
+            },
+            {
+              "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+              "url": "https://etherscan.io/block/26699962"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-4a19d8c7",
+        "chain": "ethereum",
+        "address": "0x134ca6b8ae20a0df41b1b296fe088d56d98d9ca5",
+        "pricingAuthority": "internal-price",
+        "branchId": "market-4a19d8c7",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos roxUSDCy addition review",
+          "confidence": "verified",
+          "rationale": "Morpho reads this oracle to decide when the ONyc loan can be liquidated.",
+          "sources": [
+            {
+              "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+              "url": "https://etherscan.io/block/26699962"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-17f7ae1b",
+        "chain": "ethereum",
+        "address": "0x16931dcc888754ae780b153598376a6474de4440",
+        "pricingAuthority": "internal-price",
+        "branchId": "market-17f7ae1b",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos roxUSDCy addition review",
+          "confidence": "verified",
+          "rationale": "Morpho reads this oracle to decide when the fxSAVE loan can be liquidated.",
+          "sources": [
+            {
+              "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+              "url": "https://etherscan.io/block/26699962"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-002278ea",
+        "chain": "ethereum",
+        "address": "0xa5657b406fc4282039861c6fca64452aefec8ac0",
+        "pricingAuthority": "internal-price",
+        "branchId": "market-002278ea",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos roxUSDCy addition review",
+          "confidence": "verified",
+          "rationale": "Morpho reads this oracle to decide when the PST loan can be liquidated.",
+          "sources": [
+            {
+              "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+              "url": "https://etherscan.io/block/26699962"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-86f37ab4",
+        "chain": "ethereum",
+        "address": "0xccfce4bc744584e8745f97927fb5f347876a7cdc",
+        "pricingAuthority": "internal-price",
+        "branchId": "market-86f37ab4",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos roxUSDCy addition review",
+          "confidence": "verified",
+          "rationale": "Morpho reads this oracle to decide when the PT-fxSAVE-29APR2027 loan can be liquidated.",
+          "sources": [
+            {
+              "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+              "url": "https://etherscan.io/block/26699962"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-58b0c706",
+        "chain": "ethereum",
+        "address": "0x113efaf7836178169eb7b2de82502dfa300470f0",
+        "pricingAuthority": "external-price",
+        "branchId": "market-58b0c706",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos roxUSDCy addition review",
+          "confidence": "verified",
+          "rationale": "Morpho reads this oracle to decide when the PT-stcUSD-18MAR2027 loan can be liquidated.",
+          "sources": [
+            {
+              "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+              "url": "https://etherscan.io/block/26699962"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-ff836cc9",
+        "chain": "ethereum",
+        "address": "0xf73166adf598f4c03776d058564f6543f8184dcf",
+        "pricingAuthority": "external-price",
+        "branchId": "market-ff836cc9",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos roxUSDCy addition review",
+          "confidence": "verified",
+          "rationale": "Morpho reads this oracle to decide when the etrUSD loan can be liquidated.",
+          "sources": [
+            {
+              "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+              "url": "https://etherscan.io/block/26699962"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-975c6e8b",
+        "chain": "ethereum",
+        "address": "0x1506c98ce61ac63c8438b710c054a51c5dd9a6a4",
+        "pricingAuthority": "external-price",
+        "branchId": "market-975c6e8b",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos roxUSDCy addition review",
+          "confidence": "verified",
+          "rationale": "Morpho reads this oracle to decide when the strUSD loan can be liquidated.",
+          "sources": [
+            {
+              "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+              "url": "https://etherscan.io/block/26699962"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-77e23e2d",
+        "chain": "ethereum",
+        "address": "0x605917df4206bec853b6a9da272007b2d5d599be",
+        "pricingAuthority": "internal-price",
+        "branchId": "market-77e23e2d",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos roxUSDCy addition review",
+          "confidence": "verified",
+          "rationale": "Morpho reads this oracle to decide when the PT-ONyc-14JAN2027 loan can be liquidated.",
+          "sources": [
+            {
+              "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+              "url": "https://etherscan.io/block/26699962"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-2a0b8934",
+        "chain": "ethereum",
+        "address": "0x52ea2c12734b5bb61e1edf52bb0f01d9206493fc",
+        "pricingAuthority": "internal-price",
+        "branchId": "market-2a0b8934",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos roxUSDCy addition review",
+          "confidence": "verified",
+          "rationale": "Morpho reads this oracle to decide when the wFalconX loan can be liquidated.",
+          "sources": [
+            {
+              "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+              "url": "https://etherscan.io/block/26699962"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0c93c623",
+        "chain": "ethereum",
+        "address": "0xf9c1d6954eb6c59731cd277bc27bbc5239c67570",
+        "pricingAuthority": "internal-price",
+        "branchId": "market-0c93c623",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos roxUSDCy addition review",
+          "confidence": "verified",
+          "rationale": "Morpho reads this oracle to decide when the PT-siUSD-7JAN2027 loan can be liquidated.",
+          "sources": [
+            {
+              "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+              "url": "https://etherscan.io/block/26699962"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-ef2c308b",
+        "chain": "ethereum",
+        "address": "0x0cb1928eca8783f05a07d9ae2afb33f38bfbeb78",
+        "pricingAuthority": "internal-price",
+        "branchId": "market-ef2c308b",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos roxUSDCy addition review",
+          "confidence": "verified",
+          "rationale": "Morpho reads this oracle to decide when the mF-ONE loan can be liquidated.",
+          "sources": [
+            {
+              "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+              "url": "https://etherscan.io/block/26699962"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-bbf7ce1b",
+        "chain": "ethereum",
+        "address": "0xd2cc46b9b2d761502ef933320ecf0268ec0dfa6d",
+        "pricingAuthority": "internal-price",
+        "branchId": "market-bbf7ce1b",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos roxUSDCy addition review",
+          "confidence": "verified",
+          "rationale": "Morpho reads this oracle to decide when the siUSD loan can be liquidated.",
+          "sources": [
+            {
+              "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+              "url": "https://etherscan.io/block/26699962"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-1e9d6146",
+        "chain": "ethereum",
+        "address": "0x217d6ddcdb95112c51657f6270e8c079cfdb51f0",
+        "pricingAuthority": "internal-price",
+        "branchId": "market-1e9d6146",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos roxUSDCy addition review",
+          "confidence": "verified",
+          "rationale": "Morpho reads this oracle to decide when the PT-reUSD-10DEC2026 loan can be liquidated.",
+          "sources": [
+            {
+              "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+              "url": "https://etherscan.io/block/26699962"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-3db97ef6",
+        "chain": "ethereum",
+        "address": "0x500c08c14004dc62934be8923db02b47ba07e27f",
+        "pricingAuthority": "internal-price",
+        "branchId": "market-3db97ef6",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos roxUSDCy addition review",
+          "confidence": "verified",
+          "rationale": "Morpho reads this oracle to decide when the PT-reUSD-20MAY2027 loan can be liquidated.",
+          "sources": [
+            {
+              "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+              "url": "https://etherscan.io/block/26699962"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-f062a110",
+        "chain": "ethereum",
+        "address": "0xdb6e2e77ac10f05b9a52efe02d4c61c2770a776d",
+        "pricingAuthority": "external-price",
+        "branchId": "market-f062a110",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos roxUSDCy addition review",
+          "confidence": "verified",
+          "rationale": "Morpho reads this oracle to decide when the PT-strUSD-26NOV2026 loan can be liquidated.",
+          "sources": [
+            {
+              "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+              "url": "https://etherscan.io/block/26699962"
+            }
+          ]
+        }
+      }
+    ],
+    "branches": [
+      {
+        "id": "market-4a19d8c7",
+        "label": "ONyc / USDC",
+        "tier": "privileged-internal-pricing",
+        "summary": "37.15% of vault assets is lent against ONyc. The market oracle reads ONyc / USD (OnRe pricer, 15% APR cap).",
+        "collateralAssets": [
+          "0xad6cbfc79da040713bffb939f16927c15badc837"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "ONyc / USD (OnRe pricer, 15% APR cap)",
+            "path": "BASE_FEED_1",
+            "address": "0x4954b12ce9347cdffc8bc399c4627f5ba9208b6d",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0x4954b12ce9347cdffc8bc399c4627f5ba9208b6d"
+            ]
+          }
+        ],
+        "fallbackBehavior": "The market oracle has one fixed set of inputs. No second source was found that takes over if an input fails.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "collateralParameters": [
+          {
+            "asset": "0xad6cbfc79da040713bffb939f16927c15badc837",
+            "note": "Market 0x4a19d8c748135a53182db53d8a41e40ff2726ce5e83db65626c50e16f219d866: liquidation threshold 62.5%, fixed when the market was created."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay a loan above its threshold and take the collateral at a discount. It works only if a liquidator can sell that collateral.",
+        "backstop": "No insurance fund or committed buyer was found for this market.",
+        "shutdownOrBadDebtBehavior": "If collateral runs out, the unpaid loan is removed from the market and lenders share the loss, which lowers the vault share price.",
+        "failureDomainKeys": [
+          "contract:ethereum:0x134ca6b8ae20a0df41b1b296fe088d56d98d9ca5"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          },
+          {
+            "label": "Morpho: liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          }
+        ]
+      },
+      {
+        "id": "market-17f7ae1b",
+        "label": "fxSAVE / USDC",
+        "tier": "privileged-internal-pricing",
+        "summary": "14.87% of vault assets is lent against fxSAVE. The market oracle reads Net Asset Value in USD. At least one input reports no update time, so its age cannot be read on-chain.",
+        "collateralAssets": [
+          "0x7743e50f534a7f9f1791dde7dcd89f7783eefc39"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "Net Asset Value in USD",
+            "path": "BASE_FEED_1",
+            "address": "0x9dd65b6d956e31f4dc093372d975275986695827",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0x9dd65b6d956e31f4dc093372d975275986695827"
+            ]
+          }
+        ],
+        "fallbackBehavior": "The market oracle has one fixed set of inputs. No second source was found that takes over if an input fails.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "collateralParameters": [
+          {
+            "asset": "0x7743e50f534a7f9f1791dde7dcd89f7783eefc39",
+            "note": "Market 0x17f7ae1b52670010976b3fe41324cbb2b1eb7dd8f492e51764b2828371b86b84: liquidation threshold 91.5%, fixed when the market was created."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay a loan above its threshold and take the collateral at a discount. It works only if a liquidator can sell that collateral.",
+        "backstop": "No insurance fund or committed buyer was found for this market.",
+        "shutdownOrBadDebtBehavior": "If collateral runs out, the unpaid loan is removed from the market and lenders share the loss, which lowers the vault share price.",
+        "failureDomainKeys": [
+          "contract:ethereum:0x16931dcc888754ae780b153598376a6474de4440"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          },
+          {
+            "label": "Morpho: liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          }
+        ]
+      },
+      {
+        "id": "market-002278ea",
+        "label": "PST / USDC",
+        "tier": "privileged-internal-pricing",
+        "summary": "11.53% of vault assets is lent against PST. The market oracle reads PST-USDC Exchange Rate (Calculated).",
+        "collateralAssets": [
+          "0x22ae3d9a738471f405169af055d31c687087d4c7"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "PST-USDC Exchange Rate (Calculated)",
+            "path": "BASE_FEED_1",
+            "address": "0x4be50be32db1510240d542f77c5b36ca0d0965e6",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0x4be50be32db1510240d542f77c5b36ca0d0965e6"
+            ]
+          }
+        ],
+        "fallbackBehavior": "The market oracle has one fixed set of inputs. No second source was found that takes over if an input fails.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "collateralParameters": [
+          {
+            "asset": "0x22ae3d9a738471f405169af055d31c687087d4c7",
+            "note": "Market 0x002278ea242ec722813b4fe3c8eeaa07dbc331c731cc0b4248a1bf0771f933ea: liquidation threshold 86.0%, fixed when the market was created."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay a loan above its threshold and take the collateral at a discount. It works only if a liquidator can sell that collateral.",
+        "backstop": "No insurance fund or committed buyer was found for this market.",
+        "shutdownOrBadDebtBehavior": "If collateral runs out, the unpaid loan is removed from the market and lenders share the loss, which lowers the vault share price.",
+        "failureDomainKeys": [
+          "contract:ethereum:0xa5657b406fc4282039861c6fca64452aefec8ac0"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          },
+          {
+            "label": "Morpho: liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          }
+        ]
+      },
+      {
+        "id": "market-86f37ab4",
+        "label": "PT-fxSAVE-29APR2027 / USDC",
+        "tier": "privileged-internal-pricing",
+        "summary": "8.21% of vault assets is lent against PT-fxSAVE-29APR2027. The market oracle reads a feed with no description, Net Asset Value in USD, a constant quote of one dollar per USDC. At least one input reports no update time, so its age cannot be read on-chain.",
+        "collateralAssets": [
+          "0xc1ea9419dd1dab4dd54aa13b13a766e4de22ebc3"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "feed without a description",
+            "path": "BASE_FEED_1",
+            "address": "0xb829544a26f783e3c425c643fea41a7c3f651661",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0xb829544a26f783e3c425c643fea41a7c3f651661"
+            ]
+          },
+          {
+            "provider": "Net Asset Value in USD",
+            "path": "BASE_FEED_2",
+            "address": "0xdbfafb4166153688614df0d37610fa406d1da679",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0xdbfafb4166153688614df0d37610fa406d1da679"
+            ]
+          },
+          {
+            "provider": "Dummy feed with 12 decimals",
+            "path": "QUOTE_FEED_1",
+            "address": "0xc3866d726c204c0836e0677a31973c649888973d",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0xc3866d726c204c0836e0677a31973c649888973d"
+            ]
+          }
+        ],
+        "fallbackBehavior": "The market oracle has one fixed set of inputs. No second source was found that takes over if an input fails.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "collateralParameters": [
+          {
+            "asset": "0xc1ea9419dd1dab4dd54aa13b13a766e4de22ebc3",
+            "note": "Market 0x86f37ab4c094c768b48eab7bce8d478daf52a5c1f5be4e3abd0bdd501f02c09e: liquidation threshold 91.5%, fixed when the market was created."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay a loan above its threshold and take the collateral at a discount. It works only if a liquidator can sell that collateral.",
+        "backstop": "No insurance fund or committed buyer was found for this market.",
+        "shutdownOrBadDebtBehavior": "If collateral runs out, the unpaid loan is removed from the market and lenders share the loss, which lowers the vault share price.",
+        "failureDomainKeys": [
+          "contract:ethereum:0xccfce4bc744584e8745f97927fb5f347876a7cdc"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          },
+          {
+            "label": "Morpho: liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          }
+        ]
+      },
+      {
+        "id": "market-58b0c706",
+        "label": "PT-stcUSD-18MAR2027 / USDC",
+        "tier": "single-source-or-laggy",
+        "summary": "5.88% of vault assets is lent against PT-stcUSD-18MAR2027. The market oracle reads a feed with no description, RedStone Price Feed for cUSD_FUNDAMENTAL, USDC / USD. At least one input reports no update time, so its age cannot be read on-chain.",
+        "collateralAssets": [
+          "0x5b3f63ed08649da363a1a86bf9ac11cd2a80ad0a"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "feed without a description",
+            "path": "BASE_FEED_1",
+            "address": "0xfcfa6e78930328a705aaa671dc7ae854c4f4f5af",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0xfcfa6e78930328a705aaa671dc7ae854c4f4f5af"
+            ]
+          },
+          {
+            "provider": "RedStone Price Feed for cUSD_FUNDAMENTAL",
+            "path": "BASE_FEED_2",
+            "address": "0x9a5a3c3ed0361505cc1d4e824b3854de5724434a",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0x9a5a3c3ed0361505cc1d4e824b3854de5724434a"
+            ]
+          },
+          {
+            "provider": "USDC / USD",
+            "path": "QUOTE_FEED_1",
+            "address": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0x8fffffd4afb6115b954bd326cbe7b4ba576818f6"
+            ]
+          }
+        ],
+        "fallbackBehavior": "The market oracle has one fixed set of inputs. No second source was found that takes over if an input fails.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "collateralParameters": [
+          {
+            "asset": "0x5b3f63ed08649da363a1a86bf9ac11cd2a80ad0a",
+            "note": "Market 0x58b0c70641e969cff5ff797d9d67bf0b88d7264f9f2848a66ed2f17df9f08181: liquidation threshold 86.0%, fixed when the market was created."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay a loan above its threshold and take the collateral at a discount. It works only if a liquidator can sell that collateral.",
+        "backstop": "No insurance fund or committed buyer was found for this market.",
+        "shutdownOrBadDebtBehavior": "If collateral runs out, the unpaid loan is removed from the market and lenders share the loss, which lowers the vault share price.",
+        "failureDomainKeys": [
+          "contract:ethereum:0x113efaf7836178169eb7b2de82502dfa300470f0"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          },
+          {
+            "label": "Morpho: liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          }
+        ]
+      },
+      {
+        "id": "market-ff836cc9",
+        "label": "etrUSD / USDC",
+        "tier": "single-source-or-laggy",
+        "summary": "4.99% of vault assets is lent against etrUSD. The market oracle reads RedStone Price Feed for etrUSD_FUNDAMENTAL/USD, USDC / USD.",
+        "collateralAssets": [
+          "0x6f20ae2c98c2d34e6a57f3411f2c5af92e32592d"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "RedStone Price Feed for etrUSD_FUNDAMENTAL/USD",
+            "path": "BASE_FEED_1",
+            "address": "0x835cfff06a60a16fd1880c3b0befac9968abd659",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0x835cfff06a60a16fd1880c3b0befac9968abd659"
+            ]
+          },
+          {
+            "provider": "USDC / USD",
+            "path": "QUOTE_FEED_1",
+            "address": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0x8fffffd4afb6115b954bd326cbe7b4ba576818f6"
+            ]
+          }
+        ],
+        "fallbackBehavior": "The market oracle has one fixed set of inputs. No second source was found that takes over if an input fails.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "collateralParameters": [
+          {
+            "asset": "0x6f20ae2c98c2d34e6a57f3411f2c5af92e32592d",
+            "note": "Market 0xff836cc9796e2889ebf73b26c2de2de74b35f985bb83e9d79380deb4229e365b: liquidation threshold 86.0%, fixed when the market was created."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay a loan above its threshold and take the collateral at a discount. It works only if a liquidator can sell that collateral.",
+        "backstop": "No insurance fund or committed buyer was found for this market.",
+        "shutdownOrBadDebtBehavior": "If collateral runs out, the unpaid loan is removed from the market and lenders share the loss, which lowers the vault share price.",
+        "failureDomainKeys": [
+          "contract:ethereum:0xf73166adf598f4c03776d058564f6543f8184dcf"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          },
+          {
+            "label": "Morpho: liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          }
+        ]
+      },
+      {
+        "id": "market-975c6e8b",
+        "label": "strUSD / USDC",
+        "tier": "single-source-or-laggy",
+        "summary": "4.99% of vault assets is lent against strUSD. The market oracle reads RedStone Price Feed for strUSD_FUNDAMENTAL, USDC / USD.",
+        "collateralAssets": [
+          "0x280839980a7ed0d7717f64125fe241012e5f5815"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "RedStone Price Feed for strUSD_FUNDAMENTAL",
+            "path": "BASE_FEED_1",
+            "address": "0x7fda577c085330e69df3179a2a5867751a9d0caa",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0x7fda577c085330e69df3179a2a5867751a9d0caa"
+            ]
+          },
+          {
+            "provider": "USDC / USD",
+            "path": "QUOTE_FEED_1",
+            "address": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0x8fffffd4afb6115b954bd326cbe7b4ba576818f6"
+            ]
+          }
+        ],
+        "fallbackBehavior": "The market oracle has one fixed set of inputs. No second source was found that takes over if an input fails.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "collateralParameters": [
+          {
+            "asset": "0x280839980a7ed0d7717f64125fe241012e5f5815",
+            "note": "Market 0x975c6e8b71073a82216ae464bc44f67d71988450d2542d635d88bc78fca344b1: liquidation threshold 86.0%, fixed when the market was created."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay a loan above its threshold and take the collateral at a discount. It works only if a liquidator can sell that collateral.",
+        "backstop": "No insurance fund or committed buyer was found for this market.",
+        "shutdownOrBadDebtBehavior": "If collateral runs out, the unpaid loan is removed from the market and lenders share the loss, which lowers the vault share price.",
+        "failureDomainKeys": [
+          "contract:ethereum:0x1506c98ce61ac63c8438b710c054a51c5dd9a6a4"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          },
+          {
+            "label": "Morpho: liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          }
+        ]
+      },
+      {
+        "id": "market-77e23e2d",
+        "label": "PT-ONyc-14JAN2027 / USDC",
+        "tier": "privileged-internal-pricing",
+        "summary": "2.58% of vault assets is lent against PT-ONyc-14JAN2027. The market oracle reads a feed with no description, USDC / USD. At least one input reports no update time, so its age cannot be read on-chain.",
+        "collateralAssets": [
+          "0xcb7cfbcd9d3bf3333ebffcb04ff8a6888c348f96"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "feed without a description",
+            "path": "BASE_FEED_1",
+            "address": "0xbe464f7ac2c7517bfd31a48c556dfb3047e6fdb5",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0xbe464f7ac2c7517bfd31a48c556dfb3047e6fdb5"
+            ]
+          },
+          {
+            "provider": "USDC / USD",
+            "path": "QUOTE_FEED_1",
+            "address": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0x8fffffd4afb6115b954bd326cbe7b4ba576818f6"
+            ]
+          }
+        ],
+        "fallbackBehavior": "The market oracle has one fixed set of inputs. No second source was found that takes over if an input fails.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "collateralParameters": [
+          {
+            "asset": "0xcb7cfbcd9d3bf3333ebffcb04ff8a6888c348f96",
+            "note": "Market 0x77e23e2d31483b80c47d651d6397aac71d00635b119c129df9014bac755286c0: liquidation threshold 62.5%, fixed when the market was created."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay a loan above its threshold and take the collateral at a discount. It works only if a liquidator can sell that collateral.",
+        "backstop": "No insurance fund or committed buyer was found for this market.",
+        "shutdownOrBadDebtBehavior": "If collateral runs out, the unpaid loan is removed from the market and lenders share the loss, which lowers the vault share price.",
+        "failureDomainKeys": [
+          "contract:ethereum:0x605917df4206bec853b6a9da272007b2d5d599be"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          },
+          {
+            "label": "Morpho: liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          }
+        ]
+      },
+      {
+        "id": "market-2a0b8934",
+        "label": "wFalconX / USDC",
+        "tier": "privileged-internal-pricing",
+        "summary": "2.09% of vault assets is lent against wFalconX. The market oracle reads Idle Tranches exchange rate. At least one input reports no update time, so its age cannot be read on-chain.",
+        "collateralAssets": [
+          "0x4614f7a56a3eb83b2ff9fa4b4b9575b28fb68644"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "Idle Tranches exchange rate",
+            "path": "BASE_FEED_1",
+            "address": "0x50449b3d1f5931d568a1951ee506a9534e7f7dff",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0x50449b3d1f5931d568a1951ee506a9534e7f7dff"
+            ]
+          }
+        ],
+        "fallbackBehavior": "The market oracle has one fixed set of inputs. No second source was found that takes over if an input fails.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "collateralParameters": [
+          {
+            "asset": "0x4614f7a56a3eb83b2ff9fa4b4b9575b28fb68644",
+            "note": "Market 0x2a0b893471c785a1f0fda00df7fca578b703eef7ae7186d2429c2824b5212467: liquidation threshold 91.5%, fixed when the market was created."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay a loan above its threshold and take the collateral at a discount. It works only if a liquidator can sell that collateral.",
+        "backstop": "No insurance fund or committed buyer was found for this market.",
+        "shutdownOrBadDebtBehavior": "If collateral runs out, the unpaid loan is removed from the market and lenders share the loss, which lowers the vault share price.",
+        "failureDomainKeys": [
+          "contract:ethereum:0x52ea2c12734b5bb61e1edf52bb0f01d9206493fc"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          },
+          {
+            "label": "Morpho: liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          }
+        ]
+      },
+      {
+        "id": "market-0c93c623",
+        "label": "PT-siUSD-7JAN2027 / USDC",
+        "tier": "privileged-internal-pricing",
+        "summary": "1.12% of vault assets is lent against PT-siUSD-7JAN2027. The market oracle reads a feed with no description, Chainlink-formatted InfiniFi RT Oracle, a constant quote of one dollar per USDC. At least one input reports no update time, so its age cannot be read on-chain.",
+        "collateralAssets": [
+          "0x76543ac61ba84c6feeee76c6a918127bf0ca5fd1"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "feed without a description",
+            "path": "BASE_FEED_1",
+            "address": "0x29e00eb20ec0062890e53ee80fd87d208d447bf9",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0x29e00eb20ec0062890e53ee80fd87d208d447bf9"
+            ]
+          },
+          {
+            "provider": "Chainlink-formatted InfiniFi RT Oracle",
+            "path": "BASE_FEED_2",
+            "address": "0xf81aa28a4f68124683afada81e8ebbf6e2867067",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0xf81aa28a4f68124683afada81e8ebbf6e2867067"
+            ]
+          },
+          {
+            "provider": "Dummy feed with 12 decimals",
+            "path": "QUOTE_FEED_1",
+            "address": "0xc3866d726c204c0836e0677a31973c649888973d",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0xc3866d726c204c0836e0677a31973c649888973d"
+            ]
+          }
+        ],
+        "fallbackBehavior": "The market oracle has one fixed set of inputs. No second source was found that takes over if an input fails.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "collateralParameters": [
+          {
+            "asset": "0x76543ac61ba84c6feeee76c6a918127bf0ca5fd1",
+            "note": "Market 0x0c93c623fd2a78a2ffa36b019f74c400c3f3d81fcb22851c88e0c96e510f9689: liquidation threshold 86.0%, fixed when the market was created."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay a loan above its threshold and take the collateral at a discount. It works only if a liquidator can sell that collateral.",
+        "backstop": "No insurance fund or committed buyer was found for this market.",
+        "shutdownOrBadDebtBehavior": "If collateral runs out, the unpaid loan is removed from the market and lenders share the loss, which lowers the vault share price.",
+        "failureDomainKeys": [
+          "contract:ethereum:0xf9c1d6954eb6c59731cd277bc27bbc5239c67570"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          },
+          {
+            "label": "Morpho: liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          }
+        ]
+      },
+      {
+        "id": "market-ef2c308b",
+        "label": "mF-ONE / USDC",
+        "tier": "privileged-internal-pricing",
+        "summary": "1.11% of vault assets is lent against mF-ONE. The market oracle reads mF-ONE/USD Discounted.",
+        "collateralAssets": [
+          "0x238a700ed6165261cf8b2e544ba797bc11e466ba"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "mF-ONE/USD Discounted",
+            "path": "BASE_FEED_1",
+            "address": "0x4386307a07c4de7ba11b4f4ec3e1f37bbe95dc99",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0x4386307a07c4de7ba11b4f4ec3e1f37bbe95dc99"
+            ]
+          }
+        ],
+        "fallbackBehavior": "The market oracle has one fixed set of inputs. No second source was found that takes over if an input fails.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "collateralParameters": [
+          {
+            "asset": "0x238a700ed6165261cf8b2e544ba797bc11e466ba",
+            "note": "Market 0xef2c308b5abecf5c8750a1aa82b47c558005feb7a03f4f8e1ad682d71ac8d0ba: liquidation threshold 91.5%, fixed when the market was created."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay a loan above its threshold and take the collateral at a discount. It works only if a liquidator can sell that collateral.",
+        "backstop": "No insurance fund or committed buyer was found for this market.",
+        "shutdownOrBadDebtBehavior": "If collateral runs out, the unpaid loan is removed from the market and lenders share the loss, which lowers the vault share price.",
+        "failureDomainKeys": [
+          "contract:ethereum:0x0cb1928eca8783f05a07d9ae2afb33f38bfbeb78"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          },
+          {
+            "label": "Morpho: liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          }
+        ]
+      },
+      {
+        "id": "market-bbf7ce1b",
+        "label": "siUSD / USDC",
+        "tier": "privileged-internal-pricing",
+        "summary": "0.92% of vault assets is lent against siUSD. The market oracle reads siUSD, Chainlink-formatted InfiniFi RT Oracle, a constant quote of one dollar per USDC.",
+        "collateralAssets": [
+          "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "siUSD",
+            "path": "BASE_VAULT",
+            "address": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0xdbdc1ef57537e34680b898e1febd3d68c7389bcb"
+            ]
+          },
+          {
+            "provider": "Chainlink-formatted InfiniFi RT Oracle",
+            "path": "BASE_FEED_1",
+            "address": "0xf81aa28a4f68124683afada81e8ebbf6e2867067",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0xf81aa28a4f68124683afada81e8ebbf6e2867067"
+            ]
+          },
+          {
+            "provider": "Dummy feed with 12 decimals",
+            "path": "QUOTE_FEED_1",
+            "address": "0xc3866d726c204c0836e0677a31973c649888973d",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0xc3866d726c204c0836e0677a31973c649888973d"
+            ]
+          }
+        ],
+        "fallbackBehavior": "The market oracle has one fixed set of inputs. No second source was found that takes over if an input fails.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "collateralParameters": [
+          {
+            "asset": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+            "note": "Market 0xbbf7ce1b40d32d3e3048f5cf27eeaa6de8cb27b80194690aab191a63381d8c99: liquidation threshold 91.5%, fixed when the market was created."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay a loan above its threshold and take the collateral at a discount. It works only if a liquidator can sell that collateral.",
+        "backstop": "No insurance fund or committed buyer was found for this market.",
+        "shutdownOrBadDebtBehavior": "If collateral runs out, the unpaid loan is removed from the market and lenders share the loss, which lowers the vault share price.",
+        "failureDomainKeys": [
+          "contract:ethereum:0xd2cc46b9b2d761502ef933320ecf0268ec0dfa6d"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          },
+          {
+            "label": "Morpho: liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          }
+        ]
+      },
+      {
+        "id": "market-1e9d6146",
+        "label": "PT-reUSD-10DEC2026 / USDC",
+        "tier": "privileged-internal-pricing",
+        "summary": "0.47% of vault assets is lent against PT-reUSD-10DEC2026. The market oracle reads Ojo PT Feed Pendle Chainlink-compatible Oracle.",
+        "collateralAssets": [
+          "0xecfafdc7741323a945a163ed068b5a3c43483957"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "Ojo PT Feed Pendle Chainlink-compatible Oracle",
+            "path": "BASE_FEED_1",
+            "address": "0x77ee147391eac11c92817e771860ff4aad265d89",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0x77ee147391eac11c92817e771860ff4aad265d89"
+            ]
+          }
+        ],
+        "fallbackBehavior": "The market oracle has one fixed set of inputs. No second source was found that takes over if an input fails.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "collateralParameters": [
+          {
+            "asset": "0xecfafdc7741323a945a163ed068b5a3c43483957",
+            "note": "Market 0x1e9d614631a7df0ec07fb05b2c8cb2491575fd1a63a33bf187a6afb295a4fc64: liquidation threshold 91.5%, fixed when the market was created."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay a loan above its threshold and take the collateral at a discount. It works only if a liquidator can sell that collateral.",
+        "backstop": "No insurance fund or committed buyer was found for this market.",
+        "shutdownOrBadDebtBehavior": "If collateral runs out, the unpaid loan is removed from the market and lenders share the loss, which lowers the vault share price.",
+        "failureDomainKeys": [
+          "contract:ethereum:0x217d6ddcdb95112c51657f6270e8c079cfdb51f0"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          },
+          {
+            "label": "Morpho: liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          }
+        ]
+      },
+      {
+        "id": "market-3db97ef6",
+        "label": "PT-reUSD-20MAY2027 / USDC",
+        "tier": "privileged-internal-pricing",
+        "summary": "0.34% of vault assets is lent against PT-reUSD-20MAY2027. The market oracle reads Ojo PT Feed Pendle Chainlink-compatible Oracle.",
+        "collateralAssets": [
+          "0x5fa2b8e778eefc416811cd13322fac6eb36f29e0"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "Ojo PT Feed Pendle Chainlink-compatible Oracle",
+            "path": "BASE_FEED_1",
+            "address": "0xcc84c47214fa4e0945b1c467dcb6b0b144f5e329",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0xcc84c47214fa4e0945b1c467dcb6b0b144f5e329"
+            ]
+          }
+        ],
+        "fallbackBehavior": "The market oracle has one fixed set of inputs. No second source was found that takes over if an input fails.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "collateralParameters": [
+          {
+            "asset": "0x5fa2b8e778eefc416811cd13322fac6eb36f29e0",
+            "note": "Market 0x3db97ef6275e32389d0b6fb5d342e8c1d04b6bd867d99cb8bdcef177a8dc5b3b: liquidation threshold 91.5%, fixed when the market was created."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay a loan above its threshold and take the collateral at a discount. It works only if a liquidator can sell that collateral.",
+        "backstop": "No insurance fund or committed buyer was found for this market.",
+        "shutdownOrBadDebtBehavior": "If collateral runs out, the unpaid loan is removed from the market and lenders share the loss, which lowers the vault share price.",
+        "failureDomainKeys": [
+          "contract:ethereum:0x500c08c14004dc62934be8923db02b47ba07e27f"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          },
+          {
+            "label": "Morpho: liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          }
+        ]
+      },
+      {
+        "id": "market-f062a110",
+        "label": "PT-strUSD-26NOV2026 / USDC",
+        "tier": "single-source-or-laggy",
+        "summary": "Less than 0.01% of vault assets is lent against PT-strUSD-26NOV2026. The market oracle reads a feed with no description, RedStone Price Feed for trUSD_FUNDAMENTAL, USDC / USD. At least one input reports no update time, so its age cannot be read on-chain.",
+        "collateralAssets": [
+          "0x74299580811e1c3c1a2831db079ba0a8f513998f"
+        ],
+        "chains": [
+          "ethereum"
+        ],
+        "feeds": [
+          {
+            "provider": "feed without a description",
+            "path": "BASE_FEED_1",
+            "address": "0xcb8c6585bd593a4b7d91bfcc85ff1dcfa04a640b",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0xcb8c6585bd593a4b7d91bfcc85ff1dcfa04a640b"
+            ]
+          },
+          {
+            "provider": "RedStone Price Feed for trUSD_FUNDAMENTAL",
+            "path": "BASE_FEED_2",
+            "address": "0x33c6f75916db4267e52209a8e6b270b22d983b53",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0x33c6f75916db4267e52209a8e6b270b22d983b53"
+            ]
+          },
+          {
+            "provider": "USDC / USD",
+            "path": "QUOTE_FEED_1",
+            "address": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+            "chain": "ethereum",
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699962,
+            "failureDomainKeys": [
+              "feed:ethereum:0x8fffffd4afb6115b954bd326cbe7b4ba576818f6"
+            ]
+          }
+        ],
+        "fallbackBehavior": "The market oracle has one fixed set of inputs. No second source was found that takes over if an input fails.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699962,
+        "collateralParameters": [
+          {
+            "asset": "0x74299580811e1c3c1a2831db079ba0a8f513998f",
+            "note": "Market 0xf062a110320da27e0e7e7d9e1bdf458dd51e2d2089e55f63ff9fd54f415ce35d: liquidation threshold 86.0%, fixed when the market was created."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay a loan above its threshold and take the collateral at a discount. It works only if a liquidator can sell that collateral.",
+        "backstop": "No insurance fund or committed buyer was found for this market.",
+        "shutdownOrBadDebtBehavior": "If collateral runs out, the unpaid loan is removed from the market and lenders share the loss, which lowers the vault share price.",
+        "failureDomainKeys": [
+          "contract:ethereum:0xdb6e2e77ac10f05b9a52efe02d4c61c2770a776d"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+            "url": "https://etherscan.io/block/26699962"
+          },
+          {
+            "label": "Morpho: liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -401,6 +401,37 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       "Fee re-review 2026-10-09: the additional-fees API documentation discloses bank/amount-dependent charges and uses a conflicting exact-IDR-250,000,000 boundary. Its sample payment-gateway amount is not a live quote. IDR 35,000 bounds only the published base tariff for one of the named bank rails; no complete bank/e-wallet schedule or single-payout guarantee is established, so feeBpsMax remains absent.",
     ],
   },
+  "argt-twin": {
+    ...issuerBase,
+    ...documentedBoundSupplyFull("2026-12-24"),
+    reviewedAt: "2026-12-24",
+    unresolvedOutputAssetKeys: ["fiat:ARS"],
+    unresolvedOutputDisposition: "reviewed-external",
+    holderEligibility: "verified-customer",
+    settlementModel: "days",
+    costModel: undisclosedReviewedFee(
+      "Twin's terms redeem ARGt at par less fees that it tells each customer before the order. No fee schedule is public",
+    ),
+    v9RouteReviewTerms: {
+      scoringDisposition: "bounded-terms-gap",
+      missingScoringFields: ["capacity", "settlement", "cost"],
+      rationale:
+        "The terms promise par redemption to approved businesses within five business days, but Twin can extend or suspend it and sets minimums and fees privately. They give no size limit or total cost, and payment is normally in stablecoins Twin chooses.",
+      reviewedAt: "2026-12-24",
+      docs: [
+        sourceRef("Twin Stablecoins terms of service, updated November 10, 2026", "https://cdn.twin.finance/docs/Twin_Stablecoins-Terms_of_Service-11-26.pdf", ["route", "access", "settlement", "fees"]),
+      ],
+    },
+    docs: [
+      sourceRef("Twin Stablecoins terms of service, updated November 10, 2026", "https://cdn.twin.finance/docs/Twin_Stablecoins-Terms_of_Service-11-26.pdf", ["route", "access", "settlement", "fees"]),
+      sourceRef("Twin: mint and redeem", "https://docs.twin.finance/en/stablecoins/mint-redeem", ["route", "access", "fees"]),
+      sourceRef("Twin reserves report for September 30, 2026", "https://cdn.twin.finance/Proof%20of%20Reserves/stablecoins/PoR-260930-en.pdf", ["capacity"]),
+    ],
+    notes: [
+      "Only businesses that pass Twin's onboarding can redeem. Individuals and retail holders cannot become customers.",
+      "Twin normally pays in stablecoins and may offer pesos or another currency. It pays within five business days of a complete request, and can extend that for reviews, bank closures or force majeure.",
+    ],
+  },
   "mxnb-juno": {
     ...issuerBase,
     ...reviewedIssuerApiExpansionSupplyFull,

@@ -1,0 +1,187 @@
+{
+  "id": "argt-twin",
+  "mintAuthority": {
+    "mintPath": "issuer-direct-mint",
+    "authorityPosture": "unbounded-reconciled",
+    "confidence": "verified",
+    "headline": "Twin's two-of-five multisig and, on three chains, a single-key account can mint ARGt without an on-chain limit.",
+    "summary": "Twin's two-of-five Safe administers ARGt on all five chains. It can mint, burn from any address, grant roles and replace the token code, with no delay. A single-key account added in December 2026 can also mint and burn on Arbitrum, Base and Polygon. LayerZero adapters mint and burn for transfers between chains. No contract checks reserves before minting. Twin compares supply with reserves in quarterly reports.",
+    "upgradeability": {
+      "model": "beacon",
+      "deploymentRefs": [
+        "arbitrum:0x59863989d080b22476db95656d0c3cc18be92214",
+        "base:0xf016413834e6d1a14f3d628b11d6ef725a6bdbdd",
+        "polygon:0x50464be58912745447e24eb3bbdedcee10d3e056",
+        "avalanche:0x2e4e93eca2e16e4989b894e188b7f7fc0175703b",
+        "ethereum:0x59863989d080b22476db95656d0c3cc18be92214"
+      ],
+      "proxyAddresses": [
+        "0x59863989d080b22476db95656d0c3cc18be92214",
+        "0xf016413834e6d1a14f3d628b11d6ef725a6bdbdd",
+        "0x50464be58912745447e24eb3bbdedcee10d3e056",
+        "0x2e4e93eca2e16e4989b894e188b7f7fc0175703b"
+      ],
+      "implementationAddresses": [
+        "0xd9eff713da2f9d3785b5187a2f4a5c4a1ef0718e",
+        "0xa92426af5c8a9edf335fabc55716965dc9e08f32"
+      ],
+      "adminAddresses": [
+        "0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64"
+      ],
+      "canChangeMintLogic": true,
+      "delaySec": 0,
+      "controlRef": "Twin admin Safe",
+      "observedAt": "2026-12-24",
+      "observedBlock": 536264955,
+      "sources": [
+        {
+          "label": "TwinToken verified source on Arbitrum",
+          "url": "https://sourcify.dev/server/v2/contract/42161/0xd9eff713da2f9d3785b5187a2f4a5c4a1ef0718e?fields=sources,compilation"
+        },
+        {
+          "label": "Twin admin Safe on Arbitrum",
+          "url": "https://arbiscan.io/address/0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64"
+        },
+        {
+          "label": "Arbitrum public RPC reads at blocks 536264955 and 536265839 (2026-12-24)",
+          "url": "https://arb1.arbitrum.io/rpc"
+        }
+      ]
+    },
+    "controls": [
+      {
+        "chain": "multichain",
+        "address": "0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64",
+        "deploymentRefs": [
+          "arbitrum:0x59863989d080b22476db95656d0c3cc18be92214",
+          "base:0xf016413834e6d1a14f3d628b11d6ef725a6bdbdd",
+          "polygon:0x50464be58912745447e24eb3bbdedcee10d3e056",
+          "avalanche:0x2e4e93eca2e16e4989b894e188b7f7fc0175703b",
+          "ethereum:0x59863989d080b22476db95656d0c3cc18be92214"
+        ],
+        "label": "Twin admin Safe",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 5,
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Can mint any amount, burn from any address, grant or remove roles, and replace the token code through the beacon. There is no supply cap or delay.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 536264955,
+        "sources": [
+          {
+            "label": "Twin admin Safe on Arbitrum",
+            "url": "https://arbiscan.io/address/0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64"
+          },
+          {
+            "label": "TwinToken verified source on Arbitrum",
+            "url": "https://sourcify.dev/server/v2/contract/42161/0xd9eff713da2f9d3785b5187a2f4a5c4a1ef0718e?fields=sources,compilation"
+          },
+          {
+            "label": "ARGt token on Arbitrum",
+            "url": "https://arbiscan.io/token/0x59863989d080b22476db95656d0c3cc18be92214"
+          },
+          {
+            "label": "ARGt token on Base",
+            "url": "https://basescan.org/token/0xf016413834e6d1a14f3d628b11d6ef725a6bdbdd"
+          },
+          {
+            "label": "ARGt token on Polygon",
+            "url": "https://polygonscan.com/token/0x50464be58912745447e24eb3bbdedcee10d3e056"
+          },
+          {
+            "label": "ARGt token on Avalanche",
+            "url": "https://snowtrace.io/token/0x2e4e93eca2e16e4989b894e188b7f7fc0175703b"
+          },
+          {
+            "label": "ARGt token on Ethereum",
+            "url": "https://etherscan.io/token/0x59863989d080b22476db95656d0c3cc18be92214"
+          }
+        ],
+        "evidence": "At Arbitrum block 536264955, Base block 74600448, Polygon block 99603290, Avalanche block 103969421, Ethereum block 26699832 (2026-12-24, 11:07 UTC), hasRole returned true for DEFAULT_ADMIN_ROLE and MINTER_BURNER_ROLE for 0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64, and owner() of the token beacon returned the same address. It is a Safe with threshold 2, five owners, no modules and no guard on each chain. All role events on Arbitrum since deployment were read: the deployer key's roles were revoked in May 2026.",
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x0312b2e199eac7308ffc81aba5ed94fe340fbc32",
+            "0x976d1296d2779f160134e1a4d4ed9cadff6c7340",
+            "0xed035cce3315f65a0c08fdb67b9f8ea9a326c3f5",
+            "0x7b17479e5a570930ec67b42c9d7601b3abb871b6",
+            "0xae4d41df51d47c359177fc25d06f55c5cd7b94ae"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 536264955,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        }
+      },
+      {
+        "chain": "multichain",
+        "address": "0x20d58706d6b946be40094c9e9e3b7197b30e7c5e",
+        "deploymentRefs": [
+          "arbitrum:0x59863989d080b22476db95656d0c3cc18be92214",
+          "base:0xf016413834e6d1a14f3d628b11d6ef725a6bdbdd",
+          "polygon:0x50464be58912745447e24eb3bbdedcee10d3e056"
+        ],
+        "label": "Twin single-key minter",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Can mint any amount and burn from any address on Arbitrum, Base and Polygon. It cannot grant roles or change the token code.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 536264955,
+        "sources": [
+          {
+            "label": "Twin single-key minter on Arbitrum",
+            "url": "https://arbiscan.io/address/0x20d58706d6b946be40094c9e9e3b7197b30e7c5e"
+          },
+          {
+            "label": "TwinToken verified source on Arbitrum",
+            "url": "https://sourcify.dev/server/v2/contract/42161/0xd9eff713da2f9d3785b5187a2f4a5c4a1ef0718e?fields=sources,compilation"
+          },
+          {
+            "label": "Arbitrum public RPC reads at blocks 536264955 and 536265839 (2026-12-24)",
+            "url": "https://arb1.arbitrum.io/rpc"
+          }
+        ],
+        "evidence": "hasRole(MINTER_BURNER_ROLE) returned true for 0x20d58706d6b946be40094c9e9e3b7197b30e7c5e at Arbitrum block 536264955, Base block 74600448 and Polygon block 99603290 (2026-12-24), and false on Avalanche and Ethereum. The address has no code. The Safe granted the role on Arbitrum at block 530160736 (2026-12-04). It has since minted small amounts there, the largest 17,420 ARGt."
+      }
+    ],
+    "economicCapSemantics": "unbounded",
+    "reconciliation": "periodic",
+    "supervision": "attestation-only",
+    "review": {
+      "sources": [
+        {
+          "label": "TwinToken verified source on Arbitrum",
+          "url": "https://sourcify.dev/server/v2/contract/42161/0xd9eff713da2f9d3785b5187a2f4a5c4a1ef0718e?fields=sources,compilation"
+        },
+        {
+          "label": "Twin admin Safe on Arbitrum",
+          "url": "https://arbiscan.io/address/0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64"
+        },
+        {
+          "label": "Twin reserves report for September 30, 2026, with accountant procedures report signed October 10",
+          "url": "https://cdn.twin.finance/Proof%20of%20Reserves/stablecoins/PoR-260930-en.pdf"
+        },
+        {
+          "label": "Twin Stablecoins terms of service, updated November 10, 2026",
+          "url": "https://cdn.twin.finance/docs/Twin_Stablecoins-Terms_of_Service-11-26.pdf"
+        },
+        {
+          "label": "Twin: contract addresses",
+          "url": "https://docs.twin.finance/en/stablecoins/contracts"
+        }
+      ],
+      "evidence": "The verified TwinToken source lets any MINTER_BURNER_ROLE holder mint to or burn from any address, with no cap and no reserve check. Summing every Arbitrum mint and burn since deployment gives 19,229,346,035.98 ARGt, equal to totalSupply() at block 536264955. Supply on the other chains was 36,145,518.66 on Base, 19,483.58 on Polygon, 8,665 on Avalanche and 7 on Ethereum. The September 30, 2026 report compares supply with reserves under agreed-upon procedures and gives no assurance opinion. No financial supervisor of the issuer was found in its terms.",
+      "reviewer": "Pharos ARGt addition review",
+      "reviewedAt": "2026-12-24",
+      "disposition": "scoreable"
+    }
+  }
+}

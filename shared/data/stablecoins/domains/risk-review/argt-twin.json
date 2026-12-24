@@ -1,0 +1,320 @@
+{
+  "id": "argt-twin",
+  "blacklistabilityReview": {
+    "reviewedStatus": true,
+    "sources": [
+      {
+        "label": "TwinToken verified source on Arbitrum",
+        "url": "https://sourcify.dev/server/v2/contract/42161/0xd9eff713da2f9d3785b5187a2f4a5c4a1ef0718e?fields=sources,compilation"
+      },
+      {
+        "label": "Twin Stablecoins terms of service, updated November 10, 2026",
+        "url": "https://cdn.twin.finance/docs/Twin_Stablecoins-Terms_of_Service-11-26.pdf"
+      },
+      {
+        "label": "Twin admin Safe on Arbitrum",
+        "url": "https://arbiscan.io/address/0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64"
+      }
+    ],
+    "evidence": "The verified TwinToken source blocks transfers to and from any address set by disallow(address) and stops all transfers through togglePause(). At Arbitrum block 536264955 (2026-12-24) Twin's Safe 0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64 held DISALLOW_ROLE and CIRCUIT_BREAKER_ROLE, and paused() returned false on all five chains. Section 4.5 of the terms allows Twin to block addresses. This records the power, not a past freeze.",
+    "reviewer": "Pharos ARGt addition review",
+    "reviewedAt": "2026-12-24"
+  },
+  "bridgeRouteRisk": {
+    "tier": "external-validated-network",
+    "summary": "Twin issues ARGt directly on Arbitrum, Base, Polygon, Avalanche and Ethereum. Transfers between chains burn on one side and mint on the other through LayerZero. Every message needs approval from three verifiers: LayerZero Labs, Google and BitGo. Twin's two-of-five Safe owns the adapters and can change the verifiers without delay.",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos ARGt addition review",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "Twin: cross-chain transfers",
+        "url": "https://docs.twin.finance/en/stablecoins/bridge"
+      },
+      {
+        "label": "Twin: contract addresses",
+        "url": "https://docs.twin.finance/en/stablecoins/contracts"
+      },
+      {
+        "label": "LayerZero verifier address registry",
+        "url": "https://metadata.layerzero-api.com/v1/metadata/dvns"
+      },
+      {
+        "label": "TwinToken verified source on Arbitrum",
+        "url": "https://sourcify.dev/server/v2/contract/42161/0xd9eff713da2f9d3785b5187a2f4a5c4a1ef0718e?fields=sources,compilation"
+      }
+    ],
+    "routes": [
+      {
+        "id": "arbitrum:0x59863989d080b22476db95656d0c3cc18be92214",
+        "destinationChain": "arbitrum",
+        "canonicalChain": "arbitrum",
+        "contractAddress": "0x59863989d080b22476db95656d0c3cc18be92214",
+        "protocol": "Twin native issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Twin lists this as an official Arbitrum contract, and its Safe can mint here directly. Supply was 19,229,346,035.98 ARGt at block 536264955. LayerZero adapter 0x4821fbf47b261f0d52ba0f941cf67b8648f82691 also holds the mint and burn role.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 536264955,
+        "sources": [
+          {
+            "label": "Twin: contract addresses",
+            "url": "https://docs.twin.finance/en/stablecoins/contracts"
+          },
+          {
+            "label": "ARGt token on Arbitrum",
+            "url": "https://arbiscan.io/token/0x59863989d080b22476db95656d0c3cc18be92214"
+          }
+        ]
+      },
+      {
+        "id": "base:0xf016413834e6d1a14f3d628b11d6ef725a6bdbdd",
+        "destinationChain": "base",
+        "canonicalChain": "base",
+        "contractAddress": "0xf016413834e6d1a14f3d628b11d6ef725a6bdbdd",
+        "protocol": "Twin native issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Twin lists this as an official Base contract, and its Safe can mint here directly. Supply was 36,145,518.66 ARGt at block 74600448. LayerZero adapter 0xe80af1d12426db4394b147e04f179a38e7c5dfe7 also holds the mint and burn role.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 74600448,
+        "sources": [
+          {
+            "label": "Twin: contract addresses",
+            "url": "https://docs.twin.finance/en/stablecoins/contracts"
+          },
+          {
+            "label": "ARGt token on Base",
+            "url": "https://basescan.org/token/0xf016413834e6d1a14f3d628b11d6ef725a6bdbdd"
+          }
+        ]
+      },
+      {
+        "id": "polygon:0x50464be58912745447e24eb3bbdedcee10d3e056",
+        "destinationChain": "polygon",
+        "canonicalChain": "polygon",
+        "contractAddress": "0x50464be58912745447e24eb3bbdedcee10d3e056",
+        "protocol": "Twin native issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Twin lists this as an official Polygon contract, and its Safe can mint here directly. Supply was 19,483.58 ARGt at block 99603290. LayerZero adapter 0xd70ad085684b2a9f4b5d54d7bdb2eca37a273216 also holds the mint and burn role.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 99603290,
+        "sources": [
+          {
+            "label": "Twin: contract addresses",
+            "url": "https://docs.twin.finance/en/stablecoins/contracts"
+          },
+          {
+            "label": "ARGt token on Polygon",
+            "url": "https://polygonscan.com/token/0x50464be58912745447e24eb3bbdedcee10d3e056"
+          }
+        ]
+      },
+      {
+        "id": "avalanche:0x2e4e93eca2e16e4989b894e188b7f7fc0175703b",
+        "destinationChain": "avalanche",
+        "canonicalChain": "avalanche",
+        "contractAddress": "0x2e4e93eca2e16e4989b894e188b7f7fc0175703b",
+        "protocol": "Twin native issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Twin lists this as an official Avalanche contract, and its Safe can mint here directly. Supply was 8,665 ARGt at block 103969421. LayerZero adapter 0x4821fbf47b261f0d52ba0f941cf67b8648f82691 also holds the mint and burn role.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 103969421,
+        "sources": [
+          {
+            "label": "Twin: contract addresses",
+            "url": "https://docs.twin.finance/en/stablecoins/contracts"
+          },
+          {
+            "label": "ARGt token on Avalanche",
+            "url": "https://snowtrace.io/token/0x2e4e93eca2e16e4989b894e188b7f7fc0175703b"
+          }
+        ]
+      },
+      {
+        "id": "ethereum:0x59863989d080b22476db95656d0c3cc18be92214",
+        "destinationChain": "ethereum",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x59863989d080b22476db95656d0c3cc18be92214",
+        "protocol": "Twin native issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Twin lists this as an official Ethereum contract, and its Safe can mint here directly. Supply was 7 ARGt at block 26699832. LayerZero adapter 0x5eaa8760c3290eb78a2be5e33b6696be42e47dd9 also holds the mint and burn role.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699832,
+        "sources": [
+          {
+            "label": "Twin: contract addresses",
+            "url": "https://docs.twin.finance/en/stablecoins/contracts"
+          },
+          {
+            "label": "ARGt token on Ethereum",
+            "url": "https://etherscan.io/token/0x59863989d080b22476db95656d0c3cc18be92214"
+          }
+        ]
+      }
+    ],
+    "nativeExternalTransferReviews": [
+      {
+        "id": "argt-layerzero-oft-rail",
+        "routeRefs": [
+          "arbitrum:0x59863989d080b22476db95656d0c3cc18be92214",
+          "base:0xf016413834e6d1a14f3d628b11d6ef725a6bdbdd",
+          "polygon:0x50464be58912745447e24eb3bbdedcee10d3e056",
+          "avalanche:0x2e4e93eca2e16e4989b894e188b7f7fc0175703b",
+          "ethereum:0x59863989d080b22476db95656d0c3cc18be92214"
+        ],
+        "tier": "external-validated-network",
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos ARGt addition review",
+        "rationale": "Read on 2026-12-24: each chain's adapter names the local ARGt token, is owned by Twin's Safe 0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64, and is paired with the adapters on the other four chains in both directions. Every inbound route requires three of three verifiers. The LayerZero registry names them as LayerZero Labs, Google and BitGo, all outside the issuer. This records how transfers are verified, not an amount limit.",
+        "sources": [
+          {
+            "label": "Twin: cross-chain transfers",
+            "url": "https://docs.twin.finance/en/stablecoins/bridge"
+          },
+          {
+            "label": "LayerZero verifier address registry",
+            "url": "https://metadata.layerzero-api.com/v1/metadata/dvns"
+          }
+        ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "argt-layerzero-adapters",
+        "label": "Twin LayerZero adapters for ARGt",
+        "routeRefs": [
+          "arbitrum:0x59863989d080b22476db95656d0c3cc18be92214",
+          "base:0xf016413834e6d1a14f3d628b11d6ef725a6bdbdd",
+          "polygon:0x50464be58912745447e24eb3bbdedcee10d3e056",
+          "avalanche:0x2e4e93eca2e16e4989b894e188b7f7fc0175703b",
+          "ethereum:0x59863989d080b22476db95656d0c3cc18be92214"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config",
+          "admin"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64",
+        "failureDomainKeys": [
+          "contract:arbitrum:0x4821fbf47b261f0d52ba0f941cf67b8648f82691",
+          "contract:base:0xe80af1d12426db4394b147e04f179a38e7c5dfe7",
+          "contract:polygon:0xd70ad085684b2a9f4b5d54d7bdb2eca37a273216",
+          "contract:avalanche:0x4821fbf47b261f0d52ba0f941cf67b8648f82691",
+          "contract:ethereum:0x5eaa8760c3290eb78a2be5e33b6696be42e47dd9",
+          "safe:arbitrum:0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64",
+          "protocol:layerzero-oft",
+          "protocol:layerzero-dvns"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 5,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "observedAt": "2026-12-24",
+        "observedBlock": 536264955,
+        "sources": [
+          {
+            "label": "Twin: cross-chain transfers",
+            "url": "https://docs.twin.finance/en/stablecoins/bridge"
+          },
+          {
+            "label": "LayerZero verifier address registry",
+            "url": "https://metadata.layerzero-api.com/v1/metadata/dvns"
+          },
+          {
+            "label": "Twin admin Safe on Arbitrum",
+            "url": "https://arbiscan.io/address/0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64"
+          }
+        ],
+        "routeChecks": {
+          "trustedPeerOrRemote": "All 20 directed adapter pairs point to the official adapter on the other chain.",
+          "pausersAdminsUpgraders": "Twin's two-of-five Safe is owner and LayerZero delegate of all five adapters, with no delay.",
+          "attestorQuorum": "Three of three required verifiers on every inbound route: LayerZero Labs, Google and BitGo."
+        },
+        "evidence": "owner() and the LayerZero delegate of each adapter returned 0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64 on 2026-12-24. MINTER_BURNER_ROLE was held by the adapter on each chain at Arbitrum block 536264955, Base block 74600448, Polygon block 99603290, Avalanche block 103969421, Ethereum block 26699832.",
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x0312b2e199eac7308ffc81aba5ed94fe340fbc32",
+            "0x976d1296d2779f160134e1a4d4ed9cadff6c7340",
+            "0xed035cce3315f65a0c08fdb67b9f8ea9a326c3f5",
+            "0x7b17479e5a570930ec67b42c9d7601b3abb871b6",
+            "0xae4d41df51d47c359177fc25d06f55c5cd7b94ae"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 536264955,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        }
+      }
+    ]
+  },
+  "oracleRisk": {
+    "tier": "oracleless",
+    "summary": "ARGt has no price feed. Twin mints and redeems at one peso per token, and the verified token code mints an amount set by a role holder. There is no borrower collateral, liquidation or share price in the token. How Twin values the government securities behind it is a reserve question.",
+    "role": "coin-price-feed",
+    "branchModel": "single-path",
+    "branchApplicability": {
+      "disposition": "not-applicable",
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos ARGt addition review",
+      "rationale": "Twin's terms set issuance and redemption at one peso per ARGt for approved customers, and the verified TwinToken code mints the amount passed by a role holder. No borrower position, liquidation branch or share price reads a feed.",
+      "sources": [
+        {
+          "label": "Twin Stablecoins terms of service, updated November 10, 2026",
+          "url": "https://cdn.twin.finance/docs/Twin_Stablecoins-Terms_of_Service-11-26.pdf"
+        },
+        {
+          "label": "TwinToken verified source on Arbitrum",
+          "url": "https://sourcify.dev/server/v2/contract/42161/0xd9eff713da2f9d3785b5187a2f4a5c4a1ef0718e?fields=sources,compilation"
+        }
+      ]
+    },
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos ARGt addition review",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "Twin Stablecoins terms of service, updated November 10, 2026",
+        "url": "https://cdn.twin.finance/docs/Twin_Stablecoins-Terms_of_Service-11-26.pdf"
+      },
+      {
+        "label": "TwinToken verified source on Arbitrum",
+        "url": "https://sourcify.dev/server/v2/contract/42161/0xd9eff713da2f9d3785b5187a2f4a5c4a1ef0718e?fields=sources,compilation"
+      }
+    ]
+  }
+}

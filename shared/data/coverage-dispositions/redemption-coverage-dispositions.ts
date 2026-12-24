@@ -78,6 +78,22 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     reviewedDate: "2026-12-07",
     allowedRouteFamilyIfProven: null,
   },
+  {
+    id: "usdinfra-dawn",
+    disposition: "defer",
+    reasonCode: "secondary-market-only",
+    blocker: "DAWN states that selling USD.infra for USDC, in its app or on an exchange, is not a guaranteed 1:1 redemption because the price is set when the order fills.",
+    rationale: "The verified M0 extension source limits unwrapping to M to approved authorities. DAWN's vault terms publish no USD.infra redemption right, fee, limit or settlement time, and the KYC redemption route they describe is for sUSD.infra.",
+    evidenceNeeded: "Published USD.infra redemption terms naming who can redeem, the payout asset, fees, timing and capacity.",
+    evidenceUrls: [
+      "https://docs.infrastructure.finance/usd.infra-vault/core-primitives-usd.infra-and-susd.infra",
+      "https://infrastructure.finance/USD.infra-terms-and-disclosures",
+      "https://github.com/m0-platform/solana-m-extensions/blob/f5bfdf4d85c21b0f0accc91f840b44f3e5e87722/programs/m_ext/src/instructions/unwrap.rs",
+    ],
+    reviewer: "Pharos USD.infra addition review",
+    reviewedDate: "2026-12-24",
+    allowedRouteFamilyIfProven: null,
+  },
   reviewedOn("2026-10-07", {
     id: "usdx-axis",
     disposition: "defer",

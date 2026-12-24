@@ -1,0 +1,85 @@
+{
+  "id": "usdinfra-dawn",
+  "reserves": [
+    {
+      "name": "M0 M held in the USD.infra extension vault",
+      "pct": 100,
+      "risk": "low",
+      "coinId": "m-m0",
+      "depType": "wrapper",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "M0 permissioned issuers through the USD.infra extension",
+      "riskFactors": [
+        "counterparty",
+        "custody",
+        "liquidity",
+        "smart-contract"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "m0-solana-wrapper:m-vault"
+    }
+  ],
+  "reserveReview": {
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos USD.infra addition review",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "Solana public RPC reads at finalized slots 485370770 to 485371987 (2026-12-24), repeated on a second operator",
+        "url": "https://solana-rpc.publicnode.com"
+      },
+      {
+        "label": "M0 Solana extension source at the verified commit",
+        "url": "https://github.com/m0-platform/solana-m-extensions/tree/f5bfdf4d85c21b0f0accc91f840b44f3e5e87722/programs/m_ext/src/instructions"
+      },
+      {
+        "label": "OtterSec verified-build status for the USD.infra extension program",
+        "url": "https://verify.osec.io/status/mextzNVPUbLbvyBwqBqnC5J1SSwjDLjjR4yppf6EBzc"
+      },
+      {
+        "label": "USD.infra vault terms and disclosures",
+        "url": "https://infrastructure.finance/USD.infra-terms-and-disclosures"
+      },
+      {
+        "label": "DAWN: supported networks",
+        "url": "https://docs.infrastructure.finance/usd.infra-vault/networks"
+      }
+    ],
+    "rationale": "USD.infra is an M0 extension, not a separate Treasury portfolio. The extension account G7dEeYfaTpJy39FtYkFjQVkCXiFEcvfAtr2zCAJppbpL of program mextzNVPUbLbvyBwqBqnC5J1SSwjDLjjR4yppf6EBzc binds mint dawn7ZUF7h7anFuEsDdAU1Y3HYwikwqNMAENZsQJdNL to M mint mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH. Its vault 3rtUvF3XSMPTLw1pPLgeanfCu4T9YML8Vm1nMRRHagWd held 77,960,547.189811 M units at finalized slot 485370772 (2026-12-24T10:49:14Z). At the M multiplier 1.104698176766 that is 86,122,874 M against 86,102,227.175496 USD.infra. DAWN's vault terms say USD.infra is issued on M0 with backing that includes short-duration U.S. Treasuries. The Treasuries behind M are reviewed on the M entry. The 58,752.42 USD.infra on Base are matched by the same amount locked in the Solana pool and are already inside the Solana supply.",
+    "compositionBasis": "On-chain extension account, M vault balance, M multiplier and USD.infra supply, read on two RPC operators, with the verified extension source",
+    "compositionAsOf": "2026-12-24",
+    "scope": "full-composition",
+    "knownUnknownExposure": "The direct reserve is M in full. The issuer allocation, custodians and legal protections behind M are reviewed on the M entry.",
+    "knownUnknownExposurePct": 0
+  },
+  "custodyProfile": {
+    "providers": [
+      {
+        "name": "USD.infra extension vault on Solana",
+        "role": "other"
+      },
+      {
+        "name": "M0 issuers and collateral custodians, not named by DAWN",
+        "role": "custodian"
+      }
+    ],
+    "segregation": "unknown",
+    "bankruptcyRemoteness": "unknown",
+    "rehypothecation": "unknown",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos USD.infra addition review",
+    "confidence": "probable",
+    "sources": [
+      {
+        "label": "USD.infra vault terms and disclosures",
+        "url": "https://infrastructure.finance/USD.infra-terms-and-disclosures"
+      },
+      {
+        "label": "DAWN: proof of reserves",
+        "url": "https://docs.infrastructure.finance/usd.infra-vault/proof-of-reserves"
+      }
+    ],
+    "uncertainty": "DAWN says a unit called DAWN Mint / TokenCo handles USD.infra minting but gives no legal name or country. Its documents do not name the custodians behind M or state what USD.infra holders could claim if an issuer failed. The vault itself is on-chain.",
+    "knownUnknownExposurePct": 100
+  }
+}

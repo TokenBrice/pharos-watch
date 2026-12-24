@@ -1,0 +1,290 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 892,
+      "reviewId": "argt-twin-listing-arbitrum-20261224",
+      "assetId": "argt-twin",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x59863989d080b22476db95656d0c3cc18be92214",
+        "controlId": "argt-layerzero-adapters"
+      },
+      "reviewedAt": "2026-12-24T11:33:37Z",
+      "reviewer": "Pharos ARGt addition review",
+      "windowStartSec": 1778630400,
+      "windowEndSec": 1798111966,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9db6b058f0fda02677ede139",
+        "surface:997ddea252d1f16171699aab",
+        "surface:21af931b536366ac1b9cf3c9"
+      ],
+      "sourcesRefs": [
+        "source:2ee5645473349dbdf82e5a66",
+        "source:31f76f9943b951a5ddf1fef9",
+        "source:bb538c743e4eb3d1dcea6a8a",
+        "source:f357f68b054d9872c62d6a5f"
+      ]
+    },
+    {
+      "_order": 893,
+      "reviewId": "argt-twin-listing-base-20261224",
+      "assetId": "argt-twin",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xf016413834e6d1a14f3d628b11d6ef725a6bdbdd",
+        "controlId": "argt-layerzero-adapters"
+      },
+      "reviewedAt": "2026-12-24T11:33:37Z",
+      "reviewer": "Pharos ARGt addition review",
+      "windowStartSec": 1778630400,
+      "windowEndSec": 1798111828,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9db6b058f0fda02677ede139",
+        "surface:997ddea252d1f16171699aab",
+        "surface:e7b6fa62277352bd4b7a3a5e"
+      ],
+      "sourcesRefs": [
+        "source:2ee5645473349dbdf82e5a66",
+        "source:9c43a4179eb2dce8a5adc2cf",
+        "source:bb538c743e4eb3d1dcea6a8a",
+        "source:f357f68b054d9872c62d6a5f"
+      ]
+    },
+    {
+      "_order": 894,
+      "reviewId": "argt-twin-listing-polygon-20261224",
+      "assetId": "argt-twin",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x50464be58912745447e24eb3bbdedcee10d3e056",
+        "controlId": "argt-layerzero-adapters"
+      },
+      "reviewedAt": "2026-12-24T11:33:37Z",
+      "reviewer": "Pharos ARGt addition review",
+      "windowStartSec": 1778630400,
+      "windowEndSec": 1798111824,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9db6b058f0fda02677ede139",
+        "surface:997ddea252d1f16171699aab",
+        "surface:f7454b834248c80a80e91d1d"
+      ],
+      "sourcesRefs": [
+        "source:2ee5645473349dbdf82e5a66",
+        "source:620e687964672454bba2439c",
+        "source:bb538c743e4eb3d1dcea6a8a",
+        "source:f357f68b054d9872c62d6a5f"
+      ]
+    },
+    {
+      "_order": 895,
+      "reviewId": "argt-twin-listing-avalanche-20261224",
+      "assetId": "argt-twin",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0x2e4e93eca2e16e4989b894e188b7f7fc0175703b",
+        "controlId": "argt-layerzero-adapters"
+      },
+      "reviewedAt": "2026-12-24T11:33:37Z",
+      "reviewer": "Pharos ARGt addition review",
+      "windowStartSec": 1778630400,
+      "windowEndSec": 1798111818,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9db6b058f0fda02677ede139",
+        "surface:997ddea252d1f16171699aab",
+        "surface:6bd1a96b6f1d586c0a4a70f6"
+      ],
+      "sourcesRefs": [
+        "source:2ee5645473349dbdf82e5a66",
+        "source:f913d543d7d83f9e9b862322",
+        "source:bb538c743e4eb3d1dcea6a8a",
+        "source:f357f68b054d9872c62d6a5f"
+      ]
+    },
+    {
+      "_order": 896,
+      "reviewId": "argt-twin-listing-ethereum-20261224",
+      "assetId": "argt-twin",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x59863989d080b22476db95656d0c3cc18be92214",
+        "controlId": "argt-layerzero-adapters"
+      },
+      "reviewedAt": "2026-12-24T11:33:37Z",
+      "reviewer": "Pharos ARGt addition review",
+      "windowStartSec": 1778630400,
+      "windowEndSec": 1798111727,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9db6b058f0fda02677ede139",
+        "surface:997ddea252d1f16171699aab",
+        "surface:cd1bb6974bd3caf42b030aa5"
+      ],
+      "sourcesRefs": [
+        "source:2ee5645473349dbdf82e5a66",
+        "source:678408b6a7221a4bc09391b8",
+        "source:bb538c743e4eb3d1dcea6a8a",
+        "source:f357f68b054d9872c62d6a5f"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 4953,
+      "id": "source:2ee5645473349dbdf82e5a66",
+      "value": {
+        "label": "DefiLlama hacks list, searched for Twin, ARGt, BitGo and LayerZero",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-24T11:24:03Z",
+        "location": "Full JSON response, 1,441 rows, case-insensitive text search",
+        "excerpt": "Twin 0, ARGt 0, BitGo 0, LayerZero 7 (GriffinAI, Stake DAO Yield twice, Kelp, The Sandbox, CyberConnect, ApeChain Bridge)."
+      }
+    },
+    {
+      "_order": 4954,
+      "id": "source:f357f68b054d9872c62d6a5f",
+      "value": {
+        "label": "Twin Journal listing",
+        "url": "https://twin.finance/blog",
+        "observedAt": "2026-12-24T11:24:05Z",
+        "location": "Article titles and dates",
+        "excerpt": "Latest post dated December 22, 2026; no incident notice."
+      }
+    },
+    {
+      "_order": 4955,
+      "id": "source:31f76f9943b951a5ddf1fef9",
+      "value": {
+        "label": "ARGt token and LayerZero adapter state on arbitrum",
+        "url": "https://arb1.arbitrum.io/rpc",
+        "observedAt": "2026-12-24T11:32:46Z",
+        "location": "eth_call paused(), owner() and totalSupply() at block 536270407",
+        "excerpt": "paused()=false; owner()=0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64; supply 19,229,346,035.976826 ARGt."
+      }
+    },
+    {
+      "_order": 4956,
+      "id": "source:9c43a4179eb2dce8a5adc2cf",
+      "value": {
+        "label": "ARGt token and LayerZero adapter state on base",
+        "url": "https://mainnet.base.org",
+        "observedAt": "2026-12-24T11:30:28Z",
+        "location": "eth_call paused(), owner() and totalSupply() at block 74607266",
+        "excerpt": "paused()=false; owner()=0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64; supply 36,145,518.656912 ARGt."
+      }
+    },
+    {
+      "_order": 4957,
+      "id": "source:620e687964672454bba2439c",
+      "value": {
+        "label": "ARGt token and LayerZero adapter state on polygon",
+        "url": "https://polygon.drpc.org",
+        "observedAt": "2026-12-24T11:30:24Z",
+        "location": "eth_call paused(), owner() and totalSupply() at block 99604197",
+        "excerpt": "paused()=false; owner()=0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64; supply 19,483.577119 ARGt."
+      }
+    },
+    {
+      "_order": 4958,
+      "id": "source:f913d543d7d83f9e9b862322",
+      "value": {
+        "label": "ARGt token and LayerZero adapter state on avalanche",
+        "url": "https://avalanche-c-chain-rpc.publicnode.com",
+        "observedAt": "2026-12-24T11:30:18Z",
+        "location": "eth_call paused(), owner() and totalSupply() at block 103970845",
+        "excerpt": "paused()=false; owner()=0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64; supply 8,665 ARGt."
+      }
+    },
+    {
+      "_order": 4959,
+      "id": "source:678408b6a7221a4bc09391b8",
+      "value": {
+        "label": "ARGt token and LayerZero adapter state on ethereum",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-12-24T11:28:47Z",
+        "location": "eth_call paused(), owner() and totalSupply() at block 26699940",
+        "excerpt": "paused()=false; owner()=0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64; supply 7 ARGt."
+      }
+    },
+    {
+      "_order": 4960,
+      "id": "source:bb538c743e4eb3d1dcea6a8a",
+      "value": {
+        "label": "LayerZero message records matched to ARGt burn and mint logs",
+        "url": "https://scan.layerzero-api.com/v1/messages",
+        "observedAt": "2026-12-24T11:26:56Z",
+        "location": "Message records for 32 receipts and 20 sends of the Arbitrum adapter 0x4821fbf47b261f0d52ba0f941cf67b8648f82691",
+        "excerpt": "Every message identifier and amount matches the burn or mint log in the transaction on the other chain."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2656,
+      "id": "surface:9db6b058f0fda02677ede139",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://twin.finance/blog",
+        "finding": "Read the Twin Journal listing on 2026-12-24. Posts run through December 22, 2026 and none reports an ARGt mint, bridge, key or pause incident."
+      }
+    },
+    {
+      "_order": 2657,
+      "id": "surface:997ddea252d1f16171699aab",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Searched all 1,441 rows of DefiLlama's hacks list on 2026-12-24. No row names Twin, ARGt or BitGo. Seven rows mention LayerZero and all concern other projects. The November 21, 2026 CyberConnect row reports a compromised route verifier without naming it."
+      }
+    },
+    {
+      "_order": 2658,
+      "id": "surface:21af931b536366ac1b9cf3c9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arb1.arbitrum.io/rpc",
+        "finding": "At arbitrum block 536270407 (2026-12-24T11:32:46Z, hash 0x8d4ee648995554f0d18c2f1877782f2ce46a650fd050d75a4dad0ce6e5ea9537) paused() on token 0x59863989d080b22476db95656d0c3cc18be92214 was false, adapter 0x4821fbf47b261f0d52ba0f941cf67b8648f82691 was owned by 0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64 and supply was 19,229,346,035.976826 ARGt. All 32 adapter mints on Arbitrum up to block 536264955 match an equal burn on Base or Polygon by message identifier."
+      }
+    },
+    {
+      "_order": 2659,
+      "id": "surface:e7b6fa62277352bd4b7a3a5e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.base.org",
+        "finding": "At base block 74607266 (2026-12-24T11:30:28Z, hash 0x1348d62a642470e88ad9d334e361b1bd943e0976061e9fdb1b3b531478af09ed) paused() on token 0xf016413834e6d1a14f3d628b11d6ef725a6bdbdd was false, adapter 0xe80af1d12426db4394b147e04f179a38e7c5dfe7 was owned by 0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64 and supply was 36,145,518.656912 ARGt. All 12 transfers sent from Arbitrum to Base up to Arbitrum block 536264955 match an equal mint on Base."
+      }
+    },
+    {
+      "_order": 2660,
+      "id": "surface:f7454b834248c80a80e91d1d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.drpc.org",
+        "finding": "At polygon block 99604197 (2026-12-24T11:30:24Z, hash 0x35466fba110262946340a2186a6d3da6012a7e440c09e17c49414374fa8c870c) paused() on token 0x50464be58912745447e24eb3bbdedcee10d3e056 was false, adapter 0xd70ad085684b2a9f4b5d54d7bdb2eca37a273216 was owned by 0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64 and supply was 19,483.577119 ARGt. All 6 transfers sent from Arbitrum to Polygon up to Arbitrum block 536264955 match an equal mint on Polygon."
+      }
+    },
+    {
+      "_order": 2661,
+      "id": "surface:6bd1a96b6f1d586c0a4a70f6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://avalanche-c-chain-rpc.publicnode.com",
+        "finding": "At avalanche block 103970845 (2026-12-24T11:30:18Z, hash 0xa50ee08820e2f9651b74dbe83a0a4e52cfa872954fb9fcb60b6eeb6264898363) paused() on token 0x2e4e93eca2e16e4989b894e188b7f7fc0175703b was false, adapter 0x4821fbf47b261f0d52ba0f941cf67b8648f82691 was owned by 0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64 and supply was 8,665 ARGt. Both transfers sent from Arbitrum to Avalanche up to Arbitrum block 536264955 match an equal mint on Avalanche."
+      }
+    },
+    {
+      "_order": 2662,
+      "id": "surface:cd1bb6974bd3caf42b030aa5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "finding": "At ethereum block 26699940 (2026-12-24T11:28:47Z, hash 0xed8ff244b0d2076e39911bb486b311a7dff9eeabd57e7c62e7130df59c3fe6eb) paused() on token 0x59863989d080b22476db95656d0c3cc18be92214 was false, adapter 0x5eaa8760c3290eb78a2be5e33b6696be42e47dd9 was owned by 0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64 and supply was 7 ARGt. Arbitrum sent no transfer to Ethereum up to Arbitrum block 536264955."
+      }
+    }
+  ]
+}

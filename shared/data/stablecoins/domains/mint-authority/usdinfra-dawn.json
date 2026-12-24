@@ -1,0 +1,173 @@
+{
+  "id": "usdinfra-dawn",
+  "mintAuthority": {
+    "mintPath": "wrapped-or-variant-inherited",
+    "inheritedFrom": "m-m0",
+    "authorityPosture": "unbounded-reconciled",
+    "confidence": "verified",
+    "headline": "USD.infra mints only against deposited M; an M0 three-of-five multisig can replace the mint program after a three-day delay.",
+    "summary": "USD.infra takes its base issuance from M0's M. Its Solana extension program, whose deployed code matches published source, mints only after an approved wrapper moves an equal value of M into the vault. DAWN's multisig chooses the wrappers and can mint the vault's surplus M income as new USD.infra. M0's upgrade multisig can replace the program after a three-day delay, so the limit is not permanent.",
+    "upgradeability": {
+      "model": "custom",
+      "deploymentRefs": [
+        "solana:dawn7ZUF7h7anFuEsDdAU1Y3HYwikwqNMAENZsQJdNL"
+      ],
+      "proxyAddresses": [
+        "mextzNVPUbLbvyBwqBqnC5J1SSwjDLjjR4yppf6EBzc"
+      ],
+      "implementationAddresses": [
+        "BrRGYVKUPyGVGKTdGP8ToSz8h6wpLu1kwQcuSC6Pt9KL"
+      ],
+      "adminAddresses": [
+        "HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB"
+      ],
+      "canChangeMintLogic": true,
+      "delaySec": 259200,
+      "controlRef": "USD.infra extension program upgrade authority",
+      "observedAt": "2026-12-24",
+      "observedBlock": 485371764,
+      "sources": [
+        {
+          "label": "Solana public RPC reads at finalized slots 485370770 to 485371987 (2026-12-24), repeated on a second operator",
+          "url": "https://solana-rpc.publicnode.com"
+        },
+        {
+          "label": "OtterSec verified-build status for the USD.infra extension program",
+          "url": "https://verify.osec.io/status/mextzNVPUbLbvyBwqBqnC5J1SSwjDLjjR4yppf6EBzc"
+        }
+      ]
+    },
+    "controls": [
+      {
+        "chain": "solana",
+        "address": "Am4facCvkQkHjwSArPX8Jqxs1ss14XMoC8JkTV3BDG95",
+        "deploymentRefs": [
+          "solana:dawn7ZUF7h7anFuEsDdAU1Y3HYwikwqNMAENZsQJdNL"
+        ],
+        "label": "USD.infra extension mint authority (program account)",
+        "role": "wrapper",
+        "authorityType": "contract",
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The program signs mints with this account only inside wrap, after an equal value of M reaches the vault, or inside a fee claim limited to surplus M.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 485370772,
+        "sources": [
+          {
+            "label": "Solana public RPC reads at finalized slots 485370770 to 485371987 (2026-12-24), repeated on a second operator",
+            "url": "https://solana-rpc.publicnode.com"
+          },
+          {
+            "label": "OtterSec verified-build status for the USD.infra extension program",
+            "url": "https://verify.osec.io/status/mextzNVPUbLbvyBwqBqnC5J1SSwjDLjjR4yppf6EBzc"
+          },
+          {
+            "label": "M0 Solana extension source at the verified commit",
+            "url": "https://github.com/m0-platform/solana-m-extensions/tree/f5bfdf4d85c21b0f0accc91f840b44f3e5e87722/programs/m_ext/src/instructions"
+          },
+          {
+            "label": "USD.infra wrap transaction, December 24, 2026",
+            "url": "https://solscan.io/tx/4z2N8kaGgDwK2evrQhJn6REE8KdYXnxwJJD15XE8mBe7gXZnPZFWU7hKPCKQJQq4r8NcGEWtL2tNrCp1refFCb6C"
+          }
+        ],
+        "evidence": "At finalized slot 485370379, Token-2022 mint dawn7ZUF7h7anFuEsDdAU1Y3HYwikwqNMAENZsQJdNL named Am4facCvkQkHjwSArPX8Jqxs1ss14XMoC8JkTV3BDG95 as mint authority with supply 86,102,227.175496. It is the \"mint_authority\" program address of mextzNVPUbLbvyBwqBqnC5J1SSwjDLjjR4yppf6EBzc. Transaction 4z2N8kaG... at slot 485367769 moved 905,224 raw M units into the vault and minted 1.000000 USD.infra through this account. OtterSec reports the deployed program matches m0-platform/solana-m-extensions commit f5bfdf4d (verified 2026-12-16)."
+      },
+      {
+        "chain": "solana",
+        "address": "HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB",
+        "deploymentRefs": [
+          "solana:dawn7ZUF7h7anFuEsDdAU1Y3HYwikwqNMAENZsQJdNL"
+        ],
+        "label": "USD.infra extension program upgrade authority",
+        "role": "proxy-admin",
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 5,
+        "timelockDelaySec": 259200,
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Can replace the extension program, including the rule that M must be deposited before USD.infra is minted, after a 259,200-second delay.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 485371764,
+        "sources": [
+          {
+            "label": "Solana public RPC reads at finalized slots 485370770 to 485371987 (2026-12-24), repeated on a second operator",
+            "url": "https://solana-rpc.publicnode.com"
+          },
+          {
+            "label": "M0 on Solana",
+            "url": "https://docs.m0.org/protocol/solana"
+          }
+        ],
+        "evidence": "At finalized slot 485371764, program data BrRGYVKUPyGVGKTdGP8ToSz8h6wpLu1kwQcuSC6Pt9KL of mextzNVPUbLbvyBwqBqnC5J1SSwjDLjjR4yppf6EBzc named HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB as upgrade authority. It is vault 0 of Squads V4 multisig E57YnXh1LBFDiDh1TrqnfxrVLbzDHXbu5Nuu88zZsC5L: threshold 3, five members with full permissions, time lock 259200 seconds, no config authority. The same vault upgrades M0's Portal and swap programs. Who holds the member keys is not public."
+      },
+      {
+        "chain": "solana",
+        "address": "4X9oEExyxYVzWzXWame931CCAF7XbgCbp9ZKg4ECW4Hi",
+        "deploymentRefs": [
+          "solana:dawn7ZUF7h7anFuEsDdAU1Y3HYwikwqNMAENZsQJdNL"
+        ],
+        "label": "DAWN multisig, USD.infra extension admin",
+        "role": "minter-admin",
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 5,
+        "timelockDelaySec": 172800,
+        "directMintAbility": "direct",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Can add or remove approved wrappers and claim vault income as newly minted USD.infra. The verified source limits each claim to M above what outstanding USD.infra requires.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 485370772,
+        "sources": [
+          {
+            "label": "Solana public RPC reads at finalized slots 485370770 to 485371987 (2026-12-24), repeated on a second operator",
+            "url": "https://solana-rpc.publicnode.com"
+          },
+          {
+            "label": "M0 Solana extension source at the verified commit",
+            "url": "https://github.com/m0-platform/solana-m-extensions/tree/f5bfdf4d85c21b0f0accc91f840b44f3e5e87722/programs/m_ext/src/instructions"
+          },
+          {
+            "label": "USD.infra yield claim, December 21, 2026",
+            "url": "https://solscan.io/tx/4MW9W4qWTRrAGWcJ2qiNtvF5WP5Ts1hkt2NQ3ik3AH2jtDfGVRULZhBUvAJwRt1pBcA6dDG1oUG9dj7d4Y9EbP7s"
+          }
+        ],
+        "evidence": "At finalized slot 485370770, extension account G7dEeYfaTpJy39FtYkFjQVkCXiFEcvfAtr2zCAJppbpL named 4X9oEExyxYVzWzXWame931CCAF7XbgCbp9ZKg4ECW4Hi as admin with no pending admin and three wrap authorities: M0 swap facility account 6U4ZZZkftbuHxjRDHUfh83M9zG66aAAXDV3xTRX7yePr, 9vSE2CHNE54ENdAVG3r8dkthXNVWtEyZdXXEFnVN1a8H and M0's 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW. The admin is vault 0 of Squads V4 multisig 2W6Gveri4NKVP9P7rczVQFa4b9xGQStmBwyewRbMBKmU: threshold 3, six members of which five can vote, time lock 172800 seconds. Transaction 4MW9W4qW... at slot 484325651 (2026-12-21) used it to claim 31,415.628113 USD.infra of surplus."
+      }
+    ],
+    "economicCapSemantics": "unbounded",
+    "reconciliation": "continuous",
+    "supervision": "none",
+    "review": {
+      "sources": [
+        {
+          "label": "Solana public RPC reads at finalized slots 485370770 to 485371987 (2026-12-24), repeated on a second operator",
+          "url": "https://solana-rpc.publicnode.com"
+        },
+        {
+          "label": "OtterSec verified-build status for the USD.infra extension program",
+          "url": "https://verify.osec.io/status/mextzNVPUbLbvyBwqBqnC5J1SSwjDLjjR4yppf6EBzc"
+        },
+        {
+          "label": "M0 Solana extension source at the verified commit",
+          "url": "https://github.com/m0-platform/solana-m-extensions/tree/f5bfdf4d85c21b0f0accc91f840b44f3e5e87722/programs/m_ext/src/instructions"
+        },
+        {
+          "label": "M0 minting and burning documentation",
+          "url": "https://docs.m0.org/protocol/minting-burning"
+        },
+        {
+          "label": "USD.infra vault terms and disclosures",
+          "url": "https://infrastructure.finance/USD.infra-terms-and-disclosures"
+        }
+      ],
+      "evidence": "Reads on two Solana RPC operators at finalized slots 485370770 to 485371764 (2026-12-24, 10:49 to 10:52 UTC) agree on the mint, extension account, vault, admin and upgrade authority. The vault held 77,960,547.189811 M units, worth 86,122,874 M at the on-chain multiplier 1.104698176766, against 86,102,227.175496 USD.infra: coverage of 100.02%. The verified source reconciles mints and burns to M on every wrap and unwrap; this covers the local vault, not M0's off-chain Treasuries. Because M0's multisig can replace the program after three days, the cap is recorded as unbounded. DAWN's terms say entities that issue and redeem USD.infra may be subject to money-transmission rules and name no supervisor, so supervision is recorded as none.",
+      "reviewer": "Pharos USD.infra addition review",
+      "reviewedAt": "2026-12-24",
+      "disposition": "scoreable"
+    }
+  }
+}

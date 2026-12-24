@@ -1,0 +1,108 @@
+{
+  "id": "roxusdcy-rockawayx",
+  "reserves": [
+    {
+      "sourceKey": "erc4626-single-asset:ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "name": "Idle USDC in the vault",
+      "pct": 0,
+      "risk": "medium",
+      "coinId": "usdc-circle",
+      "depType": "wrapper",
+      "blacklistable": true,
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Circle USDC",
+      "riskFactors": [
+        "counterparty",
+        "custody",
+        "smart-contract"
+      ],
+      "liquidityHorizon": "immediate"
+    },
+    {
+      "sourceKey": "erc4626-single-asset:ethereum:0xe0181090c22579b6a217f1522cbf8c9f1f0c1965:deployed",
+      "name": "USDC lent through RockawayX-curated Morpho markets",
+      "pct": 100,
+      "risk": "high",
+      "coinId": "usdc-circle",
+      "depType": "wrapper",
+      "blacklistable": true,
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Borrowers in Morpho markets selected by RockawayX",
+      "riskFactors": [
+        "credit",
+        "liquidity",
+        "counterparty",
+        "smart-contract",
+        "market",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown"
+    }
+  ],
+  "reserveReview": {
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos roxUSDCy addition review",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "Morpho: RockawayX USDC Yield vault",
+        "url": "https://app.morpho.org/ethereum/vault/0xE0181090c22579B6A217f1522cbf8c9f1F0C1965/rockawayx-usdc-yield"
+      },
+      {
+        "label": "Vault source verified on Sourcify",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xe0181090c22579b6a217f1522cbf8c9f1f0c1965?fields=sources,compilation"
+      },
+      {
+        "label": "Lending adapter source verified on Sourcify",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xce0b17e6e94c9068b760557ba11a7bb1943f5674?fields=sources,compilation"
+      },
+      {
+        "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+        "url": "https://etherscan.io/block/26699962"
+      }
+    ],
+    "rationale": "At Ethereum block 26699962 (2026-12-24T11:33:23Z, hash 0x32dcad5f63015b2fb08d4d3ddd9812d116f5a8974806bc3008b48e288e1e6f32) the vault held 26,677,768.365010 USDC of assets against 25,495,397.160476 shares. 25,676,847.724208 USDC was lent in 15 Morpho markets through adapter 0xce0b17e6e94c9068b760557ba11a7bb1943f5674, 1,000,920.640799 USDC was in fixed-term adapter 0x9f1e0fade2cb50ca9d817d3a24904a2ea4b92892, and idle USDC was 3 atomic units. The parts add up to total assets, and a second operator returned the same totals. Share of vault assets by borrower collateral: ONyc 37.15%, fxSAVE 14.87%, PST 11.53%, PT-fxSAVE-29APR2027 8.21%, PT-stcUSD-18MAR2027 5.88%, etrUSD 4.99%, strUSD 4.99%, PT-ONyc-14JAN2027 2.58%, wFalconX 2.09%, PT-siUSD-7JAN2027 1.12%, mF-ONE 1.11%, siUSD 0.92%, PT-reUSD-10DEC2026 0.47%, PT-reUSD-20MAY2027 0.34%, PT-strUSD-26NOV2026 under 0.01%; the fixed-term adapter held 3.75%. These are loan claims in USDC, not holdings of the collateral. The 100% row names the currency and counterparty of those claims, not cash.",
+    "compositionBasis": "Every adapter and market position at one block, reconciled to total vault assets",
+    "compositionAsOf": "2026-12-24",
+    "scope": "full-composition",
+    "knownUnknownExposure": "The fixed-term adapter has no published source on Sourcify, so its loans were identified only by balance. Custody of the off-chain assets behind some borrower collateral was not reviewed here.",
+    "knownUnknownExposurePct": 0
+  },
+  "custodyProfile": {
+    "providers": [
+      {
+        "name": "RockawayX USDC Yield Morpho Vault V2 (0xe0181090c22579b6a217f1522cbf8c9f1f0c1965)",
+        "role": "other"
+      },
+      {
+        "name": "RockawayX (vault curator)",
+        "role": "other"
+      },
+      {
+        "name": "Circle (issuer of the underlying USDC)",
+        "role": "other"
+      }
+    ],
+    "segregation": "unknown",
+    "bankruptcyRemoteness": "unknown",
+    "rehypothecation": "unknown",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos roxUSDCy addition review",
+    "confidence": "probable",
+    "sources": [
+      {
+        "label": "Morpho: RockawayX USDC Yield vault",
+        "url": "https://app.morpho.org/ethereum/vault/0xE0181090c22579B6A217f1522cbf8c9f1F0C1965/rockawayx-usdc-yield"
+      },
+      {
+        "label": "Vault source verified on Sourcify",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xe0181090c22579b6a217f1522cbf8c9f1f0c1965?fields=sources,compilation"
+      },
+      {
+        "label": "Ethereum block 26699962: vault, adapter, market and oracle reads on two operators",
+        "url": "https://etherscan.io/block/26699962"
+      }
+    ],
+    "uncertainty": "The loan positions sit in on-chain contracts and can be read directly. No RockawayX terms for this vault were found, so legal separation, creditor priority and reuse of assets are not established. Several collateral tokens depend on off-chain assets held by others."
+  }
+}

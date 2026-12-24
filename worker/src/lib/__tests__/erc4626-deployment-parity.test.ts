@@ -33,16 +33,16 @@ describe("ERC-4626 deployment parity", () => {
     // (fxSAVE nav, asUSDF exchangePrice, sUSD1+ unit NAV).
     // STBT and USDN add two fixed-share rebase readers.
     // Five standalone staking vaults join the existing Theo reader.
-    expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(80);
+    expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(81);
     // Includes XGLD's XAUt denomination and reviewed tvlRead bindings (susdc-spark-v1, susdat-saturn, wsrusd-reservoir).
-    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("9009fcc6980ddf2d67245696385071b9885c63850090a9eee541cb642679653c");
+    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("7eb0ce429fa03913063f199d8387570b4f0af5a6be792505bbe2545a3af0e206");
   });
 
   it("preserves every NAV deployment triple, trust flag and route order", () => {
-    expect(navConfigs).toHaveLength(55);
+    expect(navConfigs).toHaveLength(56);
     expect(navConfigs[47]).toMatchObject({ id: "stusds-sky", parentId: "usds-sky", chain: "ethereum" });
-    expect(navConfigs[54]).toMatchObject({ id: "sgho-aave", parentId: "gho-aave", chain: "ethereum" });
+    expect(navConfigs[55]).toMatchObject({ id: "sgho-aave", parentId: "gho-aave", chain: "ethereum" });
     expect(digest(navConfigs.slice(0, 47))).toBe("046e3607bcf44822a7107c737e30db8089284367ccf2a6fd06cc739eb2e0bf61");
-    expect(digest(navConfigs)).toBe("16f4442e6f4ed4d21014351c4a2cafb471994b35f220cd224610d2c2d0148c61");
+    expect(digest(navConfigs)).toBe("cbb24ab36c596a056b714d6aee1c1e89bcf237734eeca98c5b46bb5b679ce418");
   });
 });

@@ -43,6 +43,7 @@ const morphoVaultRoutes = defineConfigFamily(
     { id: "sparkusdtbc-spark", assetId: "usdt-tether", symbol: "USDT", chain: "ethereum", address: "0xb0c424116172b55cbb6dd3136f5989f7959e5b91" },
     { id: "steakusdc-steakhouse-base", assetId: "usdc-circle", symbol: "USDC", chain: "base", address: "0xbeef0e0834849acc03f0089f01f4f1eeb06873c9", reviewedAt: "2026-11-27" },
     { id: "gpyusdse-galaxy", assetId: "pyusd-paypal", symbol: "PYUSD", chain: "stable", address: "0x8c3250f028a2c8d29319eb3ee3214b90462394ba", reviewedAt: "2026-11-27" },
+    { id: "roxusdcy-rockawayx", assetId: "usdc-circle", symbol: "USDC", chain: "ethereum", address: "0xe0181090c22579b6a217f1522cbf8c9f1f0c1965", reviewedAt: "2026-12-24" },
   ] as readonly { id: string; assetId: string; symbol: string; chain: string; address: string; reviewedAt?: string }[],
   (row) => {
     const { assetId, symbol, chain, address, reviewedAt = REVIEWED_AT } = row;

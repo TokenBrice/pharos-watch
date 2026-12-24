@@ -248,6 +248,7 @@ export const YIELD_VARIANT_CHILD_VENUE_PROTOCOLS: Readonly<Record<string, string
   "ethenausdc-steakhouse": "morpho-blue",
   "steakusdc-steakhouse-base": "morpho-blue",
   "gpyusdse-galaxy": "morpho-blue",
+  "roxusdcy-rockawayx": "morpho-blue",
   "hyperusdca-hyperithm": "morpho-blue",
   "sparkusdc-spark": "morpho-blue",
   "sparkusdtbc-spark": "morpho-blue",

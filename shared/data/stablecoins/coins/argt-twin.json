@@ -1,0 +1,141 @@
+{
+  "id": "argt-twin",
+  "llamaId": "451",
+  "detailProvider": "defillama",
+  "name": "Twin Argentine Peso",
+  "symbol": "ARGt",
+  "brand": "Twin",
+  "oneLiner": "ARGt is a peso stablecoin from Twin Finance in Uruguay, backed by Argentine government securities and redeemable at par only by approved businesses.",
+  "flags": {
+    "backing": "rwa-backed",
+    "pegCurrency": "ARS",
+    "governance": "centralized",
+    "rwa": true
+  },
+  "collateral": "Argentine government securities held by or for Twin Finance S.A.S. The September 30, 2026 report shows ARS 17.37 billion of reserves against ARS 15.96 billion of ARGt in circulation. Twin's terms also allow cash, bank deposits, peso stablecoins, tokenized government securities and, when peso assets are short, dollar stablecoins.",
+  "pegMechanism": "Twin issues and redeems ARGt at 1 ARS each, less fees, for businesses that pass its onboarding. Redemption is paid within five business days, normally in stablecoins, and Twin may pause it. Holders that Twin has not approved can only sell on the market. ARGt pays no yield; reserve income goes to Twin.",
+  "mechanismArchetype": "tbill",
+  "geckoId": "twin-argt",
+  "proofOfReserves": {
+    "type": "agreed-upon-procedures",
+    "url": "https://twin.finance/transparency",
+    "provider": "Nexxo Solutions SAS, Montevideo (agreed-upon procedures under Uruguayan Pronouncement 18; the procedures were set by Twin and the report gives no assurance opinion)",
+    "attestorTier": "niche",
+    "cadence": "quarterly",
+    "attestorJurisdiction": "Uruguay",
+    "latestReport": {
+      "periodEnd": "2026-09-30",
+      "publishedAt": "2026-10-10",
+      "publishedAtBasis": "signed-date-standin",
+      "assuranceMethod": "agreed-upon-procedures",
+      "scope": "assets-and-liabilities",
+      "liabilityReconciliation": "full",
+      "reviewer": "Pharos ARGt addition review",
+      "confidence": "verified",
+      "sources": [
+        {
+          "label": "Twin reserves report for September 30, 2026, with accountant procedures report signed October 10",
+          "url": "https://cdn.twin.finance/Proof%20of%20Reserves/stablecoins/PoR-260930-en.pdf"
+        },
+        {
+          "label": "Twin transparency page",
+          "url": "https://twin.finance/transparency"
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "label": "Website",
+      "url": "https://twin.finance/stablecoins"
+    },
+    {
+      "label": "Docs",
+      "url": "https://docs.twin.finance/en/stablecoins/transparency"
+    },
+    {
+      "label": "Proof of Reserve",
+      "url": "https://twin.finance/transparency"
+    },
+    {
+      "label": "Terms of service",
+      "url": "https://cdn.twin.finance/docs/Twin_Stablecoins-Terms_of_Service-11-26.pdf"
+    }
+  ],
+  "jurisdiction": {
+    "country": "Uruguay"
+  },
+  "contracts": [
+    {
+      "chain": "arbitrum",
+      "address": "0x59863989d080b22476db95656d0c3cc18be92214",
+      "decimals": 18
+    },
+    {
+      "chain": "base",
+      "address": "0xf016413834e6d1a14f3d628b11d6ef725a6bdbdd",
+      "decimals": 18
+    },
+    {
+      "chain": "polygon",
+      "address": "0x50464be58912745447e24eb3bbdedcee10d3e056",
+      "decimals": 18
+    },
+    {
+      "chain": "avalanche",
+      "address": "0x2e4e93eca2e16e4989b894e188b7f7fc0175703b",
+      "decimals": 18
+    },
+    {
+      "chain": "ethereum",
+      "address": "0x59863989d080b22476db95656d0c3cc18be92214",
+      "decimals": 18
+    }
+  ],
+  "collateralQuality": "rwa",
+  "custodyModel": "unknown",
+  "governanceQuality": "single-entity",
+  "notices": [
+    {
+      "type": "warning",
+      "title": "One wallet holds almost all ARGt",
+      "message": "On December 24, 2026 one multisig wallet held about 98.5% of ARGt: 2.2 billion directly and 16.77 billion through a lending vault. Its owner is not publicly named, but two of its five signers also sign for Twin's admin wallet. Pharos counts these tokens as circulating because no public source shows that Twin owns them.",
+      "asOf": "2026-12-24",
+      "sources": [
+        {
+          "label": "Largest ARGt holder on Arbitrum",
+          "url": "https://arbiscan.io/address/0xc45b1217ed50572b7c2405100298150a9a5ed953"
+        },
+        {
+          "label": "ARGt Prime lending vault on Arbitrum",
+          "url": "https://arbiscan.io/address/0x9dd3f844747ab78d616bf76db92756e17a064add"
+        },
+        {
+          "label": "Twin admin Safe on Arbitrum",
+          "url": "https://arbiscan.io/address/0x1c1f3cd3bcbcaaf16e9566c686cfd975e49bbd64"
+        }
+      ]
+    },
+    {
+      "type": "info",
+      "title": "Only approved businesses can redeem",
+      "message": "Twin's terms give the right to redeem at par to onboarded businesses only. Individuals and retail holders cannot become customers and must sell to someone else. A business that holds ARGt can redeem only after Twin approves it. The main exchange pool, on Curve, held about $25,000 on December 24, 2026.",
+      "asOf": "2026-12-24",
+      "sources": [
+        {
+          "label": "Twin Stablecoins terms of service, updated November 10, 2026",
+          "url": "https://cdn.twin.finance/docs/Twin_Stablecoins-Terms_of_Service-11-26.pdf"
+        },
+        {
+          "label": "Twin: mint and redeem",
+          "url": "https://docs.twin.finance/en/stablecoins/mint-redeem"
+        },
+        {
+          "label": "Curve ARGt and USDT pool on Arbitrum",
+          "url": "https://www.geckoterminal.com/arbitrum/pools/0x356d349da9add7efb56a35fab939a2c6d852f853"
+        }
+      ]
+    }
+  ],
+  "launchDate": "2026-05-13"
+}
