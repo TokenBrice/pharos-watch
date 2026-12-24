@@ -48,6 +48,7 @@ const forestOldPins = [
   readGzipJsonFixture<Fixture>(new URL("./fixtures/forest-road-observer-pinned.json.gz", import.meta.url)),
 ];
 const apyusd = readGzipJsonFixture<Fixture>(new URL("./fixtures/apyusd-observer-pinned.json.gz", import.meta.url));
+const onyc = readGzipJsonFixture<Fixture>(new URL("./fixtures/onre-onyc-observer-pinned.json.gz", import.meta.url));
 const maiPsm = readGzipJsonFixture<Fixture>(new URL("./fixtures/mai-psm-observer-pinned.json.gz", import.meta.url));
 
 function encodedResult<const A extends Abi, F extends NonNullable<EncodeFunctionResultParameters<A>["functionName"]>>(abi: A, functionName: F, result: EncodeFunctionResultParameters<A, F>["result"]) {
@@ -732,6 +733,7 @@ const {
   "apyusd-unlock-receipt": APYUSD_UNLOCK_RECEIPT_OBSERVER,
   "mai-base-psm-queue": MAI_PSM_OBSERVER,
   "hermetica-usdh-reserve": HERMETICA_USDH_OBSERVER,
+  "onre-onyc-offer": ONYC_OBSERVER,
 } = EXECUTABLE_REDEMPTION_OBSERVERS;
 
 interface Fixture {
@@ -794,7 +796,7 @@ function observe(descriptor: ExecutableRedemptionObserverDescriptor, fixture: Fi
 const CASES = [
   { descriptor: FOREST_ROAD_USDFR_OBSERVER, fixture: forest }, { descriptor: MONETRIX_FUNDED_QUEUE_OBSERVER, fixture: monetrix },
   { descriptor: SATURN_V2_QUEUE_OBSERVER, fixture: saturn }, { descriptor: APYUSD_UNLOCK_RECEIPT_OBSERVER, fixture: apyusd },
-  { descriptor: MAI_PSM_OBSERVER, fixture: maiPsm },
+  { descriptor: MAI_PSM_OBSERVER, fixture: maiPsm }, { descriptor: ONYC_OBSERVER, fixture: onyc },
 ];
 for (const { descriptor, fixture } of CASES) {
   describe(descriptor.coinId, () => {
@@ -986,6 +988,27 @@ describe("MAI Base PSM queue", () => {
   it("caps capacity at what the yield vault can pay and rejects a changed vault or payout token", async () => {
     expect((await observe(MAI_PSM_OBSERVER, maiPsm, { state: { "1-redeemable": words(131_704_832_527n) } }))?.capacityRaw).toBe(278_367_684_470n - 93_166_241_286n + 1n);
     for (const label of ["0-gem", "2-usdc"]) await expect(observe(MAI_PSM_OBSERVER, maiPsm, { state: { [label]: words(1) } })).rejects.toThrow("identity drift");
+  });
+});
+describe("OnRe ONyc offer on Ethereum", () => {
+  const quote = (size: number, out: bigint) => words(1_179_246_125n, BigInt(size) * 10n ** 9n, 0, 0, out, 0, 0);
+  it("publishes the largest sale inside the cost limit instead of the 7.08M USDG vault balance", async () => {
+    expect(await observe(ONYC_OBSERVER, onyc)).toMatchObject({
+      capacityRaw: 1_161_907_798_570n, capacityState: "measured", routeStatus: "open", feeBps: 148, allInFeeBps: 149, settlementDelaySec: 0,
+      diagnostics: { vaultUsdgRaw: "7077478094652", saleOnyc: 1_000_000 },
+    });
+  });
+  it("stops at the first rejected or too costly size", async () => {
+    expect(await observe(ONYC_OBSERVER, onyc, { state: { "preview-100000": null } })).toMatchObject({ diagnostics: { saleOnyc: 50_000 } });
+    expect(await observe(ONYC_OBSERVER, onyc, { state: { "preview-10000": quote(10_000, 11_000_000_000n) } })).toMatchObject({ capacityRaw: 0n, capacityState: "measured", routeStatus: "degraded" });
+  });
+  it("withholds evidence when the smallest sale has no quote or a quote exceeds value or vault", async () => {
+    await expect(observe(ONYC_OBSERVER, onyc, { state: { "preview-10000": null } })).rejects.toThrow("preview-10000 unavailable");
+    await expect(observe(ONYC_OBSERVER, onyc, { state: { "preview-10000": quote(10_000, 11_792_461_251n) } })).rejects.toThrow("reconcile");
+    await expect(observe(ONYC_OBSERVER, onyc, { state: { "vault-usdg": words(1) } })).rejects.toThrow("reconcile");
+  });
+  it("closes on the kill switch without quoting", async () => {
+    expect(await observe(ONYC_OBSERVER, onyc, { state: { app: words(1, 0, 0) }, quote: null })).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused" });
   });
 });
 describe("Hermetica USDh reserve on Stacks", () => {

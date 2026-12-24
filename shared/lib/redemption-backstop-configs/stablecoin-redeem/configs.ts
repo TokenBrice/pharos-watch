@@ -320,14 +320,20 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
   ),
   "onyc-onre": defineStablecoinRedeemConfig({
     outputAssets: ["usdg-paxos"],
-    capacityModel: { kind: "unquantified" },
+    capacityModel: {
+      kind: "executable-observer",
+      observerId: "onre-onyc-offer",
+      capacityUse: "measured",
+      requiredOutputAssetKeys: ["usdg-paxos"],
+    },
     accessModel: "permissionless-onchain",
+    holderEligibility: "any-holder",
     settlementModel: "atomic",
     executionModel: "deterministic-onchain",
     outputAssetType: "stable-single",
     costModel: {
       ...documentedVariableFee(
-        "OnRe charges a minimum 20 bps fee on instant redemptions on Solana and Ethereum, with a flat minimum of 5 ONyc on Solana and 1.5 ONyc on Ethereum, plus a state-dependent convex liquidity haircut; quote_swap_sell (Solana) or previewExecution (Ethereum) gives the executable USDG output",
+        "OnRe charges a 20 bps fee on instant redemptions, with a flat minimum of 5 ONyc on Solana and 1.5 ONyc on Ethereum, plus a liquidity haircut that climbs steeply with the size of the sale. On December 24, 2026 an Ethereum sale of 100,000 ONyc cost 21 bps in total, 1,000,000 ONyc cost 147 bps and 2,000,000 ONyc cost 889 bps.",
         "formula",
       ),
       feeBpsMin: 20,
@@ -335,24 +341,21 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     v9RouteReviewTerms: {
       settlementModel: "atomic",
       settlementDelaySec: 0,
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "cost"],
-      rationale: "The current primary channel settles atomically to USDG, but neither its available vault balance nor the same-notional liquidity haircut is measured by this reviewed documentation. The 15% management liquidity target is not executable capacity.",
-      reviewedAt: "2026-10-02",
+      reviewedAt: "2026-12-24",
       docs: [
         sourceRef("OnRe current redemption and liquidity mechanics", "https://docs.onre.finance/technical-resources/redemptions-and-onchain-liquidity", ["route", "access", "settlement", "fees"]),
+        sourceRef("OnRe Ethereum offer contract (verified source)", "https://etherscan.io/address/0xb92ea0ac8a01226cece07f7b4386a2022bb88763#code", ["route", "access", "capacity", "settlement", "fees"]),
       ],
     },
-    reviewedAt: "2026-10-02",
+    reviewedAt: "2026-12-24",
     docs: [
       sourceRef("OnRe current redemption and liquidity mechanics", "https://docs.onre.finance/technical-resources/redemptions-and-onchain-liquidity", ["route", "access", "settlement", "fees"]),
+      sourceRef("OnRe Ethereum offer contract (verified source)", "https://etherscan.io/address/0xb92ea0ac8a01226cece07f7b4386a2022bb88763#code", ["route", "access", "capacity", "settlement", "fees"]),
     ],
     notes: [
-      "Observed 2026-10-02: OnRe states that the current deployment processes redemptions entirely onchain without a backend queue. Verified holders receive a USDG quote and a single atomic burn-and-payout transaction with a minimum-output constraint.",
+      "Holders sell ONyc for USDG in one transaction. Capacity is the largest single sale on Ethereum that the contract quotes at a total cost of 2% or less, not the vault balance: on December 24, 2026 the Ethereum vault held 7,077,478 USDG, but a sale of about $1.18 million already cost 1.47% and larger sales soon cost far more.",
+      "Solana has the same route and its own vault. That vault is not counted, so the measured amount is a lower bound.",
       "The prior monthly 2.5%-of-NAV capacity and 30-day queue terms are not the current primary channel. The approximately 15% capital liquidity reserve is a changeable management target, not an executable capacity bound.",
-      "Current quotes depend on vault balance, pressure-adjusted liquidity and demand. Global kill switch, offer/pair enablement and sufficient vault liquidity must be checked; no favorable capacity or all-in cost is inferred without that read.",
-      "Executable USDG liquidity is unquantified, not an observed zero balance; the OnRe holdings adapter has no redeemable-capacity telemetry.",
-      "Observed 2026-12-22: the onchain instant-redemption fee is 20 bps on Solana and Ethereum, matching the 0.20% minimum on the issuer's Fees and Commissions page and superseding the 30 bps recorded on 2026-10-20. The separate queued request path on Solana is configured at 25 bps. This is not a maximum fee or measured same-notional quote; capacity and cost remain withheld, and the original review start is unchanged.",
       "Observed 2026-12-22: the OnRe application requires a verified wallet (AML/ATF) to redeem through its interface, but the instant-sell functions on the Solana program and the Ethereum Diamond apply no wallet approval, so any holder can call them directly or through a router. OnRe administrators can disable the offers, change the terms or activate the kill switch.",
     ],
   }),
