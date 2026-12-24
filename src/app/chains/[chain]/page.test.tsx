@@ -226,7 +226,9 @@ describe("ChainProfilePage", () => {
       const [, itemList] = buildChainProfileJsonLd({ chainId: chain, meta: CHAIN_META[chain], deployments: stablecoins });
       const [firstFund] = funds;
 
-      expect(html, chain).toContain(`${stablecoins.length} stablecoins in the checked-in Pharos registry`);
+      expect(html, chain).toContain(stablecoins.length === 0
+        ? "zero active tracked stablecoin contracts"
+        : `${stablecoins.length} stablecoins in the checked-in Pharos registry`);
       expect(html, chain).toContain(funds.length === 1
         ? "1 tracked tokenized fund, which is not a stablecoin"
         : `${funds.length} tracked tokenized funds, which are not stablecoins`);

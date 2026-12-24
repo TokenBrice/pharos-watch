@@ -423,6 +423,8 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Sum 1,656,326,891.807649: last DL stock plus its omitted Tempo leg.
   // Tempo's +12,422.08 since reviewed block 47370052 reconciles to five mints
   // before Nov 11; the list-specific exclusion remains valid for list repair.
+  // Reviewed 2026-12-24: the same issuer feed lists a six-decimal ADI Chain class,
+  // 299,763.23 at block 2325918 on two operators, with no bridge address.
   // Every zero or unreadable leg rejects the aggregate under current readers.
   // A genuinely redeemed-to-zero class requires a reviewed plan change.
   "buidl-blackrock": {
@@ -433,7 +435,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "ethereum", address: "0x6a9da2d710bb9b700acde7cb81f10f1ff8c89041" },
       { chain: "bsc" }, { chain: "optimism" }, { chain: "arbitrum" },
       { chain: "avalanche" }, { chain: "polygon" }, { chain: "solana" },
-      supplyProbeChain("aptos", { reader: "buidl-aptos" }), supplyProbeChain("tempo"),
+      supplyProbeChain("aptos", { reader: "buidl-aptos" }), ...defaultDeployments("tempo", "adi"),
     ],
   },
   "hbd-hive": { nativeWorkflow: "hive-debt" },

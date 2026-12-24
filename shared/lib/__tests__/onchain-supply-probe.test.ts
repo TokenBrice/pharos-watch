@@ -107,7 +107,7 @@ function expectEveryLegRequired(meta: StablecoinMeta) {
 
 describe("curated on-chain supply paths", () => {
   it.each([
-    { id: "buidl-blackrock", chains: ["ethereum", "ethereum", "bsc", "optimism", "arbitrum", "avalanche", "polygon", "solana", "aptos", "tempo"], zero: [] },
+    { id: "buidl-blackrock", chains: ["ethereum", "ethereum", "bsc", "optimism", "arbitrum", "avalanche", "polygon", "solana", "aptos", "tempo", "adi"], zero: [] },
     { id: "usyc-hashnote", chains: ["ethereum", "bsc", "solana", "arc"], zero: ["arc"] },
     { id: "jtrsy-anemoy", chains: ["ethereum", "base", "arbitrum", "avalanche", "plume", "bsc", "monad", "solana", "pharos", "xlayer", "arc"], zero: ["arbitrum", "solana", "xlayer", "arc"] },
     { id: "syrupusdg-maple", chains: ["ethereum", "robinhood", "arbitrum", "ink", "solana", "xlayer"], zero: ["ink", "solana", "xlayer"], canonical: "ethereum" },

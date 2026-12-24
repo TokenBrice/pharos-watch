@@ -74,10 +74,10 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
   it("bootstraps BUIDL before native carry", () => {
     const id = "buidl-blackrock";
     const native = asset({ id, symbol: "BUIDL", supplySource: "onchain-total-supply", supplyObservedAt: NOW_SEC,
-      circulating: { peggedUSD: 900 }, chainCirculating: Object.fromEntries(
+      circulating: { peggedUSD: 1000 }, chainCirculating: Object.fromEntries(
         metaFor(id).contracts!.map(c => [CHAIN_META[c.chain].name, { current: 100 }])) });
     const legacy = asset({ ...native, supplySource: "defillama", supplyRestored: true, supplyObservedAt: NOW_SEC - 60,
-      circulating: { peggedUSD: 800 }, chainCirculating: { ...native.chainCirculating, Tempo: { current: null } },
+      circulating: { peggedUSD: 900 }, chainCirculating: { ...native.chainCirculating, Tempo: { current: null } },
       supplyChainGuard: { reason: "supply-chain-dropout", status: "chains-unavailable", partialCoverage: true, chains: [{
         chainLabel: "Tempo", listCurrentUsd: null, baselineUsd: 100, baselineObservedAt: NOW_SEC - 60,
         baselineSource: "seed", resolution: "unavailable",

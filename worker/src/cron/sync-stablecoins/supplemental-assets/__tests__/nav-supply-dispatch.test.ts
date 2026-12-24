@@ -58,8 +58,8 @@ it("keeps Solana supply and finalized slot time on the same RPC", async () => {
 
 describe("buidl-blackrock native supply dispatch", () => {
   const meta = TRACKED_META_BY_ID.get("buidl-blackrock")!;
-  const count = 10;
-  const evmCount = 8;
+  const count = 11;
+  const evmCount = 9;
   beforeEach(() => { readers.evm.mockImplementation(async (input: { chain: string }) =>
     10n ** BigInt(meta.contracts!.find(c => c.chain === input.chain)!.decimals!)); });
   it("sums complete stock with the oldest clock", async () => {

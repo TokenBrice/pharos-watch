@@ -403,6 +403,14 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://api.htdigitalassets.com/alm-stablecoin-db/metrics/allchains_usdx_supply",
     marketWide: false,
   },
+  // Provisional clock: set it at or after the deploy that adds the ADI Chain share class.
+  {
+    stablecoinId: "buidl-blackrock",
+    changedAt: Date.parse("2026-12-24T22:00:00Z") / 1000,
+    chainIds: ["adi"],
+    evidenceUrl: "https://public-feed.securitize.io/asset-info?symbol=BUIDL",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

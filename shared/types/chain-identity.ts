@@ -260,6 +260,14 @@ export const CHAIN_META: Record<string, ChainMeta> = {
   // Explorer uses root /address/ and /tx/ paths per official contract-addresses docs.
   // CoinGecko Onchain, GeckoTerminal, and DexScreener all index Elysium under `elysium`.
   elysium:       { name: "Elysium",          explorerUrl: "https://elysium.kinetiq.xyz",                 evmChainId: 99901,    type: "evm",   logoPath: "/chains/elysium.png", providers: { coingecko: "elysium", dexscreener: "elysium", geckoTerminal: "elysium" } },
+  // Chain IDs read with eth_chainId on 2026-12-24 (#2817): XRPL EVM and ADI Chain
+  // on two RPC operators each, smartBCH on two, Somnia Tokyo on the only published one.
+  // Identity does not claim token-pool provider coverage or a local logo.
+  "xrpl-evm":    { name: "XRPL EVM",         explorerUrl: "https://explorer.xrplevm.org",                evmChainId: 1440000,  type: "evm",   logoPath: ""                            },
+  adi:           { name: "ADI Chain",        explorerUrl: "https://explorer.adifoundation.ai",           evmChainId: 36900,    type: "evm",   logoPath: ""                            },
+  // Regional Subchain of Somnia with its own chain ID and validators; the explorer serves it under /tokyo.
+  "somnia-tokyo": { name: "Somnia Tokyo",    explorerUrl: "https://explorer.somnia.network/tokyo",       evmChainId: 50321,    type: "evm",   logoPath: "/chains/somnia.png"          },
+  smartbch:      { name: "smartBCH",         explorerUrl: "https://www.smartscout.cash",                 evmChainId: 10000,    type: "evm",   logoPath: ""                            },
 };
 
 /**

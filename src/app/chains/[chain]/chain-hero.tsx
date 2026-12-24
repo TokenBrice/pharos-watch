@@ -207,13 +207,15 @@ function IdentityRow({ meta, status }: { meta: ChainMeta; status: React.ReactNod
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-2.5">
-        <Image
-          src={resolveCompactLogoSrc(meta.logoPath, 24)!}
-          alt=""
-          width={24}
-          height={24}
-          className={cn("h-6 w-6 rounded-full", meta.darkInvert && "dark:invert")}
-        />
+        {meta.logoPath ? (
+          <Image
+            src={resolveCompactLogoSrc(meta.logoPath, 24)!}
+            alt=""
+            width={24}
+            height={24}
+            className={cn("h-6 w-6 rounded-full", meta.darkInvert && "dark:invert")}
+          />
+        ) : null}
         <ChainTypeBadge type={meta.type} />
         {meta.explorerUrl && (
           <a
