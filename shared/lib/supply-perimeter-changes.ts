@@ -586,8 +586,8 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://github.com/TokenBrice/pharos-watch/blob/main/shared/data/stablecoins/domains/mint-authority/apxusd-apyx.json",
     marketWide: false,
   },
-  // Owner ruling DEC-20261224-3 (#2813): GGBR leaves out the issuer's treasury and loss reserve. IDRX counts the
-  // retired Solana token that the issuer still redeems and leaves out the issuer's minter Safe.
+  // Owner ruling DEC-20261224-3 (#2813): GGBR leaves out the issuer's treasury and loss reserve, and IDRX counts the
+  // retired Solana token that the issuer still redeems. IDRX's minter Safe is left out under DEC-20261224-1.
   {
     stablecoinId: "ggbr-goldfish-gold",
     changedAt: RELEASE_2026_12_24_CHANGED_AT,
