@@ -36,7 +36,7 @@ describe("incident review key migration", () => {
     expect(generated.counts.skipped).toBe(registry.negativeReviews.length - subjects.length);
     expect(generated.counts.total + generated.counts.skipped).toBe(registry.negativeReviews.length);
     expect(generated.counts.orphans).toBe(23);
-    expect(generated.counts.authoredRetired).toBe(49);
+    expect(generated.counts.authoredRetired).toBe(73);
     expect(generated.counts.orphans + generated.counts.authoredRetired).toBe(generated.counts.retired);
     expect(generated.counts.mapped + generated.counts.retired).toBe(generated.counts.total);
   });
@@ -59,7 +59,7 @@ describe("incident review key migration", () => {
       new Set(Object.keys(INCIDENT_REVIEW_ORPHAN_ADJUDICATIONS)),
     );
     expect(adjudicated).toHaveLength(23);
-    expect(retired).toHaveLength(72);
+    expect(retired).toHaveLength(96);
     expect(retired.filter((row) => row.collidesWithCurrentCandidate)).toHaveLength(11);
     expect(retired.every((row) => row.authored === null && row.reason.length > 0 && row.applied === "retired")).toBe(true);
     expect(retired.find((row) => row.reviewId === "i203-cngn-compliant-naira-3ed94b7a7d58976299ac-20261011"))
@@ -88,6 +88,12 @@ describe("incident review key migration", () => {
     const beforeRotation = (id: string) => /-w(?:clp|mxn|pen)-ripio-[a-f0-9]{20}-20261011$/u.test(id);
     expect(neg.filter((r) => beforeRotation(r.reviewId)).every((r) => r.retired)).toBe(true);
     expect(authoredRetirements.map((r) => r.reviewId).filter((id) => !beforeRotation(id))).toEqual([
+      "i39aidb-aid-gaib-196047f21e67c368c35a-20261011",
+      "i39aidb-aid-gaib-6511d08e66a5fd775780-20261011",
+      "i11frxusdb-frxusd-frax-14a9f63bc7c80d839862-20261011",
+      "i11frxusdb-frxusd-frax-646968b4978124cb74c4-20261011",
+      "i11frxusdb-frxusd-frax-2745f088572eefd930e4-20261011",
+      "i11frxusdb-frxusd-frax-41058e52361a49e4ca16-20261011",
       "i03paxgb-audf-forte-f9babcd3fe6ff0bd1874-20261011",
       "i43apxusdb-usdsm-stable-mint-bbb3136e12def53ad156-20261011",
       "i04usatb-idrx-idrx-056d61b988eeac59fbc0-20261011",
@@ -96,11 +102,21 @@ describe("incident review key migration", () => {
       "j37cngn-cngn-compliant-naira-3f951830830ae9d95d3a-20261011",
       "j37cngn-cngn-compliant-naira-416147044d1f1f58f782-20261011",
       "j37cngn-cngn-compliant-naira-60b1b3744ac9e05cb3a0-20261011",
+      "j34aid-aid-gaib-4dafe406ed92d8c5a0d8-20261011",
       "j14susde-susde-ethena-4757f6af08b19cd8b007-20261011",
       "j17iusd-nusd-nexus-423a9a3f09bcd2dda716-20261011",
       "j17iusd-nusd-nexus-bb1a2fbede2154ea6405-20261011",
       "j17iusd-nusd-nexus-e3970afca5c1713d7116-20261011",
+      "j05frxusd-frxusd-frax-1ad5be8ca25ac822933b-20261011",
+      "j05frxusd-frxusd-frax-2dacbacae343315c1de9-20261011",
+      "j05frxusd-frxusd-frax-31b9a18b8658be462321-20261011",
+      "j05frxusd-frxusd-frax-4323328cb8015b60481d-20261011",
+      "j05frxusd-frxusd-frax-81784fe65a5b4244dd96-20261011",
+      "j05frxusd-frxusd-frax-a6a54ebef2d038da7a68-20261011",
+      "j05frxusd-frxusd-frax-ba8bd7b4c1e71652a84e-20261011",
+      "j05frxusd-frxusd-frax-d16f1420086e4ea651c1-20261011",
       "j04usdg-idrx-idrx-909755b8ac65ffca9f7d-20261011",
+      "h03frxusd-frxusd-frax-1a83230150564665ce6a-20261011",
       "h16nusd-nusd-nexus-4ac91a4c7821e4d82765-20261011",
       "h16nusd-nusd-nexus-80fbbb9e65af7c8166ca-20261011",
       "h16nusd-nusd-nexus-a0cb749c986df85f5929-20261011",
@@ -108,6 +124,7 @@ describe("incident review key migration", () => {
       "i203-cngn-compliant-naira-3ed94b7a7d58976299ac-20261011",
       "ir-iss-m-fusd-finchain-solana-mint-authority-20261030",
       "inc3-jaaa-janus-henderson-anemoy-xlayer-20261124",
+      "inc5-savusd-avant-stellar-20261124",
       "inc5-stcusd-cap-megaeth-20261124",
       "inc2-wclp-ripio-tempo-20261123",
       "inc6-wars-argentine-peso-tempo-20261124",
@@ -120,6 +137,13 @@ describe("incident review key migration", () => {
       "inc7-xo-exodus-solana-20261124",
       "inc7-audf-forte-arc-20261124",
       "inc7-cngn-compliant-naira-bsc-20261124",
+      "inc7-cngn-compliant-naira-base-20261124",
+      "inc7-cngn-compliant-naira-solana-20261124",
+      "w2b-ctrl-a-cngn-compliant-naira-assetchain-20261206",
+      "w2b-r2-cngn-compliant-naira-ethereum-20261206",
+      "w2b-r2-cngn-compliant-naira-bsc-20261206",
+      "w2b-r2-cngn-compliant-naira-polygon-20261206",
+      "w2b-r2-cngn-compliant-naira-celo-20261206",
       "usdt-tether-gnosis-bridge-20261212",
       "pyusd-paypal-sei-oft-20261212",
     ]);

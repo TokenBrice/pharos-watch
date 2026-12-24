@@ -1563,9 +1563,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       ...plainDeployments("ethereum", "bsc", "polygon"),
     ],
   },
-  // cNGN's Bantu-native float has no supported supply reader. Destination
-  // representations such as Asset Chain cannot prove its global supply; leave
-  // it on upstream supply until canonical accounting is available.
+  // cNGN is issued separately on each network, and Bantu and ADI have no
+  // supported supply reader. A partial sum cannot prove its global supply;
+  // leave it on upstream supply until every network can be read.
   "usg-tangent": {
     // Reviewed 2026-11-02: USG's circulating stock is its issuer-native Ethereum
     // totalSupply less the two PegKeeper balances Tangent's own UI excludes
