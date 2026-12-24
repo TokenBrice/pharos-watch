@@ -6,7 +6,7 @@ import { canonicalizeChainCirculating, normalizeChainSupplyValue } from "@shared
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import { getCirculatingRawOrNull, SUPPLEMENTAL_RESTORE_MAX_AGE_SEC, SUPPLEMENTAL_RESTORE_MAX_FUTURE_SKEW_SEC, type SupplyChangeBaselines } from "@shared/lib/supply";
-import { REVIEWED_ONCHAIN_SUPPLY_PLANS, selectCuratedAggregateOnchainSupplyProbeContracts } from "@shared/lib/onchain-supply-probe";
+import { REVIEWED_ONCHAIN_SUPPLY_PLANS, reviewedMissingLeg, selectCuratedAggregateOnchainSupplyProbeContracts } from "@shared/lib/onchain-supply-probe";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { FIXED_PEG_SEVERE_DOWNSIDE_RATIO } from "@shared/lib/pricing-source-policy";
 import type { SupplyChainGuardProvenance } from "@shared/types/supply";
@@ -134,6 +134,15 @@ function pairKey(assetId: string, identity: string): string {
 }
 
 const PairKeySchema = z.tuple([z.string(), z.string()]);
+
+export function hasChainDropoutBaseline(state: ChainDropoutState, assetId: string, chainId: string): boolean {
+  return (state.pairs[pairKey(assetId, chainId)]?.baselineUsd ?? 0) > 0;
+}
+
+/** A reviewed missing leg (ADR-8(e)) is guarded at any size: its failed read must not publish as a fall. */
+function baselineFloorUsd({ assetId, chainId }: Pick<PairState, "assetId" | "chainId">): number {
+  return reviewedMissingLeg(assetId, chainId) ? 1 : CHAIN_DROPOUT_POLICY.minBaselineUsd;
+}
 
 function pairIdentity(key: string): string {
   return PairKeySchema.parse(JSON.parse(key) as unknown)[1];
@@ -276,8 +285,10 @@ async function readChart(candidate: Candidate, now: number, signal?: AbortSignal
   const llamaId = WORKER_ACTIVE_META_BY_ID.get(candidate.state.assetId)?.llamaId;
   if (!llamaId) return;
   candidate.state.chartAttemptedAt = now;
+  const { providerChain } = reviewedMissingLeg(candidate.state.assetId, candidate.state.chainId) ?? {};
+  const chartLabel = providerChain ? CHAIN_META[providerChain]!.name : candidate.state.chainLabel;
   try {
-    const result = await fetchTextWithRetry(`${DEFILLAMA_BASE}/stablecoincharts/${encodeURIComponent(candidate.state.chainLabel)}?stablecoin=${encodeURIComponent(llamaId)}`, { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal }, 0);
+    const result = await fetchTextWithRetry(`${DEFILLAMA_BASE}/stablecoincharts/${encodeURIComponent(chartLabel)}?stablecoin=${encodeURIComponent(llamaId)}`, { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal }, 0);
     if (!result?.response.ok) return;
     const payload: unknown = JSON.parse(result.body);
     if (!Array.isArray(payload)) return;
@@ -392,9 +403,10 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
     }
     const rows = previous.chainCirculating ?? {};
     const canonical = canonicalizeChainCirculating(rows);
-    const observedAt = previous.supplyObservedAt ?? now;
     for (const [label, row] of Object.entries(rows)) {
       const chainId = resolveCanonicalChainId(label, row);
+      const leg = previous.supplyMissingLegs?.legs.find((entry) => entry.chainId === chainId);
+      const observedAt = leg?.observedAt ?? previous.supplyObservedAt ?? now;
       // An aggregate remainder is not a provider chain observation or a dropout baseline.
       if (chainId && chainId === previous.supplyGapFill?.missingChainId) continue;
       const key = pairKey(assetId, chainId ?? `label:${label}`);
@@ -408,8 +420,10 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
             && (existing.releasedAt == null || previous.supplyObservedAt >= existing.releasedAt)))
         && (existing.quarantinedSince != null
           || (current <= CHAIN_DROPOUT_POLICY.collapseRatio * existing.baselineUsd
-            && existing.baselineUsd >= CHAIN_DROPOUT_POLICY.minBaselineUsd));
-      if (existing && !(listRows && stale.has(key)) && !publishedRelease) continue;
+            && existing.baselineUsd >= baselineFloorUsd(existing)));
+      // A published leg outranks a zero baseline that a failed state write left behind.
+      const unseededLeg = leg != null && existing != null && !(existing.baselineUsd > 0);
+      if (existing && !unseededLeg && !(listRows && stale.has(key)) && !publishedRelease) continue;
       stale.delete(key);
       const confirmedDrop = publishedRelease && current <= CHAIN_DROPOUT_POLICY.collapseRatio * existing.baselineUsd;
       state.pairs[key] = {
@@ -486,7 +500,7 @@ function collectDropoutCandidates(
   const conservation = new Map<PeggedAsset, AssetConservation>();
   const knownPairsByAssetId = new Map<string, PairState[]>();
   for (const [key, pair] of Object.entries(state.pairs)) {
-    if ((pair.baselineUsd < CHAIN_DROPOUT_POLICY.minBaselineUsd && pair.quarantinedSince == null) || staleKeys.has(key)) continue;
+    if ((pair.baselineUsd < baselineFloorUsd(pair) && pair.quarantinedSince == null) || staleKeys.has(key)) continue;
     const pairs = knownPairsByAssetId.get(pair.assetId) ?? [];
     pairs.push(pair);
     knownPairsByAssetId.set(pair.assetId, pairs);
@@ -545,7 +559,10 @@ function collectDropoutCandidates(
           }
         } else Object.assign(previous, { baselineUsd: observation.current, baselineObservedAt: now });
       }
-      const baseline = previous?.baselineUsd ?? (fillDefaultAssets.has(asset) ? undefined : observation.circulatingPrevDay);
+      // Our own reviewed read is a vetted level from its first publication, dated by its block.
+      const leg = asset.supplyMissingLegs?.legs.find((entry) => entry.chainId === group.chainId);
+      if (leg && previous && !(previous.baselineUsd > 0)) previous.baselineUsd = leg.currentUsd;
+      const baseline = previous?.baselineUsd ?? (fillDefaultAssets.has(asset) ? undefined : leg?.currentUsd ?? observation.circulatingPrevDay);
       const baselineSource = previous ? "state" : "list-prev-day";
       const pair: PairState = previous ?? { assetId: meta.id, chainLabel: label, ...(group.chainId ? { chainId: group.chainId } : {}), baselineUsd: baseline ?? 0, baselineObservedAt: Math.max(0, now - 86400), baselineSource, quarantinedSince: null };
       // Every path below either re-arms or discards an unconfirmed rise; only a healthy observation can confirm it.
@@ -566,7 +583,7 @@ function collectDropoutCandidates(
               quarantinedSince: pair.quarantinedSince, evidenceUrl: reviewed.evidenceUrl } } });
         continue;
       }
-      const flagged = baseline != null && baseline >= CHAIN_DROPOUT_POLICY.minBaselineUsd && (observation.current == null || observation.current <= CHAIN_DROPOUT_POLICY.collapseRatio * baseline);
+      const flagged = baseline != null && baseline >= baselineFloorUsd(pair) && (observation.current == null || observation.current <= CHAIN_DROPOUT_POLICY.collapseRatio * baseline);
       const totals = conservation.get(asset)!;
       // Missing observations and unflagged fill-rescaled legs cannot support a vetted total.
       if ((baseline == null && observation.current == null)
@@ -578,7 +595,7 @@ function collectDropoutCandidates(
       conservation.set(asset, totals);
       if (!flagged) {
         if (observation.current != null && !fillDefaultAssets.has(asset)) {
-          acceptHealthyObservation(pair, observation.current, pendingIncrease, now);
+          acceptHealthyObservation(pair, observation.current, pendingIncrease, leg?.observedAt ?? now);
           resetPairIncident(pair);
           delete pair.chartPoint;
           delete pair.chartAttemptedAt;
@@ -770,6 +787,7 @@ function finalizeDropoutAssetStates(
   fillDefaultAssets: Map<PeggedAsset, number>,
   conservation: Map<PeggedAsset, AssetConservation>,
   nativeRecovered: Set<PeggedAsset>,
+  unreconciledAssets: ReadonlySet<PeggedAsset>,
   now: number,
   result: SupplyChainGuardResult,
 ): void {
@@ -799,7 +817,8 @@ function finalizeDropoutAssetStates(
     }
     const unresolved = affected.filter((candidate) => !confirmations.includes(candidate) && !exclusions.includes(candidate));
     const dropped = unresolved.reduce((sum, candidate) => sum + candidate.evidence.baselineUsd - (candidate.evidence.listCurrentUsd ?? 0), 0);
-    const ambiguousNow = dropped > 0 && gains > 0;
+    // A provider total that its own rows do not explain may already hold the omitted leg, so nothing is added to it.
+    const ambiguousNow = dropped > 0 && (gains > 0 || unreconciledAssets.has(asset));
     const persisted = unresolved.filter((candidate) => candidate.state.ambiguousSince != null);
     const ambiguous = ambiguousNow || persisted.length > 0;
     // The held total must not resurrect a chain whose redemption was natively confirmed: replace that
@@ -1065,8 +1084,9 @@ function enforceFillDefaultAndPerimeterRules(
   }
   // A sub-$1M pair holding a material pending rise stays persisted, or that rise could never be confirmed.
   for (const [key, pair] of Object.entries(state.pairs)) {
-    if (pair.baselineUsd < CHAIN_DROPOUT_POLICY.minBaselineUsd && pair.quarantinedSince == null && pair.releasedAt == null
-      && !((pair.pendingIncreaseUsd ?? 0) >= CHAIN_DROPOUT_POLICY.minBaselineUsd)) delete state.pairs[key];
+    const floorUsd = baselineFloorUsd(pair);
+    if (pair.baselineUsd < floorUsd && pair.quarantinedSince == null && pair.releasedAt == null
+      && !((pair.pendingIncreaseUsd ?? 0) >= floorUsd)) delete state.pairs[key];
   }
 }
 
@@ -1078,6 +1098,8 @@ export async function guardChainDropouts(input: {
   /** Last accepted publication; recovers sticky quarantines when the persisted state is unreadable. */
   previousAssetsById?: ReadonlyMap<string, PeggedAsset>;
   skipAssetIds?: ReadonlySet<string>;
+  /** Coins with a reviewed missing leg whose provider rows do not add up to the provider total. */
+  unreconciledAssets?: ReadonlySet<PeggedAsset>;
   chainRpcs?: Map<string, ChainRpcConfig>;
   fxFallbackRates?: Record<string, number>;
   signal?: AbortSignal;
@@ -1101,7 +1123,7 @@ export async function guardChainDropouts(input: {
     candidates, state, chainRpcs, input.fxFallbackRates, now, result, signal,
   );
   finalizeDropoutAssetStates(
-    input.assets, candidates, fillDefaultAssets, conservation, nativeRecovered, now, result,
+    input.assets, candidates, fillDefaultAssets, conservation, nativeRecovered, input.unreconciledAssets ?? new Set(), now, result,
   );
   enforceFillDefaultAndPerimeterRules(
     input.assets, candidates, fillDefaultAssets, conservation, nativeRecovered, state, now, result,

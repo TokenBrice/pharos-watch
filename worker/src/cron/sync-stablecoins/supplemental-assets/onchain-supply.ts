@@ -541,7 +541,7 @@ async function readClockedTronSupply(address: string, decimals: number, signal: 
   return state && { rawSupply: state.raw, observedAt: state.observedAt };
 }
 
-async function fetchOnChainSupplyForContract(input: {
+export async function fetchOnChainSupplyForContract(input: {
   meta: WorkerStablecoinMetaView;
   supplyContract: NonNullable<WorkerStablecoinMetaView["contracts"]>[number];
   priceUsd: number;

@@ -1,5 +1,5 @@
 import { isAmbiguousSupplyPerimeterDay, isEarlierSupplyPerimeter, isKinesisWrapperSupplyCutoverActive, isSameSupplyPerimeter } from "@shared/lib/supply-perimeter-changes";
-import { CURATED_AGGREGATE_ESCROW_RESIDUALS, isKinesisWrapperSupplyId } from "@shared/lib/onchain-supply-probe";
+import { CURATED_AGGREGATE_ESCROW_RESIDUALS, isKinesisWrapperSupplyId, reviewedMissingLegs } from "@shared/lib/onchain-supply-probe";
 import { LEGACY_SOLOMON_USDV_ID } from "../../lib/solomon-usdv-identity";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import {
@@ -406,6 +406,14 @@ export function deriveExactParListNativeQuantities(
   return derivedCount;
 }
 
+/**
+ * The provider's prior buckets cannot be compared: a non-USD cap is valued at today's price, and the history of a coin
+ * with reviewed missing legs (ADR-8(e)) never held them. Each window is our own dated close or an explicit refusal.
+ */
+function comparesOwnClosesOnly(asset: PeggedAsset): boolean {
+  return asset.pegType !== "peggedUSD" || reviewedMissingLegs(asset.id).length > 0;
+}
+
 export async function fillMissingSupplyHistory(
   db: D1Database,
   assets: PeggedAsset[],
@@ -476,7 +484,7 @@ export async function fillMissingSupplyHistory(
         }
       }
       asset.supplyChangeBaselines = baselines;
-    } else if (!asset.supplyRestored && asset.pegType !== "peggedUSD") {
+    } else if (!asset.supplyRestored && comparesOwnClosesOnly(asset)) {
       // A retry must distinguish producer refusals from an earlier D1 verdict.
       if (asset[producerSupplyBaselines] === undefined) {
         Object.defineProperty(asset, producerSupplyBaselines, { value: chart ?? null });
@@ -515,7 +523,7 @@ export async function fillMissingSupplyHistory(
   for (const asset of assets) {
     const clock = asset.supplyObservedAt;
     if (!asset.supplyRestored || chartPackets.has(asset) ||
-      (asset.pegType !== "peggedUSD" && !asset[pendingCarriedSupplyBaselines] && asset.supplyChangeBaselines === undefined) ||
+      (comparesOwnClosesOnly(asset) && !asset[pendingCarriedSupplyBaselines] && asset.supplyChangeBaselines === undefined) ||
       clock == null || !isSupplyObservationWithinRestoreCeiling(clock, now)) continue;
     restoredHistoryIds.add(asset.id);
     for (const [, days] of SUPPLY_WINDOWS) {
@@ -549,8 +557,9 @@ export async function fillMissingSupplyHistory(
     const observedAt = provenance?.supplyObservedAt;
     const asset = assetsById.get(row.stablecoin_id);
     const coverage = classifySupplyCoverage(provenance);
-    // A non-USD list cap carries its provider's valuation, so only that provider's dated row compares with it.
-    const legacyUsdEligible = (asset?.pegType === "peggedUSD" ||
+    // A non-USD list cap carries its provider's valuation, so only that provider's dated row compares with it. A coin
+    // with reviewed missing legs needs a row that names its source too: a backfilled total holds no leg.
+    const legacyUsdEligible = ((asset?.pegType === "peggedUSD" && !comparesOwnClosesOnly(asset)) ||
       (asset?.supplyObservedAt == null && provenance?.supplySource === "defillama")) && asset?.supplySource === "defillama" &&
       !asset.supplyGapFill && !asset.frozen && !asset.supplyRestored && Number.isFinite(row.circulating_usd) &&
       row.circulating_usd >= 0 && !isEarlierSupplyPerimeter(asset.id, row.snapshot_date) &&
@@ -605,7 +614,7 @@ export async function fillMissingSupplyHistory(
     }
     const history = historyById.get(asset.id);
     if (asset.supplyRestored) {
-      const requiresDatedClose = asset.pegType !== "peggedUSD";
+      const requiresDatedClose = comparesOwnClosesOnly(asset);
       const pending = asset[pendingCarriedSupplyBaselines];
       const carried = pending ?? asset.supplyChangeBaselines;
       if (requiresDatedClose && carried === undefined) continue;
@@ -650,7 +659,7 @@ export async function fillMissingSupplyHistory(
     const baselines: SupplyChangeBaselines = { ...asset.supplyChangeBaselines };
     const currentUsd = getCirculatingRawOrNull(asset);
     const undatedList = clock == null && asset.supplySource === "defillama";
-    const undatedNonUsdList = undatedList && asset.pegType !== "peggedUSD";
+    const undatedOwnCloseList = undatedList && comparesOwnClosesOnly(asset);
     const clockComparable = undatedList ||
       (clock != null && Number.isSafeInteger(clock) && clock > 0 && clock <= now && now - clock <= DAY_SECONDS);
     if (!clockComparable || asset.frozen || currentUsd == null ||
@@ -674,7 +683,7 @@ export async function fillMissingSupplyHistory(
     const keys = Object.keys(asset.circulating ?? {});
     const wrapper = isKinesisWrapperSupplyCutoverActive(asset.id, perimeterAt);
     const perimeterClock = clock ?? now;
-    const sameProducerOnly = asset.id === "xaut-tether" || (asset.pegType !== "peggedUSD" && asset.supplySource === "defillama");
+    const sameProducerOnly = asset.id === "xaut-tether" || (comparesOwnClosesOnly(asset) && asset.supplySource === "defillama");
     for (const [window, days, field, readLegacy] of SUPPLY_WINDOWS) {
       if (baselines[window] === null || suppliedBaselines?.[window] === null) {
         baselines[window] = null;
@@ -684,11 +693,11 @@ export async function fillMissingSupplyHistory(
       const targetDate = bucketUnixSecondsToUtcDay(target);
       // Non-USD legacy buckets value the old balance at today's price. USD buckets
       // remain usable for dates on which there was no historical assessment.
-      if (asset.pegType !== "peggedUSD" || history.assessedDates.has(targetDate) ||
+      if (comparesOwnClosesOnly(asset) || history.assessedDates.has(targetDate) ||
         priorCountsStoredGap(asset, history.storedGaps.get(targetDate), field)) baselines[window] = null;
       const legacyUsd = history.legacyUsd.get(targetDate);
       // An undated non-USD list cap replaces the provider bucket with the cap snapshotted on that UTC date.
-      const snapshottedListCap = undatedNonUsdList && !history.assessedDates.has(targetDate);
+      const snapshottedListCap = undatedOwnCloseList && !history.assessedDates.has(targetDate);
       if (legacyUsd != null && (baselines[window] === undefined || snapshottedListCap) && keys.length === 1 &&
         (readLegacy(asset) == null || snapshottedListCap) &&
         currentUsd > 0 && Math.abs(legacyUsd - currentUsd) / currentUsd <= MAX_LEGACY_BASELINE_RELATIVE_CHANGE) {
@@ -733,7 +742,7 @@ export async function fillMissingSupplyHistory(
     }
     if (Object.keys(baselines).length > 0) asset.supplyChangeBaselines = baselines;
     // Every window then reads its snapshotted bucket; an empty map would withhold them all.
-    else if (undatedNonUsdList) delete asset.supplyChangeBaselines;
+    else if (undatedOwnCloseList) delete asset.supplyChangeBaselines;
   }
 
   return fillCount;

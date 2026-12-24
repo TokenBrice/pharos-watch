@@ -4,7 +4,7 @@ import { isRecord } from "@shared/lib/type-guards";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { hasReconciledStrictNativeSupplyPacket, isAdmittedCanonicalNativeSupplySource, isKinesisWrapperSupplyId, isPinnedNativeSharesWorkflow, prefersOnChainSupplyMcap, requiresCanonicalNativeSupply, requiresOriginalSupplyObservedAt } from "@shared/lib/onchain-supply-probe";
+import { hasReconciledStrictNativeSupplyPacket, isAdmittedCanonicalNativeSupplySource, isKinesisWrapperSupplyId, isPinnedNativeSharesWorkflow, prefersOnChainSupplyMcap, requiresCanonicalNativeSupply, requiresOriginalSupplyObservedAt, reviewedMissingLegs } from "@shared/lib/onchain-supply-probe";
 import { admitSupplyBuckets, getUsdMarketCapBaselineOrNull, projectUsdMarketCapBaselineBuckets, type SupplyChangeBaselines } from "@shared/lib/supply";
 import { parseDetailSnapshotSourceClock } from "@shared/lib/detail-snapshot-inputs";
 import { addFreshnessHeaders } from "../../lib/api-freshness-headers";
@@ -166,8 +166,8 @@ export async function overlayCanonicalDetailObject(
       if (coin.supplyChangeBaselines !== undefined) detail.supplyChangeBaselines = coin.supplyChangeBaselines;
       detail.currentCirculatingPrevDayUSD = historicalBuckets("day", coin.circulatingPrevDay);
       // Provider history can carry a different valuation from the admitted non-USD close, and still counts
-      // the chains a matched comparison perimeter excludes (Pricing v6.90).
-      if (coin.pegType !== "peggedUSD" || matchedPerimeter) {
+      // the chains a matched comparison perimeter excludes (Pricing v6.90). It never held reviewed missing legs.
+      if (coin.pegType !== "peggedUSD" || matchedPerimeter || reviewedMissingLegs(coin.id).length > 0) {
         detail.currentCirculatingPrevWeekUSD = historicalBuckets("week", coin.circulatingPrevWeek);
         detail.currentCirculatingPrevMonthUSD = historicalBuckets("month", coin.circulatingPrevMonth);
       }

@@ -167,6 +167,7 @@
     "worker/src/cron/sync-stablecoins/fallback.ts": 98.6,
     "worker/src/cron/sync-stablecoins/intake.ts": 93.8,
     "worker/src/cron/sync-stablecoins/metadata.ts": 95.1,
+    "worker/src/cron/sync-stablecoins/missing-legs.ts": 100,
     "worker/src/cron/sync-stablecoins/phase-helpers.ts": 99,
     "worker/src/cron/sync-stablecoins/post-enrichment.ts": 94.9,
     "worker/src/cron/sync-stablecoins/price-corroboration-observations.ts": 100,

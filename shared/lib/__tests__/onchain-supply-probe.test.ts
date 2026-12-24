@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
-import { HYPEREVM_HISTORY_RPC_URL } from "@shared/lib/evm-rpc-capabilities";
+import { HYPEREVM_HISTORY_RPC_URL, supportsEvmRpcBlockSelectors } from "@shared/lib/evm-rpc-capabilities";
 import { resolveChainId } from "../../types/chain-identity";
 import {
   CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS,
@@ -622,4 +622,11 @@ it("configures wm-m0 preferred native supply with L1-bounded Nexus", () => {
   expect([byChain.hyperevm.rpcUrl, byChain.hyperevm.fallbackRpcUrl, byChain.linea.fallbackRpcUrl])
     .toEqual([undefined, HYPEREVM_HISTORY_RPC_URL, SUPPLY_RPC_DEFAULTS.linea.rpcUrl]);
   for (const c of ["soneium", "citrea", "fluent"] as const) expect(byChain[c].rpcUrl).toBe(SUPPLY_RPC_DEFAULTS[c].rpcUrl);
+});
+
+it("names no latest-only route for a missing leg, which is always read at a pinned block", () => {
+  const named = Object.values(REVIEWED_ONCHAIN_SUPPLY_PLANS).flatMap(({ missingLegs = [] }) => missingLegs)
+    .flatMap(({ rpcUrl, fallbackRpcUrl }) => [rpcUrl, fallbackRpcUrl]).filter((url) => url !== undefined);
+  expect(named.filter((url) => !supportsEvmRpcBlockSelectors(url))).toEqual([]);
+  expect(named).toContain(HYPEREVM_HISTORY_RPC_URL);
 });

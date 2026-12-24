@@ -87,6 +87,15 @@ describe("missing detail price enrichment", () => {
     expect([summary.circulatingPrevWeek, summary.circulatingPrevMonth]).toEqual([{ peggedEUR: 100 }, {}]);
   });
 
+  it("never compares a coin's reviewed missing chains with provider history that lacks them", async () => {
+    const week = { date: NOW - 7 * 86_400 - 600, totalCirculatingUSD: { peggedUSD: 900 }, totalCirculating: { peggedUSD: 900 } };
+    const refused = { day: null, week: null, month: null };
+    const summary = async (id: string) => proj(await ovJson(makeDb({ id, circulating: { peggedUSD: 1000 }, supplySource: "defillama",
+      ...(id === "cusd-celo" ? { supplyChangeBaselines: refused } : {}) }), id, resOf({ tokens: [week] })), id);
+    expect((await summary("usdt-tether")).nativeSupply.prevWeek).toBe(900);
+    expect(await summary("cusd-celo")).toMatchObject({ circulatingPrevWeek: {}, nativeSupply: { prevWeek: null } });
+  });
+
   it("keeps preferred withheld supply unavailable through detail and summary without a published reason", async () => {
     const history = [0, 1, 7, 30].map((days) => ({ date: NOW - days * 86_400, totalCirculatingUSD: { peggedUSD: 900_000 }, totalCirculating: { peggedUSD: 800_000 } }));
     const body = await ovJson(makeDb({ id: "usyc-hashnote", circulating: {}, supplySource: "onchain-supply-withheld", price: 1.12 }),

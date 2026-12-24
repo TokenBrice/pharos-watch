@@ -656,6 +656,28 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://www.matrixdock.com/xaum",
     marketWide: false,
   },
+  // ADR-8(e) (#2813): a chain the provider leaves out joins three totals. A leg starts only on this clock's UTC day.
+  {
+    stablecoinId: "wars-argentine-peso",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["hyperevm", "arc"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "frxusd-frax",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["somnia"],
+    evidenceUrl: "https://explorer.somnia.network/token/0x00000000d61733e7a393a10a5b48c311abe8f1e5",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "cusd-celo",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["polygon"],
+    evidenceUrl: "https://polygonscan.com/token/0xbc69212b8e4d445b2307c9d32dd68e2a4df00115",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

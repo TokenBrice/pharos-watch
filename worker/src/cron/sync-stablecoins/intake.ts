@@ -42,7 +42,8 @@ import {
   reconcileTrackedSupplyGaps,
   type SupplyGapReconciliationResult,
 } from "./supply-gap-reconciliation";
-import { guardChainDropouts, loadChainDropoutState, type SupplyChainGuardResult } from "./chain-dropout-guard";
+import { guardChainDropouts, hasChainDropoutBaseline, loadChainDropoutState, type SupplyChainGuardResult } from "./chain-dropout-guard";
+import { addReviewedMissingLegs, settleMissingLegProvenance } from "./missing-legs";
 import {
   clearPriceMetadata,
   hydrateGeckoIdAliases,
@@ -395,10 +396,11 @@ export async function loadStablecoinsIntake(
   // Admit only object rows before the frozen merge (which reads `id`) and every later transform, so a null
   // or primitive provider row is quarantined per asset instead of crashing the whole run (DEC-03).
   const rowAdmission = admitPeggedAssetRows(rawPeggedAssets);
-  // Only our own on-chain reads can attach a partition to a provider row.
+  // Only our own on-chain reads can attach a partition or a missing chain to a provider row.
   for (const row of rowAdmission.rows) {
     delete row.chainPartition;
     delete row.nativeChainPartition;
+    delete row.supplyMissingLegs;
   }
 
   // A price the response repeats verbatim across many assets is DefiLlama's
@@ -668,8 +670,18 @@ export async function loadStablecoinsIntake(
       }),
     };
   }
+  const unreconciledAssets = await addReviewedMissingLegs({
+    assets,
+    listObservations,
+    previousAssetsById,
+    hasGuardBaseline: (assetId, chainId) => hasChainDropoutBaseline(chainDropoutState.state, assetId, chainId),
+    now: input.syncStartSec,
+    chainRpcs: input.chainRpcs,
+    signal: input.signal,
+  });
   const supplyChainGuard = await guardChainDropouts({
     assets,
+    unreconciledAssets,
     now: input.syncStartSec,
     ...chainDropoutState,
     fxFallbackRates: freshFxFallbackRates,
@@ -678,6 +690,8 @@ export async function loadStablecoinsIntake(
     chainRpcs: input.chainRpcs,
     signal: input.signal,
   });
+
+  settleMissingLegProvenance(assets);
 
   // B2 final admission: a carried supply value is published only with the clock
   // of the read that produced it. Anything else is withheld, never re-dated.

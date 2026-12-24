@@ -20,7 +20,7 @@ The 2026-12-21 review retained both liabilities after Blast halted on 2026-11-04
 
 Ethereum block 26292757 (`2026-10-28T17:34:35Z`, transaction `0xabd3e821283bfa466e2b8ff04ebaeead35442a80d6ef97d921b4cb7a7484e476`) disconnected Blast via `PeerSet(30243, 0x0)`. Base had no matching OFT logs from October 21 through November 10. The frozen remainder of `862314578000000000000` raw reconciled to Ethereum adapter custody with a zero-wei difference on December 21. Revisit on resumption, burn or settlement.
 
-For sUSDe, Ethereum `totalSupply()` remains canonical. The entire stranded Blast representation stays within adapter `0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2` under `sUSDe unattributed OFT escrow`. Blast, TON and Aptos receive no separate live allocation.
+For sUSDe, Ethereum `totalSupply()` stays canonical. The entire stranded Blast representation stays within adapter `0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2` under `sUSDe unattributed OFT escrow`. Blast, TON and Aptos receive no separate live allocation.
 
 ### Zero-list repair
 
@@ -122,9 +122,7 @@ OUSG was delisted on 2026-11-24 under listing policy 2.0. Its 2026-11-04 review 
 
 [Yieldpoint's UTY contracts](https://docs.yieldpoint.io/protocol/architecture/contracts.md) and [cross-chain flows](https://docs.yieldpoint.io/protocol/architecture/flows.md) identify Base as the canonical vault, with Avalanche/Katana OFT representations. At blocks **53496767 / 99389301 / 47040074**, respectively, the catalog token returned `Unity` / `UTY` / 18 decimals and **12,986,903.955758453998357777 / 2,265,992.785601 / 1,199,921** shares. Base adapter `0xc6fe7c5010621ab3ca5f4c018fad632f78b4d3f1` returned the catalog token, required approval, and held **3,465,913.785601** shares, exactly matching remote stock; reciprocal peers matched. The aggregate conserves Base total, reallocates escrow to the spokes and leaves unmatched custody unattributed. Escrow-residual checks compare raw token stock (scaled exactly to common decimals), never separately priced floats, so exactly conserved escrow is admitted. Successfully observed empty spokes are allowed; unreadable spokes or custody withhold the whole fallback.
 
-[Brale's MXNe deployment list](https://brale.xyz/stablecoins/MXNe) identifies the existing Base, Solana and Stellar identities; its [cross-chain swap workflow](https://docs.brale.xyz/guides/stablecoin-to-stablecoin-swap) burns source tokens and mints destination tokens. These independent native registers add without an escrow subtraction. Base block **53496771** returned `Real MXN` / `MXNe`, six decimals and **102,072.383683** units. Finalized Solana slot **465244080** mint bytes returned nine decimals and **8,683,927.462493547** units; Stellar's classic asset response at ledger **65299370** returned seven-decimal **146.0000000** units, totaling **8,786,145.846176547 MXNe**. The existing Solana and Stellar readers are reused; current native context is recorded without claiming historical account snapshots. Every register may return an observed zero, but any unreadable required register withholds the aggregate. MXNe units use the existing admitted USD price/FX valuation. Both assets retain normal fresh CoinGecko-cap precedence and existing price, partition-ratio and carry gates.
-
-The cap-precedence statement above records the initial partition review. The [native-stock decision](#native-stock-preferences) superseded it for MXNe.
+[Brale's MXNe deployment list](https://brale.xyz/stablecoins/MXNe) identifies the existing Base, Solana and Stellar identities; its [cross-chain swap workflow](https://docs.brale.xyz/guides/stablecoin-to-stablecoin-swap) burns source tokens and mints destination tokens. These independent native registers add without an escrow subtraction. Base block **53496771** returned `Real MXN` / `MXNe`, six decimals and **102,072.383683** units. Finalized Solana slot **465244080** mint bytes returned nine decimals and **8,683,927.462493547** units; Stellar's classic asset response at ledger **65299370** returned seven-decimal **146.0000000** units, totaling **8,786,145.846176547 MXNe**. The existing Solana and Stellar readers are reused; current native context is recorded without claiming historical account snapshots. Every register may return an observed zero, but any unreadable required register withholds the aggregate. MXNe units use the existing admitted USD price/FX valuation. Both assets kept normal fresh CoinGecko-cap precedence and the existing price, partition-ratio and carry gates; the later [native-stock decision](#native-stock-preferences) ended that precedence for MXNe.
 
 ## Coins that had no supply reader
 
@@ -172,6 +170,21 @@ The eligible USDSC/Ethereum pair had 227,897.55 USDSC at Ethereum block 26408200
 **cUSD (2026-12-24, #2823).** Ethereum's 47,549,494.29 cUSD already hold the 55,157.43 locked for MegaETH and Tempo. DefiLlama adds those copies again, so a reviewed plan counts Ethereum once.
 
 `marketWide` marks a redefinition large enough to break whole-market comparisons (GHO, about $429M); an entry without it (Quantoz USDQ and EURQ, about $1M each; Falcon USDf, about $163.6M, Ripio wPEN, about $9.4K, and Apyx apxUSD, about $18.8M, whose v6.80 reviewed gap-fill refusals take effect at their `changedAt`, 2026-11-13 23:00 UTC) withholds only its own asset's comparisons. GHO adoption is 2026-11-13 10:30 UTC (1794565800), matching v6.77 activation; the 08:03 UTC on-chain reads are earlier evidence, not adoption.
+
+### Reviewed missing chains
+
+The blocks are from 2026-12-24, 16:09 UTC. Two RPC operators that serve past blocks agree on each figure ([#2813](https://github.com/TokenBrice/pharos-watch/issues/2813)).
+
+| Coin | Chain | Block | Tokens counted |
+| --- | --- | ---: | ---: |
+| wARS | HyperEVM | 54769146 | 901,538,890.93 |
+| wARS | Arc | 38070799 | 8,496,418.58 |
+| frxUSD | Somnia | 499716080 | 3,207,965.63 |
+| USDm | Polygon | 99615362 | 142,269.25 |
+
+DefiLlama had no row for these chains, and its totals do not already hold the tokens: bridging burns them. The wARS deposit contract `0x465e642387d3d73a57cdc1368ffa53a800ba5d47` (Ethereum, Base, Arc, HyperEVM), the frxUSD adapters (Ethereum, Fraxtal) and the USDm transfer manager (Celo) each held 0.
+
+Arc's wARS supply was 128,849,892.84, less 120,353,474.26 in one wallet. DefiLlama also leaves out the two wallets in `RIPIO_UNRELEASED_WALLETS`; Ripio has not confirmed them. USDso's custodian `0xEBc80dC35A23A76A6D43fDD99578d3bbD60766D9` held 99.99% of Somnia frxUSD; USDso is outside the market total, so this is counted once.
 
 ## Coverage reviews
 
@@ -251,8 +264,7 @@ The [2026-11-04 review](https://github.com/TokenBrice/pharos-watch/issues/1725) 
 | cNGN (`cngn-compliant-naira`) | The issuer mints on [each network](https://docs.cngn.co/guides/networks). Bantu's 145,600 cNGN (2026-12-24) cannot back the rest. [Issuer addresses](https://docs.cngn.co/guides/contract-addresses) cover Bantu (unpinned), Asset Chain (unreadable), ADI (no pin-capable registry route), BNB Chain, Ethereum, Polygon, Base, Solana, Celo, Monad, Arc and Stellar. Legacy Lisk is absent. Require full reads of every listed network. |
 | WUSD (`wusd-worldwide`) | [Contracts](https://developer.wspn.io/5768563m0), [networks](https://developer.wspn.io/5744336m0) and `bridgeRouteRisk` support native Ethereum/Polygon/Viction burn/mint. Resolve [advertised](https://www.wspn.io/solutions/) BNB Chain, Base, Conflux, Arbitrum and Avalanche identities, migration liabilities and inventories before admission. |
 
-VNXAU (`vnxau-vnx`) likewise remains upstream-only on CoinGecko after the 2026-11-25 roster review ([#2288](https://github.com/TokenBrice/pharos-watch/issues/2288)): all seven catalog deployments are independently issuer-native, classic Stellar reads zero via Horizon, and Tezos FA2 (`KT1LSH97386CURN9FgRNqdQJoHaHY6e1vxUv`) reads zero at TzKT level 15967010 (`paused: false`) but stays independently mintable with no on-chain supply-probe family, so a partial five-chain EVM/Solana roster is withheld rather than published. Dead curated plans for frozen `bib01-backed` and `sdusd-dtrinity` were pruned in the same pass because frozen assets never enter active supply producers.
-
+VNXAU (`vnxau-vnx`) likewise remains upstream-only on CoinGecko after the 2026-11-25 roster review ([#2288](https://github.com/TokenBrice/pharos-watch/issues/2288)): all seven catalog deployments are independently issuer-native, classic Stellar reads zero via Horizon, and Tezos FA2 (`KT1LSH97386CURN9FgRNqdQJoHaHY6e1vxUv`) reads zero at TzKT level 15967010 (`paused: false`) but stays independently mintable with no on-chain supply-probe family, so a partial five-chain EVM/Solana roster is withheld rather than published.
 USDC's catalogued Viction deployment is an Ethereum-backed [Viction Bridge](https://docs.viction.xyz/victionbridge) lock/mint representation; Viction is absent from [Circle's supported-chain table](https://developers.circle.com/circle-mint/supported-chains-and-currencies). It adds no independent Circle-native issuance and authorizes no USDC perimeter change.
 
 **Reader admission is separate from roster review.** `shared/lib/dwellir-chains.ts` registers Chiliz (88888) and Viction (88), both in `DWELLIR_ONLY_REGISTRY_CHAINS` since the 2026-11-06 parity gate; Lisk (1135) has no Dwellir route. IDRX and cNGN also have no current Lisk catalog row. The supplemental supply reader reaches the generic EVM resolver, which can select admitted supplemental Dwellir state endpoints; registry promotion is therefore not a blanket prerequisite for that path. The multichain reserve reader separately requires `hasRegistryRpc()` and registry endpoints, which [#1723](https://github.com/TokenBrice/pharos-watch/issues/1723) admitted for Chiliz and Viction. Missing credentials, denied routing, unsupported pins or an unreadable required leg must withhold the complete observation. No public-RPC override or registry promotion is authorized by this review.

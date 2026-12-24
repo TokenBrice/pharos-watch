@@ -132,6 +132,24 @@ export const SupplyGapFillProvenanceSchema = z.object({
 });
 export type SupplyGapFillProvenance = z.infer<typeof SupplyGapFillProvenanceSchema>;
 
+/**
+ * ADR-8(e): `circulating` is the provider's total plus these reviewed chains, read by Pharos because the provider has
+ * no row for them. A leg withheld or carried by the dropout guard is in `supplyChainGuard` instead.
+ */
+export const SupplyMissingLegsProvenanceSchema = z.object({
+  providerSource: z.literal("defillama"),
+  providerCurrentUsd: z.number().finite().positive(),
+  legs: z.array(z.object({
+    chainId: z.string(),
+    currentUsd: z.number().finite().positive(),
+    /** `onchain-circulating-supply` leaves out wallets the review names. */
+    source: z.enum(["onchain-total-supply", "onchain-circulating-supply"]),
+    /** Time of the block the supply was read at. */
+    observedAt: UnixSecondsSchema.positive(),
+  })).min(1),
+});
+export type SupplyMissingLegsProvenance = z.infer<typeof SupplyMissingLegsProvenanceSchema>;
+
 /** On-chain shares apportioned onto a source-owned aggregate; carried shares keep their original read clock. */
 export const ChainPartitionProvenanceSchema = z.object({
   basis: z.literal("onchain-share"),
@@ -210,6 +228,7 @@ export const SupplyObservationProvenanceSchema = z.object({
   supplySource: z.string().nullable(),
   supplyObservedAt: z.number().int().nonnegative().nullable(),
   supplyChainGuard: SupplyChainGuardProvenanceSchema.nullable(),
+  supplyMissingLegs: SupplyMissingLegsProvenanceSchema.optional(),
   nativeQuantityUnavailable: z.literal(true).optional(),
   marketQuote: z.object({
     price: z.number().finite().positive(),
@@ -287,6 +306,7 @@ const StablecoinDataRawSchema = z.object({
   supplyPerimeter: SfraxStockPerimeterObservationSchema.optional(),
   supplyGapFill: SupplyGapFillProvenanceSchema.optional(),
   supplyChainGuard: SupplyChainGuardProvenanceSchema.optional(),
+  supplyMissingLegs: SupplyMissingLegsProvenanceSchema.optional(),
   chainPartition: ChainPartitionProvenanceSchema.optional(),
   nativeChainPartition: NativeChainPartitionProvenanceSchema.optional(),
   ...supplyQuantityFields,
@@ -368,6 +388,7 @@ export const StablecoinDataSchema = StablecoinDataRawSchema.refine(matchesNative
   ...(asset.supplyPerimeter != null ? { supplyPerimeter: asset.supplyPerimeter } : {}),
   ...(asset.supplyGapFill != null ? { supplyGapFill: asset.supplyGapFill } : {}),
   ...(asset.supplyChainGuard != null ? { supplyChainGuard: asset.supplyChainGuard } : {}),
+  ...(asset.supplyMissingLegs != null ? { supplyMissingLegs: asset.supplyMissingLegs } : {}),
   ...(asset.chainPartition != null ? { chainPartition: asset.chainPartition } : {}),
   ...(asset.nativeChainPartition != null ? { nativeChainPartition: asset.nativeChainPartition } : {}),
   ...(asset.supplyChangeBaselines !== undefined ? { supplyChangeBaselines: asset.supplyChangeBaselines } : {}),

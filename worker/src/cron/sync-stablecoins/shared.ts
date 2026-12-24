@@ -1076,6 +1076,7 @@ export function withholdUnclockedCarriedSupply(assets: PeggedAsset[]): string[] 
     delete asset.supplyObservedAt;
     delete asset.supplyObservedAtKind;
     delete asset.supplyGapFill;
+    delete asset.supplyMissingLegs;
     delete asset.chainPartition;
     delete asset.nativeChainPartition;
     delete asset.supplyPerimeter;
