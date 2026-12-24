@@ -199,15 +199,14 @@ freshness check: parent freshness is measured from the original `observedAt` aga
 When inheritance is accepted, the override carries the parent source, confidence, observed-at timestamp,
 observed-at mode, and replay-safety status for diagnostics.
 
-`INHERITED_TRACKED_PRICE_CONFIGS` owns the current parent graph. Market-price-wins policies belong to each configured edge; their identity and trust semantics are described here.
+`INHERITED_TRACKED_PRICE_CONFIGS` owns the current parent graph. Fee haircuts and market-price-wins policies belong to each configured edge; their identity and trust semantics are described here, not repeated as a second roster.
 
-On a market-price-wins edge, a usable live market quote is never replaced by the parent price. "Usable" means
+WEUSD is market-price-wins: a usable live market quote is never replaced by the 0.99 redemption floor. "Usable" means
 the incumbent is a current registry-admitted market observation — every composite component is a non-retired,
 non-protocol, non-cached source and its `priceObservedAt` passes that source's `maxTrustedAgeSec` and future-skew
 window; a restored or carry-forward row that only refreshed `priceSyncedAt`, or protocol-redeem/cached provenance,
 does not suppress the fresh fallback. Historical replay likewise uses market history rather than synthesizing the
-parent price; unavailable market history fails closed by preserving existing replay rows. WEUSD has no edge, so
-no market quote means no price (DEC-20261224-1).
+redemption floor; unavailable market history fails closed by preserving existing replay rows.
 
 For the other inheritance paths, this prevents thin secondary-market child-token prints, or missing child-market
 coverage, from dragging PegScore away from the executable value of the tracked parent rail.

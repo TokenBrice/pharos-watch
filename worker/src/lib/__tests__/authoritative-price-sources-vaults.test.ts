@@ -375,15 +375,16 @@ describe("authoritative-price-sources", () => {
   });
 
   it("prices inheritance wrappers from a high-confidence parent carrying an agreeing non-replay-safe corroborator", async () => {
-    // ONED has no on-chain leg, so only the parent gate can leave it unpriced.
+    // WEUSD has no on-chain leg at all — its 2026-07-19 outage was purely the
+    // poisoned-parent gate, so it is the cleanest inheritance regression.
     const nowSec = currentTimeSec();
 
     const overrides = await fetchLiveOverrides([
-      asset("oned-gennius", { circulating: { peggedUSD: 500_000 } }),
+      asset("weusd-picwe", { circulating: { peggedUSD: 500_000 } }),
       corroboratedUsdc(nowSec),
     ]);
 
-    expect(overrides.get("oned-gennius")).toMatchObject({
+    expect(overrides.get("weusd-picwe")).toMatchObject({
       source: "protocol-redeem",
       confidence: "high",
       metadata: {
@@ -391,7 +392,7 @@ describe("authoritative-price-sources", () => {
         parentReplaySafe: true,
       },
     });
-    expect(overrides.get("oned-gennius")?.price).toBeCloseTo(0.9999, 6);
+    expect(overrides.get("weusd-picwe")?.price).toBeCloseTo(0.99 * 0.9999, 6);
   });
 
   it("publishes a cached-rate degradation price when the live vault read fails for a missing asset", async () => {

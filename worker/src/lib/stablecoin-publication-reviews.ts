@@ -160,22 +160,6 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     expiresAt: Date.UTC(2027, 0, 3, 13, 6) / 1000,
   },
   {
-    stablecoinId: "weusd-picwe",
-    owner: "ops",
-    reason:
-      "Reviewed 2026-12-24 12:36 UTC. Pharos stops showing 99% of the USDC price for WEUSD, so it has no price until a market quotes one (DEC-20261224-1). CoinGecko's $0.665381 ($17.65 in 24h volume) has been frozen since 2026-11-18T03:25:18Z, beyond the seven-day low-volume budget, and its ticker lookup returned coin not found. DefiLlama detail 278 has a null price and its coins API has no CoinGecko or contract quote. DexScreener returned no pairs. GeckoTerminal lists five BSC WEUSD/USDC pools, the largest holding $1,820.78, all with zero 24h volume, and none on Base, Arbitrum, Plume or Movement. Ops rechecks for an admissible quote by expiry.",
-    sources: [
-      "https://api.coingecko.com/api/v3/simple/price?ids=weusd&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
-      "https://api.coingecko.com/api/v3/coins/weusd/tickers",
-      "https://stablecoins.llama.fi/stablecoin/278",
-      "https://coins.llama.fi/prices/current/coingecko:weusd,bsc:0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
-      "https://api.dexscreener.com/latest/dex/tokens/0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
-      "https://api.geckoterminal.com/api/v2/networks/bsc/tokens/0xdd73ea766b80417c0607a3f08e34a0c415d89d56/pools",
-    ],
-    reviewedAt: Date.UTC(2026, 11, 24, 12, 36) / 1000,
-    expiresAt: Date.UTC(2027, 0, 8, 12, 36) / 1000,
-  },
-  {
     stablecoinId: "tryb-bilira",
     owner: "ops",
     reason:
