@@ -183,7 +183,7 @@ export async function overlayFallbackCuratedAggregateSupply(
     const priceUsd = toPositiveFiniteNumber(asset.price);
     let onChainMcap: OnChainMcapResult | null = null;
     const commodity = meta.flags.pegCurrency === "GOLD" || meta.flags.pegCurrency === "SILVER";
-    if (priceUsd != null && ((!commodity && meta.id !== "buidl-blackrock") || (previousTrustedPrices !== null && validatePublishedAssetPrice({
+    if (priceUsd != null && ((!commodity && !prefersOnChainSupplyMcap(meta)) || (previousTrustedPrices !== null && validatePublishedAssetPrice({
       asset, validationContext: buildPriceValidationContext({ stablecoinId: meta.id }),
       previousTrustedPrice: previousTrustedPrices?.get(meta.id),
       validationReferences,

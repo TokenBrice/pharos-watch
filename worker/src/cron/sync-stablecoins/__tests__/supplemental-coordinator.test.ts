@@ -42,7 +42,7 @@ describe("supplemental source coordinator", () => {
       undefined, undefined, reportPartitionSummary, 123, replay, undefined, partitionStageGate))
       .toEqual({ goldTokens: gold, silverTokens: silver, fiatCgTokens: fiat });
     expect(providers.fiat).toHaveBeenCalledWith({}, undefined, undefined, undefined, undefined, undefined, undefined,
-      reportPartitionSummary, 123, replay, partitionStageGate);
+      reportPartitionSummary, 123, replay, partitionStageGate, undefined);
     expect(order).toEqual(["gold-start", "gold-end", "silver-start", "silver-end", "fiat-start"]);
   });
 

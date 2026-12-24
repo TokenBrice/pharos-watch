@@ -121,7 +121,7 @@ describe("chain-dropout carry", () => {
   });
 });
 
-it.each(["not-yet-registered-chain", "sUSDe unattributed OFT escrow", "savUSD unattributed CCIP escrow"])(
+it.each(["not-yet-registered-chain", "sUSDe unattributed OFT escrow", "savUSD unattributed bridge escrow"])(
   "includes positive unattributed supply in the whole distribution denominator (%s)",
   (label) => {
     useStablecoinsMock.mockReturnValue(queryResult({ peggedAssets: [{ id: "usdc-circle", chainCirculating: {

@@ -215,6 +215,21 @@ describe("stablecoin intake admission", () => {
     },
   );
 
+  it.each([[0.998, new Map(), { peggedUSD: 9_980_000 }], [9, new Map(), {}], [0.72, null, {}], [undefined, null, {}]])("values lisUSD's native stock at $%s only if that quote can publish", async (usd, replay, circulating) => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW * 1000);
+    vi.spyOn(supplementalPrices, "fetchSupplementalPriceData").mockResolvedValue({ coins: {} });
+    vi.spyOn(onchainSupply, "fetchCuratedAggregateOnChainMcap").mockImplementation(async (_meta, price) => (
+      { mcap: 1e7 * price, nativeSupply: 1e7, supplySource: "onchain-total-supply", observedAt: NOW, chainCirculating: {} }));
+    const meta = ACTIVE_META_BY_ID.get("lisusd-lista")!, originalMetas = FIAT_CG_METAS.splice(0, FIAT_CG_METAS.length, meta);
+    try {
+      const [row] = await fetchFiatCoinGeckoTokens({ [meta.geckoId!]: { usd, last_updated_at: NOW } },
+        undefined, undefined, undefined, undefined, undefined, undefined, undefined, NOW, replay);
+      expect(row.circulating).toEqual(circulating);
+    } finally {
+      FIAT_CG_METAS.splice(0, FIAT_CG_METAS.length, ...originalMetas);
+    }
+  });
+
   it("publishes tracked registry backing in the current pegMechanism vocabulary", async () => {
     const { db } = fixtures.open();
     // DefiLlama labels United Stables (id 336) crypto-backed while the curated
@@ -615,6 +630,24 @@ describe("stablecoin intake admission", () => {
     const { assets } = await mainIntake(db, now);
     expect(assets.find((row) => row.id === "cusd-celo")).toMatchObject({
       circulating: { peggedUSD: 6.5e6 }, circulatingNative: 6.5e6 / 0.998, supplyMissingLegs: { providerCurrentUsd: 5e6 } });
+  });
+
+  it.each([[NOW - 900, { peggedUSD: 7.1e6 }, undefined], [null, {}, "supply-chain-dropout"]])("carries the whole last packet through an empty list row once a reviewed missing chain counts (%s)", async (supplyObservedAt, circulating, reason) => {
+    vi.mocked(reconciliation.reconcileTrackedSupplyGaps).mockRestore();
+    const { db, sqlite } = datedFixture();
+    // Base is below the guard's $1M floor, so no guard state would remember it.
+    seedPrevious(sqlite, makePeggedAsset({ id: "cusd-celo", symbol: "USDm", circulating: { peggedUSD: 7.1e6 }, supplyRestored: true, supplyObservedAt,
+      chainCirculating: { Celo: { current: 5e6 }, Polygon: { current: 1.5e6 }, Base: { current: 6e5 } } }));
+    const list = { peggedAssets: [...intakeRows({ price: 0.996 }), makePeggedAsset({ id: "24", symbol: "USDm", price: 0.996, circulating: { peggedUSD: 0 }, chainCirculating: {} })] };
+    const history = [0, 1, 7, 30].map((days) => ({ date: NOW - 60 - days * DAY_SECONDS, totalCirculatingUSD: { peggedUSD: 5e6 } }));
+    vi.spyOn(transport, "fetchTextWithRetry").mockImplementation(async (url) => {
+      const body = JSON.stringify(String(url).includes("stablecoincharts/all") ? history : list);
+      return { response: new Response(body), body };
+    });
+    const { assets } = await mainIntake(db, NOW);
+    // The new price keeps its fill-default mark, so publication still asks for a second source.
+    expect(assets.filter((row) => row.id === "cusd-celo").map((row) => [row.circulating, row.supplyUnavailableReason, row.priceListFillDefault?.value]))
+      .toEqual([[circulating, reason, 0.996]]);
   });
 
   it("defers exact-par USD list native derivation until high multi-source consensus", async () => {

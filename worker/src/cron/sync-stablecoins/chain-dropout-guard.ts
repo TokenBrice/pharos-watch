@@ -869,6 +869,13 @@ function finalizeDropoutAssetStates(
       if (candidate.evidence.resolution !== "onchain-total-supply" || candidate.state.releasedAt !== now || candidate.state.quarantinedSince != null) continue;
       warn("supply-chain-guard-collapse-corroborated", "Independent native supply corroborates real collapse; publishing native amount and releasing quarantine", { assetId: candidate.state.assetId, chainId: candidate.state.chainId, onchainUsd: candidate.evidence.repairedCurrentUsd, listCurrentUsd: candidate.evidence.listCurrentUsd });
     }
+    // A leg we read ourselves is no provider amount: a rejected read leaves the total before the gap is judged.
+    for (const { state, evidence } of unrepaired) {
+      const leg = asset.supplyMissingLegs?.legs.find((entry) => entry.chainId === state.chainId);
+      if (!leg || evidence.listCurrentUsd == null) continue;
+      asset.circulating![pegKey] = (asset.circulating![pegKey] ?? 0) - leg.currentUsd;
+      evidence.listCurrentUsd = null;
+    }
     const deficit = unrepaired.reduce((sum, candidate) => sum + candidate.evidence.baselineUsd - (candidate.evidence.listCurrentUsd ?? 0), 0);
     const aggregate = getCirculatingRawOrNull(asset)!;
     const material = deficit > 0 && deficit >= CHAIN_DROPOUT_POLICY.quarantineDeficitRatio * (aggregate + deficit);

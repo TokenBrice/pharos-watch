@@ -1,3 +1,4 @@
+import { REVIEWED_ONCHAIN_SUPPLY_PLANS } from "@shared/lib/onchain-supply-probe";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { encodeFunctionResult, pad, parseAbi, toHex } from "viem/utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -86,6 +87,17 @@ it("keeps every digit of an XPR supply and dates it by a head read first", async
     .toMatchObject({ rawSupply: 9007199254740993000001n, observedAt: nowSec() - 9 });
 });
 
+it.each<[string, number[], bigint | null]>([
+  ["a burn between two reads", [100, 5, 95, 5, 95, 5], 90n],
+  ["a ledger that never settles", [100, 5, 95, 4, 94, 3], null],
+])("counts XPR supply and left-out stock from one ledger state on %s", async (_label, amounts, expected) => {
+  const node = vi.fn().mockResolvedValueOnce(Response.json({ chain_id: XPR_ID, head_block_time: iso(9).slice(0, -1) }));
+  amounts.forEach((amount, index) => node.mockResolvedValueOnce(Response.json(index % 2 ? [`${amount}.0 XMD`] : { XMD: { supply: `${amount}.0 XMD` } })));
+  vi.stubGlobal("fetch", node);
+  const read = fetchXprSupply("xmd.token", "XMD", 1, new AbortController().signal, ["https://a.test"], 300, ["fee.metal"]);
+  expect(await read.then(({ rawSupply }) => rawSupply / 10n, () => null)).toBe(expected);
+});
+
 it("counts native xDAI as bridge mints less burns at one block, with no figure on a missing or cut-off counter", async () => {
   const xdai = (minted: bigint | null, burnt: bigint, size = 32) => {
     vi.spyOn(evmRpc, "fetchEvmCallHexAtBlock").mockImplementation(async (_chain, _contract, data, number, options) =>
@@ -94,4 +106,6 @@ it("counts native xDAI as bridge mints less burns at one block, with no figure o
   };
   expect([await xdai(1_342n, 1_303n), await xdai(null, 1n), await xdai(9n, 1n, 1), await xdai(9n, 0n)]).toEqual([39n, null, null, null]);
   await expect(xdai(1n, 2n)).rejects.toThrow("exceeds");
+  // Off until the stored history is repaired (DEC-20261224-4).
+  expect(REVIEWED_ONCHAIN_SUPPLY_PLANS["xdai-gnosis"]).toBeUndefined();
 });

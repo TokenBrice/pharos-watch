@@ -23,11 +23,15 @@ import { normalizeStablecoinsPayload } from "../shared";
 import { overlayCanonicalDetail } from "../../../api/stablecoin-detail/price";
 import type { PeggedAsset as Asset } from "../enrich-prices-shared";
 
-const mocks = vi.hoisted(() => ({ chart: vi.fn(), onchain: vi.fn(), solana: vi.fn(), nativeAggregate: vi.fn(), stellar: vi.fn(), contractSupply: vi.fn(), getCache: vi.fn(), setCache: vi.fn() }));
+const mocks = vi.hoisted(() => ({ chart: vi.fn(), onchain: vi.fn(), solana: vi.fn(), nativeAggregate: vi.fn(), stellar: vi.fn(), contractSupply: vi.fn(), header: vi.fn(), getCache: vi.fn(), setCache: vi.fn() }));
 vi.mock(import("../../../lib/fetch-retry"), async (importOriginal) => ({ ...(await importOriginal()), fetchTextWithRetry: mocks.chart }));
 vi.mock(import("../../reserve-adapters/onchain"), async (importOriginal) => ({ ...(await importOriginal()), fetchErc20TotalSupply: mocks.onchain }));
+vi.mock(import("../../../lib/evm-rpc"), async (importOriginal) => ({
+  ...(await importOriginal()), fetchEvmBlockNumber: async () => 100 + mocks.header.mock.calls.length, fetchEvmBlockHeader: mocks.header,
+  fetchEvmUint256AtBlock: (chain, address, _data, _block, options) => mocks.onchain({ chain }, address, options?.stateBlockHash),
+}));
 vi.mock(import("../../../lib/chain-observation"), async (importOriginal) => ({ ...(await importOriginal()), fetchSolanaTokenSupply: mocks.solana }));
-vi.mock(import("../supplemental-assets/stellar-supply"), async (importOriginal) => ({ ...(await importOriginal()), fetchStellarSupply: mocks.stellar }));
+vi.mock(import("../supplemental-assets/stellar-supply"), async (importOriginal) => ({ ...(await importOriginal()), fetchStellarSupply: mocks.stellar, observeStellarSupply: async () => ({ rawSupply: await mocks.stellar(), observedAt: NOW - 9 }) }));
 vi.mock(import("../../../lib/db-cache"), async (importOriginal) => ({ ...(await importOriginal()), getCache: mocks.getCache, setCacheIfNewer: mocks.setCache }));
 vi.mock(import("../supplemental-assets/onchain-supply"), async (importOriginal) => ({
   ...(await importOriginal()), fetchCuratedAggregateOnChainMcap: mocks.nativeAggregate, fetchOnChainSupplyForContract: mocks.contractSupply,
@@ -181,6 +185,7 @@ beforeEach(() => {
   vi.spyOn(Date, "now").mockReturnValue(NOW * 1000);
   for (const read of [mocks.onchain, mocks.solana, mocks.chart, mocks.stellar, mocks.nativeAggregate, mocks.getCache]) read.mockResolvedValue(null);
   mocks.setCache.mockResolvedValue({ written: true, skippedBecauseNewer: false });
+  mocks.header.mockImplementation(async (_chain, number) => ({ number, hash: `0x${number}`, timestamp: NOW - 30 }));
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -1484,6 +1489,16 @@ describe("chain dropout guard", () => {
     }
   });
 
+  it.each([["supply moves between two contracts", 30], ["the head is stale", 301]])("keeps the hold when %s", async (_name, age) => {
+    mocks.header.mockImplementation(async (_chain, number) => ({ number, hash: `0x${number}`, timestamp: NOW - age }));
+    // Only a read at the first contract's block still finds $4M in the second one.
+    const first = ACTIVE_META_BY_ID.get("alusd-alchemix")!.contracts!.find((entry) => entry.chain === "ethereum")!.address;
+    mocks.onchain.mockImplementation(async (_input, address, block) => (address === first ? 2n : age === 30 && block === "0x100" ? 4n : 0n) * 10n ** 24n);
+    const result = await runGuard(usdAsset(7e6, { Other: leg(5e6), Ethereum: { current: 2e6 } }, "alusd-alchemix"),
+      { state: savedState("alusd-alchemix", baseline("ethereum", 6e6, NOW - DAY, NOW - DAY)) });
+    expectQuarantine(result, ["alusd-alchemix"]);
+  });
+
   it("reads at most four chains a run, one at a time, and starts at another coin next run", async () => {
     const held = [["eusd-electronic-usd", "base"], ["gho-aave", "avalanche"], ["btcusd-btcfi", "base"], ["alusd-alchemix", "ethereum"], ["fdusd-first-digital", "ethereum"]];
     let inflight = 0, peak = 0;
@@ -1520,11 +1535,12 @@ describe("chain dropout guard", () => {
 
     async function run(asset: Asset, now: number, state = emptyState(), price: number | null = 1, publication = fromPublication()) {
       mocks.contractSupply.mockClear();
-      const unreconciledAssets = await addReviewedMissingLegs({ assets: [asset], listObservations: new Map([[asset, { usd: null, price }]]),
+      const observation = { usd: null, price }, listObservations = new Map([[asset, observation]]);
+      const unreconciledAssets = await addReviewedMissingLegs({ assets: [asset], listObservations,
         ...publication, hasGuardBaseline: (id, chain) => hasChainDropoutBaseline(state, id, chain), now });
       const result = await runGuard(asset, { now, state, unreconciledAssets, ...publication });
-      settleMissingLegProvenance([asset]);
-      return { state: result.state, seen: [mocks.contractSupply.mock.calls.length, currentSupply(asset), asset.supplyRestored] };
+      settleMissingLegProvenance([asset], listObservations);
+      return { state: result.state, listed: observation.usd, seen: [mocks.contractSupply.mock.calls.length, currentSupply(asset), asset.supplyRestored] };
     }
 
     it("counts Polygon USDm once through every provider and read state", async () => {
@@ -1562,6 +1578,15 @@ describe("chain dropout guard", () => {
         mockLeg(1.6e6);
         expect((await run(usdm(), START + 2 * DAY, emptyState(), 1, fromPublication(publish(asset) as Asset))).seen).toEqual([1, 6.6e6, undefined]);
       }
+    });
+
+    it.each([[200e6, 200e6, undefined], [84e6, 84e6, undefined], [60e6, 63.2e6, true]])("takes a rejected read out before the gap is judged ($%s)", async (listed, published, restored) => {
+      mockLeg(1e5);
+      const asset = usdm({ Celo: leg(listed) }, listed);
+      const settled = await run(asset, START + DAY, savedState(USDM, baseline("polygon", 3.2e6, START)));
+      expect(settled.seen).toEqual([1, published, restored]);
+      if (!restored) expect(settled.listed).toBe(listed);
+      expect(asset.supplyMissingLegs).toBeUndefined();
     });
 
     it("starts wARS only with both chains and adopts the provider's Hyperliquid L1 row", async () => {

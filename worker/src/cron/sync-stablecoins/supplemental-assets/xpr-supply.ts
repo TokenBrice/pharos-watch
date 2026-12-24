@@ -4,6 +4,7 @@ import { throwIfAborted } from "../../../lib/abort";
 import { fetchJsonPostWithRetry } from "../../../lib/json-request";
 
 const BOUNDED_READ = { maxRetries: 0, maxResponseBytes: 64 * 1024 };
+const MAX_LEDGER_PASSES = 3;
 const InfoSchema = z.object({
   chain_id: z.literal("384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0"),
   // Antelope block times are UTC without a zone suffix.
@@ -22,7 +23,8 @@ function parseAsset(text: string | undefined, symbol: string, decimals: number):
 
 /**
  * An XPR Network token's own supply record, less what the reviewed `excludedAccounts` hold. The head clock is
- * read first, so the count is never older than its date. Nodes serve no block pin: the reads follow each other.
+ * read first, so the count is never older than its date. Nodes serve no block pin, so with accounts to leave out the
+ * supply and the balances count only when two passes in a row agree.
  */
 export async function fetchXprSupply(
   code: string,
@@ -46,13 +48,24 @@ export async function fetchXprSupply(
       if (!Number.isFinite(age) || age > maxAgeSec || age < -NAV_SUPPLY_LEDGER_FRESHNESS.maxFutureSkewSec) {
         throw new Error("xpr-head-stale-or-future");
       }
-      const stats = StatsSchema.parse(await read("get_currency_stats", { code, symbol }));
-      const total = parseAsset(stats[symbol]?.supply, symbol, decimals);
-      let excludedRaw = 0n;
-      for (const account of excludedAccounts) {
-        const [balance] = BalanceSchema.parse(await read("get_currency_balance", { code, account, symbol }));
-        excludedRaw += parseAsset(balance, symbol, decimals);
+      const readLedger = async () => {
+        const stats = StatsSchema.parse(await read("get_currency_stats", { code, symbol }));
+        const amounts = [parseAsset(stats[symbol]?.supply, symbol, decimals)];
+        for (const account of excludedAccounts) {
+          const [balance] = BalanceSchema.parse(await read("get_currency_balance", { code, account, symbol }));
+          amounts.push(parseAsset(balance, symbol, decimals));
+        }
+        return amounts;
+      };
+      let ledger = await readLedger();
+      for (let pass = 2, settled = excludedAccounts.length === 0; !settled; pass++) {
+        if (pass > MAX_LEDGER_PASSES) throw new Error("xpr-ledger-moved-between-reads");
+        const next = await readLedger();
+        settled = next.every((amount, index) => amount === ledger[index]);
+        ledger = next;
       }
+      const [total, ...excluded] = ledger as [bigint, ...bigint[]];
+      const excludedRaw = excluded.reduce((sum, amount) => sum + amount, 0n);
       if (excludedRaw > total) throw new Error("xpr-excluded-exceeds-supply");
       return { rawSupply: total - excludedRaw, excludedRaw, observedAt,
         supplySource: excludedAccounts.length > 0 ? "onchain-circulating-supply" : "onchain-total-supply" };

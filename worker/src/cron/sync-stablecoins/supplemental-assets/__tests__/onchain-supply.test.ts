@@ -569,8 +569,11 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     expect(result?.mcap).toBe(1_000);
     expect(result?.chainCirculating?.Avalanche?.current).toBe(580);
     expect(result?.chainCirculating?.Stellar).toEqual({ current: 120, chainId: "stellar" });
-    expect(result?.chainCirculating?.["savUSD unattributed CCIP escrow"]?.current).toBe(190);
+    expect(result?.chainCirculating?.["savUSD unattributed bridge escrow"]?.current).toBe(190);
     expect(Object.values(result!.chainCirculating!).reduce((sum, row) => sum + row.current, 0)).toBe(1_000);
+    // Surplus in Stellar's LayerZero escrow alone is no CCIP stock, so the row names no bridge.
+    escrow(110n, 130n);
+    expect((await fetchCuratedAggregateOnChainMcap(meta, 1))?.chainCirculating).toMatchObject({ "savUSD unattributed bridge escrow": { current: 10 } });
     // A shortfall in either escrow fails closed even while the two together still cover every leg.
     for (const [pool, stellar] of [[80n, 400n], [300n, 119n]] as const) {
       escrow(pool, stellar);

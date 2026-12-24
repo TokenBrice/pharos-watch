@@ -20,7 +20,7 @@ import { buildZephyrProtocolPeggedAsset, fetchZephyrProtocolStats } from "../zep
 import { fetchHiveHbdProtocolSupply } from "../../reserve-adapters/hive-hbd-protocol";
 import { getFreshSingleSourceNavParentId, resolveVaultNavSupplyPrice } from "../../../lib/authoritative-price-sources";
 import { fetchSusdSolayerNavPrice } from "../../../lib/authoritative-price-sources/susd-solayer";
-import { buildPriceReasonablenessOptions, buildPriceValidationContext, isReasonablePrice } from "../../../lib/price-validation";
+import { buildPriceReasonablenessOptions, buildPriceValidationContext, isReasonablePrice, type PriceValidationReferences } from "../../../lib/price-validation";
 import { resolveContractFillLineageGroup, validatePublishedAssetPrice } from "../../../lib/price-publish-policy";
 import { buildPreviousTrustedPriceLookup } from "../pricing";
 import { validatePricingSourceFreshness } from "../../../lib/pricing-source-freshness";
@@ -113,6 +113,7 @@ export async function fetchFiatCoinGeckoTokens(
   syncStartSec?: number,
   replayPriceCache?: Map<string, PriceCacheEntry> | null,
   partitionStageGate?: Promise<void>,
+  validationReferences?: PriceValidationReferences,
 ): Promise<PeggedAsset[]> {
   throwIfAborted(signal);
   const summary: OnchainPartitionSummary = {
@@ -272,16 +273,19 @@ export async function fetchFiatCoinGeckoTokens(
             : "single-source"
           : null;
         const priceQuote = { priceResolution, priceConfidence };
-        if (meta.id === "buidl-blackrock") {
+        // A quote that publication would reject never values native stock. Without the price cache that is unknown, since
+        // pricing reads it again and may then refuse, so nothing is valued, not even at par. Solayer sUSD uses its payout.
+        const isBuidl = meta.id === "buidl-blackrock";
+        if (isBuidl || ((priceResolution || replaySnapshot === null) && prefersReviewedNativeFiatSupply(meta) && meta.id !== "susd-solayer")) {
           const candidate = buildSupplementalAsset({
             meta, ...priceQuote, nowSec, mcap: null, supplySource: "onchain-supply-withheld",
           });
-          if (replaySnapshot === null || !validateAssetPricingSourceFreshness(meta.id, {
+          if (replaySnapshot === null || (isBuidl && !validateAssetPricingSourceFreshness(meta.id, {
             source: candidate.priceSource || "defillama", observedAt: assetPriceObservationClock(candidate),
             observedAtMode: candidate.priceObservedAtMode, nowSec: syncStartSec ?? runNowSec,
-          }).accepted || !validatePublishedAssetPrice({
+          }).accepted) || !validatePublishedAssetPrice({
             asset: candidate, validationContext: buildPriceValidationContext({ stablecoinId: meta.id }),
-            previousTrustedPrice: previousTrustedPrices.get(meta.id),
+            previousTrustedPrice: previousTrustedPrices.get(meta.id), validationReferences,
           }).accepted) return restorePreferredNativeSupply(candidate, previousAssetsById?.get(meta.id), nowSec);
         }
         const usdPegDefault = !navLikeAsset && meta.flags.pegCurrency === "USD" ? 1.0 : undefined;

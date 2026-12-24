@@ -35,6 +35,15 @@ function adoptProviderChainRow(asset: PeggedAsset, chain: string, providerChain:
 }
 
 /**
+ * Whether the coin's published amount already counts this leg. A held chain publishes as null, so its baseline in the
+ * last publication stands in for an unreadable guard state.
+ */
+export function missingLegStarted(chain: string, hasBaseline: boolean, previous: PeggedAsset | undefined): boolean {
+  return hasBaseline || (canonicalizeChainCirculating(previous?.chainCirculating).get(chain)?.current ?? 0) > 0 ||
+    (previous?.supplyChainGuard?.chains.some(({ chainId, baselineUsd }) => chainId === chain && baselineUsd > 0) ?? false);
+}
+
+/**
  * ADR-8(e): adds each reviewed chain that the list provider has no row for to this run's list total. The provider's
  * amounts are never changed. A leg that cannot be added stays absent, and the dropout guard treats it as an omitted chain.
  * Returns the coins whose provider rows do not add up to their total: there the leg may already be counted.
@@ -80,10 +89,7 @@ export async function addReviewedMissingLegs(input: {
     // Every daily close after the perimeter clock must hold every leg, so a coin starts all of them on that clock's
     // UTC day or not at all. After that day only a leg that has started is read.
     const previous = input.previousAssetsById.get(asset.id);
-    const previousRows = canonicalizeChainCirculating(previous?.chainCirculating);
-    // A held chain publishes as null, so its baseline in the last publication stands in for an unreadable guard state.
-    const started = missing.filter(({ chain }) => input.hasGuardBaseline(asset.id, chain) || (previousRows.get(chain)?.current ?? 0) > 0 ||
-      previous?.supplyChainGuard?.chains.some(({ chainId, baselineUsd }) => chainId === chain && baselineUsd > 0));
+    const started = missing.filter(({ chain }) => missingLegStarted(chain, input.hasGuardBaseline(asset.id, chain), previous));
     const changedAt = SUPPLY_PERIMETER_CHANGES.filter((change) => change.stablecoinId === asset.id &&
       legs.every(({ chain }) => change.chainIds.some((id) => id === chain))).at(-1)?.changedAt;
     const canStart = changedAt != null && input.now >= changedAt &&
@@ -126,12 +132,22 @@ export async function addReviewedMissingLegs(input: {
   return unreconciled;
 }
 
-/** The guard may have withheld or carried a leg after it was added; its own provenance then describes that chain. */
-export function settleMissingLegProvenance(assets: readonly PeggedAsset[]): void {
+/**
+ * The guard may have withheld or carried a leg after it was added; its own provenance then describes that chain.
+ * A total that only lost such a leg stays the listed amount, so its native count still stands.
+ */
+export function settleMissingLegProvenance(
+  assets: readonly PeggedAsset[],
+  listObservations: ReadonlyMap<PeggedAsset, { usd: number | null }>,
+): void {
   for (const asset of assets) {
     if (!asset.supplyMissingLegs) continue;
-    const published = getCirculatingRawOrNull(asset) == null ? null : canonicalizeChainCirculating(asset.chainCirculating);
+    const total = getCirculatingRawOrNull(asset);
+    const published = total == null ? null : canonicalizeChainCirculating(asset.chainCirculating);
     const legs = asset.supplyMissingLegs.legs.filter(({ chainId, currentUsd }) => published?.get(chainId)?.current === currentUsd);
+    const listed = legs.reduce((sum, leg) => sum + leg.currentUsd, asset.supplyMissingLegs.providerCurrentUsd);
+    const observation = listObservations.get(asset);
+    if (observation && total != null && Math.abs(total - listed) <= 0.01) observation.usd = total;
     if (legs.length > 0) asset.supplyMissingLegs = { ...asset.supplyMissingLegs, legs };
     else delete asset.supplyMissingLegs;
   }

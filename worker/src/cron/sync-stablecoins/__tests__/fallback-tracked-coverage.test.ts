@@ -11,7 +11,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { FROZEN_SNAPSHOTS } from "@shared/lib/stablecoins/frozen-snapshots";
 import { getOnchainSupplyHoldReason, isPinnedNativeSharesWorkflow, prefersOnChainSupplyMcap } from "@shared/lib/onchain-supply-probe";
-import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
+import { PEG_HARDCODED_PRICE_BOUNDS, pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import { getCirculatingRawOrNull, SUPPLEMENTAL_RESTORE_MAX_AGE_SEC } from "@shared/lib/supply";
 import { StablecoinListResponseSchema, type StablecoinData } from "@shared/types/supply";
 import { getCache } from "../../../lib/db-cache";
@@ -57,7 +57,7 @@ function previousMainRow(meta: (typeof ACTIVE_STABLECOINS)[number], restored = f
 
 function coingeckoFeed(observedAt: number) {
   return Object.fromEntries(COINGECKO_FEED.map((meta) => [meta.geckoId!, {
-    usd: 1, usd_market_cap: 5_000_000, last_updated_at: observedAt,
+    usd: Math.min(1, (PEG_HARDCODED_PRICE_BOUNDS[meta.flags.pegCurrency]?.[1] ?? 2) / 2), usd_market_cap: 5_000_000, last_updated_at: observedAt,
   }]));
 }
 
