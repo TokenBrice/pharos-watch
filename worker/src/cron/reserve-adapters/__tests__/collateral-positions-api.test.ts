@@ -509,7 +509,7 @@ describe("fetchCollateralPositionsApiReserves bridge basket", () => {
   });
 
   // 60 USD of WBTC and 25 EURC at 1.2: the older clock alone would date this as a fresh 3x ratio.
-  it.each([[DEURO, 60], [WBTC_ADDRESS, 90]])("admits no ratio when the %s quote is dated ahead", async (token, reserveUsd) => {
+  it.each([[DEURO, 60], [WBTC_ADDRESS, 90]] as const)("admits no ratio when the %s quote is dated ahead", async (token, reserveUsd) => {
     const { result } = await runBridgeBasket({
       positionCollateralRaw: 60_000n,
       inventories: { ...EMPTY_INVENTORIES, "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c": 25_000_000n },
