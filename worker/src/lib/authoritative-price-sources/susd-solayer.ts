@@ -23,12 +23,15 @@ import {
 const SUSD_SOLAYER_ID = "susd-solayer";
 const SUSD_PROGRAM = "s1aysqpEyZyijPybUV89oBGeooXrR22wMNLjnG2SWJA";
 const SUSD_SUNSET_ACCOUNT = "EtKFLi9f8HnUpDbc9y8KeaA1dbYeYgUq34ruAJ9P2cZh";
-// Discriminator (8), bump, flag, then four little-endian u64s. Reviewed
+// Discriminator (8), bump, active flag, then four little-endian u64s. Reviewed
 // 2026-12-24 at slot 485368360 on two operators: 616,890.721093 raw sUSD at
 // byte 10 and 707,958.346338 USDC at byte 26, both with 6 decimals. The burns
 // and vault payouts of 2026-12-23 and 2026-12-24 match that ratio. The payout
 // is USDC and is published at $1 per USDC.
 const SUNSET_ACCOUNT_BYTES = 42;
+/** First eight bytes of sha256("account:SunsetInfo"), read big-endian. */
+const SUNSET_DISCRIMINATOR = 0xaef17d2dc1128119n;
+const SUNSET_ACTIVE_OFFSET = 9;
 const SUNSET_RAW_SUPPLY_OFFSET = 10;
 const SUNSET_USDC_OFFSET = 26;
 
@@ -71,6 +74,7 @@ export function parseSusdSolayerSunsetPayout(payload: unknown): { slot: number; 
   }
   if (bytes.length !== SUNSET_ACCOUNT_BYTES) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (view.getBigUint64(0) !== SUNSET_DISCRIMINATOR || view.getUint8(SUNSET_ACTIVE_OFFSET) !== 1) return null;
   const rawSupply = Number(view.getBigUint64(SUNSET_RAW_SUPPLY_OFFSET, true));
   if (rawSupply === 0) return null;
   return { slot: context.slot, usdcPerRawToken: Number(view.getBigUint64(SUNSET_USDC_OFFSET, true)) / rawSupply };

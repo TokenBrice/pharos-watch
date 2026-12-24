@@ -367,6 +367,8 @@ describe("Solayer sUSD sunset payout", () => {
     ["a missing account", { ...account(), value: null }],
     ["a shorter account", withBytes((bytes) => bytes.slice(0, 41))],
     ["a zero raw supply", withBytes((bytes) => bytes.fill(0, 10, 18))],
+    ["another account type", withBytes((bytes) => bytes.fill(0, 0, 8))],
+    ["an inactive sunset", withBytes((bytes) => bytes.fill(0, 9, 10))],
     ["unreadable data", { ...account(), value: { ...account().value, data: ["%", "base64"] } }],
   ])("fails closed for %s", (_kind, payload) => {
     expect(parseSusdSolayerSunsetPayout(payload)).toBeNull();
