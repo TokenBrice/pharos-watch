@@ -29,6 +29,7 @@ export const EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS = {
   "onre-onyc-offer": { coinId: "onyc-onre", chain: "ethereum", inputContract: "0xad6cbfc79da040713bffb939f16927c15badc837", outputAssetKeys: ["usdg-paxos"], capacityCapability: "measured", sourceLane: "direct" },
   "hermetica-usdh-reserve": { coinId: "usdh-hermetica", chain: "stacks", inputContract: "SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.usdh-token-v1", outputAssetKeys: ["usdc-circle"], capacityCapability: "measured", sourceLane: "direct" },
   "mai-base-psm-queue": { coinId: "mai-qidao", chain: "base", inputContract: "0xbf1aea8670d2528e08334083616dd9c5f3b087ae", outputAssetKeys: ["usdc-circle"], capacityCapability: "measured", sourceLane: "direct" },
+  "aegis-syusd-instant": { coinId: "syusd-aegis", chain: "ethereum", inputContract: "0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64", outputAssetKeys: ["yusd-aegis"], capacityCapability: "measured", sourceLane: "reserve-backed" },
 } as const;
 export type ExecutableRedemptionObserverId = keyof typeof EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS;
 export const ExecutableRedemptionObserverIdSchema = z.enum(

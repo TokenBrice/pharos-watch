@@ -359,16 +359,8 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         "Fee-only correction reviewed 2026-10-20: Felix documents min(0.5% + baseRate, 100%), not a generally fee-free route. Fresh reserve metadata may supply the current on-chain fee; the documented formula alone is not an evaluated same-notional cost or executable capacity. Original route review start is retained.",
       ],
     }),
-    "meusd-mezo": defineCollateralConfig({
+    "meusd-mezo": defineLiveCollateralConfig({
       outputAssets: ["asset:btc"],
-      capacityModel: { kind: "unquantified" },
-      v9RouteReviewTerms: {
-        scoringDisposition: "bounded-terms-gap",
-        missingScoringFields: ["capacity"],
-        rationale: "Gross ActivePool debt and BTC collateral do not identify executable eligible-Trove redemption capacity for the requested holder amount. The native-pool reader supplies fee and route diagnostics only; no supply-sized or historical capacity bound is inferred.",
-        reviewedAt: "2026-10-15",
-        docs: [sourceRefFull("Mezo MUSD redemption guide", "https://mezo.org/docs/developers/musd/musd-redemptions")],
-      },
       reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
       costModel: fixedFee(75, "75 bps of the BTC drawn, paid by the redeemer"),
       docs: [
@@ -381,7 +373,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         ]),
       ],
       notes: [
-        "Fresh native-pool telemetry supplies BTC backing totals, TCR/MCR route status and the on-chain redemption-rate read. Gross ActivePool debt is not executable eligible-Trove capacity; capacity stays unquantified, not an observed zero or full-supply fallback.",
+        "Redemption only reaches Trove debt. Live capacity is that debt less the 200 MUSD gas reserve of each Trove and the 1,800 MUSD the last Trove must keep; it was 2,971 MUSD on two Trove loans at Mezo block 14113223 (2026-12-24). Enclave loans and the bootstrap loan cannot be redeemed against.",
       ],
     }),
     "nect-beraborrow": defineLiveCollateralConfig({

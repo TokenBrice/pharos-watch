@@ -80,6 +80,18 @@
       "mcrSelector": "0x794e5724",
       "borrowerOperationsAddress": "0x44b1bac67dDA612a41a58AAf779143B181dEe031",
       "redemptionRateSelector": "0x540385a3",
+      "issuance": {
+        "tokenAddress": "0xdD468A1DDc392dcdbEf6db6e34E89AA338F9F186",
+        "protocolLoanAddress": "0x391EcC7ffEFc48cff41D0F2Bb36e38b82180B993",
+        "stabilityPoolAddress": "0x73245Eff485aB3AAc1158B3c4d8f4b23797B0e32",
+        "enclaveDebtManagerAddress": "0x2c5e9afbb670c4a61ac2dcad62c258ee2391389a",
+        "enclavePositionIds": [
+          "0x147379a0174780570d07d70a6a5610d300000000000000000000000000000000"
+        ]
+      },
+      "redemption": {
+        "sortedTrovesAddress": "0x8C5DB4C62BF29c1C4564390d10c20a47E0b2749f"
+      },
       "sourceUrls": [
         "https://mezo.org/docs/users/borrow/",
         "https://mezo.org/docs/developers/musd/musd-redemptions"

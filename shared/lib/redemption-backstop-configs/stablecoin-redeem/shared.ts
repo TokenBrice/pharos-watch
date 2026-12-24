@@ -31,11 +31,12 @@ type Erc4626InstantOptions = {
   docs: NonNullable<RedemptionBackstopConfig["docs"]>;
   fallback?: number | ReserveSyncFallback;
   outputAssets?: RedemptionBackstopConfig["outputAssets"];
+  feeBps?: number;
   feeDescription: string;
   notes?: string[];
 } & Partial<Pick<RedemptionBackstopConfig, "accessModel" | "settlementModel" | "executionModel" | "outputAssetType" | "routeExitCorrelation" | "totalScoreCap" | "cooldownQueue" | "v9RouteReviewTerms">>;
 
-export function erc4626InstantConfig({ symbol, reviewedAt, docs, fallback, outputAssets, feeDescription, notes, ...optional }: Erc4626InstantOptions): RedemptionBackstopConfig {
+export function erc4626InstantConfig({ symbol, reviewedAt, docs, fallback, outputAssets, feeBps = 0, feeDescription, notes, ...optional }: Erc4626InstantOptions): RedemptionBackstopConfig {
   return cloneRedemptionBackstopConfig(defineStablecoinRedeemConfig({
     capacityModel: {
       kind: "reserve-sync-metadata",
@@ -44,7 +45,7 @@ export function erc4626InstantConfig({ symbol, reviewedAt, docs, fallback, outpu
     executionModel: "rules-based-nav",
     ...optional,
     ...(outputAssets !== undefined ? { outputAssets: [...outputAssets] } : {}),
-    costModel: fixedFee(0, feeDescription),
+    costModel: fixedFee(feeBps, feeDescription),
     reviewedAt,
     docs: docs.map(({ label, url, supports }) => sourceRef(label, url, supports ? [...supports] : undefined)),
     notes: notes

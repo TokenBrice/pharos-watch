@@ -1372,6 +1372,18 @@ const liquityNativeActivePoolParamsSchema = z
     borrowerOperationsAddress: EvmAddressSchema.optional(),
     redemptionRateSelector: EvmSelectorSchema.optional(),
     redemptionRateDecimals: z.number().int().nonnegative().optional(),
+    // Loans that mint the coin outside the Troves (Mezo MUSD).
+    issuance: z
+      .object({
+        tokenAddress: EvmAddressSchema,
+        protocolLoanAddress: EvmAddressSchema,
+        stabilityPoolAddress: EvmAddressSchema,
+        enclaveDebtManagerAddress: EvmAddressSchema,
+        enclavePositionIds: z.array(z.string().regex(/^0x[0-9a-f]{64}$/)).min(1),
+      })
+      .strict()
+      .optional(),
+    redemption: z.object({ sortedTrovesAddress: EvmAddressSchema }).strict().optional(),
     ...OptionalSourceUrlsFields,
     ...OptionalEvmRpcFields,
   })
@@ -2836,8 +2848,9 @@ const ADAPTER_DECLARATIONS = {
   "liquity-v1": declareAdapter(liquityV1ParamsSchema, ONCHAIN_SINGLE_ASSET_V2),
   "liquity-native-active-pool": declareAdapter(liquityNativeActivePoolParamsSchema, ONCHAIN_SINGLE_ASSET_V1, {
     configValidation: CONFIG_COLLATERAL_V2,
-    // Gross debt and system TCR do not measure executable eligible-Trove debt.
-    redemptionTelemetry: { capacity: "none", fee: "current-bps" },
+    // Gross debt and system TCR do not measure executable eligible-Trove debt;
+    // only a config with `redemption` params reads the eligible part.
+    redemptionTelemetry: { capacity: "direct", capacityParamsGated: true, fee: "current-bps" },
   }),
   "liquity-v2-branches": declareAdapter(liquityV2BranchesParamsSchema, ONCHAIN_DYNAMIC_MIX_CURRENT_FEE_V1, {
     configValidation: CONFIG_COLLATERAL_V1_V2,

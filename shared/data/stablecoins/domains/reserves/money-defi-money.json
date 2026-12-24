@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "ETH",
-      "pct": 63.9,
+      "pct": 5.340673,
       "risk": "very-low",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Ethereum native asset held in LLAMMA soft-liquidation bands (no issuer or custodian layer)",
@@ -15,7 +15,7 @@
     },
     {
       "name": "wstETH",
-      "pct": 26.5,
+      "pct": 2.280499,
       "risk": "low",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Lido stETH wrapper held in LLAMMA bands",
@@ -29,7 +29,7 @@
     },
     {
       "name": "Custodied BTC (WBTC)",
-      "pct": 4.8,
+      "pct": 0.018175,
       "risk": "medium",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "BitGo-custodied WBTC wrapper held in LLAMMA bands",
@@ -44,7 +44,7 @@
     },
     {
       "name": "Other accepted LLAMMA collateral (currently cbBTC)",
-      "pct": 4.8,
+      "pct": 0.000006,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Coinbase-custodied cbBTC wrapper held in LLAMMA bands",
@@ -77,7 +77,7 @@
     },
     {
       "name": "Other LLAMMA collateral (ARB)",
-      "pct": 0,
+      "pct": 0.000437,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Arbitrum ARB governance token (Arbitrum One 0x912ce59144191c1204e64559fe8253a0e49e6548) held in LLAMMA bands; no issuer redemption claim",
@@ -92,7 +92,7 @@
     },
     {
       "name": "Other LLAMMA collateral (OP)",
-      "pct": 0,
+      "pct": 0.000002,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Optimism OP governance token (OP Mainnet 0x4200000000000000000000000000000000000042) held in LLAMMA bands; no issuer redemption claim",
@@ -179,11 +179,96 @@
       ],
       "liquidityHorizon": "immediate",
       "sourceKey": "money-llamma:other-pendle"
+    },
+    {
+      "name": "FRAX in PegKeeper Curve pools",
+      "pct": 85.685867,
+      "risk": "medium",
+      "coinId": "frax-frax",
+      "depType": "collateral",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Frax (legacy FRAX) held through PegKeeper Curve LP on OP Mainnet and Arbitrum",
+      "riskFactors": [
+        "counterparty",
+        "liquidity",
+        "smart-contract",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "money-llamma:peg-keeper-frax"
+    },
+    {
+      "name": "DAI in PegKeeper Curve pools",
+      "pct": 5.935988,
+      "risk": "medium",
+      "coinId": "dai-makerdao",
+      "depType": "collateral",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Sky/Maker DAI held through PegKeeper Curve LP on Base and Arbitrum",
+      "riskFactors": [
+        "counterparty",
+        "liquidity",
+        "smart-contract",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "money-llamma:peg-keeper-dai"
+    },
+    {
+      "name": "USDT in PegKeeper Curve pools",
+      "pct": 0.38981,
+      "risk": "medium",
+      "coinId": "usdt-tether",
+      "depType": "collateral",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Tether (USDT0) held through PegKeeper Curve LP on Arbitrum",
+      "riskFactors": [
+        "counterparty",
+        "liquidity",
+        "smart-contract",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "money-llamma:peg-keeper-usdt"
+    },
+    {
+      "name": "crvUSD in PegKeeper Curve pools",
+      "pct": 0.235146,
+      "risk": "medium",
+      "coinId": "crvusd-curve",
+      "depType": "collateral",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Curve crvUSD held through PegKeeper Curve LP on Base and Arbitrum",
+      "riskFactors": [
+        "counterparty",
+        "liquidity",
+        "smart-contract",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "money-llamma:peg-keeper-crvusd"
+    },
+    {
+      "name": "USDC in PegKeeper Curve pools",
+      "pct": 0.113397,
+      "risk": "medium",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Circle USDC and bridged USDbC held through PegKeeper Curve LP on Base and Arbitrum",
+      "riskFactors": [
+        "counterparty",
+        "liquidity",
+        "smart-contract",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "money-llamma:peg-keeper-usdc"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-09-09",
-    "reviewer": "pharos-live-reserve-upgrade (MONEY LLAMMA on-chain census binding)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Claude reserve review 2026-12-24 (#2816)",
     "confidence": "verified",
     "sources": [
       {
@@ -193,42 +278,68 @@
       {
         "label": "defi.money documentation: deployed contract addresses",
         "url": "https://docs.defi.money/welcome/deployments/contracts-addresses"
+      },
+      {
+        "label": "MONEY controller, regulator and market roster (Arbitrum block 536293075)",
+        "url": "https://arbiscan.io/address/0x1337F001E280420EcCe9E7B934Fa07D67fdb62CD"
+      },
+      {
+        "label": "FRAX/MONEY Curve pool owned 99.96% by its PegKeeper (OP Mainnet block 161259667)",
+        "url": "https://optimistic.etherscan.io/address/0x56fC84BFA907b6ced228Ed14A8489C88f7f3EC2a"
+      },
+      {
+        "label": "DAI/MONEY Curve pool owned 99.93% by its PegKeeper (Base block 74638678)",
+        "url": "https://basescan.org/address/0xbedD35F23Ea055C6af039f9c6a6fC8bdEe4d7a13"
       }
     ],
-    "rationale": "Bound to the live money-llamma adapter and restated on its exact bucket identities: a 2026-09-09 multicall census of the defi.money controller across Arbitrum (block 503468467), Base (51096679), and Optimism (156691968) enumerated 12 LLAMMA market operators and read 9,853 bands, pricing bands_x/bands_y collateral through DefiLlama quotes. The former unpublished-basket envelope (ku=100) is replaced by the four measured buckets the adapter emits; weights refresh at runtime with each reserve sync. Supplemental 2026-12-01 pinned controller census (Arbitrum 529285429, Base 64877951, Optimism 160283765) enumerated the full accepted collateral roster; keyed zero-percent classification rows were added for each measured other-bucket symbol (cbETH, ARB, OP, AERO, VELO, GMX, RDNT, PENDLE) without altering the historical book or review date.",
-    "compositionBasis": "Live money-llamma adapter bucket identities and capture-time weights from the 2026-09-09 on-chain LLAMMA band census across Arbitrum, Base, and Optimism; borrower collateral only, covering 3.8% of circulating MONEY at Arbitrum block 535796422, OP Mainnet block 161189606 and Base block 73938203 (2026-12-22)",
-    "compositionAsOf": "2026-09-09",
+    "rationale": "The live money-llamma adapter reads two kinds of backing on Arbitrum, Base and OP Mainnet: borrower collateral in every market, and the other stablecoin in the Curve pools where PegKeepers placed the MONEY they minted. On 2026-12-24 borrowers owed 2,011 MONEY and PegKeepers had 51,121 MONEY of debt, of which 25,188 MONEY still sat in their own pool share. Under the 2026-12-24 owner ruling (DEC-20261224-1), MONEY the protocol holds itself counts neither as supply nor as needing backing, which leaves 27,944 MONEY held by others. PegKeeper identity is public: the controller names the regulator and the regulator lists the PegKeepers. Two RPC operators agree on the regulator, every pool balance and every LP share at Arbitrum block 536292491, OP Mainnet 161259591 and Base 74638016. Collateral types without current value keep a 0% row so a later deposit is recognised.",
+    "compositionBasis": "Live money-llamma adapter weights at Arbitrum block 536293075, Base block 74638678 and OP Mainnet block 161259667: borrower collateral plus the PegKeepers' share of the non-MONEY coin in their Curve pools, priced by DefiLlama",
+    "compositionAsOf": "2026-12-24",
     "scope": "full-composition",
-    "knownUnknownExposure": "All live and accepted collateral buckets are identified at the capture census; any newly added accepted symbol surfaces as an additional measured money-llamma:other-<symbol> bucket at runtime rather than hiding inside a reviewed row. The buckets cover borrower collateral only. At the same 2026-12-22 blocks, PegKeeper debt of 51,151 MONEY made up the other 96% of the 53,162.52 circulating MONEY and was placed in Curve stablecoin pools; the live adapter does not read those positions.",
+    "knownUnknownExposure": "None. Every borrower market and every PegKeeper pool with debt is read. A new collateral symbol counts as unknown exposure, and a new pool coin stops the reading until it is reviewed.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "ETH",
-        "pct": 63.9,
+        "pct": 5.340673,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Native ETH held in LLAMMA bands is external crypto collateral, not a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 1,
         "reserveName": "wstETH",
-        "pct": 26.5,
+        "pct": 2.280499,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Lido wstETH is external crypto collateral, not a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 2,
         "reserveName": "Custodied BTC (WBTC)",
-        "pct": 4.8,
+        "pct": 0.018175,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Custodied Bitcoin wrappers are external crypto collateral, not tracked stablecoin dependencies."
       },
       {
         "reserveIndex": 3,
         "reserveName": "Other accepted LLAMMA collateral (currently cbBTC)",
-        "pct": 4.8,
+        "pct": 0.000006,
         "disposition": "untracked-exogenous-asset",
         "rationale": "cbBTC is external crypto collateral measured per symbol by the money-llamma adapter, not a tracked stablecoin dependency."
+      },
+      {
+        "reserveIndex": 5,
+        "reserveName": "Other LLAMMA collateral (ARB)",
+        "pct": 0.000437,
+        "disposition": "untracked-exogenous-asset",
+        "rationale": "ARB is external crypto collateral, not a tracked stablecoin dependency."
+      },
+      {
+        "reserveIndex": 6,
+        "reserveName": "Other LLAMMA collateral (OP)",
+        "pct": 0.000002,
+        "disposition": "untracked-exogenous-asset",
+        "rationale": "OP is external crypto collateral, not a tracked stablecoin dependency."
       }
     ]
   },

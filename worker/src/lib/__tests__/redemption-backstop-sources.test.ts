@@ -442,7 +442,6 @@ describe("buildRedemptionBackstopEntry", () => {
     ["usdat-saturn", "open", undefined, "mask"],
     ["usdat-saturn", "paused", undefined, "pause"],
     ["usdfc-secured-finance", "open", undefined, "allow"],
-    ["meusd-mezo", "open", undefined, "allow"],
   ] as const)("telemetry policy %s %s -> %s", async (id, routeStatus, outputAssetKeys, mode) => {
     expect(cfg(id).capacityModel).toEqual({ kind: "unquantified" });
     const s = snapNA(id, { routeStatus, routeStatusSource: "onchain", outputAssetKeys, holderEligibility: "any-holder",
@@ -468,6 +467,22 @@ describe("buildRedemptionBackstopEntry", () => {
     };
     expect(await run(["susde-ethena"])).toMatchObject({ immediateCapacityUsd: 6e6, feeBps: 25, settlementModel: "atomic", routeFamily: "stablecoin-redeem" });
     expect((await run([USDC]))?.immediateCapacityUsd).toBeNull();
+  });
+
+  it("scores sYUSD's instant fee-bearing exit, not its cooldown", async () => {
+    const id = "syusd-aegis", s = snapNA(id, { routeStatus: "open", routeStatusSource: "onchain", outputAssetKeys: ["yusd-aegis"], holderEligibility: "any-holder",
+      capacityUsd: 11e6, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", settlementDelaySec: 0, sourceTimestamp: now, blockNumber: 123, feeBps: 75 });
+    expect(await runCfg(id, 11e6, { reserveSnapshotMetadata: s, reserveEvidence: evidence(id, s, now), reserveInput: riFor(id, s.fetchedAt) }))
+      .toMatchObject({ routeFamily: "stablecoin-redeem", settlementModel: "atomic", settlementDelaySec: 0, routeStatus: "open", immediateCapacityUsd: 11e6, feeBps: 75 });
+    expect(await runCfg(id, 11e6, { reserveSnapshotMetadata: null })).toMatchObject({ immediateCapacityUsd: null, feeBps: 50 });
+  });
+
+  it("takes MUSD capacity only from live eligible Trove debt", async () => {
+    const id = "meusd-mezo", s = snapNA(id, { routeStatus: "open", routeStatusSource: "onchain", holderEligibility: "any-holder",
+      capacityUsd: 2971, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", settlementDelaySec: 0, sourceTimestamp: now, blockNumber: 123, feeBps: 75 });
+    expect(await runCfg(id, 19e6, { reserveSnapshotMetadata: s, reserveEvidence: evidence(id, s, now), reserveInput: riFor(id, s.fetchedAt) }))
+      .toMatchObject({ routeStatus: "open", immediateCapacityUsd: 2971, feeBps: 75 });
+    expect((await runCfg(id, 19e6, { reserveSnapshotMetadata: null }))?.immediateCapacityUsd).toBeNull();
   });
 
   it("keeps GBPA capacity unquantified", async () => {

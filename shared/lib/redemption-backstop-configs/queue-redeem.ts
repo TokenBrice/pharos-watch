@@ -701,40 +701,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     telemetrySubject: "the vault's full fxSP backing released on demand from its Convex staking position",
     settlementConstraint: "the live fxSP redeemCoolDownPeriod() value published by reserve sync",
   }),
-  "syusd-aegis": erc4626ReserveTelemetryQueueConfig({
-      reviewedAt: "2026-12-22",
-      settlementModel: "days",
-      costModel: fixedFee(0, "The 7-day cooldown exit charges no protocol fee; on Ethereum, instant withdraw or redeem charges a 50-basis-point fee (on-chain read 2026-12-22; Aegis docs state 0% protocol fee)"),
-      docs: [
-        sourceRef("Aegis sYUSD docs", "https://docs.aegis.im/tokens/syusd-yield-bearing-token", [
-          "route",
-          "capacity",
-          "fees",
-          "settlement",
-        ]),
-        sourceRef("Aegis smart contracts", "https://docs.aegis.im/smart-contracts", ["route"]),
-        sourceRef("Verified Ethereum sYUSD source", "https://sourcify.dev/server/v2/contract/1/0xb0c63bb1667b6e9215aee562af2957739b2676fe?fields=sources", ["route", "fees", "settlement"]),
-      ],
-      notes: [
-        "sYUSD exits through a documented 7-day cooldown back into YUSD at the live staking-vault exchange rate",
-        "The wrapper queue is distinct from YUSD's own primary-market redemption path. The Ethereum contract also offers an instant, fee-bearing YUSD exit from vault holdings, which this queue route does not score",
-      ],
-      telemetrySubject: "the staking vault's YUSD holdings",
-      settlementConstraint: "the cooldown",
-    v9RouteReviewTerms: {
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["settlement"],
-      rationale: "The seven-day cooldown establishes withdrawal eligibility, not a sourced maximum to completed receipt of YUSD for this exact request.",
-      reviewedAt: "2026-08-24",
-      docs: [
-        sourceRef(
-          "sYUSD Ethereum contract read at block 25825927",
-          "https://etherscan.io/address/0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64",
-          ["route"],
-        ),
-      ],
-    },
-  }),
   "witry-brix": defineQueueRedeemConfig({
     reviewedAt: "2026-12-22",
     capacityModel: { kind: "unquantified" },
@@ -1292,7 +1258,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     notes: [
       "Any USDV holder may queue direct market redemptions on a 24-hour epoch cycle; requests in the final 12 hours of an epoch settle in the next epoch (up to ~48 hours).",
       "Per-24h caps apply (Stablecoin market: 5 to 50,000 USDV/tx, 150,000/wallet, 250,000 global; HYPE market: 100 to 10,000 USDV/tx, 50,000/wallet and global). A separate USDC PSM (25 bps) serves instant exits only up to its idle HyperEVM buffer (~$20.9K at the 2026-11-27 review).",
-      "Redemption fills only against positions in the chosen market; the HYPE/kHYPE market had no borrowers at the 2026-12-22 check, so no WHYPE or kHYPE could be redeemed.",
+      "Redemption fills only against positions in the chosen market; the HYPE/kHYPE market had one borrower, owing 3,000 USDV against kHYPE, at the 2026-12-24 check.",
     ],
   }),
   "rcusd-r25": defineQueueRedeemConfig({

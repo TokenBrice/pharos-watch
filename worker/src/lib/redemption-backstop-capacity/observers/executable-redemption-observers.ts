@@ -19,6 +19,7 @@ import { observeSaturnV2Queue } from "./saturn-v2-queue-observer";
 import { observeMaiPsmQueue } from "./mai-psm-queue-observer";
 import { observeHermeticaUsdh } from "./hermetica-usdh-observer";
 import { observeMidasMfOneInstant } from "./midas-mfone-instant-observer";
+import { observeAegisSyusdInstant } from "./aegis-syusd-instant-observer";
 import { observeOnreOnyc } from "./onre-onyc-observer";
 import { observeApyusdUnlockReceipt } from "./apyusd-unlock-receipt-observer";
 import {
@@ -80,6 +81,7 @@ export const EXECUTABLE_REDEMPTION_OBSERVERS = {
   "onre-onyc-offer": defineObserver("onre-onyc-offer", observeOnreOnyc),
   "hermetica-usdh-reserve": defineObserver("hermetica-usdh-reserve", observeHermeticaUsdh),
   "mai-base-psm-queue": defineObserver("mai-base-psm-queue", observeMaiPsmQueue),
+  "aegis-syusd-instant": defineObserver("aegis-syusd-instant", observeAegisSyusdInstant),
 } satisfies Record<ExecutableRedemptionObserverId, ExecutableRedemptionObserverDescriptor>;
 
 export function getExecutableRedemptionObserver(id: ExecutableRedemptionObserverId): ExecutableRedemptionObserverDescriptor | null {
