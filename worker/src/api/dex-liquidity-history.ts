@@ -2,7 +2,7 @@ import { handleStablecoinHistoryRequest } from "../lib/api-history";
 import { buildCronFreshnessHeaders, getLatestSuccessfulCronTimestampResult } from "../lib/api-freshness";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
-import { DEX_TVL_NULL_EFFECTIVE_SEC } from "../lib/dex-liquidity-response";
+import { dexTvlCacheValidUntil } from "../lib/dex-liquidity-response";
 import { normalizeDexLiquidityEvidence, type DexLiquidityRow, type NormalizedDexLiquidityEvidence } from "../lib/dex-liquidity";
 import { parseDexHistoryRouteSummary } from "../lib/dex-history-routes";
 import { STABLECOIN_HISTORY_QUERY_CONTRACTS } from "@shared/lib/api-query-history";
@@ -26,7 +26,8 @@ type LiquidityHistoryRow = Pick<
 };
 
 async function handleLiquidityHistory(db: D1Database, url: URL, includeRouteSummary: boolean, clock = unixNowSec): Promise<Response> {
-    const withholdInvalidTvl = clock() >= DEX_TVL_NULL_EFFECTIVE_SEC;
+    const cacheValidUntil = dexTvlCacheValidUntil(clock());
+    const withholdInvalidTvl = cacheValidUntil === undefined;
     return handleStablecoinHistoryRequest(db, url, {
       query: STABLECOIN_HISTORY_QUERY_CONTRACTS.dexLiquidity,
       cacheControl: CACHE_PROFILES.slow,
@@ -81,6 +82,7 @@ async function handleLiquidityHistory(db: D1Database, url: URL, includeRouteSumm
         await getLatestSuccessfulCronTimestampResult(database, "sync-dex-liquidity"),
         API_FRESHNESS_MAX_AGE_SEC.dexLiquidity,
         CACHE_PROFILES.slow,
+        { cacheValidUntil },
       ),
     });
 }
