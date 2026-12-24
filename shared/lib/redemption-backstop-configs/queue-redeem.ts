@@ -1028,29 +1028,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       "Doc citations replaced 2026-08-12: the previously cited docs.nerona.finance host no longer resolves, and the current documentation lives at docs.nerona.xyz.",
     ],
   }),
-  "usdh-hermetica": defineQueueRedeemConfig({
-    outputAssetType: "stable-basket",
-    outputAssets: ["usdc-circle", "usdt-tether"],
-    accessModel: "whitelisted-onchain",
-    settlementModel: "days",
-    capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "heuristic", basis: "strategy-buffer" },
-    costModel: undisclosedReviewedFee(
-      "The documented approved-participant USDC/USDT redemption route has no published fixed or all-in same-notional fee bound. Generic platform fees may change. The deployed minting-otc-v1-1 source discloses configurable fee arithmetic for a BTC-address payout flow, not verified fee terms for this stablecoin payout rail.",
-    ),
-    reviewedAt: "2026-04-16",
-    docs: [
-      sourceRef("Hermetica", "https://hermetica.fi/", ["route"]),
-      sourceRefRouteCapacityAccess("Hermetica documentation", "https://docs.hermetica.fi/"),
-      sourceRef("Hermetica approved-participant stablecoin redemptions", "https://docs.hermetica.fi/usdh/how-it-works/mint", ["route", "access"]),
-      sourceRef("Hermetica fee discretion, Terms of Service section 8.2", "https://docs.hermetica.fi/resources/legal/terms-of-service.md", ["fees"]),
-      sourceRef("Exact deployed Hermetica OTC source; BTC-address payout is a distinct flow", "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/minting-otc-v1-1", ["fees"]),
-    ],
-    notes: [
-      "KYC-gated, whitelist-only mint and redeem on Stacks; backing is a mixed book of preferred shares, STRCx, unitemized Copper positions and a small USDC reserve, reported monthly",
-      "The 10% ratio is a reviewed heuristic reflecting typical delta-neutral protocol cash buffers rather than a published Hermetica-specific figure",
-      "On Stacks, whitelisted wallets redeem for USDCx in one transaction, paid from a reserve contract that held 8,547.88 USDCx on 2026-12-23. The contract's redemption fee was zero, and Hermetica can change it or set a price adjustment of up to 10% per wallet.",
-    ],
-  }),
   "usdrif-rif": defineReviewedQueueRedeemConfig(REVIEWED_PHASE_4_COVERAGE_AT, {
     outputAssets: ["asset:rif"],
     outputAssetType: "mixed-collateral",

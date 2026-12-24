@@ -731,6 +731,7 @@ const {
   "saturn-v2-queue": SATURN_V2_QUEUE_OBSERVER,
   "apyusd-unlock-receipt": APYUSD_UNLOCK_RECEIPT_OBSERVER,
   "mai-base-psm-queue": MAI_PSM_OBSERVER,
+  "hermetica-usdh-reserve": HERMETICA_USDH_OBSERVER,
 } = EXECUTABLE_REDEMPTION_OBSERVERS;
 
 interface Fixture {
@@ -985,6 +986,42 @@ describe("MAI Base PSM queue", () => {
   it("caps capacity at what the yield vault can pay and rejects a changed vault or payout token", async () => {
     expect((await observe(MAI_PSM_OBSERVER, maiPsm, { state: { "1-redeemable": words(131_704_832_527n) } }))?.capacityRaw).toBe(278_367_684_470n - 93_166_241_286n + 1n);
     for (const label of ["0-gem", "2-usdc"]) await expect(observe(MAI_PSM_OBSERVER, maiPsm, { state: { [label]: words(1) } })).rejects.toThrow("identity drift");
+  });
+});
+describe("Hermetica USDh reserve on Stacks", () => {
+  const hash = `0x${"ab".repeat(32)}` as const;
+  const uint = (value: number) => `01${value.toString(16).padStart(32, "0")}`;
+  const wallet = (adjustment: number, approved = true) =>
+    `0x0c000000050e70726963652d736c697070616765${uint(adjustment)}0872656465656d6572${approved ? "03" : "04"}`;
+  const read = (overrides: Record<string, string | null> = {}) => {
+    const values: Record<string, string | null> = {
+      "get-balance": `0x07${uint(8_547_877_507)}`, "check-is-enabled": "0x0703", "get-redeem-enabled": "0x03",
+      "get-contract-active": "0x03", "check-is-supported-asset": "0x03", "get-redeem-fee": `0x${uint(0)}`, "get-whitelist": wallet(0), ...overrides,
+    };
+    const client: ExecutableRedemptionReadClient = {
+      blockNumber: async () => BLOCK, blockTimestamp: async () => NOW, blockHeader: async () => ({ number: BLOCK, timestamp: NOW, hash }),
+      codeHash: async () => null, storage: async () => null, multicall: async () => null,
+      clarityCall: async (_contract, name, _args, pin) => { expect(pin).toBe(hash); return values[name]!; },
+    };
+    return observeExecutableRedemptionRoute("usdh-hermetica", HERMETICA_USDH_OBSERVER.inputContract, new AbortController().signal, undefined, { client, nowSec: NOW }, "hermetica-usdh-reserve");
+  };
+  it("measures the USDCx reserve and the highest cost among approved wallets", async () => {
+    expect(await read()).toMatchObject({ capacityRaw: 8_547_877_507n, capacityState: "measured", routeStatus: "open", settlementDelaySec: 0, feeBps: 0, allInFeeBps: 1 });
+    expect(await read({ "get-redeem-fee": `0x${uint(5)}`, "get-whitelist": wallet(20) })).toMatchObject({ feeBps: 25, allInFeeBps: 26 });
+  });
+  it("records a switched-off route as closed and an empty reserve as a measured zero", async () => {
+    for (const off of [{ "check-is-enabled": "0x08010000" }, { "get-redeem-enabled": "0x04" }, { "check-is-supported-asset": "0x04" }]) {
+      expect(await read(off)).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused" });
+    }
+    expect(await read({ "get-balance": `0x07${uint(0)}` })).toMatchObject({ capacityRaw: 0n, capacityState: "measured", routeStatus: "degraded" });
+  });
+  it("withholds evidence on any failed read, retired contracts or withdrawn approvals", async () => {
+    for (const name of ["get-balance", "check-is-enabled", "get-redeem-enabled", "get-contract-active", "check-is-supported-asset", "get-redeem-fee", "get-whitelist"]) {
+      await expect(read({ [name]: null }), name).rejects.toThrow("unavailable");
+      await expect(read({ [name]: "0x09" }), name).rejects.toThrow("malformed");
+    }
+    await expect(read({ "get-contract-active": "0x04" })).rejects.toThrow("inactive");
+    await expect(read({ "get-whitelist": wallet(0, false) })).rejects.toThrow("approved");
   });
 });
 describe("Saturn V2 queue", () => {

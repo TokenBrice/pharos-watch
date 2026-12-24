@@ -936,6 +936,42 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "The issuer describes a pro rata queue with no guaranteed payout date once the buffer falls below 1% of reUSD supply, but the contracts do not switch to it automatically: a protocol administrator must open the queue window, and none had been opened on Ethereum as of 24 December 2026. Instant redemption stops while a window is open.",
     ],
   }),
+  "usdh-hermetica": defineStablecoinRedeemConfig({
+    accessModel: "whitelisted-onchain",
+    holderEligibility: "whitelisted-primary",
+    settlementModel: "atomic",
+    executionModel: "deterministic-onchain",
+    outputAssets: ["usdc-circle"],
+    capacityModel: {
+      kind: "executable-observer",
+      observerId: "hermetica-usdh-reserve",
+      capacityUse: "measured",
+      requiredOutputAssetKeys: ["usdc-circle"],
+    },
+    reviewedAt: "2026-12-24",
+    costModel: documentedVariableFee(
+      "On December 24, 2026 the Stacks contract charged no redemption fee and applied no price adjustment to the approved wallets. Hermetica can change the fee, and can set an adjustment of up to 10% per wallet. The Stacks network fee is separate.",
+      "formula",
+    ),
+    v9RouteReviewTerms: {
+      settlementModel: "atomic",
+      settlementDelaySec: 0,
+      reviewedAt: "2026-12-24",
+      docs: [
+        sourceRef("Hermetica redemption contract on Stacks", "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/minting-auto-v1-2", ["route", "access", "capacity", "fees", "settlement"]),
+      ],
+    },
+    docs: [
+      sourceRef("Hermetica redemption contract on Stacks", "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/minting-auto-v1-2", ["route", "access", "capacity", "fees", "settlement"]),
+      sourceRef("Hermetica redemption fee and wallet approvals on Stacks", "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/minting-auto-state-v1", ["access", "fees"]),
+      sourceRef("Hermetica approved-participant stablecoin redemptions", "https://docs.hermetica.fi/usdh/how-it-works/mint", ["route", "access"]),
+      sourceRef("Hermetica fee discretion, Terms of Service section 8.2", "https://docs.hermetica.fi/resources/legal/terms-of-service.md", ["fees"]),
+    ],
+    notes: [
+      "Approved wallets redeem USDh for USDCx in one Stacks transaction. Payouts come from a reserve contract, so its USDCx balance is the limit until Hermetica refills it: 8,547.88 USDCx on December 24, 2026, against about 2.05 million USDh in supply.",
+      "Hermetica also redeems for USDC or USDT by arrangement with approved participants. It publishes no size or time limit for that, so it is not counted.",
+    ],
+  }),
   "jupusd-jupiter": defineStablecoinRedeemConfig({
     accessModel: "whitelisted-onchain",
     outputAssets: ["usdc-circle"],

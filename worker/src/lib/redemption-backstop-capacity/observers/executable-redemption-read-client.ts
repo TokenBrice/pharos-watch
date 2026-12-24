@@ -37,6 +37,14 @@ export interface ExecutableRedemptionReadClient {
     blockNumber: number,
     options: EvmRpcOptions,
   ): Promise<EvmMulticall3Result[] | null>;
+  /** Stacks only: read-only contract call at one index block hash, returned as Clarity hex. */
+  clarityCall?(
+    contract: string,
+    functionName: string,
+    args: readonly string[],
+    indexBlockHash: string,
+    options: EvmRpcOptions,
+  ): Promise<string | null>;
 }
 
 type ObserverWireFields = Required<Pick<LiveReserveRedemptionTelemetryKnownFields,

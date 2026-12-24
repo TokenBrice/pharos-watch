@@ -25,6 +25,7 @@ export const EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS = {
   "apyusd-unlock-receipt": { coinId: "apyusd-apyx", chain: "ethereum", inputContract: "0x38eeb52f0771140d10c4e9a9a72349a329fe8a6a", outputAssetKeys: ["apxusd-apyx"], capacityCapability: "measured", sourceLane: "direct" },
   "monetrix-funded-queue": { coinId: "usdm-monetrix", chain: "hyperevm", inputContract: "0xe2d2959f89b6389deb624bf076fe7d9e5401f377", outputAssetKeys: ["usdc-circle"], capacityCapability: "diagnostic-only", sourceLane: "direct" },
   "saturn-v2-queue": { coinId: "susdat-saturn", chain: "ethereum", inputContract: "0xd166337499e176bbc38a1fbd113ab144e5bd2df7", outputAssetKeys: ["usdat-saturn"], capacityCapability: "diagnostic-only", sourceLane: "direct" },
+  "hermetica-usdh-reserve": { coinId: "usdh-hermetica", chain: "stacks", inputContract: "SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.usdh-token-v1", outputAssetKeys: ["usdc-circle"], capacityCapability: "measured", sourceLane: "direct" },
   "mai-base-psm-queue": { coinId: "mai-qidao", chain: "base", inputContract: "0xbf1aea8670d2528e08334083616dd9c5f3b087ae", outputAssetKeys: ["usdc-circle"], capacityCapability: "measured", sourceLane: "direct" },
 } as const;
 export type ExecutableRedemptionObserverId = keyof typeof EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS;
