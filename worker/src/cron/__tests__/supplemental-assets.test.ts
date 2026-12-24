@@ -1,4 +1,5 @@
 import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { PeggedAsset } from "../sync-stablecoins/enrich-prices";
@@ -149,6 +150,10 @@ describe("resolveSupplementalPrice", () => {
 
     expect(getSupplementalDefiLlamaContractPriceKey(meta)).toBe(
       "ethereum:0xbeefff209270748ddd194831b3fa287a5386f5bc",
+    );
+    // svZCHF has four vaults with different share prices; its price is the Ethereum one.
+    expect(getSupplementalDefiLlamaContractPriceKey(WORKER_ACTIVE_META_BY_ID.get("svzchf-frankencoin")!)).toBe(
+      "ethereum:0xe5f130253ff137f9917c0107659a4c5262abf6b0",
     );
     expect(resolveSupplementalContractPrice(
       {

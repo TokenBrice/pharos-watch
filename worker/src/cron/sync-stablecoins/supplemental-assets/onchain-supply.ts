@@ -32,7 +32,6 @@ import {
   NAV_SUPPLY_LEDGER_FRESHNESS,
   REVIEWED_ONCHAIN_SUPPLY_PLANS,
   SFRAX_STOCK_PERIMETER,
-  hasPerLegShareRates,
   reviewedOnchainSupplyReader,
   onchainSupplyProbeFamily,
   getOnchainSupplyHoldReason,
@@ -41,6 +40,7 @@ import {
   requiresOnchainSupplyStateClock,
   selectCuratedAggregateOnchainSupplyProbeContracts,
   selectSupplementalOnchainSupplyProbeContract,
+  shareRateQuoteChain,
   type OnchainSupplyProbeFamily,
   type SupplementalOnChainSupplySource,
 } from "@shared/lib/onchain-supply-probe";
@@ -559,7 +559,7 @@ async function fetchOnChainSupplyForContract(input: {
     const decimals = supplyContract.decimals;
     const rpcOptions = joinedSupplyRpcOptions({ ...input, signal: supplySignal });
     const stateClockRequired = requiresOnchainSupplyStateClock(input.meta.id);
-    const needsShareRate = hasPerLegShareRates(input.meta.id);
+    const needsShareRate = shareRateQuoteChain(input.meta.id) != null;
     const needsJoinedBlock = family === "evm" && (
       stateClockRequired || needsShareRate || !!CURATED_ONCHAIN_SUPPLY_EXCLUSIONS[input.meta.id] ||
       (!!CURATED_AGGREGATE_ESCROW_RESIDUALS[input.meta.id] &&

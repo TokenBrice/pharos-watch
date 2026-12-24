@@ -158,9 +158,10 @@ export function requiresOnchainSupplyStateClock(id: string): boolean {
   return REVIEWED_ONCHAIN_SUPPLY_PLANS[id]?.requireStateClock === true;
 }
 
-/** Reviewed plans whose legs each value their shares with their own ERC-4626 rate. */
-export function hasPerLegShareRates(id: string): boolean {
-  return REVIEWED_ONCHAIN_SUPPLY_PLANS[id]?.shareRates === "erc4626";
+/** The chain whose vault the asset price quotes, for plans whose legs each have their own ERC-4626 rate. */
+export function shareRateQuoteChain(id: string): string | undefined {
+  const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[id];
+  return plan?.shareRates === "erc4626" ? plan.aggregateContracts?.[0]?.chain : undefined;
 }
 
 export function isPinnedNativeSharesWorkflow(meta: Pick<StablecoinMeta, "id">): boolean {
