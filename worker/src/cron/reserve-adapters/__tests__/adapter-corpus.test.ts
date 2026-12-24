@@ -71,6 +71,19 @@ const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
     },
   },
   "saturn-susdat": { ...NUMERIC_CORPUS_FIXTURES["saturn-susdat"], expected: SATURN_SUSDAT_EXPECTED },
+  "monetrix-hypercore": {
+    ...NUMERIC_CORPUS_FIXTURES["monetrix-hypercore"],
+    expected: {
+      slices: [
+        expect.objectContaining({ sourceKey: "monetrix-hypercore:hedged-position", pct: expect.closeTo(72.85987323, 8), risk: "high" }),
+        expect.objectContaining({ sourceKey: "monetrix-hypercore:lent-usdc", pct: expect.closeTo(22.87483098, 8), coinId: "usdc-circle", risk: "medium" }),
+        expect.objectContaining({ sourceKey: "monetrix-hypercore:cash-usdc", pct: expect.closeTo(4.26529579, 8), coinId: "usdc-circle", risk: "low" }),
+      ],
+      metadata: { sourceTimestamp: 1798109483, freshnessMode: "verified", totalReserveUsd: 1841717.189766,
+        collateralizationRatio: expect.closeTo(1.0052091, 6), details: { borrowedUsdcRaw: "764558874906" } },
+      warnings: [], absentMetadata: ["redemption"],
+    },
+  },
   "monolith-lender": {
     ...NUMERIC_CORPUS_FIXTURES["monolith-lender"],
     expected: {

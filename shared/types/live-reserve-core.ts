@@ -75,6 +75,7 @@ const ADAPTER_KEYS = [
   "mento",
   "money-llamma",
   "monolith-lender",
+  "monetrix-hypercore",
   "origin-vault-balances",
   "quantoz-transparency",
   "re-metrics",
