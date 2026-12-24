@@ -157,7 +157,7 @@ describe("curated on-chain supply paths", () => {
     { id: "dusd-dialectic", chains: ["ethereum", "ink"], zero: [], canonical: "ethereum" },
     { id: "ggbr-goldfish-gold", chains: ["ethereum", "base"], zero: ["base"], canonical: "ethereum" },
     { id: "myrc-blox", chains: ["ethereum", "arbitrum", "base", "solana"], zero: [] },
-    { id: "cusd-cap", chains: ["ethereum", "megaeth", "tempo"], zero: [], canonical: "ethereum" },
+    { id: "cusd-cap", chains: ["ethereum", "megaeth", "tempo", "katana"], zero: [], canonical: "ethereum" },
     { id: "xmd-metal-dollar", chains: ["xpr", "ethereum"], zero: ["ethereum"] },
     { id: "kgst-kyrgyz-som", chains: ["bsc", "tron"], zero: ["tron"] },
     { id: "usdrf-realfi", chains: ["cardano", "ethereum"], zero: [] },

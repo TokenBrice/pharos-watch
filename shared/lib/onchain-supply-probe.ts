@@ -1440,11 +1440,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     ],
     canonicalSupplyChain: "ethereum",
   },
-  // cUSD on MegaETH and Tempo is a LayerZero copy of cUSD locked in Ethereum lockbox
-  // 0xa62571ebdffabc3051a2e5b9e1f57b23d830c8fd. DefiLlama adds both copies to the Ethereum total that
+  // cUSD on MegaETH, Tempo and Katana is a LayerZero copy of cUSD locked in Ethereum lockbox
+  // 0xa62571ebdffabc3051a2e5b9e1f57b23d830c8fd. DefiLlama adds the first two to the Ethereum total that
   // already holds the lock. Read 2026-12-24 on two operators per chain: Ethereum 47,549,494.285279 with
   // 55,157.433217 locked (block 26701748), MegaETH 4,243.404214 (block 35336793), Tempo 50,909.592840
-  // (block 55451081). The other 4.44 stay in the Ethereum row (#2823).
+  // (block 55451081), Katana 2.414163 (block 51395775). The other 2.02 stay in the Ethereum row (#2823).
   // https://docs.cap.app/developers/addresses
   "cusd-cap": {
     preferMcap: true,
@@ -1453,6 +1453,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "ethereum" },
       supplyProbeChain("megaeth"),
       supplyProbeChain("tempo"),
+      supplyProbeChain("katana"),
     ],
     canonicalSupplyChain: "ethereum",
   },

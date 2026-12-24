@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "cUSD is issued only through Cap's collateralized vault on Ethereum. The Ethereum deposit caps do not bound the root: the same Safe-rooted one-day timelock administers the Tempo copy, where it can name an unrestricted issuer and change supplyCap without a token-level deposit check. D14 semantics are economically unbounded; whole-supply reconciliation is unverified. The Tempo and MegaETH bridge controls remain exclusively in Bridge Risk.",
+    "summary": "cUSD is issued only through Cap's collateralized vault on Ethereum. The Ethereum deposit caps do not bound the root: the same Safe-rooted one-day timelock administers the Tempo copy, where it can name an unrestricted issuer and change supplyCap without a token-level deposit check. D14 semantics are economically unbounded; whole-supply reconciliation is unverified. The Tempo, MegaETH and Katana bridge controls remain exclusively in Bridge Risk.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [

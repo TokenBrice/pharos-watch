@@ -169,7 +169,7 @@ The eligible USDSC/Ethereum pair had 227,897.55 USDSC at Ethereum block 26408200
 
 **Quantoz USDQ on Ethereum (2026-12-24).** DefiLlama [PR #1072](https://github.com/DefiLlama/peggedassets-server/pull/1072) leaves out Quantoz's treasury `0xced0e43eeebf37e49faaf064640b1fb228d18a12` and the contract owner `0x284df7b9d9f471554e9257bd9b116189f7997d45`. No page labels the treasury, but it sent that owner the 5,000,000 USDQ burned on November 3 (block 26335237). Block 26702134 reads 2,000,000 USDQ, 1,546,006.18 in the treasury and none with the owner. The other 453,993.82 are close to the 453,615 [Quantoz](https://www.quantoz.com/transparency) publishes. The guard accepts $350,000 to $600,000 from `changedAt`.
 
-**cUSD (2026-12-24, #2823).** Ethereum's 47,549,494.29 cUSD already hold the 55,157.43 locked for MegaETH and Tempo. DefiLlama adds those copies again, so a reviewed plan counts Ethereum once.
+**cUSD (2026-12-24, #2823).** Ethereum's 47,549,494.29 cUSD already hold the 55,157.43 locked for MegaETH, Tempo and Katana (2.41). DefiLlama adds the first two again, so a reviewed plan counts Ethereum once.
 
 `marketWide` marks a redefinition large enough to break whole-market comparisons (GHO, about $429M); an entry without it (Quantoz USDQ and EURQ, about $1M each; Falcon USDf, about $163.6M, Ripio wPEN, about $9.4K, and Apyx apxUSD, about $18.8M, whose v6.80 reviewed gap-fill refusals take effect at their `changedAt`, 2026-11-13 23:00 UTC) withholds only its own asset's comparisons. GHO adoption is 2026-11-13 10:30 UTC (1794565800), matching v6.77 activation; the 08:03 UTC on-chain reads are earlier evidence, not adoption.
 

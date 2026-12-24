@@ -633,7 +633,7 @@ export const SUPPLY_PERIMETER_CHANGES = [
   {
     stablecoinId: "cusd-cap",
     changedAt: RELEASE_2026_12_24_CHANGED_AT,
-    chainIds: ["ethereum", "megaeth", "tempo"],
+    chainIds: ["ethereum", "megaeth", "tempo", "katana"],
     evidenceUrl: "https://docs.cap.app/developers/addresses",
     marketWide: false,
   },
