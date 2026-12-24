@@ -20,6 +20,7 @@ import hbd from "@shared/data/stablecoins/coins/hbd-hive.json";
 import eutbl from "@shared/data/stablecoins/coins/eutbl-spiko.json";
 import wm from "@shared/data/stablecoins/coins/wm-m0.json";
 import susd from "@shared/data/stablecoins/coins/susd-solayer.json";
+import usd3 from "@shared/data/stablecoins/coins/usd3-3jane.json";
 
 const fetchWithRetryMock = vi.fn();
 const probeTrackedTokenSupplyMock = vi.fn();
@@ -42,7 +43,7 @@ vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => {
     ...[aa, zsd, zys, syrup].map(coin),
     { ...ustb, flags: { ...ustb.flags, pegCurrency: "USD" } },
     { ...hbd, flags: { ...hbd.flags, pegCurrency: "USD" } },
-    ...[buidl, usyc, reusd, dusd, susd].map((meta) => ({ ...meta, flags: { ...meta.flags, pegCurrency: "USD" } })),
+    ...[buidl, usyc, reusd, dusd, susd, usd3].map((meta) => ({ ...meta, flags: { ...meta.flags, pegCurrency: "USD" } })),
     eutbl,
   ],
   });
@@ -114,7 +115,7 @@ function scanner(clock: unknown) {
   } : { coins: {} }));
 }
 const emptyPrices = () => jsonResponse({ coins: {} });
-const withheld = [buidl, usyc, susd].map(meta => expect.objectContaining({
+const withheld = [buidl, usyc, susd, usd3].map(meta => expect.objectContaining({
   id: meta.id, price: null, circulating: {}, supplySource: "onchain-supply-withheld",
   chainCirculating: Object.fromEntries(meta.contracts.map(c => [CHAIN_META[c.chain].name, { chainId: c.chain, current: null }])),
 }));
@@ -362,7 +363,7 @@ describe("fetchFiatCoinGeckoTokens", () => {
       },
     });
 
-    expect(result.map((asset) => asset.id)).toEqual(["ftusd-flying-tulip", buidl.id, usyc.id, susd.id]);
+    expect(result.map((asset) => asset.id)).toEqual(["ftusd-flying-tulip", buidl.id, usyc.id, susd.id, usd3.id]);
     expect(result.find((asset) => asset.id === "ftusd-flying-tulip")).toMatchObject({
       id: "ftusd-flying-tulip",
       supplySource: "coingecko-fallback",
@@ -394,7 +395,7 @@ describe("fetchFiatCoinGeckoTokens", () => {
       },
     });
 
-    expect(result.map((asset) => asset.id)).toEqual(["ftusd-flying-tulip", buidl.id, usyc.id, susd.id]);
+    expect(result.map((asset) => asset.id)).toEqual(["ftusd-flying-tulip", buidl.id, usyc.id, susd.id, usd3.id]);
     const ftusd = result.find((asset) => asset.id === "ftusd-flying-tulip")!;
     expect(ftusd.chainCirculating?.Ethereum).not.toHaveProperty("circulatingPrevDay");
     expect(ftusd).toMatchObject({ id: "ftusd-flying-tulip", supplySource: "onchain-total-supply", supplyObservedAt: expect.any(Number),
@@ -453,6 +454,19 @@ describe("fetchFiatCoinGeckoTokens", () => {
     expect(row?.circulating?.peggedUSD).toBeCloseTo(1_557_829.462801 * 1.12, 4);
     expect(row?.chainCirculating?.Ethereum?.current).toBeCloseTo((1_557_829.462801 - 14_928.115493) * 1.12, 4);
     expect(row?.chainCirculating?.Ink?.current).toBeCloseTo(14_928.115493 * 1.12, 4);
+  });
+
+  it.each([[true, "coingecko"], [false, "defillama-contract"]])("values USD3's exact chain stock, CoinGecko answering=%s", async (answers, priceSource) => {
+    const contract = usd3.contracts[0]!;
+    fetchWithRetryMock.mockImplementation(async () => jsonResponse({ coins: { [`ethereum:${contract.address}`]: { price: 1.2, symbol: "USD3", timestamp: nowSec, confidence: 0.99 } } }));
+    probeTrackedTokenSupplyMock.mockImplementation(async (_meta, input) => input.chain === "ethereum" ? 95_000_000_000_000n : null);
+    fetchErc20TotalSupplyMock.mockResolvedValue(1_000_000_000_000n);
+    const cg = answers ? { [usd3.geckoId]: { usd: 1.2, usd_market_cap: 1e9, last_updated_at: nowSec } } : {};
+    const rows = await fetchFiatCoinGeckoTokens(cg, undefined, undefined, undefined, undefined, undefined, undefined, undefined, nowSec, new Map());
+    const row = rows.find((asset) => asset.id === usd3.id);
+    expect(row).toMatchObject({ priceSource, supplySource: "onchain-total-supply", circulatingNative: 95_000_000 });
+    // Base's locked copy comes out of the Ethereum row.
+    expect([row?.chainCirculating?.Ethereum?.current, row?.chainCirculating?.Base?.current]).toEqual([112_800_000, 1_200_000]);
   });
 
   it("skips NAV supply fallback when the price lane is missing instead of par-valuing", async () => {

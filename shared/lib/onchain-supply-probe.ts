@@ -1018,8 +1018,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   },
   // USD3 is issued only on Ethereum. Reviewed 2026-12-24: CCIP lockbox 0xa035…0855 held 43,449.805008
   // of 95,170,308.137285 (block 26699716), equal to Base's supply (block 74593421).
+  // Preferred since its CoinGecko id was added (2026-12-25), so the exact chain count stays published
+  // instead of CoinGecko's cap. Both count about 95.32M USD3.
   // https://docs.3jane.xyz/developers/addresses.md
   "usd3-3jane": {
+    preferMcap: true,
     aggregateContracts: [
       { chain: "ethereum" },
       { chain: "base", allowZeroSupply: true },

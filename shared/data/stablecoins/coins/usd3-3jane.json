@@ -1,5 +1,6 @@
 {
   "id": "usd3-3jane",
+  "geckoId": "3jane-usd3",
   "detailProvider": "coingecko",
   "name": "3Jane USD3",
   "symbol": "USD3",
