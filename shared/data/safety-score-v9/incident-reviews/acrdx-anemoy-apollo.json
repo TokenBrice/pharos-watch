@@ -33,7 +33,12 @@
         "source:86c2d527dc34e76a0cc3f286",
         "source:23c83b5c6f8c92df250c1b2a",
         "source:87284619fe4c874737cfa595"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos #2818 incident review 2026-12-24",
+        "reason": "This review covers Centrifuge contracts that no longer control the token. On 2026-12-24 the token gave permission to ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4 and none to the reviewed Spoke 0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab. The coin is delisted, so no replacement review was written."
+      }
     },
     {
       "_order": 434,
@@ -64,7 +69,12 @@
         "source:e9b7cfaa1000072080019254",
         "source:5d18d75648d7bff782b2d92b",
         "source:98e678f3801c74bae7ad20cd"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos #2818 incident review 2026-12-24",
+        "reason": "This review covers Centrifuge contracts that no longer control the token. On 2026-12-24 the token gave permission to ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4 and none to the reviewed Spoke 0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab. The coin is delisted, so no replacement review was written."
+      }
     },
     {
       "_order": 435,
@@ -95,7 +105,12 @@
         "source:f503f106225f7f86b0eb2161",
         "source:e9b7cfaa1000072080019254",
         "source:98e678f3801c74bae7ad20cd"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos #2818 incident review 2026-12-24",
+        "reason": "This review covers Centrifuge contracts that no longer control the token. On 2026-12-24 the token gave permission to ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4 and none to the reviewed Spoke 0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab. The coin is delisted, so no replacement review was written."
+      }
     },
     {
       "_order": 436,
@@ -126,7 +141,12 @@
         "source:f503f106225f7f86b0eb2161",
         "source:e9b7cfaa1000072080019254",
         "source:98e678f3801c74bae7ad20cd"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos #2818 incident review 2026-12-24",
+        "reason": "This review covers Centrifuge contracts that no longer control the token. On 2026-12-24 the token gave permission to ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4 and none to the reviewed Spoke 0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab. The coin is delisted, so no replacement review was written."
+      }
     },
     {
       "_order": 437,
@@ -158,7 +178,12 @@
         "source:45ab3c18cb03b7240a11b43e",
         "source:e9b7cfaa1000072080019254",
         "source:98e678f3801c74bae7ad20cd"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos #2818 incident review 2026-12-24",
+        "reason": "This review covers Centrifuge contracts that no longer control the token. On 2026-12-24 the token gave permission to ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4 and none to the reviewed Spoke 0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab. The coin is delisted, so no replacement review was written."
+      }
     }
   ],
   "sourceObservations": [
