@@ -46,6 +46,13 @@
         "contractionCapacityRatio": 0.655676
       },
       "metricsMeasuredAt": "2026-12-22",
+      "collateralizationMeasurement": {
+        "measurementId": "fusd-freedom-dollar:issuer-panel:1797974809",
+        "ratio": 0.655676,
+        "rationale": "The issuer's reserves panel of 2026-12-22T21:26:49Z showed 3,551,587.81 dollars of ZANO against 5,416,676.19 circulating fUSD, leaving 1,865,088.38 dollars uncovered. The 6,583,324 fUSD the issuer holds itself are not counted. Both figures are the issuer's own. By owner ruling (DEC-20261224-2) this cover lowers Backing.",
+        "sourceUrl": "https://www.freedomdollar.com/en/how-it-works",
+        "measuredAt": "2026-12-22T21:26:49Z"
+      },
       "analogousMetrics": {
         "zanoReserveUsd": 3551587.81,
         "reserveHeldFusd": 6583324,
