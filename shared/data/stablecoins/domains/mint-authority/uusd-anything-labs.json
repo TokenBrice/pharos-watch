@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "Unity USD (UUSD) is an Ownable token behind a transparent proxy on BNB Chain and Robinhood Chain, operated by Anything Labs. Safe 0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4 owns both deployments (5-of-7 on BNB Chain, 4-of-7 on Robinhood Chain) and can mint directly and grant minters; no minter has been added. A separate admin Safe 0xFF7657EEEdf48d2D16597da367390f823B1110a0 can freeze and pause but cannot mint. The proxy-admin chain is one ProxyAdmin owned by another, which cannot drive it, so the implementation cannot be replaced.",
+    "summary": "Unity USD (UUSD) is an Ownable token behind a transparent proxy on BNB Chain, Robinhood Chain, Ethereum and Base, operated by Anything Labs. Safe 0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4 owns all four deployments (5-of-7 on BNB Chain, 4-of-7 on the others) and can mint directly and grant minters; no minter has been added on BNB Chain or Robinhood Chain. The Ethereum and Base tokens are paused and have no supply. On BNB Chain and Robinhood Chain a separate admin Safe 0xFF7657EEEdf48d2D16597da367390f823B1110a0 can freeze and pause but cannot mint. The proxy-admin chain is one ProxyAdmin owned by another, which cannot drive it, so the implementation cannot be replaced.",
     "controls": [
       {
         "label": "UUSD owner Safe",
@@ -159,6 +159,88 @@
         "observedAt": "2026-12-22",
         "observedBlock": 144499909,
         "evidence": "At Robinhood Chain block 144499909, admin() returned this 3-of-5 Safe with no modules and a zero guard. It can freeze, unfreeze, pause and unpause but cannot mint."
+      },
+      {
+        "label": "UUSD owner Safe (Ethereum)",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "direct",
+        "chain": "ethereum",
+        "address": "0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4",
+        "deploymentRefs": [
+          "ethereum:0x61a10e8556bed032ea176330e7f17d6a12a10000"
+        ],
+        "threshold": 4,
+        "signerCount": 7,
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "threshold": 4,
+          "owners": [
+            "0x1b4C84aC3e37CaD6aACc582E54BACb083a3b156F",
+            "0xf23c4a49e0a95ec9b0283D997C43958dc1db0C1c",
+            "0x887818A767C2B3cE9FEfF05e81236cA4a02F5AFD",
+            "0x2Cc89432315D20FfC6973ec4fcB9DC97cc8812Ac",
+            "0x8E86D58BC9455c1439cAB2F9c37a95bA1837Ae3e",
+            "0x06D08a182bc72719392f8C608750eD7ba355B984",
+            "0x5eEEba8d2c335c479f748AA71d5E639C13Aa4404"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "source": "onchain",
+          "observedBlock": 26701357,
+          "observedAt": "2026-12-24"
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 26701357,
+        "evidence": "At Ethereum block 26701357, owner() returned this Safe, 4-of-7 with the same seven owners as on BNB Chain, no modules and a zero guard. admin() was unset and the token was paused.",
+        "sources": [
+          {
+            "label": "UUSD on Ethereum",
+            "url": "https://etherscan.io/address/0x61a10e8556bed032ea176330e7f17d6a12a10000"
+          }
+        ]
+      },
+      {
+        "label": "UUSD owner Safe (Base)",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "direct",
+        "chain": "base",
+        "address": "0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4",
+        "deploymentRefs": [
+          "base:0x61a10e8556bed032ea176330e7f17d6a12a10000"
+        ],
+        "threshold": 4,
+        "signerCount": 7,
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "threshold": 4,
+          "owners": [
+            "0x1b4C84aC3e37CaD6aACc582E54BACb083a3b156F",
+            "0xf23c4a49e0a95ec9b0283D997C43958dc1db0C1c",
+            "0x887818A767C2B3cE9FEfF05e81236cA4a02F5AFD",
+            "0x2Cc89432315D20FfC6973ec4fcB9DC97cc8812Ac",
+            "0x8E86D58BC9455c1439cAB2F9c37a95bA1837Ae3e",
+            "0x06D08a182bc72719392f8C608750eD7ba355B984",
+            "0x5eEEba8d2c335c479f748AA71d5E639C13Aa4404"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "source": "onchain",
+          "observedBlock": 74692567,
+          "observedAt": "2026-12-24"
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 74692567,
+        "evidence": "At Base block 74692567, owner() returned this Safe, 4-of-7 with the same seven owners as on BNB Chain, no modules and a zero guard. admin() was unset and the token was paused.",
+        "sources": [
+          {
+            "label": "UUSD on Base",
+            "url": "https://basescan.org/address/0x61a10e8556bed032ea176330e7f17d6a12a10000"
+          }
+        ]
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -198,7 +280,9 @@
       ],
       "deploymentRefs": [
         "bsc:0x61a10e8556bed032ea176330e7f17d6a12a10000",
-        "robinhood:0x61a10e8556bed032ea176330e7f17d6a12a10000"
+        "robinhood:0x61a10e8556bed032ea176330e7f17d6a12a10000",
+        "ethereum:0x61a10e8556bed032ea176330e7f17d6a12a10000",
+        "base:0x61a10e8556bed032ea176330e7f17d6a12a10000"
       ],
       "canChangeMintLogic": false,
       "observedAt": "2026-12-22",

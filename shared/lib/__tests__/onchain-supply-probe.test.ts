@@ -138,7 +138,7 @@ describe("curated on-chain supply paths", () => {
     { id: "chfm-mento", chains: ["celo", "monad"], zero: [], canonical: "celo" },
     { id: "eurau-allunity", chains: ["ethereum", "base", "stellar", "arbitrum", "optimism", "polygon", "bsc", "solana", "arc", "tempo"], zero: ["arbitrum", "optimism", "polygon", "bsc", "solana", "arc", "tempo"] },
     { id: "zaru-blocktower", chains: ["solana", "ethereum", "base", "arc"], zero: ["base"] },
-    { id: "audx-aussie-dollar-token", chains: ["ethereum", "polygon", "base", "ink", "conflux", "xdc", "redbelly"], zero: ["conflux"] },
+    { id: "audx-aussie-dollar-token", chains: ["ethereum", "polygon", "base", "ink", "conflux", "xdc", "redbelly", "bsc", "arbitrum", "morph-l2", "hyperevm", "solana"], zero: ["conflux", "bsc", "arbitrum", "morph-l2", "hyperevm", "solana"] },
     { id: "asusdf-astherus", chains: ["bsc"], zero: [] },
     { id: "susd-solayer", chains: ["solana"], zero: [] },
     { id: "mxnb-juno", chains: ["ethereum", "polygon", "arbitrum", "avalanche", "base", "solana", "arc"], zero: [] },

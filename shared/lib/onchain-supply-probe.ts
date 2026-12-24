@@ -1867,9 +1867,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("arc"),
     ],
   },
-  // AUDX, reviewed 2026-12-24 (DEC-20261224-1, #2813): seven native registers. CoinGecko leaves out
-  // Ink. XDC and Redbelly have no shared supply route. Redbelly has one public operator, so an
-  // outage there keeps the last count.
+  // AUDX, reviewed 2026-12-24 (DEC-20261224-1, #2813, #2823): twelve native registers. CoinGecko leaves
+  // out Ink. XDC and Redbelly have no shared supply route. Redbelly has one public operator, so an
+  // outage there keeps the last count. The last five hold 1 AUDX, on Solana.
   "audx-aussie-dollar-token": {
     preferMcap: true,
     requireStateClock: true,
@@ -1879,6 +1879,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("conflux", { allowZeroSupply: true }),
       { chain: "xdc", rpcUrl: "https://xdc.drpc.org", fallbackRpcUrl: "https://rpc.ankr.com/xdc" },
       { chain: "redbelly", rpcUrl: "https://governors.mainnet.redbelly.network" },
+      { chain: "bsc", allowZeroSupply: true },
+      { chain: "arbitrum", allowZeroSupply: true },
+      supplyProbeChain("morph-l2", { allowZeroSupply: true }),
+      supplyProbeChain("hyperevm", { allowZeroSupply: true }),
+      { chain: "solana", allowZeroSupply: true },
     ],
   },
   // ZCHF: Frankencoin native Ethereum + seven Chainlink CCIP BurnMintTokenPool 1.5.1 L2 spokes.

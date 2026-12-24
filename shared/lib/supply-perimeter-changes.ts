@@ -537,7 +537,7 @@ export const SUPPLY_PERIMETER_CHANGES = [
   {
     stablecoinId: "audx-aussie-dollar-token",
     changedAt: RELEASE_2026_12_24_CHANGED_AT,
-    chainIds: ["ethereum", "polygon", "base", "ink", "conflux", "xdc", "redbelly"],
+    chainIds: ["ethereum", "polygon", "base", "ink", "conflux", "xdc", "redbelly", "bsc", "arbitrum", "morph-l2", "hyperevm", "solana"],
     evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
     marketWide: false,
   },

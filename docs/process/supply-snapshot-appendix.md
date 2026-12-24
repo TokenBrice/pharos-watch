@@ -82,7 +82,7 @@ Nine coins take the full chain count under owner ruling DEC-20261224-1 ([#2813](
 | `eurau-allunity` | $445,268 | $463,630 | 434,513.65 on ten chains, with 17,201 on Stellar. |
 | `brla-brla-digital` | $69.9M | $73.7M | 420,854,825.81 on nine chains; the six new ones hold 613,559. [Avenia](https://integration-guide.avenia.io/docs/Operations/combinations.md) also names Solana, without a mint address. |
 | `zaru-blocktower` | $2.97M | $3.08M | 54,946,825.28 on four chains, 1,300,000 of it on Arc. |
-| `audx-aussie-dollar-token` | $1.45M | $1.48M | 2,276,087.24 on seven chains, 50,000 of it on Ink. |
+| `audx-aussie-dollar-token` | $1.45M | $1.48M | 2,276,088.24 on twelve chains, 50,000 of it on Ink. |
 | `thbill-theo` | $117.4M | $43.3M | 42,678,179.60 on Ethereum, which holds the tokens bridged to four chains. |
 | `onyc-onre` | $254.5M | $261.5M | 222,410,362.03 on Solana and Ethereum, [two separate issues](https://docs.onre.finance/technical-resources/token-configuration-and-reference.md). |
 
