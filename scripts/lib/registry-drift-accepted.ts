@@ -83,7 +83,7 @@ export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
     "jtrsy-anemoy": "CoinGecko's figure is the Ethereum supply alone. Ours counts eleven chains.",
     "krwq-iq": "CoinGecko adds Base's 447.2M, which is backed by KRWQ locked on Ethereum.",
     "mxne-real-mxn": "Five Brale deployments hold 10.3M. CoinGecko's figure matches none of them.",
-    "myrc-blox": "CoinGecko counts the 4.1M MYRC in the wallet that ours leaves out as Blox's own (DEC-20261224-4), and leaves out Ethereum.",
+    "myrc-blox": "CoinGecko counts 3.3M of the 4.1M MYRC in the wallet that ours leaves out as Blox's own (DEC-20261224-4), and leaves out Ethereum.",
     "oned-gennius": "Base holds 10.7M, as in Coinbase's proof of reserves. CoinGecko shows 556.",
     "strusd-tori": "CoinGecko adds Monad, whose strUSD is locked on Ethereum.",
     "susdc-spark-v1": "CoinGecko's figure is about the Ethereum vault alone. Ours adds four separate vaults.",
