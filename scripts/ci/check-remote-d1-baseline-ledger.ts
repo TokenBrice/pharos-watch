@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { appendFileSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { runDirectCli } from "../lib/cli-args.mjs";
+import { parseManifestMigrationRows } from "./check-worker-migrations";
 
 const BASELINE = "0000_baseline.sql";
 // Both Worker configs use Wrangler's default migration directory and ledger.
@@ -11,11 +12,6 @@ const LEDGER_TABLE = "d1_migrations";
 const TABLES_SQL = "SELECT name FROM sqlite_master WHERE type = 'table' AND substr(name, 1, 7) != 'sqlite_' AND name != '_cf_KV' ORDER BY name;";
 const LEDGER_SQL = 'SELECT name FROM "d1_migrations" ORDER BY id;';
 const WORKER_DIR = fileURLToPath(new URL("../../worker/", import.meta.url));
-
-type BaselinePreflight = {
-  status: "adopted" | "fresh";
-  pendingMigrations: string[];
-};
 
 function parseD1Names(stdout: string, label: string): string[] {
   let parsed: unknown;
@@ -46,12 +42,13 @@ function parseD1Names(stdout: string, label: string): string[] {
   return names;
 }
 
-/** Strict JSON receipts, not missing/failed reads, establish adoption or freshness. */
+/** Returns the unapplied active files once strict JSON receipts prove the baseline and every absorbed filename. */
 export function checkRemoteD1BaselineLedger(
   tablesOutput: string,
   ledgerOutput: string | null,
   localMigrations: readonly string[],
-): BaselinePreflight {
+  absorbedMigrations: readonly string[],
+): string[] {
   if (!localMigrations.includes(BASELINE)) {
     throw new Error(`Local migration tree is missing ${BASELINE}.`);
   }
@@ -62,15 +59,13 @@ export function checkRemoteD1BaselineLedger(
   }
   const applied = ledgerOutput === null ? [] : parseD1Names(ledgerOutput, "migration ledger");
   const appliedNames = new Set(applied);
-  const pendingMigrations = localMigrations.filter((name) => !appliedNames.has(name)).sort();
-  if (appliedNames.has(BASELINE)) {
-    return { status: "adopted", pendingMigrations };
+  // Wrangler only compares files on disk, so it cannot see an absorbed migration that never ran.
+  // A fresh database stops here too: this preflight only serves the adopted production ledger.
+  const missing = [BASELINE, ...absorbedMigrations].filter((name) => !appliedNames.has(name));
+  if (missing.length > 0) {
+    throw new Error(`Remote D1 ledger lacks ${missing.length} required filenames; stop for a reviewed baseline-adoption plan: ${missing.join(", ")}`);
   }
-  // An empty/missing ledger alone does not prove a database with existing tables is fresh.
-  if (applied.length > 0 || tables.some((name) => name !== LEDGER_TABLE)) {
-    throw new Error(`${BASELINE} is pending on an existing database; stop for a reviewed baseline-adoption plan.`);
-  }
-  return { status: "fresh", pendingMigrations };
+  return localMigrations.filter((name) => !appliedNames.has(name)).sort();
 }
 
 function executeReadOnlyQuery(sql: string): string {
@@ -89,18 +84,23 @@ export function runRemoteD1BaselinePreflight(
   localMigrations: readonly string[] = readdirSync(new URL("../../worker/migrations/", import.meta.url), { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".sql"))
     .map((entry) => entry.name),
-): BaselinePreflight {
+  absorbedMigrations: readonly string[] = parseManifestMigrationRows(
+    readFileSync(new URL("../../worker/migrations/MANIFEST.md", import.meta.url), "utf8"),
+    { sectionHeading: "## Squashed Individual Migrations", nextHeading: "## Retired Individual Migrations" },
+  ).map((row) => row.filename),
+): string[] {
   // Wrangler migrations list initializes its ledger (CREATE TABLE) and has no JSON mode.
   // SELECT-only execute receipts keep this preflight read-only, including on fresh D1.
   const tablesOutput = query(TABLES_SQL);
   const ledgerOutput = parseD1Names(tablesOutput, "table inventory").includes(LEDGER_TABLE)
     ? query(LEDGER_SQL)
     : null;
-  return checkRemoteD1BaselineLedger(tablesOutput, ledgerOutput, localMigrations);
+  return checkRemoteD1BaselineLedger(tablesOutput, ledgerOutput, localMigrations, absorbedMigrations);
 }
 
 runDirectCli(import.meta.url, () => {
-  const result = runRemoteD1BaselinePreflight();
-  console.log(`[d1-baseline] ${result.status}: ${result.pendingMigrations.length} unapplied migrations.`);
-  for (const name of result.pendingMigrations) console.log(`  ${name}`);
+  const pendingMigrations = runRemoteD1BaselinePreflight();
+  console.log(`[d1-baseline] adopted: ${pendingMigrations.length} unapplied migrations.`);
+  for (const name of pendingMigrations) console.log(`  ${name}`);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `pending_migrations=${pendingMigrations.length}\n`);
 });

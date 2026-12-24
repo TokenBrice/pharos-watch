@@ -27,7 +27,7 @@ The [#2408 release checklist](https://github.com/TokenBrice/pharos-watch/pull/26
 - Use named scratch D1 databases and the remote-target flag for rehearsal. Do not validate a production squash only against the local emulator.
 - Use the July 30 squash commit `5ea2d360f` as a historical implementation reference, then re-check current Wrangler behavior before executing.
 - Before switching any existing target (including previews and restores), record both inventories and their hashes. Check the exact `0000_baseline.sql` ledger row and every filename from the frozen incremental tree, including the absorbed range and retained tail. Require `wrangler d1 migrations list <database> --remote` to report zero pending against **both** trees. A proposed tree alone cannot detect missing absorbed files. Stop on any gap or unavailable proof for a separately reviewed adoption plan. Never insert ledger rows or replay the baseline to repair adoption.
-- The deploy workflow runs `npm run check:remote-d1-baseline-ledger` immediately before the shared-D1 apply; [CI Deploy Sequence](../deployment-process.md#ci-deploy-sequence) owns the enforcement details.
+- The deploy workflow runs `npm run check:remote-d1-baseline-ledger` before the shared-D1 apply. It stops on any absorbed manifest filename missing from the production ledger and skips the apply when no active file is pending; [CI Deploy Sequence](../deployment-process.md#ci-deploy-sequence) owns the enforcement details.
 
 ## Procedure
 

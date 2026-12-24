@@ -105,7 +105,8 @@ jobs:
           npm run bootstrap:generated:worker
           node --input-type=module -e 'import { assertBootstrapTrackedOutputsUnchanged } from "./scripts/lib/bootstrap-tracked-outputs.mts"; assertBootstrapTrackedOutputsUnchanged();'
           node --import tsx scripts/build-data/generate-worker-stablecoin-catalog.ts --check
-      - name: Run read-only Worker preflights before D1 mutation
+      - id: worker-preflight
+        name: Run read-only Worker preflights before D1 mutation
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -163,7 +164,10 @@ jobs:
           R2_MEASUREMENTS_ACCESS_KEY_ID: ${{ secrets.R2_MEASUREMENTS_ACCESS_KEY_ID }}
           R2_MEASUREMENTS_SECRET_ACCESS_KEY: ${{ secrets.R2_MEASUREMENTS_SECRET_ACCESS_KEY }}
         run: node --import tsx scripts/build-data/generate-worker-stablecoin-catalog.ts --upload
+      # Wrangler submits CREATE TABLE IF NOT EXISTS even with nothing to apply, so skip it on a proven zero.
+      # A missing count still applies: a Worker must never ship ahead of its schema.
       - name: Apply production D1 migrations
+        if: ${{ steps.worker-preflight.outputs.pending_migrations != '0' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
