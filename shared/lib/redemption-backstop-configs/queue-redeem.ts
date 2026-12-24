@@ -1313,7 +1313,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     notes: [
       "Any USDV holder may queue direct market redemptions on a 24-hour epoch cycle; requests in the final 12 hours of an epoch settle in the next epoch (up to ~48 hours).",
       "Per-24h caps apply (Stablecoin market: 5 to 50,000 USDV/tx, 150,000/wallet, 250,000 global; HYPE market: 100 to 10,000 USDV/tx, 50,000/wallet and global). A separate USDC PSM (25 bps) serves instant exits only up to its idle HyperEVM buffer (~$20.9K at the 2026-11-27 review).",
-      "Redemption fills only against positions in the chosen market; the HYPE/kHYPE market had no borrowers at the 2026-12-22 check, so no WHYPE or kHYPE could be redeemed.",
+      "Redemption fills only against positions in the chosen market; the HYPE/kHYPE market had one borrower, owing 3,000 USDV against kHYPE, at the 2026-12-24 check.",
     ],
   }),
   "rcusd-r25": defineQueueRedeemConfig({
