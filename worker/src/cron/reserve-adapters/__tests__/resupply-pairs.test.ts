@@ -1484,11 +1484,13 @@ describe("fetchLiquityNativeActivePoolReserves", () => {
     });
   });
 
-  it("moves an Enclave collateral shortfall into the uncollateralized share", async () => {
+  it("keeps an Enclave collateral shortfall apart from the bootstrap loan", async () => {
     const { result } = await fetchPool(networkFor(undefined, undefined, {
       [`mezo:${mezoParams.issuance.enclaveDebtManagerAddress}:getPositionCollateral(bytes32)`]: 20n * WAD,
     }));
-    expect(result.slices[2].pct).toBeCloseTo((8_500_000 - 3_500_000 - 1_300_000) / 8_500_000 * 100, 9);
+    expect(result.slices.slice(2)).toMatchObject([["bootstrap-loan", 1_000_000], ["loan-shortfall", 2_700_000]].map(([key, value]) => (
+      { sourceKey: `liquity-native-active-pool:${key}`, pct: expect.closeTo(Number(value) / 8_500_000 * 100, 9), risk: "very-high" })));
+    expect(result.metadata).toMatchObject({ collateralizationRatio: 4_800_000 / 8_500_000, details: { uncollateralizedTokens: 3_700_000 } });
   });
 
   it.each([

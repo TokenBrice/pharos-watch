@@ -105,6 +105,8 @@ export async function readMezoMusdBacking(
   const troveCovered = Math.min(troveDebt, trove.collateralUsd);
   const enclaveCovered = Math.min(enclaveDebt, enclaveCollateralUsd);
   const uncovered = Math.max(0, heldByOthers - troveCovered - enclaveCovered);
+  // Debt above its own collateral is a shortfall of that loan. Only the rest comes from the bootstrap loan.
+  const loanShortfall = Math.min(uncovered, troveDebt - troveCovered + enclaveDebt - enclaveCovered);
   const covered = troveCovered + enclaveCovered + uncovered;
   const slice = (key: string, name: string, value: number, risk: ReserveSlice["risk"]): ReserveSlice => ({
     sourceKey: `liquity-native-active-pool:${key}`, name, pct: (value / covered) * 100, risk,
@@ -113,7 +115,8 @@ export async function readMezoMusdBacking(
     slices: [
       slice(params.activePoolAddress.toLowerCase(), params.collateralLabel, troveCovered, params.collateralRisk),
       slice("enclave-locked-btc", "BTC locked as veBTC behind Enclave loans", enclaveCovered, "high"),
-      slice("bootstrap-loan", "Bootstrap-loan MUSD with no collateral", uncovered, "very-high"),
+      slice("bootstrap-loan", "Bootstrap-loan MUSD with no collateral", uncovered - loanShortfall, "very-high"),
+      slice("loan-shortfall", "Trove and Enclave debt above its collateral", loanShortfall, "very-high"),
     ].filter(({ pct }) => pct > 0),
     totalReserveUsd: trove.collateralUsd + enclaveCollateralUsd,
     // Capped per loan like the slices; the gross BTC value above includes each loan's surplus.
