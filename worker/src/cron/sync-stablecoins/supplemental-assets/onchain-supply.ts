@@ -643,7 +643,7 @@ async function fetchOnChainSupplyForContract(input: {
             : reader === "buidl-aptos"
               ? await fetchAptosSupply(supplyContract.address, decimals, supplySignal, "BUIDL")
               : family === "xpr"
-                ? await fetchXprSupply(supplyContract.address, input.meta.symbol, decimals, supplySignal, [rpcUrl, fallbackRpcUrl], JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC)
+                ? await fetchXprSupply(supplyContract.address, input.meta.symbol, decimals, supplySignal, [rpcUrl, fallbackRpcUrl], JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC, input.curated?.excludedHolders)
                 : family === "tron"
                   ? await readClockedTronSupply(supplyContract.address, decimals, supplySignal, [rpcUrl, fallbackRpcUrl])
                   : family === "cardano" && rpcUrl
@@ -712,7 +712,8 @@ async function fetchOnChainSupplyForContract(input: {
       ? await adjustOnChainSupplyForExcludedBalances({
         meta: input.meta,
         supplyContract: input.supplyContract,
-        excludedHolders: input.curated?.excludedHolders,
+        // The XPR reader has already left its own out.
+        excludedHolders: family === "xpr" ? undefined : input.curated?.excludedHolders,
         totalSupplyRaw: raw,
         signal: supplySignal,
         observedBlock,

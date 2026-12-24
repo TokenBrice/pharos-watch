@@ -27,7 +27,7 @@ export interface CuratedOnchainSupplyContractConfig {
   stellarAssetCode?: string;
   /** Issuer-documented Solana pre-mint/treasury SPL token accounts subtracted atomically at the same finalized slot. */
   excludedTokenAccounts?: readonly string[];
-  /** Issuer or protocol wallets identified by public evidence, subtracted from this EVM leg at its own pinned block. */
+  /** Issuer or protocol wallets identified by public evidence, subtracted from this EVM leg at its own pinned block, or from an XPR leg right after its supply. */
   excludedHolders?: readonly string[];
   /** Mints to and burns from this leg's `excludedHolders` also leave Mint/Burn flows. Needs its own owner ruling. */
   excludesHolderFlows?: true;
@@ -1539,14 +1539,19 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   },
   // XMD, reviewed 2026-12-24 (#2813): https://metaldollar.com/networks lists two live networks, each with
   // its own treasury that mints against deposits, so the two stocks add up. Metal Blockchain and Metal L2
-  // are only announced. 2,150,119.55 on XPR Network (five node operators, head block 420866428) and
-  // 328.05 on Ethereum (block 26701315). CoinGecko's cap had stopped moving at about 0.83M XMD.
+  // are only announced. 2,151,798.00 on XPR Network (head block 420874546, two node operators) and 328.05
+  // on Ethereum (block 26701605, three). CoinGecko's cap had stopped moving at about 0.83M XMD.
+  // Two wallets do not count (DEC-20261224-1): fee.metal (1,186.02), which the treasury's xmdglobals table
+  // names as its fee account and only Metallicus's 2-of-4 controls, and the Ethereum administrator (10.55).
+  // Counted, since nothing public shows that the XMD is Metallicus's own: metalpayouts (32,381.03) and
+  // metalpay.com (28.88), which users pay into and are paid from, and twelve accounts whose names start
+  // with metallicus (300,244). Anyone can choose such a name; no authority links the twelve to Metallicus.
   "xmd-metal-dollar": {
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "xpr", rpcUrl: "https://proton.greymass.com", fallbackRpcUrl: "https://proton.eosusa.io" },
-      { chain: "ethereum", allowZeroSupply: true },
+      { chain: "xpr", rpcUrl: "https://proton.greymass.com", fallbackRpcUrl: "https://proton.eosusa.io", excludedHolders: ["fee.metal"] },
+      { chain: "ethereum", allowZeroSupply: true, excludedHolders: ["0xa31282a32ea557eea738a392e433fdc5898abe00"] },
     ],
   },
   // KGST, reviewed 2026-12-24 (#2813): the issuer mints and burns on both chains, so the two stocks add up.
