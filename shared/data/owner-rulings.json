@@ -89,6 +89,19 @@
         "docs/yield-intelligence.md"
       ],
       "origin": "Calculated-numbers run instruction, 2026-12-23"
+    },
+    {
+      "id": "DEC-20261224-1",
+      "date": "2026-12-24",
+      "domain": "pricing-and-coverage",
+      "question": "How are the smaller open price, evidence, coverage and listing questions of the 2026-12-24 issue pass settled?",
+      "decision": "USDN (SMARDEX) keeps the CoinMarketCap price and shows no price when that is more than 5% from $1. SoFiUSD stays hand-reviewed, because SoFi's attestation index refuses automated readers. ONED keeps its weak-evidence label until Coinbase publishes a signed statement on the allocation and on other claims. XAUH, GDLR, SDLR, tMXN, tBRL, invUSD and bnbUSD stay without mint/burn data until a new look in late February 2027. Token copies that the issuer does not publish, or that nobody can identify yet, are not listed: USDx and sUSDx on X Layer, PGOLD on Berachain, strUSD and trUSD on Canton. The other answers given under this id are recorded on their issues.",
+      "bindsTo": [
+        "docs/process/pricing-pipeline-appendix.md",
+        "docs/mint-burn-flows.md",
+        "docs/process/live-reserves-appendix.md"
+      ],
+      "origin": "#2261, #2726, #2734, #2421, #2817"
     }
   ]
 }

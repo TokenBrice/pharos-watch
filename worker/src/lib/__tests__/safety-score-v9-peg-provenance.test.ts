@@ -603,7 +603,7 @@ describe("direct peg fact builder", () => {
   it.each([
     ["chainlink-nav", 4 * 86_400, "known", 4 * 86_400], ["chainlink-nav+coingecko", 14_743, "known", 4 * 86_400],
     ["chainlink-nav+coingecko", 4 * 86_400 + 1, "stale", 4 * 86_400], ["superstate-liquidity", 4 * 86_400, "known", 4 * 86_400],
-    ["jpmorgan-nav", 5 * 86_400, "known", 5 * 86_400], ["chainlink-nav+coingecko-low-volume", 1_801, "stale", 1_800],
+    ["jpmorgan-nav", 6 * 86_400, "known", 6 * 86_400], ["chainlink-nav+coingecko-low-volume", 1_801, "stale", 1_800],
     ["coingecko-low-volume", 1_801, "stale", 1_800], ["chainlink-nav+unregistered-feed", 1_801, "stale", 1_800],
   ] as const)("applies issuer NAV-oracle peg freshness budget for %s at age %is", (src, ageSec, state, maxAgeSec) => {
     const c = ctxFor({ clockSec: 1_800_000_000, currentDeviationBps: 0, pegObservedAtSec: 1_800_000_000 - ageSec, pegScore: 100 });

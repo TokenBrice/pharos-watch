@@ -50,7 +50,6 @@ const INHERITED_TRACKED_PRICE_CONFIGS = {
   // Reviewed issuer conversion references, not unconditional market-price pegs.
   "oned-gennius": { parentId: USDC_CIRCLE_ID, marketPriceWins: true },
   "pyusdx-moonpay": { parentId: PYUSD_PAYPAL_ID, marketPriceWins: true },
-  "iusd-initia": { parentId: USDC_CIRCLE_ID },
   "usdcx-movement": { parentId: USDC_CIRCLE_ID },
   // wM (`wm-m0`) is a pure 1:1 wrapper of M (`m-m0`). Inherit M's quote only
   // while M carries a trusted, fresh, replay-safe observation per

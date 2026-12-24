@@ -98,9 +98,10 @@ describe("getRankingStaleThresholdMs", () => {
     expect(getRankingStaleThresholdMs("protocol-api", "protocol-api:jltxx")).toBe(
       BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000,
     );
+    // Friday holiday: Thursday's price is still the newest at the Tuesday 00:55 UTC run.
     expect(classifyYieldSourceAgeTier({
       dataSource: "protocol-api", sourceKey: "protocol-api:jltxx",
-      sourceAgeSeconds: 3 * 86_400 + 16 * 3_600,
+      sourceAgeSeconds: (Date.parse("2026-12-29T00:55:00Z") - Date.parse("2026-12-24T00:00:00Z")) / 1000,
     })).toBe("aging");
     expect(classifyYieldSourceAgeTier({
       dataSource: "protocol-api", sourceKey: "protocol-api:jltxx",

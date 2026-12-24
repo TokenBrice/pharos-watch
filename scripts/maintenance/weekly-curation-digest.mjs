@@ -43,6 +43,7 @@ import {
   DEPEG_BLIND_EVENT_REVIEWS,
   DEPEG_NO_PARITY_QUOTE_REVIEWS,
 } from "../../worker/src/lib/canary-checks-depeg.ts";
+import { DL_CONTRACT_QUOTE_EXCLUSIONS } from "../../worker/src/lib/defillama-contract-quote-exclusions.ts";
 import { RESERVE_FEED_REVIEWS } from "../../worker/src/lib/reserve-feed-reviews.ts";
 import {
   PSI_HISTORICAL_PRICE_GAP_REVIEWS,
@@ -500,6 +501,11 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
       registry: "Stablecoin price-gap reviews (STABLECOIN_PRICE_GAP_REVIEWS)",
       ownerSkill: "review-registry-renewal",
       entries: STABLECOIN_PRICE_GAP_REVIEWS.map((entry) => ({ id: entry.stablecoinId, expiresAt: entry.expiresAt })),
+    },
+    {
+      registry: "DefiLlama contract-quote exclusions (DL_CONTRACT_QUOTE_EXCLUSIONS)",
+      ownerSkill: "review-registry-renewal",
+      entries: [...DL_CONTRACT_QUOTE_EXCLUSIONS].map(([id, { reviewBy }]) => ({ id, expiresAt: reviewBy })),
     },
     {
       registry: "PSI historical price-gap reviews (PSI_HISTORICAL_PRICE_GAP_REVIEWS)",

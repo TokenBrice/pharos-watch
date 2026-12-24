@@ -119,16 +119,16 @@ describe("authoritative-price-sources", () => {
     }
   });
 
-  it("returns live inherited overrides for AUSD and USDC extension assets", async () => {
+  it("returns live inherited overrides for USDC extension assets but not the drained iUSD vault", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const overrides = await fetchLiveOverrides([
       asset("iusd-initia", { circulating: { peggedUSD: 54_000_000 } }),
       asset("usdcx-movement", { circulating: { peggedUSD: 6_000_000 } }),
       asset("weusd-picwe", { circulating: { peggedUSD: 500_000 } }),
-      freshParent("ausd-agora", 1.000012, "coingecko+pyth", { nowSec, circulating: { peggedUSD: 120_000_000 } }),
       freshParent("usdc-circle", 0.99998, "coingecko+pyth", { nowSec, circulating: { peggedUSD: 61_000_000_000 } }),
     ]);
-    for (const [id, price, parent] of [["iusd-initia", 0.99998, "usdc-circle"], ["usdcx-movement", 0.99998, "usdc-circle"], ["weusd-picwe", 0.9899802, "usdc-circle"]] as const) {
+    expect(overrides.has("iusd-initia")).toBe(false);
+    for (const [id, price, parent] of [["usdcx-movement", 0.99998, "usdc-circle"], ["weusd-picwe", 0.9899802, "usdc-circle"]] as const) {
       expect(overrides.get(id)).toMatchObject({ price, source: "protocol-redeem", confidence: "high", metadata: { inheritedFrom: parent, parentReplaySafe: true } });
     }
   });
