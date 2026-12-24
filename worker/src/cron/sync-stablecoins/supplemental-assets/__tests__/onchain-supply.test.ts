@@ -1124,8 +1124,11 @@ describe("discovery native supply aggregates", () => {
     await expect(fetchCuratedAggregateOnChainMcap(syntheticMeta, 1, buildChainRpcs()))
       .resolves.toMatchObject({ supplySource: "onchain-circulating-supply", nativeSupply: 90_000_000, observedAt: nowSec - 10 });
 
-    // A Token-2022 mint may carry the scaled-UI extension only while its multiplier is 1.
-    for (const [multiplier, nativeSupply] of [[1, 90_000_000], [2, undefined]] as const) {
+    // A Token-2022 mint may carry another scaled-UI multiplier than 1 only on a leg reviewed for it (M).
+    for (const [multiplier, nativeSupply, scaledUi] of [[1, 90_000_000], [2, undefined], [2, 180_000_000, true]] as const) {
+      vi.mocked(onchainSupplyProbe.selectCuratedAggregateOnchainSupplyProbeContracts).mockReturnValue([
+        { config: { chain: "solana", excludedTokenAccounts: [premints[0]], scaledUi }, contract: syntheticMeta.contracts![0] },
+      ]);
       const data = new Uint8Array(226);
       data.set(solanaMintAccount(115_000_000_000_000n).data);
       const view = new DataView(data.buffer);

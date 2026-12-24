@@ -721,6 +721,15 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://api.agora.finance/v0/metrics",
     marketWide: false,
   },
+  // M keeps its total. Its rows change: Solana loses the old mint's 15,470,452 M, which no bridge deposit covers, and Linea,
+  // Soneium, RISE, Fluent, BNB Chain and Base leave the Ethereum row.
+  {
+    stablecoinId: "m-m0",
+    changedAt: RELEASE_2026_12_25_CHANGED_AT,
+    chainIds: ["ethereum", "solana", "linea", "soneium", "rise", "fluent", "bsc", "base"],
+    evidenceUrl: "https://etherscan.io/token/0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b?a=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

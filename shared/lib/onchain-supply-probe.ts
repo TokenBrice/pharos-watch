@@ -27,6 +27,8 @@ export interface CuratedOnchainSupplyContractConfig {
   stellarAssetCode?: string;
   /** Issuer-documented Solana pre-mint/treasury SPL token accounts subtracted atomically at the same finalized slot. */
   excludedTokenAccounts?: readonly string[];
+  /** A Token-2022 mint whose scaled-UI multiplier, read in the same account snapshot, turns raw units into tokens. */
+  scaledUi?: true;
   /** Issuer or protocol wallets identified by public evidence, subtracted from this EVM leg at its own pinned block, or from an XPR leg right after its supply. */
   excludedHolders?: readonly string[];
   /** Their deposits in an EVM contract that keeps its own books, read as `selector(holder)` in token units at the same block. */
@@ -774,6 +776,28 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "hemi", rpcUrl: "https://rpc.hemi.network/rpc", fallbackRpcUrl: "https://hemi.drpc.org",
         excludedHolders: ["0x468f87db090bc61c690cd86430b5407675b99242"] },
     ],
+  },
+  // Reviewed 2026-12-24 (#2813): M exists once, on Ethereum. The HubPortal locks what other chains mint, so Ethereum's
+  // supply is the total and each chain moves out of it. At Ethereum block 26702904 the portal held 156,403,153.01 M and
+  // every readable chain together showed 156,383,994.48, Solana with its new mint only (slot 485547022). The old mint
+  // mzerokyEX9TNDoK4o2YZQBDmMzjokAeN6M2g2S3pLJo still shows 15,470,452.38 M. The portal does not cover it, so it stays out;
+  // its holders could not be read. The new mint counts raw units times its scaled-UI multiplier.
+  // Seven more chains hold about 50,500 M, nearly all on Mantra, and stay unattributed. Noble's 1,267,524.31 M
+  // sits in its own portal and stays under Ethereum, because the catalog has no Noble contract.
+  // https://github.com/m0-platform/solana-m/blob/45d2409c23b54ccdec833fc3483b6f1b9196ab3e/programs/earn/src/instructions/admin/initialize.rs#L200-L220
+  "m-m0": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum" },
+      { chain: "solana", address: "mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH", scaledUi: true },
+      ...plainDeployments("monad", "arbitrum", "bsc", "base"),
+      { chain: "linea", fallbackRpcUrl: SUPPLY_RPC_DEFAULTS.linea.rpcUrl },
+      { chain: "hyperevm", fallbackRpcUrl: HYPEREVM_HISTORY_RPC_URL },
+      ...defaultDeployments("soneium", "rise", "fluent"),
+    ],
+    canonicalSupplyChain: "ethereum",
+    escrowResidual: { escrowAddress: "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd", unattributedChainLabel: "M unattributed bridge escrow" },
   },
   // Reviewed 2026-12-24 (DEC-20261224-1, #2813): Agora issues AUSD on each chain itself and holds part of it back. Its own
   // feed gives total and circulating AUSD per chain and names no wallet. These wallets explain its figure to the last
