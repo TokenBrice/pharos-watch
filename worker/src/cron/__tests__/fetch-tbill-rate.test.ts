@@ -1650,13 +1650,16 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
     ["newer Treasury", TREASURY_XML_SNIPPET, "treasury-yield-xml", FRED_DATE],
     ["same-date Treasury", TREASURY_XML_SNIPPET.replaceAll("06-24-2026", "06-21-2026"), FRED_USD, NEAR_BOUND_DATE],
     ["unavailable Treasury", null, FRED_USD, NEAR_BOUND_DATE],
-  ])("compares a FRED print nearing its bound with a %s print", async (_, xml, source, recordDate) => {
+    ["previously admitted Treasury", null, "treasury-yield-xml", FRED_DATE, FROZEN_SEC - 7_200],
+    ["expired Treasury", null, FRED_USD, NEAR_BOUND_DATE, FROZEN_SEC - 49 * 3_600],
+  ])("compares a FRED print nearing its bound with a %s print", async (_, xml, source, recordDate, heldAt = 0) => {
+    if (heldAt) seedRegistry({ USD: { ...usdEntry(heldAt), source: "treasury-yield-xml", lastMarketSource: "treasury-yield-xml" } }, heldAt);
     mockFeeds({
       "id=DGS3MO": new Response(`DATE,DGS3MO\n${NEAR_BOUND_DATE},3.70\n`, { status: 200 }),
       [TREASURY_HOST]: xml === null ? null : new Response(xml, { status: 200 }),
     });
     await runDaily();
-    expectRate("USD", { source, recordDate, isFallback: false });
+    expectRate("USD", { source, recordDate, isFallback: false, fetchedAt: heldAt && source !== FRED_USD ? heldAt : FROZEN_SEC });
     expectOutcome("USD", true);
   });
 

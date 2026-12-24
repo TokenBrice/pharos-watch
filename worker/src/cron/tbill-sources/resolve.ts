@@ -166,6 +166,10 @@ export async function resolveBenchmarkProvider(params: {
   let rejected: PendingBenchmarkRejection | null = null;
   let confirmation: BenchmarkRateConfirmation | null = null;
   const responseDiagnostics: BenchmarkProviderAttemptDiagnostic[] = [];
+  const isCurrent = (recordDate: string, observedAt: number) => classifyYieldBenchmarkFreshness(
+    { key, ageSeconds: assessFreshnessTimestamp(fetchedAt, observedAt).ageSeconds, isFallback: false, fallbackMode: null },
+    { recordDate, nowSec: fetchedAt, maxRecordAgeSec: getYieldBenchmarkRecordMaxAgeSeconds(key, recordDate) },
+  ) === "healthy";
 
   if (allowed && hasCredentials) {
     for (const provider of policy.orderedProviders) {
@@ -178,11 +182,7 @@ export async function resolveBenchmarkProvider(params: {
       if (!fetched) continue;
       // Reject stale fixings before they can replace market or level-shift evidence.
       const { recordDate } = fetched;
-      const { ageSeconds } = assessFreshnessTimestamp(fetchedAt, fetched.fetchedAt ?? fetchedAt);
-      if (classifyYieldBenchmarkFreshness(
-        { key, ageSeconds, isFallback: false, fallbackMode: null },
-        { recordDate, nowSec: fetchedAt, maxRecordAgeSec: getYieldBenchmarkRecordMaxAgeSeconds(key, recordDate) },
-      ) !== "healthy") {
+      if (!isCurrent(recordDate, fetched.fetchedAt ?? fetchedAt)) {
         const diagnostic = responseDiagnostics.at(-1);
         if (diagnostic?.recordDate === recordDate && diagnostic.failure == null) {
           diagnostic.failure = (benchmarkRecordAgeSeconds(recordDate, fetchedAt) ?? 0) < 0 ? "future-record" : "stale-record";
@@ -234,10 +234,16 @@ export async function resolveBenchmarkProvider(params: {
   if (recordThisOutcome && policy.outcomeTiming === "before-meta") {
     await recordOutcome(db, circuitSource, parsed != null);
   }
-  const meta = parsed
+  // An older print never replaces a newer admitted fixing that is still current on its own fetch clock.
+  const { lastMarketRate, lastMarketRecordDate, lastMarketFetchedAt, lastMarketSource } = previousBenchmark ?? {};
+  const held = parsed && lastMarketRate != null && lastMarketFetchedAt != null && lastMarketRecordDate && lastMarketRecordDate > parsed.recordDate
+    && lastMarketSource && lastMarketSource !== "hardcoded-fallback" && isCurrent(lastMarketRecordDate, lastMarketFetchedAt)
+    ? buildResolvedBenchmark({ key, rate: lastMarketRate, recordDate: lastMarketRecordDate, fetchedAt: lastMarketFetchedAt, nowSec: fetchedAt, source: lastMarketSource })
+    : null;
+  const meta = held ?? (parsed
     ? buildResolvedBenchmark({ key, rate: parsed.rate, recordDate: parsed.recordDate, fetchedAt: parsed.fetchedAt != null ? Math.min(parsed.fetchedAt, fetchedAt) : fetchedAt, nowSec: fetchedAt, source: source! })
     : buildRetainedBenchmark(previousBenchmark, fallbackMode, rejected)
-      ?? (policy.terminalFallback === "hardcoded-usd" ? buildHardcodedUsdBenchmark(fallbackMode) : null);
+      ?? (policy.terminalFallback === "hardcoded-usd" ? buildHardcodedUsdBenchmark(fallbackMode) : null));
   if (recordThisOutcome && policy.outcomeTiming === "after-meta") {
     await recordOutcome(db, circuitSource, parsed != null);
   }
@@ -246,7 +252,7 @@ export async function resolveBenchmarkProvider(params: {
     parsed,
     meta,
     failureMode: parsed ? null : meta?.fallbackMode ?? fallbackMode,
-    ...(confirmation ? { confirmation } : {}),
+    ...(confirmation && !held ? { confirmation } : {}),
     ...(responseDiagnostics.length > 0 ? { responseDiagnostics } : {}),
   };
 }
