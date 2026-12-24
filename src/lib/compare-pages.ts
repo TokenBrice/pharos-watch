@@ -1893,7 +1893,7 @@ export function buildStaticComparisonJsonLd(
 export function buildComparisonFaqItems(page: StaticComparisonPage): ComparisonFaqItem[] {
   const { left, right } = page;
   const grades = getComparisonGrades(left, right);
-  const safetyAnswer = `Safety is not decided by ticker alone. Use this static page for the structural comparison, then open the live ${page.shortTitle} compare tool and Safety Scores page for current V10 Backing, Exit, and Economic Control pillars plus peg behavior, dependency exposure, evidence quality, and structural caps.`;
+  const safetyAnswer = `Safety is not decided by ticker alone. Use this static page for the structural comparison, then open the live ${page.shortTitle} compare tool and Safety Scores page for current V10 Backing, Exit, and Economic Control pillars plus peg behavior, dependency exposure, evidence quality, and whole-score limits.`;
 
   return [
     {
