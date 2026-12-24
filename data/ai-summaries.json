@@ -917,11 +917,11 @@
   },
   "susdx-axis": {
     "title": "USDx rewards behind a serviced exit queue",
-    "text": "sUSDx is Axis's accumulating USDx savings receipt, with a net-asset-value claim on USDx principal plus vested rewards rather than a fixed balance. Axis decides how much USDx to fund as rewards, so payouts are discretionary rather than a mechanical pass-through of trading results. Funded rewards vest into accounted assets, raising each share's USDx claim while leaving the parent's offchain venue and hedge risks intact. Redemption burns shares and reserves the USDx, but the seven-day cooldown only establishes eligibility; a privileged servicer must still make the request claimable, with no promised completion deadline, and cancellation was paused at the October 15 Ethereum observation. The vault separately accounts for active assets, unvested rewards and redemption liabilities, but local solvency says nothing about USDx's trading portfolio. \"A three-of-six governance Safe can restrict holders and change parameters directly, while a separate two-day timelock guards upgrades.\" Holders depend on both the parent backing and the administered exit queue, and the report card carries a {{grade}} overall grade.",
-    "updatedAt": "2026-12-22",
+    "text": "sUSDx is Axis's accumulating USDx savings receipt, with a net-asset-value claim on USDx principal plus vested rewards rather than a fixed balance. Axis decides how much USDx to fund as rewards, so payouts are discretionary rather than a mechanical pass-through of trading results. Funded rewards vest into accounted assets, raising each share's USDx claim while leaving the parent's offchain venue and hedge risks intact. Redemption burns shares and reserves the USDx, but the seven-day cooldown only establishes eligibility; a privileged servicer must still make the request claimable, with no promised completion deadline. Cancelling a pending request is open again: it was paused in October and unpaused when read on December 24, 2026. The vault separately accounts for active assets, unvested rewards and redemption liabilities, but local solvency says nothing about USDx's trading portfolio. \"A three-of-six governance Safe can restrict holders and change parameters directly, while a separate two-day timelock guards upgrades.\" Holders depend on both the parent backing and the administered exit queue, and the report card carries a {{grade}} overall grade.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",

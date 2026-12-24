@@ -112,12 +112,16 @@
     {
       "type": "info",
       "title": "Delisted from Binance in September 2026",
-      "message": "Binance delisted all USDP spot pairs, margin, and Convert support on September 24, 2026 after a periodic review, reducing secondary venues. Direct 1:1 Paxos redemption for verified accounts still works.",
-      "asOf": "2026-11-26",
+      "message": "Binance delisted all USDP spot pairs, margin, and Convert support on September 24, 2026 after a periodic review, reducing secondary venues. Direct 1:1 Paxos redemption for verified accounts still works. Holders of USDP on BNB Chain may have no way to redeem; Binance lists withdrawals there as closed.",
+      "asOf": "2026-12-24",
       "sources": [
         {
           "label": "Binance: USDP delisting",
           "url": "https://x.com/binance/status/2097929481596076358"
+        },
+        {
+          "label": "Binance: USDP withdrawal end date, November 24, 2026",
+          "url": "https://www.binance.com/en/support/announcement/detail/8e6fd91b79a34bddbd7643ef002db47e"
         },
         {
           "label": "FX News Group: USDP note",
