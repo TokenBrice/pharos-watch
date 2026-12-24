@@ -459,13 +459,15 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
       continue;
     }
     const workerHasIssue = trackedJobs.some((job) => issue.jobs.includes(job));
-    const gradedJobs = [...trackedJobs];
+    // Queues first: a job that a degraded delivery is graded on is then graded in every serving window.
+    const gradedJobs = trackedJobs.toSorted((a, b) => Number(QUEUES.has(b)) - Number(QUEUES.has(a)));
+    const delegated = new Set<Job>();
     for (const job of gradedJobs) {
       const runs = readCronRuns(input.cronRuns, job, since);
       const graded: Array<{ window: ServingWindow; verdict: ExecutionVerdict }> = [];
       for (const window of windows) {
         const sha = window.deployment.deploySha;
-        if (!window.active && !scopedJobs.some(entry => entry.job === job && entry.required) && !issue.jobs.includes(job) &&
+        if (!window.active && !delegated.has(job) && !scopedJobs.some(entry => entry.job === job && entry.required) && !issue.jobs.includes(job) &&
             !(changed.includes(job) && (!input.deploySha || input.deploySha === sha)) &&
             !(sha && input.changesBySha?.[sha]?.includes(job))) continue;
         const mode: Mode | null = window.deployment.activationAtSec >= since ? "first"
@@ -474,7 +476,10 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
         const verdict = runs ? evaluateJob(input, job, window, runs, since, mode)
           : { outcome: "unavailable" as const, reason: "cron-runs-input-unavailable" };
         if (verdict) graded.push({ window, verdict });
-        if (window.active) gradedJobs.push(...(verdict?.childJobs ?? []).filter((child) => !gradedJobs.includes(child)));
+        for (const child of verdict?.childJobs ?? []) {
+          delegated.add(child);
+          if (!gradedJobs.includes(child)) gradedJobs.push(child);
+        }
       }
       const repeated = repeatedFailures(graded.map(({ verdict }) => verdict));
       for (const { window, verdict } of graded) {

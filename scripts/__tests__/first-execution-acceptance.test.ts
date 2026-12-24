@@ -226,15 +226,15 @@ describe("post-deploy first-execution monitor", () => {
   });
 
   // Four deployments an hour apart, oldest first; the last one is active and has not run yet.
-  const rollout = (rows: (window: number) => object[], patch = {}) => {
+  const rollout = (rows: (window: number) => object[], patch = {}, worker = "stablecoin-heavy") => {
     const ids = [0, 1, 2, 3].map((i) => heavy.replace("bbbb", `000${i}`));
     const at = (i: number) => notBefore + i * 3_600;
     return check({ nowSec: at(3) + 60, lookbackSec: 129_600, publishedStablecoins: publication(),
-      deployments: { ...deployments, "stablecoin-heavy": ids.map((id, i) => deploy(id, at(i))).reverse() },
+      deployments: { ...deployments, [worker]: ids.map((id, i) => deploy(id, at(i))).reverse() },
       cronRuns: { ...byJob(coins, ...ids.flatMap((id, i) => rows(i).map((row, n) =>
         ({ ...dex, worker_version: id, started_at: at(i) + 10 + n, ...row })))), [v9.job]: [] }, ...patch });
   };
-  const dexRows = (result: ReturnType<typeof check>) => result.jobs.filter((entry) => entry.job === dex.job).map((entry) => entry.outcome);
+  const dexRows = (result: ReturnType<typeof check>, name = dex.job) => result.jobs.filter((entry) => entry.job === name).map((entry) => entry.outcome);
 
   it("shows a superseded failure for information only", () => {
     const failed = { status: "degraded", degraded_reason: "source-stale" };
@@ -244,8 +244,7 @@ describe("post-deploy first-execution monitor", () => {
     expect(render(once, nowSec)).toContain("(degraded_reason: `source-stale`)");
     expect(rollout((i) => i === 3 ? [failed] : [{}]).status).toBe("failed");
     // Missing evidence for a replaced version is information too.
-    expect(rollout(() => [{}], { cronRuns: { ...cronRuns, [dex.job]: null, [v9.job]: [] } }).jobs.filter((entry) => entry.job === dex.job)
-      .map((entry) => entry.outcome)).toEqual(["unavailable", "superseded", "superseded", "superseded"]);
+    expect(dexRows(rollout(() => [{}], { cronRuns: { ...cronRuns, [dex.job]: null, [v9.job]: [] } }))).toEqual(["unavailable", "superseded", "superseded", "superseded"]);
   });
 
   it("keeps a failure that three consecutive versions repeated without a later pass", () => {
@@ -264,7 +263,11 @@ describe("post-deploy first-execution monitor", () => {
     const degraded = { jobs: [{ job: child, outcome: "degraded", reason: degraded_reason }, { job: "cron-sentinel", outcome: "skipped" }] };
     const delivered = ["passed", "queue-delivery-confirmed", degraded_reason];
     // The child is not tracked otherwise, so the degraded delivery brings its own verdict in.
-    const childRun = (deliveryId: string) => ({ [child]: [{ ...coins, job: child, metadata: { reserveQueue: { deliveryId } }, status: "degraded", degraded_reason }] });
+    const failed = (deliveryId: string) => ({ job: child, metadata: { reserveQueue: { deliveryId } }, status: "degraded", degraded_reason });
+    const childRun = (deliveryId: string) => ({ [child]: [{ ...coins, ...failed(deliveryId) }] });
+    // Three replaced versions that failed alike stay red before the active one delivers.
+    expect(dexRows(rollout((i) => i < 3 ? [{ job: queue.job, delivery_id: "d", status: "degraded", metadata: degraded }, failed("d")] : [], {}, "stablecoin-api"), child))
+      .toEqual(["pending", "failed", "failed", "failed"]);
     expect(jobs("degraded", degraded, childRun("d"))).toEqual([delivered, ["failed", "run-degraded", degraded_reason]]);
     expect(jobs("degraded", degraded, childRun("other"))).toEqual([["failed", "queue-delivery-failed", degraded_reason]]);
     expect(jobs("degraded", degraded)).toEqual([["unavailable", "queue-child-evidence-unavailable", degraded_reason]]);
@@ -295,36 +298,32 @@ describe("post-deploy first-execution monitor", () => {
       .toMatchObject({ status: "failed", canCloseIssue: false });
     // Same-second higher-ID skipped-newer after a confirmed write starts the recovery timer immediately.
     const apiIssue = { number: 11, body: "<!-- post-deploy-failed-jobs: stablecoin-api:sync-stablecoins -->" };
-    const sameSecSkip = { ...coins, id: 2, started_at: later, metadata: { ...metadata, syncStartSec: later, cacheWriteSucceeded: false, cacheWriteReason: "skipped-newer" } };
-    expect(check({
-      deployments: { ...deployments, "stablecoin-api": [deploy(workerVersion, notBefore)] }, openIssue: apiIssue,
-      nowSec: later + 2_000, publishedStablecoins: publication(later),
-      cronRuns: byJob({ ...recent, id: 1 }, sameSecSkip, { ...dex, started_at: later }, { ...v9, started_at: later }),
+    const skippedNewer = (id: number, at: number) => ({ ...coins, id, started_at: at, metadata: { ...metadata, syncStartSec: at, cacheWriteSucceeded: false, cacheWriteReason: "skipped-newer" } });
+    const aged = { openIssue: apiIssue, nowSec: later + 2_000, publishedStablecoins: publication(later) };
+    expect(check({ ...aged,
+      cronRuns: byJob({ ...recent, id: 1 }, skippedNewer(2, later), { ...dex, started_at: later }, { ...v9, started_at: later }),
     })).toMatchObject({ status: "failed", canCloseIssue: false });
     // An unread gap between split pages that makes recovery overdue-vs-pending ambiguous reports cron-runs-truncated.
-    const locked = Array.from({ length: 499 }, (_, i) => ({ ...coins, id: 1000 + i, started_at: later + i, status: "skipped_locked", metadata: { workerVersion } }));
-    const lateSkip = { ...coins, id: 2000, started_at: later + 500, metadata: { ...metadata, syncStartSec: later + 500, cacheWriteSucceeded: false, cacheWriteReason: "skipped-newer" } };
-    expect(check({
-      deployments: { ...deployments, "stablecoin-api": [deploy(workerVersion, notBefore)] }, openIssue: apiIssue,
-      nowSec: later + 2_000, publishedStablecoins: publication(later),
+    const page = (length: number, id: number, from: number, row: object) => Array.from({ length }, (_, i) => ({ ...row, id: id + i, started_at: from + i }));
+    const locked = { ...coins, status: "skipped_locked", metadata: { workerVersion } };
+    expect(check({ ...aged,
       cronRuns: { ...byJob({ ...dex, started_at: later }, { ...v9, started_at: later }),
-        [job]: { first: Array.from({ length: 500 }, (_, i) => ({ ...coins, id: i + 1, started_at: notBefore + i, status: "skipped_locked", metadata: { workerVersion } })), latest: [...locked, lateSkip] } },
+        [job]: { first: page(500, 1, notBefore, locked), latest: [...page(499, 1000, later, locked), skippedNewer(2000, later + 500)] } },
     })).toMatchObject({ status: "unavailable", canCloseIssue: false, jobs: expect.arrayContaining([expect.objectContaining({ job, reason: "cron-runs-truncated" })]) });
     expect(check({ ...args, publishedStablecoins: null, cronRuns: byJob(recent, error, healthy, { ...v9, started_at: later }) }))
       .toMatchObject({ status: "unavailable", reason: "publication-input-unavailable", canCloseIssue: false });
     // A historical queue pagination gap strictly older than the active deploy does not mark it truncated.
-    const oldQueueGap = {
-      first: Array.from({ length: 500 }, (_, i) => ({ id: i + 1, job: "pharos-v9-continuation", started_at: notBefore + i, status: "ok", duration_ms: 100, worker_version: heavy, metadata: null })),
-      latest: Array.from({ length: 500 }, (_, i) => ({ id: 501 + i, job: "pharos-v9-continuation", started_at: later - 500 + i, status: "ok", duration_ms: 100, worker_version: heavy, metadata: null })),
-    };
+    const delivery = { job: "pharos-v9-continuation", status: "ok", duration_ms: 100, worker_version: heavy, metadata: null };
+    const oldQueueGap = { first: page(500, 1, notBefore, delivery), latest: page(500, 501, later - 500, delivery) };
     const freshHeavy = workerVersion.replace("aaaa", "dddd");
+    const onFresh = { started_at: later + 20, worker_version: freshHeavy };
     const freshVerdict = check({
       deployments: { ...deployments, "stablecoin-heavy": [deploy(freshHeavy, later + 10), deploy(heavy, later - 1000)] },
       nowSec: later + 30, publishedStablecoins: publication(later + 20),
-      cronRuns: { ...byJob({ ...coins, started_at: later + 20, metadata: { ...metadata, syncStartSec: later + 20 } }, { ...dex, started_at: later + 20, worker_version: freshHeavy }, { ...v9, started_at: later + 20, worker_version: freshHeavy }),
-        "pharos-v9-continuation": oldQueueGap },
+      cronRuns: { ...byJob({ ...coins, started_at: later + 20, metadata: { ...metadata, syncStartSec: later + 20 } }, { ...dex, ...onFresh }, { ...v9, ...onFresh }),
+        [delivery.job]: oldQueueGap },
     });
-    expect(freshVerdict.jobs.find((entry) => entry.deployment?.workerVersion === freshHeavy && entry.job === "pharos-v9-continuation"))
+    expect(freshVerdict.jobs.find((entry) => entry.deployment?.workerVersion === freshHeavy && entry.job === delivery.job))
       .toMatchObject({ outcome: "skip", reason: "no-queue-delivery" });
   });
 
