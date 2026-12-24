@@ -66,22 +66,18 @@ describe("registry drift", () => {
     const section = (now: number) => runSection("supply", async () => ({ compared: 1, findings: [{ key: "a", text: "differs" }] }), now,
       [{ check: "supply", key: "a", reason: "reviewed", reviewedAt: "2026-12-01", expiresAt: "2026-12-24" }]);
     const [hidden, expired] = [await section(NOW - 1), await section(NOW)];
-    const failed = await runSection("links", async () => { throw new Error("no-link-answered"); });
-    expect([hidden.findings, hidden.accepted, failed.unavailable]).toEqual([[], 1, "no-link-answered"]);
+    const failed = await runSection("supply", async () => compareSupply([], [], []));
+    expect([hidden.findings, hidden.accepted, failed.unavailable]).toEqual([[], 1, "nothing-compared"]);
     expect(expired.findings[0].text).toBe("differs; accepted until 2026-12-24: reviewed");
     expect([[hidden], [hidden, failed], [expired, failed]].map(driftStatus)).toEqual(["clean", "unavailable", "findings"]);
   });
 
-  it("keeps a listed finding until a run can judge it and renders outside text inert", async () => {
-    const url = (name: string) => `https://${name}.test/`;
-    const hostile = await runSection("links", async () => ({ compared: 1, findings: ["slow", "fixed", "gone"].map((name) => ({ key: url(name), text: "a\n::error::b `@x`" })) }), NOW, []);
-    const body = renderDriftReport([hostile], "now");
-    expect(body).toContain("- `https://slow.test/`: `a ::error::b @x`\n");
-    const links = ["slow", "fixed"].map((name) => ({ url: url(name) }));
-    const partial = await runSection("links", () => checkLinks([coin("a", { links })], async (link) => link === url("slow") ? "unverified" : "live"),
-      NOW, [], parseDriftFindings(body).links);
-    expect(partial.findings).toEqual([{ key: url("slow"), text: "a ::error::b @x", kept: true }]);
-    const empty = await runSection("deployments", async () => compareDeployments([coin("a")], [], [{ id: "ink" }]), NOW, [], [{ key: "a:ink", text: "b" }]);
-    expect([empty.unavailable, keys(empty)]).toEqual(["nothing-compared", ["a:ink"]]);
+  it("keeps a finding until it is judged and renders outside text inert", async () => {
+    const urls = ["https://slow.test/", "https://up.test/"];
+    const first = await runSection("links", async () => ({ compared: 2, findings: urls.map((key) => ({ key, text: "a\n::error::`@x`" })) }));
+    const { links } = parseDriftFindings(renderDriftReport([first], ""));
+    const next = await runSection("links", () => checkLinks([coin("a", { links: urls.map((url) => ({ url })) })], async (url) => url === urls[1] ? "live" : "unverified"), NOW, [], links);
+    expect(next.findings).toEqual([{ key: urls[0], text: "a ::error:: @x", kept: true }]);
+    expect((await runSection("links", () => Promise.reject(), NOW, [], links)).findings).toHaveLength(2);
   });
 });

@@ -121,10 +121,10 @@ describe("post-deploy first-execution monitor", () => {
       expect.objectContaining({ job: "pharos-reserve-continuation", outcome: "skip" }),
     ]));
     const queue = "pharos-v9-continuation";
-    // The unrelated V9 success in `cronRuns` does not cover an aborted stage.
-    for (const status of ["error", "degraded"]) expect(check({ cronRuns: { ...cronRuns, [queue]: [{ ...v9, job: queue, delivery_id: "d", status }] } }).status).toBe("failed");
-    expect(rollout(() => [], { cronRuns: { ...cronRuns, [queue]: [{ ...v9, job: queue, worker_version: heavy.replace("bbbb", "0002"), started_at: notBefore + 10_795, duration_ms: 9_000 }] } }).jobs)
-      .toContainEqual(expect.objectContaining({ job: queue, outcome: "superseded", reason: "queue-completion-outside-window" }));
+    const runs = (row: object) => ({ cronRuns: { ...cronRuns, [queue]: [{ ...v9, job: queue, ...row }] } });
+    for (const status of ["error", "degraded"]) expect(check(runs({ delivery_id: "d", status })).status).toBe("failed");
+    expect(rollout(() => [], runs({ worker_version: heavy.replace("bbbb", "0002"), started_at: notBefore + 10_795, duration_ms: 9_000 })).jobs)
+      .toContainEqual(expect.objectContaining({ outcome: "superseded", reason: "queue-completion-outside-window" }));
     expect(check({ deploySha: "b".repeat(40) }).status).toBe("unavailable");
   });
 

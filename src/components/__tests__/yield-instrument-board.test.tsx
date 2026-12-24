@@ -278,9 +278,8 @@ describe("YieldInstrumentBoard", () => {
   });
 
   it.each([
-    ["an external opportunity with no venue TVL", { yieldType: "lending-opportunity" }],
-    ["a coin with no published supply", { yieldType: "rebase", sourceTvlBasis: "coin-supply" }],
-  ])("keeps the em dash and unknown depth for %s", (_case, overrides) => {
+    { yieldType: "lending-opportunity" }, { yieldType: "rebase", sourceTvlBasis: "coin-supply" },
+  ])("keeps the em dash and unknown depth for a missing size %j", (overrides) => {
     const row = {
       ...baseRow,
       ...overrides,

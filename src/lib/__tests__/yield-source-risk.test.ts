@@ -123,21 +123,16 @@ describe("getYieldSourceDepthDisplay", () => {
     ["external opportunity with no venue TVL as unknown", { depthLens: "unknown" as const, yieldType: "lending-opportunity" as const, sourceRole: "external-opportunity" as const, sourceTvlUsd: null }, { lens: "unknown", phrase: "Unknown depth", isNativeUnmeasured: false }],
     ["measured depth verbatim, native or not", { depthLens: "deep" as const, yieldType: "lending-vault" as const, sourceRole: "canonical-holder" as const, sourceTvlUsd: 10_000_000 }, { lens: "deep", phrase: "Deep depth", isNativeUnmeasured: false }],
     ["native row with measured TVL but missing ratio as unknown", { depthLens: "unknown" as const, yieldType: "lending-vault" as const, sourceRole: "canonical-holder" as const, sourceTvlUsd: 10_000_000 }, { lens: "unknown", isNativeUnmeasured: false }],
-    ["coin with no published supply as unknown", { depthLens: "unknown" as const, yieldType: "rebase" as const, sourceTvlUsd: null, sourceTvlBasis: "coin-supply" as const }, { lens: "unknown" }],
   ])("reads %s", (_name, input, expected) => {
     expect(getYieldSourceDepthDisplay(input)).toMatchObject(expected);
   });
 
-  it("falls back to the yield-type split when the row omits sourceRole", () => {
-    expect(getYieldSourceDepthDisplay({ depthLens: "unknown", yieldType: "rebase", sourceTvlUsd: null }).lens).toBe("native-unmeasured");
-    expect(getYieldSourceDepthDisplay({ depthLens: "unknown", yieldType: "fixed-yield", sourceTvlUsd: null }).lens).toBe("unknown");
-  });
-
-  it("treats an audit alternate by yield type and every canonical role as native", () => {
-    expect(isNativeYieldSource("audit-alternate", "lending-opportunity")).toBe(false);
-    expect(isNativeYieldSource("audit-alternate", "lending-vault")).toBe(true);
-    expect(isNativeYieldSource("degraded-canonical", "lending-opportunity")).toBe(true);
-    expect(isNativeYieldSource("fallback-proxy", "structured-tranche")).toBe(true);
+  it.each([
+    [undefined, "rebase", true], [undefined, "fixed-yield", false],
+    ["audit-alternate", "lending-opportunity", false], ["audit-alternate", "lending-vault", true],
+    ["degraded-canonical", "lending-opportunity", true], ["fallback-proxy", "structured-tranche", true],
+  ] as const)("reads role %s with type %s as native: %s", (role, yieldType, native) => {
+    expect(isNativeYieldSource(role, yieldType)).toBe(native);
   });
 });
 

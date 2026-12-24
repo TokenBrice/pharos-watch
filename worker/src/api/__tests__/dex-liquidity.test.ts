@@ -687,14 +687,13 @@ describe("handleDexLiquidity DEC-19 volume availability (release A readers)", ()
       const topPoolOnlyDb = dexDb([liquidityRow]);
       vi.spyOn(Date, "now").mockReturnValue((ratioAt + DEX_FRESHNESS_SEC - 1) * 1000);
       const oneSecRes = await handleDexLiquidity(topPoolOnlyDb);
-      expect(oneSecRes.headers.get("Cache-Control")).toContain("s-maxage=1");
-      expect(oneSecRes.headers.get("Cache-Control")).toContain("max-age=1");
+      expect(oneSecRes.headers.get("Cache-Control")).toBe("public, s-maxage=1, max-age=1");
       const oneSecBody = DexLiquidityMapSchema.parse(await oneSecRes.json());
       expect(oneSecBody["stusds-sky"]?.topPools[0]?.price).toBe(1.07);
 
-      vi.spyOn(Date, "now").mockReturnValue((DEX_TVL_NULL_EFFECTIVE_SEC - 30) * 1000);
-      expect((await handleDexLiquidity(dexDb([makeDexLiquidityRow({ updated_at: DEX_TVL_NULL_EFFECTIVE_SEC - 60 })]))).headers.get("Cache-Control"))
-        .toBe("public, s-maxage=30, max-age=30");
+      const updated_at = DEX_TVL_NULL_EFFECTIVE_SEC - 9;
+      vi.spyOn(Date, "now").mockReturnValue(updated_at * 1000);
+      expect((await handleDexLiquidity(dexDb([makeDexLiquidityRow({ updated_at })]))).headers.get("Cache-Control")).toBe("public, s-maxage=9, max-age=9");
 
       vi.spyOn(Date, "now").mockReturnValue((ratioAt + DEX_FRESHNESS_SEC) * 1000);
       const expiredTopOnly = await handleDexLiquidity(topPoolOnlyDb);

@@ -687,7 +687,7 @@ describe("mint/burn retention", () => {
     expect(result.error).toContain(`${failed}: retention unavailable`);
   });
 
-  it.each([[540_000, 1, 11_000], [5_000, 0, 5_000]])("waits out a ten-second D1 resource window once within a %i ms deadline", async (deadlineMs, deletedRows, maxMs) => {
+  it.each([[540_000, 1], [5_000, 0]])("waits out a ten-second D1 window once within %i ms", async (deadlineMs, deletedRows) => {
     insertEvent("eligible", NOW_SEC - MINT_BURN_EVENT_RETENTION_SEC - 1);
     vi.useFakeTimers({ now: NOW_SEC * 1000 });
     try {
@@ -698,9 +698,8 @@ describe("mint/burn retention", () => {
       const pass = pruneMintBurnRetention(overloadedDb, NOW_SEC, undefined, { deadlineMs: Date.now() + deadlineMs });
       await vi.runAllTimersAsync();
       const result = await pass;
-      expect(result.eventRows.deletedRows).toBe(deletedRows);
-      expect(result.error === null).toBe(deletedRows === 1);
-      expect(result.durationMs).toBeLessThanOrEqual(maxMs);
+      expect([result.eventRows.deletedRows, result.error === null]).toEqual([deletedRows, !!deletedRows]);
+      expect(result.durationMs).toBeLessThanOrEqual(Math.min(deadlineMs, 11_000));
     } finally {
       vi.useRealTimers();
     }
