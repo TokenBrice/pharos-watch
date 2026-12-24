@@ -837,7 +837,7 @@ describe("fetchLiquityV2BranchReserves Enosys branches", () => {
         selector: REDEMPTION_RATE_SELECTOR,
       },
       sourceUrls: [
-        "https://help.enosys.global/enosys/enosys-ecosystem/enosys-loans",
+        "https://www.enosys.global/products/loans",
         "https://flare.network/news/enosys-loans-xrp-backed-stablecoin-flare",
       ],
     });
