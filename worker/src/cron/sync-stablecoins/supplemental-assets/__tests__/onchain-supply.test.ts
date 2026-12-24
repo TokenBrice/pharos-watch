@@ -69,7 +69,7 @@ beforeEach(() => {
   vi.spyOn(Date, "now").mockReturnValue(nowMs);
   vi.spyOn(evmRpc, "fetchEvmBlockNumber").mockResolvedValue(123);
   vi.spyOn(evmRpc, "fetchEvmBlockHeader").mockImplementation(async () => ({
-    number: 123, hash: BLOCK_HASH, timestamp: Math.floor(Date.now() / 1000) - 30,
+    number: 123, hash: BLOCK_HASH, timestamp: clockSec() - 30,
   }));
   vi.spyOn(evmRpc, "fetchEvmRpcBatch").mockResolvedValue(null);
   vi.spyOn(evmRpc, "fetchEvmUint256AtBlock").mockImplementation(async (chain, contract, data) =>
@@ -80,13 +80,17 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+const tracked = (id: string) => TRACKED_META_BY_ID.get(id)!;
+const clockSec = () => Math.floor(Date.now() / 1000);
+const evmUint256 = () => vi.mocked(evmRpc.fetchEvmUint256AtBlock);
+const evmHeader = () => vi.mocked(evmRpc.fetchEvmBlockHeader);
 const expectNoMcap = (...args: Parameters<typeof fetchCuratedAggregateOnChainMcap>) => expect(fetchCuratedAggregateOnChainMcap(...args)).resolves.toBeNull();
 
 describe("supply deployment failure reasons", () => {
   it.each([
     "jtrsy-anemoy", "susdai-usd-ai", "myrc-blox", "usyc-hashnote", "thbill-theo", "onyc-onre",
   ])("prefers %s's reviewed complete native stock and withholds an unreadable leg", async (id) => {
-    const meta = TRACKED_META_BY_ID.get(id)!;
+    const meta = tracked(id);
     expect(prefersOnChainSupplyMcap(meta)).toBe(true);
     probeTrackedTokenSupplyMock.mockResolvedValue(null);
     fetchErc20TotalSupplyMock.mockResolvedValue(null);
@@ -100,8 +104,8 @@ describe("supply deployment failure reasons", () => {
   });
 
   it.each([false, true])("withholds sFRAX when the joined stock generation is unavailable (native-only roster: %s)", async (nativeOnly) => {
-    const tracked = TRACKED_META_BY_ID.get("sfrax-frax")!;
-    const meta = nativeOnly ? { ...tracked, contracts: tracked.contracts!.filter(({ chain }) => chain === "ethereum") } : tracked;
+    const source = tracked("sfrax-frax");
+    const meta = nativeOnly ? { ...source, contracts: source.contracts!.filter(({ chain }) => chain === "ethereum") } : source;
     for (const mock of [probeTrackedTokenSupplyMock, fetchErc20TotalSupplyMock, fetchSolanaTokenSupplyMock, fetchOnchainUint256Mock]) {
       mock.mockClear();
     }
@@ -130,7 +134,7 @@ describe("supply deployment failure reasons", () => {
     const incumbentUrls = sonic.endpoints.filter((endpoint) => endpoint.operator !== "dwellir" && endpoint.position === "registry")
       .map((endpoint) => endpoint.url);
     const meta: StablecoinMeta = {
-      ...TRACKED_META_BY_ID.get("steakusdg-steakhouse")!,
+      ...tracked("steakusdg-steakhouse"),
       contracts: [{ chain: "sonic", address: "0x0000000000000000000000000000000000000001", decimals: 18 }],
     };
     probeTrackedTokenSupplyMock.mockClear();
@@ -141,7 +145,7 @@ describe("supply deployment failure reasons", () => {
   });
 
   it("names AA's unreadable totalSupply without admitting supply or replacing it with zero", async () => {
-    const meta = TRACKED_META_BY_ID.get("aa-falconx-mev-capital")!;
+    const meta = tracked("aa-falconx-mev-capital");
     probeTrackedTokenSupplyMock.mockResolvedValue(null);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(await fetchOnChainMcap(meta, 1.04)).toBeNull();
@@ -151,32 +155,32 @@ describe("supply deployment failure reasons", () => {
   it("preserves caller cancellation instead of classifying it as an unavailable supply read", async () => {
     const signal = AbortSignal.abort();
     probeTrackedTokenSupplyMock.mockResolvedValue(null);
-    await expect(fetchOnChainMcap(TRACKED_META_BY_ID.get("aa-falconx-mev-capital")!, 1.04, undefined, signal))
+    await expect(fetchOnChainMcap(tracked("aa-falconx-mev-capital"), 1.04, undefined, signal))
       .rejects.toThrow();
   });
 });
 
 describe("joined EVM supply observations", () => {
   it("dates PAXG by the oldest included block or slot and withholds it when a clock is missing", async () => {
-    const meta = TRACKED_META_BY_ID.get("paxg-paxos")!;
-    const at = Math.floor(Date.now() / 1000) - 90;
-    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockResolvedValue(100n * 10n ** 18n);
+    const meta = tracked("paxg-paxos");
+    const at = clockSec() - 90;
+    evmUint256().mockResolvedValue(100n * 10n ** 18n);
     const solana = meta.contracts!.find(({ chain }) => chain === "solana")!;
     if (!isFixedDecimalDeployment(solana)) throw new Error("PAXG requires fixed decimals");
     const read = vi.spyOn(nativeSupply, "observeSolanaTokenSupply").mockResolvedValue({
       rawSupply: 100n * 10n ** BigInt(solana.decimals), slot: 456, observedAt: at,
     });
     await expect(fetchCuratedAggregateOnChainMcap(meta, 3000)).resolves.toMatchObject({ mcap: 1200000, nativeSupply: 400, observedAt: at });
-    expect(vi.mocked(evmRpc.fetchEvmUint256AtBlock).mock.calls.map(([chain]) => chain)).toEqual(["ethereum", "base", "robinhood"]);
+    expect(evmUint256().mock.calls.map(([chain]) => chain)).toEqual(["ethereum", "base", "robinhood"]);
     read.mockResolvedValue(null);
     await expectNoMcap(meta, 3000);
   });
 
   it("adds IDRX's two exchangeable Solana mints at one slot or withholds the total", async () => {
-    const meta = TRACKED_META_BY_ID.get("idrx-idrx")!;
-    const observedAt = Math.floor(Date.now() / 1000) - 40;
+    const meta = tracked("idrx-idrx");
+    const observedAt = clockSec() - 40;
     const [current, retired] = meta.contracts!.filter(({ chain }) => chain === "solana").map(({ address }) => address);
-    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (_chain, _contract, data) => data === TOTAL_SUPPLY_SELECTOR ? 10_000n : 0n);
+    evmUint256().mockImplementation(async (_chain, _contract, data) => data === TOTAL_SUPPLY_SELECTOR ? 10_000n : 0n);
     const census = (retiredMint: SolanaAccount | null) => fetchSolanaAccountsMock.mockReset().mockResolvedValue({
       observedBlock: { chain: "solana", number: 456, timestamp: observedAt },
       accounts: new Map([[current, solanaMintAccount(10_000_000_000n, 2)], [retired, retiredMint]]),
@@ -190,7 +194,7 @@ describe("joined EVM supply observations", () => {
   });
 
   it("withholds wrapper stock until the reviewed perimeter cutover", async () => {
-    const meta = TRACKED_META_BY_ID.get("kau-kinesis")!;
+    const meta = tracked("kau-kinesis");
     await expectNoMcap(meta, 134.4771);
     expect(evmRpc.fetchEvmUint256AtBlock).not.toHaveBeenCalled();
   });
@@ -198,10 +202,10 @@ describe("joined EVM supply observations", () => {
   it.each([["kau-kinesis", 1_640_000, 134.4771], ["kag-kinesis", 35_000, 57.994]] as const)(
     "values the reviewed %s Ethereum wrapper stock", async (id, nativeSupply, price) => {
       vi.spyOn(supplyPerimeter, "isKinesisWrapperSupplyCutoverActive").mockReturnValue(true);
-      const meta = TRACKED_META_BY_ID.get(id)!;
-      vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockResolvedValue(BigInt(nativeSupply) * 10n ** 18n);
+      const meta = tracked(id);
+      evmUint256().mockResolvedValue(BigInt(nativeSupply) * 10n ** 18n);
       await expect(fetchCuratedAggregateOnChainMcap(meta, price)).resolves.toMatchObject({
-        mcap: nativeSupply * price, nativeSupply, observedAt: Math.floor(Date.now() / 1000) - 30,
+        mcap: nativeSupply * price, nativeSupply, observedAt: clockSec() - 30,
       });
       expect(evmRpc.fetchEvmUint256AtBlock).toHaveBeenCalledWith(
         "ethereum", meta.contracts![0].address, TOTAL_SUPPLY_SELECTOR, 123, expect.objectContaining({ stateBlockHash: BLOCK_HASH }),
@@ -210,7 +214,7 @@ describe("joined EVM supply observations", () => {
   );
 
   it("pins inventory movement between excluded holders to one canonical hash and observation clock", async () => {
-    const meta = TRACKED_META_BY_ID.get("usg-tangent")!;
+    const meta = tracked("usg-tangent");
     const contract = meta.contracts![0];
     if (!isFixedDecimalDeployment(contract)) throw new Error("USG needs fixed decimals");
     const scale = 10n ** BigInt(contract.decimals);
@@ -218,14 +222,14 @@ describe("joined EVM supply observations", () => {
     probeTrackedTokenSupplyMock.mockResolvedValue(1000n * scale);
     // Unpinned serial reads would see 100 at both holders during a transfer.
     fetchOnchainUint256Mock.mockResolvedValue(100n * scale);
-    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (_chain, _contract, data) =>
+    evmUint256().mockImplementation(async (_chain, _contract, data) =>
       data === TOTAL_SUPPLY_SELECTOR ? 1000n * scale
         : data.toLowerCase().endsWith(holders[0].slice(2).toLowerCase()) ? 100n * scale : 0n,
     );
     const result = await fetchOnChainMcap(meta, 1);
     expect(result?.mcap).toBe(900);
-    expect(result?.observedAt).toBe(Math.floor(Date.now() / 1000) - 30);
-    const calls = vi.mocked(evmRpc.fetchEvmUint256AtBlock).mock.calls;
+    expect(result?.observedAt).toBe(clockSec() - 30);
+    const calls = evmUint256().mock.calls;
     expect(calls).toHaveLength(1 + holders.length);
     for (const call of calls) {
       expect(call[3]).toBe(123);
@@ -234,13 +238,13 @@ describe("joined EVM supply observations", () => {
   });
 
   it.each(["changed-hash", "stale", "future"] as const)("withholds joined circulation for a %s observation header", async (fault) => {
-    const meta = TRACKED_META_BY_ID.get("usg-tangent")!;
-    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (_chain, _contract, data) =>
+    const meta = tracked("usg-tangent");
+    evmUint256().mockImplementation(async (_chain, _contract, data) =>
       data === TOTAL_SUPPLY_SELECTOR ? 1000n * 10n ** 18n : 0n);
-    vi.mocked(evmRpc.fetchEvmBlockHeader).mockImplementation(async (_chain, _block) => ({
-      number: 123, hash: fault === "changed-hash" && vi.mocked(evmRpc.fetchEvmBlockHeader).mock.calls.length > 1
+    evmHeader().mockImplementation(async (_chain, _block) => ({
+      number: 123, hash: fault === "changed-hash" && evmHeader().mock.calls.length > 1
         ? `0x${"2".repeat(64)}` : BLOCK_HASH,
-      timestamp: Math.floor(Date.now() / 1000) + (fault === "stale" ? -301 : fault === "future" ? 1 : -30),
+      timestamp: clockSec() + (fault === "stale" ? -301 : fault === "future" ? 1 : -30),
     }));
     await expect(fetchOnChainMcap(meta, 1)).resolves.toBeNull();
   });
@@ -265,7 +269,7 @@ const movementChainRpcs = () => new Map<string, ChainRpcConfig>([
 
 const makeSkyMeta = () => makeMeta({ id: "susds-sky", name: "Savings USDS", symbol: "sUSDS", flags: YIELD_NAV_FLAGS,
   contracts: ["ethereum", "base", "optimism", "arbitrum", "unichain"].map((chain, i) => ({ chain, address: `0x${String(i + 1).padStart(40, "0")}`, decimals: 18 })) });
-const makeChfauMeta = () => TRACKED_META_BY_ID.get("chfau-allunity")!;
+const makeChfauMeta = () => tracked("chfau-allunity");
 
 const SUSDE_OFT = "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2";
 const SUSDE_REPRESENTATION_CHAINS = [
@@ -318,15 +322,15 @@ describe("fetchOnChainMcap", () => {
       failure: "partition-invalid",
     },
   ])("withholds curated exclusions when $label", async ({ read, failure }) => {
-    const meta = TRACKED_META_BY_ID.get("usg-tangent")!;
+    const meta = tracked("usg-tangent");
     const holders = CURATED_ONCHAIN_SUPPLY_EXCLUSIONS[meta.id].holderAddresses;
-    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (_chain, _contract, data) =>
+    evmUint256().mockImplementation(async (_chain, _contract, data) =>
       data === TOTAL_SUPPLY_SELECTOR ? 100n * 10n ** 18n : read(data, holders));
     await expectOnChainFailure(meta, failure);
   });
 
   it("rejects a curated exclusion on a deployment outside the exclusion chain", async () => {
-    const source = TRACKED_META_BY_ID.get("usg-tangent")!;
+    const source = tracked("usg-tangent");
     probeTrackedTokenSupplyMock.mockResolvedValue(1_000n * 10n ** 18n);
     await expectOnChainFailure({ ...source, contracts: [{ ...source.contracts![0], chain: "base" }] }, "partition-invalid");
   });
@@ -437,8 +441,8 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
         Unichain: { current: 10 * price, chainId: "unichain" },
       },
     });
-    expect(result?.observedAt).toBe(Math.floor(Date.now() / 1000) - 30);
-    const escrowCalls = vi.mocked(evmRpc.fetchEvmUint256AtBlock).mock.calls.filter((call) => call[2] !== TOTAL_SUPPLY_SELECTOR);
+    expect(result?.observedAt).toBe(clockSec() - 30);
+    const escrowCalls = evmUint256().mock.calls.filter((call) => call[2] !== TOTAL_SUPPLY_SELECTOR);
     expect(escrowCalls).toHaveLength(4);
     expect(escrowCalls.every((call) => call[0] === "ethereum" && call[3] === 123 && call[4]?.stateBlockHash === BLOCK_HASH)).toBe(true);
   });
@@ -497,13 +501,13 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     expect(result?.chainCirculating?.["sUSDe unattributed OFT escrow"]?.current).toBe(60);
     const published = Object.values(result?.chainCirculating ?? {}).reduce((sum, value) => sum + value.current, 0);
     expect(published).toBeCloseTo(1_000, 6);
-    const joinedCalls = vi.mocked(evmRpc.fetchEvmUint256AtBlock).mock.calls;
+    const joinedCalls = evmUint256().mock.calls;
     expect(joinedCalls).toHaveLength(2);
     for (const call of joinedCalls) {
       expect(call[3]).toBe(123);
       expect(call[4]?.stateBlockHash).toBe(BLOCK_HASH);
     }
-    expect(result?.observedAt).toBe(Math.floor(Date.now() / 1000) - 30);
+    expect(result?.observedAt).toBe(clockSec() - 30);
     // balanceOf(0x211cc4dd…) on the canonical Ethereum sUSDe contract.
     expect(fetchOnchainUint256Mock.mock.calls[0]?.[0]).toMatchObject({
       chain: "ethereum",
@@ -513,7 +517,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
   });
 
   it("values USG's keeper-adjusted issuer-native stock, never the CoinGecko cap", async () => {
-    const meta = TRACKED_META_BY_ID.get("usg-tangent")!;
+    const meta = tracked("usg-tangent");
     expect(prefersOnChainSupplyMcap(meta)).toBe(true);
     probeTrackedTokenSupplyMock.mockResolvedValue(4_000_000n * 10n ** 18n);
     fetchErc20TotalSupplyMock.mockResolvedValue(4_000_000n * 10n ** 18n);
@@ -540,7 +544,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
   });
 
   it("admits USYC's complete native four-chain stock instead of a stale CoinGecko cap", async () => {
-    const meta = TRACKED_META_BY_ID.get("usyc-hashnote")!;
+    const meta = tracked("usyc-hashnote");
     expect(prefersOnChainSupplyMcap(meta)).toBe(true);
     probeTrackedTokenSupplyMock.mockImplementation(async (supplyMeta, input) => {
       const chain = input?.chain ?? supplyMeta?.contracts?.[0]?.chain;
@@ -567,15 +571,15 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
   it("withholds an escrow partition when its canonical header changes after the escrow read", async () => {
     mockSusdeLegs();
     fetchOnchainUint256Mock.mockResolvedValue(300n * 10n ** 18n);
-    vi.mocked(evmRpc.fetchEvmBlockHeader).mockImplementation(async () => ({
-      number: 123, timestamp: Math.floor(Date.now() / 1000) - 30,
-      hash: vi.mocked(evmRpc.fetchEvmBlockHeader).mock.calls.length >= 3 ? `0x${"2".repeat(64)}` : BLOCK_HASH,
+    evmHeader().mockImplementation(async () => ({
+      number: 123, timestamp: clockSec() - 30,
+      hash: evmHeader().mock.calls.length >= 3 ? `0x${"2".repeat(64)}` : BLOCK_HASH,
     }));
     await expectNoMcap(makeSusdeMeta(), 1);
   });
 
   it("conserves savUSD canonical supply with unprobed CCIP destinations and rejects insufficient escrow", async () => {
-    const meta = TRACKED_META_BY_ID.get("savusd-avant")!;
+    const meta = tracked("savusd-avant");
     probeTrackedTokenSupplyMock.mockImplementation(async (_meta, input) =>
       input.chain === "avalanche" ? 1_000n * 10n ** 18n : 10n * 10n ** 18n,
     );
@@ -620,11 +624,11 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     });
     fetchErc20TotalSupplyMock.mockImplementation(async ({ chain }) => chain === "ethereum" ? 30_000_000_000n : 0n);
 
-    const meta = TRACKED_META_BY_ID.get("gldt-gold-dao")!;
+    const meta = tracked("gldt-gold-dao");
     const quote = (timestamp: number) => resolveCuratedAggregateSupplementalSupply(meta, {
       coins: { "icp:6c7su-kiaaa-aaaar-qaira-cai": { price: 1.2, symbol: "GLDT", confidence: 0.9, timestamp } },
     }, {});
-    const now = Math.floor(Date.now() / 1000);
+    const now = clockSec();
     expect(await quote(now - 86400)).toBeNull();
     const result = await quote(now - 60);
     expect(result).toMatchObject({ mcap: 594_800 * 1.2, circulatingNative: 594_800, valuationPriceUsd: 1.2, valuationObservedAtSec: now - 60 });
@@ -646,14 +650,14 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
         rpcUrl === "https://rpc.hyperliquid.xyz/evm" ? 3_204_481n * 10n ** 18n : null,
     );
 
-    const result = await fetchCuratedAggregateOnChainMcap(TRACKED_META_BY_ID.get("hbusdt-hyperbeat")!, 1.13, chainRpcs);
+    const result = await fetchCuratedAggregateOnChainMcap(tracked("hbusdt-hyperbeat"), 1.13, chainRpcs);
 
     expect(result).toMatchObject({ supplySource: "onchain-total-supply", chainCirculating: { HyperEVM: { chainId: "hyperevm" } } });
     expect(result?.mcap).toBeCloseTo(3_621_063.53, 2);
   });
 
   it("values each vault's shares at its own pinned rate and withholds the coin when one rate is missing", async () => {
-    const meta = TRACKED_META_BY_ID.get("susdt-spark")!;
+    const meta = tracked("susdt-spark");
     const units: Record<string, bigint> = { ethereum: 100n, arbitrum: 10n, xlayer: 20n };
     const rates: Record<string, bigint | null> = { ethereum: 1_040_000n, arbitrum: 1_010_000n, xlayer: 1_020_000n };
     probeTrackedTokenSupplyMock.mockImplementation(async (_meta, { chain }) => units[chain] * 1_000_000n);
@@ -668,7 +672,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     expect(Object.values(result!.chainCirculating!).map((row) => [row.chainId, Number(row.current.toFixed(9))]))
       .toEqual([["ethereum", 104], ["arbitrum", 10.1], ["xlayer", 20.4]]);
     // Shares and rate come from the same block.
-    for (const call of vi.mocked(evmRpc.fetchEvmUint256AtBlock).mock.calls) {
+    for (const call of evmUint256().mock.calls) {
       expect(call[4]?.stateBlockHash).toBe(BLOCK_HASH);
     }
 
@@ -682,12 +686,12 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
 
   it.each([0, -1, 1.5])("rejects an invalid partition leg concurrency (%s)", async (legConcurrency) => {
     await expect(fetchCuratedAggregateOnChainMcap(
-      TRACKED_META_BY_ID.get("eutbl-spiko")!, 1, undefined, undefined, undefined, undefined, legConcurrency,
+      tracked("eutbl-spiko"), 1, undefined, undefined, undefined, undefined, legConcurrency,
     )).rejects.toThrow("legConcurrency requires a positive integer");
   });
 
   it("withholds a summed aggregate whose leg valuations overflow the finite total", async () => {
-    const meta = TRACKED_META_BY_ID.get("ftusd-flying-tulip")!;
+    const meta = tracked("ftusd-flying-tulip");
     // 1e100 units (6-decimal reads) valued at $1e208 per unit: each admitted
     // leg is a finite 1e308, while their sum overflows the double range.
     const huge = BigInt(`1${"0".repeat(106)}`);
@@ -745,7 +749,7 @@ describe("curation-expanded complete supply rosters", () => {
     fetchSolanaTokenSupplyMock.mockImplementation(async () => raw("solana"));
     vi.spyOn(nativeSupply, "observeSolanaTokenSupply").mockImplementation(async () => {
       const rawSupply = raw("solana");
-      return rawSupply == null ? null : { rawSupply, slot: 456, observedAt: Math.floor(Date.now() / 1000) };
+      return rawSupply == null ? null : { rawSupply, slot: 456, observedAt: clockSec() };
     });
     fetchStarknetTotalSupplyMock.mockImplementation(async () => raw("starknet"));
     fetchStellarSupplyMock.mockImplementation(async () => raw("stellar"));
@@ -762,7 +766,7 @@ describe("curation-expanded complete supply rosters", () => {
   it.each([undefined, "0x20c000000000000000000000e09a4cfec804f102", "0x20c000000000000000000000383a23bacb546ab9"])(
     "reads reUSD's two Tempo identities exactly once and fails closed for unreadable %s",
     async (unreadable) => {
-      const meta = TRACKED_META_BY_ID.get("reusd-re-protocol")!;
+      const meta = tracked("reusd-re-protocol");
       const read = (contract: NonNullable<StablecoinMeta["contracts"]>[number]) => {
         if (contract.address === unreadable) return null;
         if (!isFixedDecimalDeployment(contract)) throw new Error("fixed-decimal fixture required");
@@ -797,7 +801,7 @@ describe("curation-expanded complete supply rosters", () => {
   );
 
   it.each(cases)("publishes $id's complete partition without double-counting representations", async ({ id, canonical, supplies }) => {
-    const meta = TRACKED_META_BY_ID.get(id)!;
+    const meta = tracked(id);
     const read = installSupplyReads(meta, supplies);
     const price = 1.25;
     const result = await fetchCuratedAggregateOnChainMcap(meta, price, buildChainRpcs());
@@ -827,7 +831,7 @@ describe("curation-expanded complete supply rosters", () => {
   it.each(cases.flatMap(({ id, supplies }) => Object.keys(supplies).map((unreadable) => ({ id, supplies, unreadable }))))(
     "fails $id closed when $unreadable cannot be read",
     async ({ id, supplies, unreadable }) => {
-      const meta = TRACKED_META_BY_ID.get(id)!;
+      const meta = tracked(id);
       installSupplyReads(meta, supplies, unreadable);
       await expectNoMcap(meta, 1.25, buildChainRpcs());
     },
@@ -836,7 +840,7 @@ describe("curation-expanded complete supply rosters", () => {
   it.each(cases.slice(2).flatMap(({ id, supplies }) => Object.keys(supplies).map((missing) => ({ id, supplies, missing }))))(
     "withholds $id rather than publishing a subtotal when $missing is absent from the contract roster",
     async ({ id, supplies, missing }) => {
-      const meta = TRACKED_META_BY_ID.get(id)!;
+      const meta = tracked(id);
       installSupplyReads(meta, supplies);
       await expectNoMcap({
         ...meta,
@@ -848,7 +852,7 @@ describe("curation-expanded complete supply rosters", () => {
   it.each(["apyusd-apyx", "susn-noon", "uty-xsy", "strusd-tori"].flatMap((id) => [null, 14n, 100n].map((escrow) => ({ id, escrow }))))(
     "withholds $id when canonical escrow is unavailable, below represented stock or at the total supply ($escrow)",
     async ({ id, escrow }) => {
-      const meta = TRACKED_META_BY_ID.get(id)!;
+      const meta = tracked(id);
       installSupplyReads(meta, cases.find((entry) => entry.id === id)!.supplies);
       fetchOnchainUint256Mock.mockResolvedValue(escrow == null ? null : escrow * 10n ** 18n);
       await expectNoMcap(meta, 1.25, buildChainRpcs());
@@ -857,7 +861,7 @@ describe("curation-expanded complete supply rosters", () => {
 
   // At $1, 0.1 + 0.2 priced separately exceeds 0.3 in IEEE-754; raw stock is exactly conserved.
   it.each(["uty-xsy", "strusd-tori"])("admits %s when escrow exactly equals the represented remote stock", async (id) => {
-    const meta = TRACKED_META_BY_ID.get(id)!;
+    const meta = tracked(id);
     const supplies = cases.find((entry) => entry.id === id)!.supplies;
     const [canonical, first, second] = Object.keys(supplies);
     installSupplyReads(meta, { ...supplies, [canonical]: 100, [first]: 0.1, [second]: 0.2 });
@@ -869,7 +873,7 @@ describe("curation-expanded complete supply rosters", () => {
   });
 
   it("withholds held aggregates and over-escrowed SkyLink partitions", async () => {
-    const held = TRACKED_META_BY_ID.get("sbold-k3-capital")!;
+    const held = tracked("sbold-k3-capital");
     await expectNoMcap(held, 1, buildChainRpcs());
     expect(probeTrackedTokenSupplyMock).not.toHaveBeenCalled();
 
@@ -886,7 +890,7 @@ describe("curation-expanded complete supply rosters", () => {
   it.each(["ethereum", "arbitrum", "base", "optimism", "unichain"])(
     "retains an observed zero for Legacy sUSDC on %s",
     async (chain) => {
-      const meta = TRACKED_META_BY_ID.get("susdc-spark-v1")!;
+      const meta = tracked("susdc-spark-v1");
       const supplies = { ...cases[2].supplies, [chain]: 0 };
       installSupplyReads(meta, supplies);
       const result = await fetchCuratedAggregateOnChainMcap(meta, 1.25, buildChainRpcs());
@@ -896,7 +900,7 @@ describe("curation-expanded complete supply rosters", () => {
   );
 
   it.each(["decimals", "exception"])("fails syzUSD closed on Aptos %s failure", async (failure) => {
-    const meta = TRACKED_META_BY_ID.get("syzusd-yuzu")!;
+    const meta = tracked("syzusd-yuzu");
     installSupplyReads(meta, cases[1].supplies);
     if (failure === "decimals") {
       fetchMoveFungibleAssetSupplyMock.mockResolvedValue({ rawSupply: 250_000n, decimals: 8, ledgerVersion: "7439737313" });
@@ -909,7 +913,7 @@ describe("curation-expanded complete supply rosters", () => {
 
 describe("eEARN complete native aggregate", () => {
   it.each([true, false])("requires both native legs (Sui available=%s)", async (available) => {
-    const meta = TRACKED_META_BY_ID.get("eearn-ember")!;
+    const meta = tracked("eearn-ember");
     probeTrackedTokenSupplyMock.mockResolvedValue(3_000_000_000_000n);
     if (available) fetchEearnSuiSupplyMock.mockResolvedValue(7_000_000_000_000n);
     else fetchEearnSuiSupplyMock.mockRejectedValue(new Error("unavailable"));
@@ -1019,8 +1023,8 @@ describe("discovery native supply aggregates", () => {
   });
 
   it("enforces on-chain clocks across EURCV's 4-chain aggregate and prefixes its bare Stellar issuer", async () => {
-    const meta = TRACKED_META_BY_ID.get("eurcv-societe-generale-forge")!;
-    const nowSec = Math.floor(Date.now() / 1000);
+    const meta = tracked("eurcv-societe-generale-forge");
+    const nowSec = clockSec();
     const evmObs = nowSec - 30;
     const xrplObs = nowSec - 20;
     const stellarObs = nowSec - 45;
@@ -1038,7 +1042,7 @@ describe("discovery native supply aggregates", () => {
       7,
       expect.any(AbortSignal),
     );
-    expect(vi.mocked(evmRpc.fetchEvmUint256AtBlock)).toHaveBeenCalledWith(
+    expect(evmUint256()).toHaveBeenCalledWith(
       "ethereum", meta.contracts![0].address, TOTAL_SUPPLY_SELECTOR, 123, expect.objectContaining({ stateBlockHash: BLOCK_HASH }),
     );
     expect(result?.supplySource).toBe("onchain-total-supply");
@@ -1051,8 +1055,8 @@ describe("discovery native supply aggregates", () => {
   });
 
   it("reads EURC's 10 native chains with atomic Solana pre-mint exclusion, R6 clocks, and restore continuity", async () => {
-    const meta = TRACKED_META_BY_ID.get("eurc-circle")!;
-    const nowSec = Math.floor(Date.now() / 1000);
+    const meta = tracked("eurc-circle");
+    const nowSec = clockSec();
     const mintAddr = "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr";
     const premints = ["89LjSs8wP3EZNCKcs8aCxngQaEuyhUyGE4STkFwNgRT3", "HQHDva1bR4vqxvz6Y8yaLvqkD4AeWCDso8aJ9v5rfLHY", "A6sLLUWebvoUUnQoCiB45ktetd34iamfD8kwTsBSReAb"];
     const makeTokenAccount = (amount: bigint, mint = mintAddr) => solanaTokenAccount(amount, mint);
@@ -1065,7 +1069,7 @@ describe("discovery native supply aggregates", () => {
       worldchain: 400_000_000_000n, cronos: 270_000_000_000n, plasma: 230_000_000_000n, arc: 10_500_000_000_000n,
       ink: 20_000_000_000_000n,
     };
-    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (chain) => (chain ? evmSupplies[chain] ?? null : null));
+    evmUint256().mockImplementation(async (chain) => (chain ? evmSupplies[chain] ?? null : null));
     observeStellarSupplyMock.mockReset().mockResolvedValue({ rawSupply: 4_500_000n * 10n ** 7n, observedAt: nowSec - 40 });
     fetchSolanaAccountsMock.mockReset().mockResolvedValue({
       accounts: solanaAccounts(115_000_000_000_000n, makeTokenAccount(25_000_000_000_000n), makeTokenAccount(20_000_000_000n), makeTokenAccount(19_980_000_000_000n)),
@@ -1151,13 +1155,13 @@ describe("discovery native supply aggregates", () => {
     { label: "withholds balances equal to supply", heldOnBase: 25n, failure: "partition-invalid" },
     { label: "withholds balances above supply", heldOnBase: 26n, failure: "partition-invalid" },
   ])("subtracts each chain's own reviewed holders: $label", async ({ heldOnBase, failure }) => {
-    const meta = TRACKED_META_BY_ID.get("money-defi-money")!;
+    const meta = tracked("money-defi-money");
     const unit = 10n ** 18n;
     const perHolder: Record<string, bigint | null> = { arbitrum: 2n, optimism: 4n, base: heldOnBase };
     const pin = (chain: string | null | undefined) => `0x${chain === "arbitrum" ? "a" : chain === "base" ? "b" : "c"}${"1".repeat(63)}` as const;
-    vi.mocked(evmRpc.fetchEvmBlockHeader).mockImplementation(async (chain) =>
-      ({ number: 123, hash: pin(chain), timestamp: Math.floor(Date.now() / 1000) - 30 }) as never);
-    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (chain, _contract, data) => {
+    evmHeader().mockImplementation(async (chain) =>
+      ({ number: 123, hash: pin(chain), timestamp: clockSec() - 30 }) as never);
+    evmUint256().mockImplementation(async (chain, _contract, data) => {
       const held = perHolder[chain!];
       return data === TOTAL_SUPPLY_SELECTOR ? 100n * unit : held && held * unit;
     });
@@ -1167,12 +1171,12 @@ describe("discovery native supply aggregates", () => {
       expect(result).toBeNull();
       expect(onFailure).toHaveBeenCalledWith(failure);
       // The single-contract retry must not publish a one-chain coin's gross supply instead.
-      await expect(fetchOnChainMcap(TRACKED_META_BY_ID.get("lisusd-lista")!, 1, buildChainRpcs())).resolves.toBeNull();
+      await expect(fetchOnChainMcap(tracked("lisusd-lista"), 1, buildChainRpcs())).resolves.toBeNull();
       return;
     }
     expect(result).toMatchObject({ nativeSupply: 230, supplySource: "onchain-circulating-supply", observedAtKind: "pinned-state" });
     expect(Object.values(result!.chainCirculating!).map(({ current }) => current)).toEqual([90, 80, 60]);
-    const { calls } = vi.mocked(evmRpc.fetchEvmUint256AtBlock).mock;
+    const { calls } = evmUint256().mock;
     for (const [chain, , , , options] of calls) expect(options?.stateBlockHash).toBe(pin(chain));
     expect(calls.filter(([, , data]) => data !== TOTAL_SUPPLY_SELECTOR).map(([chain, , data]) => `${chain} 0x${data.slice(-40)}`).sort())
       .toEqual(onchainSupplyProbe.REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id].aggregateContracts!
@@ -1187,28 +1191,28 @@ describe("discovery native supply aggregates", () => {
       [`0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186 0x70a08231${"03d9eb3be969ec3c2d5b1a3beee918619fba2499".padStart(64, "0")}`]: 2n,
       [`0x73245eff485ab3aac1158b3c4d8f4b23797b0e32 0x8c4726eb${arg}`]: deposit,
     };
-    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (chain, contract, data, _block, options) => {
+    evmUint256().mockImplementation(async (chain, contract, data, _block, options) => {
       expect(options?.stateBlockHash).toBe(BLOCK_HASH);
       const value = data === TOTAL_SUPPLY_SELECTOR ? chain === "mezo" ? 1000n : 100n : held[`${contract} ${data}`]!;
       return value && value * unit;
     });
-    const result = await fetchCuratedAggregateOnChainMcap(TRACKED_META_BY_ID.get("meusd-mezo")!, 1, buildChainRpcs());
+    const result = await fetchCuratedAggregateOnChainMcap(tracked("meusd-mezo"), 1, buildChainRpcs());
     expect(result?.chainCirculating?.Mezo?.current).toBe(total && total - 200);
     expect(result?.supplySource).toBe(total && "onchain-circulating-supply");
   });
 
   it("takes stock held on a bridged chain out of that chain and out of the canonical total", async () => {
-    const meta = TRACKED_META_BY_ID.get("apxusd-apyx")!;
+    const meta = tracked("apxusd-apyx");
     const legs = onchainSupplyProbe.selectCuratedAggregateOnchainSupplyProbeContracts(meta)!
       .filter(({ config }) => ["ethereum", "base", "solana"].includes(config.chain));
     vi.spyOn(onchainSupplyProbe, "selectCuratedAggregateOnchainSupplyProbeContracts").mockReturnValue(legs);
-    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (chain, _contract, data) =>
+    evmUint256().mockImplementation(async (chain, _contract, data) =>
       (chain === "ethereum" ? data === TOTAL_SUPPLY_SELECTOR ? 1000n : 200n : data === TOTAL_SUPPLY_SELECTOR ? 100n : 40n) * 10n ** 18n);
     const { config, contract } = legs.at(-1)!;
     fetchSolanaAccountsMock.mockReset().mockResolvedValue({
       accounts: new Map([[contract.address, solanaMintAccount(50_000_000n)],
         [config.excludedTokenAccounts![0], solanaTokenAccount(10_000_000n, contract.address)]]),
-      observedBlock: { chain: "solana", number: 1, timestamp: Math.floor(Date.now() / 1000) - 30 },
+      observedBlock: { chain: "solana", number: 1, timestamp: clockSec() - 30 },
     });
     await expect(fetchCuratedAggregateOnChainMcap(meta, 1, buildChainRpcs())).resolves.toMatchObject({
       mcap: 750, nativeSupply: 750,
@@ -1217,15 +1221,15 @@ describe("discovery native supply aggregates", () => {
   });
 
   it("enforces EIP-1898 clocks across BRLA's live EVM chains and steps back on 1s Polygon validator skew", async () => {
-    const meta = TRACKED_META_BY_ID.get("brla-brla-digital")!;
-    const nowSec = Math.floor(Date.now() / 1000);
+    const meta = tracked("brla-brla-digital");
+    const nowSec = clockSec();
     const parentHash = `0x${"3".repeat(64)}` as const;
-    vi.mocked(evmRpc.fetchEvmBlockHeader).mockImplementation(async (chain, block) => {
+    evmHeader().mockImplementation(async (chain, block) => {
       if (chain === "polygon" && block === 123) return { number: 123, hash: BLOCK_HASH, timestamp: nowSec + 1 };
       if (chain === "polygon" && block === 122) return { number: 122, hash: parentHash, timestamp: nowSec - 1 };
       return { number: 123, hash: BLOCK_HASH, timestamp: nowSec - 25 };
     });
-    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (chain) => (
+    evmUint256().mockImplementation(async (chain) => (
       chain === "polygon" ? 19_000_000n * 10n ** 18n
         : chain === "gnosis" ? 3_000_000n * 10n ** 18n
           : chain === "celo" ? 295_000_000n * 10n ** 18n : 1n
@@ -1236,29 +1240,29 @@ describe("discovery native supply aggregates", () => {
     expect(result?.nativeSupply).toBeCloseTo(317_000_000, 5);
     expect(result?.observedAt).toBe(nowSec - 25);
     expect(Object.keys(result?.chainCirculating ?? {})).toHaveLength(9);
-    expect(vi.mocked(evmRpc.fetchEvmUint256AtBlock)).toHaveBeenCalledWith(
+    expect(evmUint256()).toHaveBeenCalledWith(
       "polygon", meta.contracts![0].address, TOTAL_SUPPLY_SELECTOR, 122, expect.objectContaining({ stateBlockHash: parentHash }),
     );
   });
 
   it.each(["euri-banking-circle", "zchf-frankencoin"])("stamps and marks %s at its EIP-1898 block clock and withholds a stale header", async (id) => {
-    const meta = TRACKED_META_BY_ID.get(id)!;
-    const now = Math.floor(Date.now() / 1000);
-    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockResolvedValue(10n ** 24n);
+    const meta = tracked(id);
+    const now = clockSec();
+    evmUint256().mockResolvedValue(10n ** 24n);
     for (const [age, observedAt] of [[25, now - 25], [301, undefined]] as const) {
-      vi.mocked(evmRpc.fetchEvmBlockHeader).mockResolvedValue({ number: 123, hash: BLOCK_HASH, timestamp: now - age });
+      evmHeader().mockResolvedValue({ number: 123, hash: BLOCK_HASH, timestamp: now - age });
       const result = await fetchCuratedAggregateOnChainMcap(meta, 1.1, buildChainRpcs());
       expect([result?.observedAt, result?.observedAtKind]).toEqual([observedAt, observedAt && "pinned-state"]);
     }
   });
 
   it("reads wm-m0 with EIP-1898 + Solana clocks, zero spokes, and fail-closed withholding", async () => {
-    const meta = TRACKED_META_BY_ID.get("wm-m0")!;
-    const now = Math.floor(Date.now() / 1000);
+    const meta = tracked("wm-m0");
+    const now = clockSec();
     const evmObs = now - 35;
-    vi.mocked(evmRpc.fetchEvmBlockHeader).mockResolvedValue({ number: 123, hash: BLOCK_HASH, timestamp: evmObs });
+    evmHeader().mockResolvedValue({ number: 123, hash: BLOCK_HASH, timestamp: evmObs });
     const zero = new Set(["linea", "hyperevm", "fluent"]);
-    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (c) => c === "ethereum" ? 67_000_000_000_000n : zero.has(c!) ? 0n : 1_000_000n);
+    evmUint256().mockImplementation(async (c) => c === "ethereum" ? 67_000_000_000_000n : zero.has(c!) ? 0n : 1_000_000n);
     const sol = vi.spyOn(nativeSupply, "observeSolanaTokenSupply").mockResolvedValue({ rawSupply: 2_500_000_000_000n, slot: 473_722_202, observedAt: now - 20 });
     const res = await fetchCuratedAggregateOnChainMcap(meta, 1, buildChainRpcs());
     const evmN = meta.contracts!.length - 1;
@@ -1270,7 +1274,7 @@ describe("discovery native supply aggregates", () => {
       .toMatchObject({ circulating: {}, supplySource: "onchain-supply-withheld" });
     sol.mockResolvedValueOnce(null);
     await expectNoMcap(meta, 1, buildChainRpcs());
-    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementationOnce(async () => null);
+    evmUint256().mockImplementationOnce(async () => null);
     await expectNoMcap(meta, 1, buildChainRpcs());
   });
 });

@@ -57,6 +57,10 @@ interface NumericAdapterCorpusCase extends NumericCorpusFixture {
   };
 }
 
+const mytRow = (key: string, name: string, pct: number, risk: "low" | "medium" | "high", coinId: string, digits = 6) =>
+  ({ sourceKey: `alchemix-myt:${key}`, name, pct: expect.closeTo(pct, digits), risk, coinId, depType: "collateral" as const });
+const kavaRow = (name: string, risk: string, pct: number, extra = {}) => expect.objectContaining({ name, risk, pct: expect.closeTo(pct, 8), ...extra });
+
 const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
   "saturn-pyusdx": {
     ...NUMERIC_CORPUS_FIXTURES["saturn-pyusdx"],
@@ -224,13 +228,13 @@ const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
     expected: {
       // Detailed unit/pricing oracles also remain in the pure Kava suite.
       slices: expect.arrayContaining([
-        expect.objectContaining({ name: "HBTC", risk: "medium", pct: expect.closeTo(80.21670453644832, 8), sourceKey: "kava-cdp:hbtc" }),
-        expect.objectContaining({ name: "BTCB", risk: "medium", pct: expect.closeTo(7.721250969745951, 8) }),
-        expect.objectContaining({ name: "XRPB", risk: "medium", pct: expect.closeTo(3.8375869436432217, 8) }),
-        expect.objectContaining({ name: "KAVA", risk: "high", pct: expect.closeTo(3.807252905946823, 8) }),
-        expect.objectContaining({ name: "BNB", risk: "high", pct: expect.closeTo(2.9032914244728696, 8) }),
-        expect.objectContaining({ name: "BUSD", risk: "low", pct: expect.closeTo(1.3526381503986986, 8) }),
-        expect.objectContaining({ name: "USDT", risk: "low", pct: expect.closeTo(0.161275069344107, 8) }),
+        kavaRow("HBTC", "medium", 80.21670453644832, { sourceKey: "kava-cdp:hbtc" }),
+        kavaRow("BTCB", "medium", 7.721250969745951),
+        kavaRow("XRPB", "medium", 3.8375869436432217),
+        kavaRow("KAVA", "high", 3.807252905946823),
+        kavaRow("BNB", "high", 2.9032914244728696),
+        kavaRow("BUSD", "low", 1.3526381503986986),
+        kavaRow("USDT", "low", 0.161275069344107),
       ]),
       metadata: { freshnessMode: "not-applicable", totalReserveUsd: expect.closeTo(63_740_454.117967, 6) },
       warnings: [],
@@ -340,15 +344,15 @@ const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
     ...CAPTURE_CASES["alchemix-myt"]!,
     expected: {
       slices: [
-        { sourceKey: "alchemix-myt:ethereum:0x688af26bb164fda2c9c87fcb9066e38ef28fc3ef", name: "InfiniFi siUSD position (Ethereum MYT)", pct: expect.closeTo(37.86434309089224, 6), risk: "high", coinId: "siusd-infinifi", depType: "collateral" },
-        { sourceKey: "alchemix-myt:ethereum:0xdfdc17f784e16d7634ac270911d98755c68ae220", name: "Yearn yvUSD vault position (Ethereum MYT)", pct: expect.closeTo(36.223957133022054, 6), risk: "high", coinId: "yvusd-yearn", depType: "collateral" },
-        { sourceKey: "alchemix-myt:ethereum:0x320e38ca23fb11cc1f673b204e301210d3758653", name: "Fluid Lite USD vault position (Ethereum MYT)", pct: expect.closeTo(18.44896567106636, 6), risk: "high", coinId: "fliteusd-fluid", depType: "collateral" },
-        { sourceKey: "alchemix-myt:optimism:0xffb328c128f344badf75e9cd8c3e8420a6448482", name: "Aave V3 USDC supply (Optimism MYT)", pct: expect.closeTo(7.04942176529413, 6), risk: "medium", coinId: "usdc-circle", depType: "collateral" },
-        { sourceKey: "alchemix-myt:arbitrum:0xffb328c128f344badf75e9cd8c3e8420a6448482", name: "Aave V3 USDC supply (Arbitrum MYT)", pct: expect.closeTo(0.3834081366430283, 6), risk: "medium", coinId: "usdc-circle", depType: "collateral" },
-        { sourceKey: "alchemix-myt:arbitrum:0x4bd4faad509c4bc5ba6d68a15c8b1b54a10288b4", name: "Euler eUSDC-1 vault position (Arbitrum MYT)", pct: expect.closeTo(0.01754384098890619, 6), risk: "medium", coinId: "usdc-circle", depType: "collateral" },
-        { sourceKey: "alchemix-myt:arbitrum:0xaeea02683f652dd1fb4846be71fb8cf26f3393d4", name: "Fluid fUSDC lending position (Arbitrum MYT)", pct: expect.closeTo(0.007672796470625376, 6), risk: "medium", coinId: "usdc-circle", depType: "collateral" },
-        { sourceKey: "alchemix-myt:arbitrum:idle", name: "Idle USDC (Arbitrum MYT)", pct: expect.closeTo(0.00468167559424947, 6), risk: "low", coinId: "usdc-circle", depType: "collateral" },
-        { sourceKey: "alchemix-myt:ethereum:0xbe60e0bc077e5221a05d95ba8ef2bf233c799773", name: "Auto Finance autoUSD position (Ethereum MYT)", pct: expect.closeTo(0.000005890028421945488, 8), risk: "high", coinId: "autousd-auto-finance", depType: "collateral" },
+        mytRow("ethereum:0x688af26bb164fda2c9c87fcb9066e38ef28fc3ef", "InfiniFi siUSD position (Ethereum MYT)", 37.86434309089224, "high", "siusd-infinifi"),
+        mytRow("ethereum:0xdfdc17f784e16d7634ac270911d98755c68ae220", "Yearn yvUSD vault position (Ethereum MYT)", 36.223957133022054, "high", "yvusd-yearn"),
+        mytRow("ethereum:0x320e38ca23fb11cc1f673b204e301210d3758653", "Fluid Lite USD vault position (Ethereum MYT)", 18.44896567106636, "high", "fliteusd-fluid"),
+        mytRow("optimism:0xffb328c128f344badf75e9cd8c3e8420a6448482", "Aave V3 USDC supply (Optimism MYT)", 7.04942176529413, "medium", "usdc-circle"),
+        mytRow("arbitrum:0xffb328c128f344badf75e9cd8c3e8420a6448482", "Aave V3 USDC supply (Arbitrum MYT)", 0.3834081366430283, "medium", "usdc-circle"),
+        mytRow("arbitrum:0x4bd4faad509c4bc5ba6d68a15c8b1b54a10288b4", "Euler eUSDC-1 vault position (Arbitrum MYT)", 0.01754384098890619, "medium", "usdc-circle"),
+        mytRow("arbitrum:0xaeea02683f652dd1fb4846be71fb8cf26f3393d4", "Fluid fUSDC lending position (Arbitrum MYT)", 0.007672796470625376, "medium", "usdc-circle"),
+        mytRow("arbitrum:idle", "Idle USDC (Arbitrum MYT)", 0.00468167559424947, "low", "usdc-circle"),
+        mytRow("ethereum:0xbe60e0bc077e5221a05d95ba8ef2bf233c799773", "Auto Finance autoUSD position (Ethereum MYT)", 0.000005890028421945488, "high", "autousd-auto-finance", 8),
       ],
       metadata: {
         freshnessMode: "not-applicable",
