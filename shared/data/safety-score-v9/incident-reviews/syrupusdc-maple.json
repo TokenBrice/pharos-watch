@@ -37,7 +37,12 @@
         "source:b9e6ad7371f5a011e2c214c7",
         "source:c4fb575de3de958b52d2e4e4",
         "source:6029bdf3f7a7a3b433fb854f"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+        "reason": "The lane moved to new CCIP 2.0 pools and a new Ethereum lockbox on 2026-11-30. This row searched the replaced contracts; the current ones are covered by a new review of 2026-12-24."
+      }
     },
     {
       "_order": 190,
@@ -78,7 +83,12 @@
         "source:c4346efab429cc703f3f3290",
         "source:213347f56dffbc8cbe28a91a",
         "source:6029bdf3f7a7a3b433fb854f"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+        "reason": "The lane moved to new CCIP 2.0 pools and a new Ethereum lockbox on 2026-11-30. This row searched the replaced contracts; the current ones are covered by a new review of 2026-12-24."
+      }
     },
     {
       "_order": 191,
@@ -116,7 +126,12 @@
         "source:c4346efab429cc703f3f3290",
         "source:213347f56dffbc8cbe28a91a",
         "source:6029bdf3f7a7a3b433fb854f"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+        "reason": "The lane moved to new CCIP 2.0 pools and a new Ethereum lockbox on 2026-11-30. This row searched the replaced contracts; the current ones are covered by a new review of 2026-12-24."
+      }
     },
     {
       "_order": 194,
@@ -154,7 +169,12 @@
         "source:c4346efab429cc703f3f3290",
         "source:213347f56dffbc8cbe28a91a",
         "source:6029bdf3f7a7a3b433fb854f"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+        "reason": "The lane moved to new CCIP 2.0 pools and a new Ethereum lockbox on 2026-11-30. This row searched the replaced contracts; the current ones are covered by a new review of 2026-12-24."
+      }
     },
     {
       "_order": 195,
@@ -192,7 +212,12 @@
         "source:c4346efab429cc703f3f3290",
         "source:213347f56dffbc8cbe28a91a",
         "source:6029bdf3f7a7a3b433fb854f"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+        "reason": "The lane moved to new CCIP 2.0 pools and a new Ethereum lockbox on 2026-11-30. This row searched the replaced contracts; the current ones are covered by a new review of 2026-12-24."
+      }
     },
     {
       "_order": 197,
@@ -234,7 +259,12 @@
         "source:c4346efab429cc703f3f3290",
         "source:213347f56dffbc8cbe28a91a",
         "source:6029bdf3f7a7a3b433fb854f"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+        "reason": "The lane moved to new CCIP 2.0 pools and a new Ethereum lockbox on 2026-11-30. This row searched the replaced contracts; the current ones are covered by a new review of 2026-12-24."
+      }
     },
     {
       "_order": 200,
@@ -272,7 +302,12 @@
         "source:6029bdf3f7a7a3b433fb854f",
         "source:ded163a332d312d05ddb0cb6",
         "source:31f80e9105325fd0382e7474"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+        "reason": "The lane moved to new CCIP 2.0 pools and a new Ethereum lockbox on 2026-11-30. This row searched the replaced contracts; the current ones are covered by a new review of 2026-12-24."
+      }
     },
     {
       "_order": 487,
@@ -311,7 +346,12 @@
         "source:21de19d664976a687cd8f3d0",
         "source:e7ce37943be91afdaca63da3",
         "source:9ec03bb96197b93480c90a5d"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-24",
+        "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+        "reason": "The lane moved to new CCIP 2.0 pools and a new Ethereum lockbox on 2026-11-30. This row searched the replaced contracts; the current ones are covered by a new review of 2026-12-24."
+      }
     },
     {
       "_order": 657,
@@ -355,6 +395,352 @@
         "surface:bbff9a65e7cdca2d6cd0a963",
         "surface:855bc2d91be6a76cea77e412",
         "surface:33f723276da604a7b3b85399"
+      ]
+    },
+    {
+      "_order": 915,
+      "reviewId": "maple-ccip2-syrupusdc-ethereum-20261224",
+      "assetId": "syrupusdc-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b",
+        "controlIds": [
+          "syrupusdc-ethereum-ccip-escrow",
+          "syrupusdc-ethereum-ccip-receiver-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+      "windowStartSec": 1796070191,
+      "windowEndSec": 1798130579,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:538b99088a4c28751ec632c0",
+        "source:049c7bd76e23f4c9f2509831",
+        "source:1141394760d9326b82a76313",
+        "source:8feb2eb9d1c1301226c32fa6",
+        "source:7c10fcdb9c713d7617938034"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e34ad89ed32b48d4376211a",
+        "surface:98b35820bacf3c34ffb91b09",
+        "surface:1199002813f4007e6e98f478",
+        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:5460489ffb5d6cdd09afa3d8"
+      ]
+    },
+    {
+      "_order": 916,
+      "reviewId": "maple-ccip2-syrupusdc-base-20261224",
+      "assetId": "syrupusdc-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x660975730059246a68521a3e2fbd4740173100f5",
+        "controlIds": [
+          "syrupusdc-base-burn-mint-token-pool",
+          "syrupusdc-base-ccip-pool-owner-timelock",
+          "syrupusdc-base-ccip-rate-limit-admin",
+          "syrupusdc-base-cct-default-admin-timelock",
+          "syrupusdc-ethereum-ccip-escrow",
+          "syrupusdc-ethereum-ccip-receiver-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+      "windowStartSec": 1796070191,
+      "windowEndSec": 1798130579,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:538b99088a4c28751ec632c0",
+        "source:049c7bd76e23f4c9f2509831",
+        "source:1141394760d9326b82a76313",
+        "source:8feb2eb9d1c1301226c32fa6",
+        "source:7c10fcdb9c713d7617938034"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e34ad89ed32b48d4376211a",
+        "surface:98b35820bacf3c34ffb91b09",
+        "surface:1199002813f4007e6e98f478",
+        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:9931bbcedd8c4d69cddec674"
+      ]
+    },
+    {
+      "_order": 917,
+      "reviewId": "maple-ccip2-syrupusdc-arbitrum-20261224",
+      "assetId": "syrupusdc-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x41ca7586cc1311807b4605fbb748a3b8862b42b5",
+        "controlIds": [
+          "syrupusdc-arbitrum-burn-mint-token-pool",
+          "syrupusdc-arbitrum-ccip-pool-owner-timelock",
+          "syrupusdc-arbitrum-cct-default-admin-rate-limit",
+          "syrupusdc-arbitrum-cct-default-admin-timelock",
+          "syrupusdc-ethereum-ccip-escrow",
+          "syrupusdc-ethereum-ccip-receiver-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+      "windowStartSec": 1796070191,
+      "windowEndSec": 1798130579,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:538b99088a4c28751ec632c0",
+        "source:049c7bd76e23f4c9f2509831",
+        "source:1141394760d9326b82a76313",
+        "source:8feb2eb9d1c1301226c32fa6",
+        "source:7c10fcdb9c713d7617938034"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e34ad89ed32b48d4376211a",
+        "surface:98b35820bacf3c34ffb91b09",
+        "surface:1199002813f4007e6e98f478",
+        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:5adecf3ced88b1d5c1b8a722"
+      ]
+    },
+    {
+      "_order": 918,
+      "reviewId": "maple-ccip2-syrupusdc-solana-20261224",
+      "assetId": "syrupusdc-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj",
+        "controlIds": [
+          "syrupusdc-ethereum-ccip-escrow",
+          "syrupusdc-ethereum-ccip-receiver-admin",
+          "syrupusdc-solana-ccip-freeze-authority",
+          "syrupusdc-solana-ccip-mint-authority"
+        ]
+      },
+      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+      "windowStartSec": 1796070191,
+      "windowEndSec": 1798130579,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:538b99088a4c28751ec632c0",
+        "source:049c7bd76e23f4c9f2509831",
+        "source:1141394760d9326b82a76313",
+        "source:8feb2eb9d1c1301226c32fa6",
+        "source:7c10fcdb9c713d7617938034"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e34ad89ed32b48d4376211a",
+        "surface:98b35820bacf3c34ffb91b09",
+        "surface:1199002813f4007e6e98f478",
+        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:9505ecaaea784b6402d627b8"
+      ]
+    },
+    {
+      "_order": 919,
+      "reviewId": "maple-ccip2-syrupusdc-ink-20261224",
+      "assetId": "syrupusdc-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "ink:0x3c23e6fb09064e9a64829fa8fee27ad19a27bfa9",
+        "controlIds": [
+          "syrupusdc-ethereum-ccip-escrow",
+          "syrupusdc-ethereum-ccip-receiver-admin",
+          "syrupusdc-ink-burn-mint-token-pool",
+          "syrupusdc-ink-ccip-pool-owner-timelock",
+          "syrupusdc-ink-cct-default-admin-timelock"
+        ]
+      },
+      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+      "windowStartSec": 1796070191,
+      "windowEndSec": 1798130579,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:538b99088a4c28751ec632c0",
+        "source:049c7bd76e23f4c9f2509831",
+        "source:1141394760d9326b82a76313",
+        "source:8feb2eb9d1c1301226c32fa6",
+        "source:7c10fcdb9c713d7617938034"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e34ad89ed32b48d4376211a",
+        "surface:98b35820bacf3c34ffb91b09",
+        "surface:1199002813f4007e6e98f478",
+        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:083469c7151652dcdea3e10e"
+      ]
+    },
+    {
+      "_order": 920,
+      "reviewId": "maple-ccip2-syrupusdc-monad-20261224",
+      "assetId": "syrupusdc-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0xab6e5a0c3799d020c790d34f7b2c02639e238af7",
+        "controlIds": [
+          "syrupusdc-ethereum-ccip-escrow",
+          "syrupusdc-ethereum-ccip-receiver-admin",
+          "syrupusdc-monad-burn-mint-token-pool",
+          "syrupusdc-monad-ccip-pool-owner-timelock",
+          "syrupusdc-monad-cct-default-admin-timelock"
+        ]
+      },
+      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+      "windowStartSec": 1796070191,
+      "windowEndSec": 1798130579,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:538b99088a4c28751ec632c0",
+        "source:049c7bd76e23f4c9f2509831",
+        "source:1141394760d9326b82a76313",
+        "source:8feb2eb9d1c1301226c32fa6",
+        "source:7c10fcdb9c713d7617938034"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e34ad89ed32b48d4376211a",
+        "surface:98b35820bacf3c34ffb91b09",
+        "surface:1199002813f4007e6e98f478",
+        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:78dfcf4a384392e5c7fe8348"
+      ]
+    },
+    {
+      "_order": 921,
+      "reviewId": "maple-ccip2-syrupusdc-robinhood-20261224",
+      "assetId": "syrupusdc-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "robinhood:0xc6a4854eeb493224d5f9485e12dd3a81f22eee14",
+        "controlIds": [
+          "syrupusdc-ethereum-ccip-escrow",
+          "syrupusdc-ethereum-ccip-receiver-admin",
+          "syrupusdc-robinhood-burn-mint-token-pool",
+          "syrupusdc-robinhood-ccip-pool-owner-timelock",
+          "syrupusdc-robinhood-cct-default-admin-safe"
+        ]
+      },
+      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+      "windowStartSec": 1796070191,
+      "windowEndSec": 1798130579,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:538b99088a4c28751ec632c0",
+        "source:049c7bd76e23f4c9f2509831",
+        "source:1141394760d9326b82a76313",
+        "source:8feb2eb9d1c1301226c32fa6",
+        "source:7c10fcdb9c713d7617938034"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e34ad89ed32b48d4376211a",
+        "surface:98b35820bacf3c34ffb91b09",
+        "surface:1199002813f4007e6e98f478",
+        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:d53e67ec099d651f2f440f23"
+      ]
+    },
+    {
+      "_order": 922,
+      "reviewId": "maple-ccip2-syrupusdc-tempo-20261224",
+      "assetId": "syrupusdc-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "tempo:0x20c0000000000000000000008191667423f70e67",
+        "controlIds": [
+          "syrupusdc-ethereum-ccip-escrow",
+          "syrupusdc-ethereum-ccip-receiver-admin",
+          "syrupusdc-tempo-burn-mint-token-pool",
+          "syrupusdc-tempo-ccip-pool-owner-timelock",
+          "syrupusdc-tempo-cct-default-admin-safe"
+        ]
+      },
+      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+      "windowStartSec": 1796070191,
+      "windowEndSec": 1798130579,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:538b99088a4c28751ec632c0",
+        "source:049c7bd76e23f4c9f2509831",
+        "source:1141394760d9326b82a76313",
+        "source:8feb2eb9d1c1301226c32fa6",
+        "source:7c10fcdb9c713d7617938034"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e34ad89ed32b48d4376211a",
+        "surface:98b35820bacf3c34ffb91b09",
+        "surface:1199002813f4007e6e98f478",
+        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:9b1ffcfff78089aa6c50ff5b"
+      ]
+    },
+    {
+      "_order": 923,
+      "reviewId": "maple-ccip2-syrupusdc-arc-20261224",
+      "assetId": "syrupusdc-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "arc:0x0dc6b79f3c3854e4d74514fd4d29be6c96beee39",
+        "controlIds": [
+          "syrupusdc-arc-burn-mint-token-pool",
+          "syrupusdc-arc-ccip-pool-owner-timelock",
+          "syrupusdc-arc-cct-default-admin-timelock",
+          "syrupusdc-ethereum-ccip-escrow"
+        ]
+      },
+      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+      "windowStartSec": 1796070191,
+      "windowEndSec": 1798130579,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:538b99088a4c28751ec632c0",
+        "source:049c7bd76e23f4c9f2509831",
+        "source:1141394760d9326b82a76313",
+        "source:8feb2eb9d1c1301226c32fa6",
+        "source:7c10fcdb9c713d7617938034"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e34ad89ed32b48d4376211a",
+        "surface:98b35820bacf3c34ffb91b09",
+        "surface:1199002813f4007e6e98f478",
+        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:5d771968222474ad67e086c5"
+      ]
+    },
+    {
+      "_order": 924,
+      "reviewId": "maple-ccip2-syrupusdc-xlayer-20261224",
+      "assetId": "syrupusdc-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "xlayer:0xd503b0581aa504e75b345bf4cb8c359d8d1a042f",
+        "controlIds": [
+          "syrupusdc-ethereum-ccip-escrow",
+          "syrupusdc-xlayer-burn-mint-token-pool",
+          "syrupusdc-xlayer-ccip-pool-owner-timelock",
+          "syrupusdc-xlayer-cct-default-admin-timelock"
+        ]
+      },
+      "reviewedAt": "2026-12-24T16:55:00Z",
+      "reviewer": "Pharos Maple CCIP 2.0 incident review 2026-12-24",
+      "windowStartSec": 1796070191,
+      "windowEndSec": 1798130579,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:538b99088a4c28751ec632c0",
+        "source:049c7bd76e23f4c9f2509831",
+        "source:1141394760d9326b82a76313",
+        "source:8feb2eb9d1c1301226c32fa6",
+        "source:7c10fcdb9c713d7617938034"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e34ad89ed32b48d4376211a",
+        "surface:98b35820bacf3c34ffb91b09",
+        "surface:1199002813f4007e6e98f478",
+        "surface:5bf44e297c3fb5ad8f64cbe0",
+        "surface:637e7bea98dcd18ab4beb9f0"
       ]
     }
   ],
@@ -787,6 +1173,28 @@
         "location": "getAccountInfo jsonParsed at slot 462997581 via https://api.mainnet-beta.solana.com",
         "excerpt": "mintAuthority BL428ZGJqpmWRxJx8G3d52eEgTYyWyHj5suUZERdxk1w; freezeAuthority 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp; supply 65329450273315; decimals 6"
       }
+    },
+    {
+      "_order": 5006,
+      "id": "source:7c10fcdb9c713d7617938034",
+      "value": {
+        "label": "syrupUSDC lane state and backing, two RPC operators",
+        "url": "https://etherscan.io/block/26701498",
+        "observedAt": "2026-12-24T16:42:59Z",
+        "location": "Ethereum blocks 26701371 and 26701498; remote pins read between 16:17 and 16:24 UTC on 2026-12-24",
+        "excerpt": "The lockbox held 179,862,342.935744 syrupUSDC against 179,862,314.841978 minted on all remote chains. The 28.09 difference is on the locked side. Ethereum RMN isCursed() is false globally and for every syrupUSDC lane, and every lane is still supported."
+      }
+    },
+    {
+      "_order": 5011,
+      "id": "source:8feb2eb9d1c1301226c32fa6",
+      "value": {
+        "label": "Ethereum syrupUSDC pool and lockbox event history since the CCIP 2.0 switch",
+        "url": "https://etherscan.io/address/0x50c57d3ecb41f5d917b5a6b4fcb86122d9dc6c3e#events",
+        "observedAt": "2026-12-24T16:42:59Z",
+        "location": "Pool 0x50c57d3ecb41f5d917b5a6b4fcb86122d9dc6c3e, lockbox 0x80376edaad8f6a836973c5938273048c17c68767 and retired pool 0x20b79d39bd44deee4f89b1e9d0e3b945fde06491, blocks 26530460 to 26701371, complete eth_getLogs scan in 10,000-block steps through rpc.mevblocker.io",
+        "excerpt": "209 releases and 122 locks. Lockbox: 209 withdrawals match 209 pool releases; 123 deposits are 122 bridge locks and one migration transfer. Apart from the switch itself on 2026-11-30 and two lane fee settings in the next two blocks, the only configuration events are the planned removal of retired remote pools and of the migration caller in blocks 26609762 to 26609768. The owner timelock emitted 458 executions from block 26530460 to 26701371, none through its bypass path."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -1112,6 +1520,96 @@
         "kind": "incident-tracker",
         "url": "https://api.llama.fi/hacks",
         "finding": "Re-read 2026-10-30 over the widened window: the full DefiLlama dataset (1,330 rows, 2011-06-19 to 2026-10-29) contains no Maple or syrupUSDC row and no row naming a covered lane. Tracker omissions are not proof of absence."
+      }
+    },
+    {
+      "_order": 2694,
+      "id": "surface:5460489ffb5d6cdd09afa3d8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x80376edaad8f6a836973c5938273048c17c68767#events",
+        "finding": "All events of pool 0x50c57d3ecb41f5d917b5a6b4fcb86122d9dc6c3e, its lockbox and the retired pool from block 26530460 (2026-11-30T20:23:11Z) to block 26701371 read on 2026-12-24. Lockbox: 209 withdrawals match 209 pool releases; 123 deposits are 122 bridge locks and one migration transfer. No pause, emergency removal or unmatched withdrawal."
+      }
+    },
+    {
+      "_order": 2695,
+      "id": "surface:9931bbcedd8c4d69cddec674",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://basescan.org/address/0x3b916abc1811c9e1c69b41bf469733a0b2d1e05c#events",
+        "finding": "Base block 74693409 (2026-12-24T16:17:37Z), two RPC operators: token supply 109,519.736557 syrupUSDC, pool 0x3b916abc1811c9e1c69b41bf469733a0b2d1e05c registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 74643410 to 74693409: no role change on the token and no event on the pool or its owner timelock."
+      }
+    },
+    {
+      "_order": 2696,
+      "id": "surface:5adecf3ced88b1d5c1b8a722",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbiscan.io/address/0x3d15345abe64d51e85e49daf2dfa46175aeb5097#events",
+        "finding": "Arbitrum block 536334622 (2026-12-24T16:17:35Z), two RPC operators: token supply 420,902.929409 syrupUSDC, pool 0x3d15345abe64d51e85e49daf2dfa46175aeb5097 registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 536284623 to 536334622: no role change on the token and no event on the pool or its owner timelock."
+      }
+    },
+    {
+      "_order": 2697,
+      "id": "surface:9505ecaaea784b6402d627b8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solscan.io/token/AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj",
+        "finding": "Finalized Solana mint read on 2026-12-24 at 16:20:21 UTC through two RPC operators: supply 40,669,990.961592 syrupUSDC, covered by the Ethereum lockbox together with the other chains. Mint and freeze authorities match the recorded ones. No Solana transaction census was made."
+      }
+    },
+    {
+      "_order": 2698,
+      "id": "surface:083469c7151652dcdea3e10e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.inkonchain.com/address/0xeaf5b8241d843439994725cfb21b98d726d21d8e",
+        "finding": "Ink block 64630642 (2026-12-24T16:17:33Z), two RPC operators: token supply 0.000110 syrupUSDC, pool 0xeaf5b8241d843439994725cfb21b98d726d21d8e registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 64625643 to 64630642: no role change on the token and no event on the pool or its owner timelock."
+      }
+    },
+    {
+      "_order": 2699,
+      "id": "surface:78dfcf4a384392e5c7fe8348",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0x76e1d575363ecef97d02f58884638c7154f4454c#events",
+        "finding": "Monad block 133632537 (2026-12-24T16:17:39Z), two RPC operators: token supply 75,639,791.826816 syrupUSDC, pool 0x76e1d575363ecef97d02f58884638c7154f4454c registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 133631538 to 133632537: no role change on the token and no event on the pool or its owner timelock."
+      }
+    },
+    {
+      "_order": 2700,
+      "id": "surface:d53e67ec099d651f2f440f23",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://robinhoodchain.blockscout.com/address/0xbfe1826919a643fe20913447e126aa2720436931",
+        "finding": "Robinhood Chain block 145761396 (2026-12-24T16:17:41Z), two RPC operators: token supply 0.018000 syrupUSDC, pool 0xbfe1826919a643fe20913447e126aa2720436931 registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 145711397 to 145761396: no role change on the token and no event on the pool or its owner timelock."
+      }
+    },
+    {
+      "_order": 2701,
+      "id": "surface:9b1ffcfff78089aa6c50ff5b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explore.tempo.xyz/address/0xb72b8cf2b626b7766fe448be2c40a2633dce4dbe",
+        "finding": "Tempo block 55442234 (2026-12-24T16:17:41Z), two RPC operators: token supply 250.699734 syrupUSDC, pool 0xb72b8cf2b626b7766fe448be2c40a2633dce4dbe registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 55392235 to 55442234: no role change on the token and no event on the pool or its owner timelock."
+      }
+    },
+    {
+      "_order": 2702,
+      "id": "surface:5d771968222474ad67e086c5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.arc.io/address/0x6be14e674f741faa78da2fecf00870c8b753a0bb",
+        "finding": "Arc block 38071780 (2026-12-24T16:17:47Z), two RPC operators: token supply 62,428,822.669855 syrupUSDC, pool 0x6be14e674f741faa78da2fecf00870c8b753a0bb registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 38021781 to 38071780: no role change on the token and no event on the pool or its owner timelock."
+      }
+    },
+    {
+      "_order": 2703,
+      "id": "surface:637e7bea98dcd18ab4beb9f0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://www.oklink.com/x-layer/address/0xf981950e47ec3d060b524ecbda80e146e6e36a90",
+        "finding": "X Layer block 79360034 (2026-12-24T16:17:50Z), two RPC operators: token supply 593,035.999905 syrupUSDC, pool 0xf981950e47ec3d060b524ecbda80e146e6e36a90 registered, RMN isCursed() false for the Ethereum lane, both rate-limit buckets enabled and full. Blocks 79359035 to 79360034: no role change on the token and no event on the pool or its owner timelock."
       }
     }
   ]
