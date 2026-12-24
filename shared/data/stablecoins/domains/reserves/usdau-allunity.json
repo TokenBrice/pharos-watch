@@ -83,7 +83,7 @@
         "url": "https://allunity.com/news/allunity-launches-usdau-a-fully-reserved-micar-compliant-us-dollar-stablecoin-and-introduces-instant-fx-capabilities"
       }
     ],
-    "uncertainty": "Banking Circle is named for reserve and transaction banking, without a disclosed reserve share. The whitepaper describes segregation and statutory insolvency safeguards; current institutions, asset allocations and all custody layers remain unverified.",
+    "uncertainty": "Banking Circle is named for reserve and transaction banking, without a disclosed reserve share. The whitepaper describes segregation and statutory insolvency safeguards; current institutions and all custody layers remain unverified.",
     "knownUnknownExposurePct": 100
   }
 }
