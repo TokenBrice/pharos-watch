@@ -86,7 +86,7 @@ Nine coins take the full chain count under owner ruling DEC-20261224-1 ([#2813](
 | `thbill-theo` | $117.4M | $43.3M | 42,678,179.60 on Ethereum, which holds the tokens bridged to four chains. |
 | `onyc-onre` | $254.5M | $261.5M | 222,410,362.03 on Solana and Ethereum, two separate issues. |
 
-Six coins leave out stock held by the issuer or the protocol where public evidence identifies the wallet (same ruling; DEC-20261224-3 names GGBR's two wallets and counts IDRX's retired mint; read 2026-12-24, 14:21 to 15:59 UTC). Evidence: plan comments.
+Six coins leave out stock of the issuer or protocol where public evidence identifies the wallet (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint; read 2026-12-24, 14:21-15:59 UTC). See plan comments.
 
 | Coin | Before | After | Left out, and what stays counted |
 | --- | ---: | ---: | --- |
