@@ -14,16 +14,13 @@ function publish(card: ReturnType<typeof makeReportCardsV9Card>, accepted: Retur
 }
 
 describe("Safety Score grade hysteresis (10.26)", () => {
-  it("retains the published grade for the first publication of a new band, keeping the raw score", () => {
+  it.each([
     // 50 is C-; the previous publication computed 55 (C) and published C.
-    const card = publish(makeReportCardsV9Card({ id: "xaut-tether", score: 50 }), baseline([{ id: "xaut-tether", grade: "C", score: 55 }]));
-    expect(card).toMatchObject({ score: 50, grade: "C", gradeHold: { rawGrade: "C-", heldFromGenerationId: ACCEPTED } });
-    expect(SafetyScoreV9ResolvedCurrentCardSchema.safeParse(card).success).toBe(true);
-  });
-
-  it("a retained D/F needs no causal D proof while the raw band is higher", () => {
-    const card = publish(makeReportCardsV9Card({ id: "wm-m0", score: 55 }), baseline([{ id: "wm-m0", grade: "D", score: 46 }]));
-    expect(card).toMatchObject({ score: 55, grade: "D", gradeHold: { rawGrade: "C" } });
+    ["retains the published grade for the first publication of a new band, keeping the raw score", 50, "C", { rawGrade: "C-", heldFromGenerationId: ACCEPTED }, "xaut-tether", 55],
+    ["a retained D/F needs no causal D proof while the raw band is higher", 55, "D", { rawGrade: "C" }, "wm-m0", 46],
+  ] as const)("%s", (_title, score, grade, gradeHold, id, previousScore) => {
+    const card = publish(makeReportCardsV9Card({ id, score }), baseline([{ id, grade, score: previousScore }]));
+    expect(card).toMatchObject({ score, grade, gradeHold });
     expect(SafetyScoreV9ResolvedCurrentCardSchema.safeParse(card).success).toBe(true);
   });
 

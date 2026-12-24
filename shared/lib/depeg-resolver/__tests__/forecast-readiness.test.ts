@@ -190,50 +190,24 @@ describe("forecast readiness lock helpers", () => {
     }).reached).toBe(false);
   });
 
-  it("prioritizes the reached backstop even when strict early readiness is satisfied", () => {
+  it.each([
+    ["prioritizes the reached backstop even when strict early readiness is satisfied", 100 + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, "readiness_backstop", true, 100 + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD + 0.001],
+    ["returns the early-readiness lock timing used by both consumers", 500, 400, "forecast_readiness", true, 500, DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD + 0.001],
+    ["keeps the scheduled backstop when strict early readiness is not met", 100 + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, null, false, 500, DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD],
+  ] as const)("%s", (_title, eligibleAt, policyDelaySec, lockTrigger, eligible, nowSec, score) => {
     const backstop = buildForecastReadinessBackstop({
-      startedAt: 100, nowSec: 100 + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC,
+      startedAt: 100, nowSec,
     });
     expect(evaluateForecastReadinessLock({
       startedAt: 100,
-      nowSec: 100 + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC,
-      readiness: { score: DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD + 0.001 },
+      nowSec,
+      readiness: { score },
       backstop,
     })).toEqual({
-      eligible: true,
-      eligibleAt: 100 + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC,
-      policyDelaySec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC,
-      lockTrigger: "readiness_backstop",
-    });
-  });
-
-  it("returns the early-readiness lock timing used by both consumers", () => {
-    const backstop = buildForecastReadinessBackstop({ startedAt: 100, nowSec: 500 });
-    expect(evaluateForecastReadinessLock({
-      startedAt: 100,
-      nowSec: 500,
-      readiness: { score: DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD + 0.001 },
-      backstop,
-    })).toEqual({
-      eligible: true,
-      eligibleAt: 500,
-      policyDelaySec: 400,
-      lockTrigger: "forecast_readiness",
-    });
-  });
-
-  it("keeps the scheduled backstop when strict early readiness is not met", () => {
-    const backstop = buildForecastReadinessBackstop({ startedAt: 100, nowSec: 500 });
-    expect(evaluateForecastReadinessLock({
-      startedAt: 100,
-      nowSec: 500,
-      readiness: { score: DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD },
-      backstop,
-    })).toEqual({
-      eligible: false,
-      eligibleAt: 100 + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC,
-      policyDelaySec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC,
-      lockTrigger: null,
+      eligible,
+      eligibleAt,
+      policyDelaySec,
+      lockTrigger,
     });
   });
 

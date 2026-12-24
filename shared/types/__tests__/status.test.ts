@@ -326,24 +326,27 @@ describe("StatusResponseSchema reserve composition contract", () => {
     }
   });
 
-  it("validates public status history payloads", () => {
+  it.each([
+    ["validates public status history payloads", true, "degraded", 1_780_000_000, "degrade"],
+    ["rejects malformed public status history transition types", false, "healthy", null, "pause"],
+  ] as const)("%s", (_title, success, currentStatus, lastChangedAt, transitionType) => {
     const result = PublicStatusHistoryResponseSchema.safeParse({
       timestamp: 1_780_000_100,
-      currentStatus: "degraded",
-      lastChangedAt: 1_780_000_000,
+      currentStatus,
+      lastChangedAt,
       transitions: [
         {
           id: 1,
           from: "healthy",
           to: "degraded",
-          transitionType: "degrade",
+          transitionType,
           reason: "cache stale",
           at: 1_780_000_000,
         },
       ],
     });
 
-    expect(result.success).toBe(true);
+    expect(result.success).toBe(success);
   });
 
   it("rejects malformed public status history status values", () => {
@@ -352,26 +355,6 @@ describe("StatusResponseSchema reserve composition contract", () => {
       currentStatus: "unknown",
       lastChangedAt: null,
       transitions: [],
-    });
-
-    expect(result.success).toBe(false);
-  });
-
-  it("rejects malformed public status history transition types", () => {
-    const result = PublicStatusHistoryResponseSchema.safeParse({
-      timestamp: 1_780_000_100,
-      currentStatus: "healthy",
-      lastChangedAt: null,
-      transitions: [
-        {
-          id: 1,
-          from: "healthy",
-          to: "degraded",
-          transitionType: "pause",
-          reason: "cache stale",
-          at: 1_780_000_000,
-        },
-      ],
     });
 
     expect(result.success).toBe(false);

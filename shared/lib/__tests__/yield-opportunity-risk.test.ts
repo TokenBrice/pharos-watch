@@ -47,32 +47,28 @@ describe("assessYieldOpportunityRisk", () => {
     });
   });
 
-  it("deducts safety points for venue risk above the blue-chip threshold", () => {
-    const result = assessYieldOpportunityRisk(completeInput({ venueRiskWeighted: 4 }));
+  it.each([
     // (4 - 2.0) * 5 = 10 points
-    expect(result.opportunitySafetyScore).toBe(70);
-    expect(result.opportunitySafetyPenalty).toBe(10);
-  });
-
-  it("deducts for thin market size", () => {
-    const result = assessYieldOpportunityRisk(completeInput({ sourceTvlUsd: 90_000 }));
-    expect(result.opportunitySafetyScore).toBe(74);
-  });
-
-  it("deducts for observed high utilization, access, and withdrawal constraints", () => {
-    const result = assessYieldOpportunityRisk(
-      completeInput({
+    ["deducts safety points for venue risk above the blue-chip threshold", 70, 10, { venueRiskWeighted: 4 }],
+    // utilization 6 + access 2 + withdrawal 2 + underlying-dependent 1 = 11
+    ["deducts for observed high utilization, access, and withdrawal constraints", 69, 11, {
         sourceRisk: {
           marketUtilizationRatio: 0.98,
           kycRequired: true,
           withdrawalDelaySeconds: 86_400,
           investabilityFlags: ["withdrawals-underlying-dependent"],
         },
-      }),
-    );
-    // utilization 6 + access 2 + withdrawal 2 + underlying-dependent 1 = 11
-    expect(result.opportunitySafetyScore).toBe(69);
-    expect(result.opportunitySafetyPenalty).toBe(11);
+      }],
+    ["clamps the opportunity safety score at zero", 0, 5, { underlyingSafetyScore: 5, venueRiskWeighted: 5, sourceTvlUsd: 50_000 }],
+  ])("%s", (_title, score, penalty, input) => {
+    const result = assessYieldOpportunityRisk(completeInput(input));
+    expect(result.opportunitySafetyScore).toBe(score);
+    expect(result.opportunitySafetyPenalty).toBe(penalty);
+  });
+
+  it("deducts for thin market size", () => {
+    const result = assessYieldOpportunityRisk(completeInput({ sourceTvlUsd: 90_000 }));
+    expect(result.opportunitySafetyScore).toBe(74);
   });
 
   it("reports an unreviewed venue as missing critical evidence without a score", () => {
@@ -106,14 +102,6 @@ describe("assessYieldOpportunityRisk", () => {
     );
     expect(complete.missingCriticalEvidence).toEqual([]);
     expect(complete.opportunitySafetyScore).toBe(80);
-  });
-
-  it("clamps the opportunity safety score at zero", () => {
-    const result = assessYieldOpportunityRisk(
-      completeInput({ underlyingSafetyScore: 5, venueRiskWeighted: 5, sourceTvlUsd: 50_000 }),
-    );
-    expect(result.opportunitySafetyScore).toBe(0);
-    expect(result.opportunitySafetyPenalty).toBe(5);
   });
 });
 
