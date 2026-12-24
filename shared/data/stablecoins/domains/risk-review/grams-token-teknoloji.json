@@ -38,7 +38,7 @@
         "source": "issuer",
         "name": "Token Teknoloji - Gram Silver (GRAMS) reserve token page",
         "slug": "token-teknoloji-grams",
-        "url": "https://www.token.com.tr/en/reserve-tokens/gram-silver-grams/",
+        "url": "https://web.archive.org/web/20260518040210/https://www.token.com.tr/en/reserve-tokens/gram-silver-grams/",
         "bridgeTypes": [
           "issuer-native-burn-mint"
         ],
@@ -55,8 +55,8 @@
         "url": "https://polygonscan.com/address/0x97cf07b5401b76d69bf48a4f6fdf63684e0748e0"
       },
       {
-        "label": "Token Teknoloji - Gram Silver (GRAMS) issuer page",
-        "url": "https://www.token.com.tr/en/reserve-tokens/gram-silver-grams/"
+        "label": "Token Teknoloji - Gram Silver (GRAMS) issuer page (archived 2026-05-18)",
+        "url": "https://web.archive.org/web/20260518040210/https://www.token.com.tr/en/reserve-tokens/gram-silver-grams/"
       }
     ],
     "routes": [

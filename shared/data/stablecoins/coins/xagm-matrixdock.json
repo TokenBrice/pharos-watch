@@ -18,7 +18,7 @@
   "geckoId": "matrixdock-silver",
   "proofOfReserves": {
     "type": "independent-audit",
-    "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/physical-silver-vault-audit",
+    "url": "https://docs.matrixdock.com/#/english/silver-token-xagm/physical-silver-vault-audit",
     "provider": "Bureau Veritas (XAGm silver first entered the semi-annual Matrixdock audit programme with the July 2026 cycle; the currently indexed certificate covers the June 30, 2026 inventory and does not reconcile token liabilities)",
     "attestorTier": "niche",
     "cadence": "ad-hoc",
@@ -55,7 +55,7 @@
     },
     {
       "label": "Redemption Docs",
-      "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/minting-and-redeeming"
+      "url": "https://docs.matrixdock.com/#/english/silver-token-xagm/minting-and-redeeming"
     },
     {
       "label": "Whitepaper",

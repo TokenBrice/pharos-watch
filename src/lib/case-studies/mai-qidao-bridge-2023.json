@@ -5,13 +5,13 @@
   "subtitle": "QiDao's overcollateralized stablecoin lost its dollar in 2023, not because its collateral fell, but because the Multichain bridge collapse stranded the assets backing the MAI minted on Fantom and seeded bad debt that the multichain footprint propagated.",
   "lead": [
     "MAI (miMATIC) is a collateralized debt position stablecoin: borrowers lock crypto in QiDao vaults and mint MAI against it, overcollateralized, redeemable by repaying the loan. By 2023 it was deployed across more than a dozen chains, and that breadth, sold as a feature, was the vector. A CDP coin spread thin across many chains depends on bridges to keep liquidity and collateral coherent across them, and one of those bridges was Multichain.",
-    "On July 6, 2023, roughly $125M drained out of Multichain's Fantom bridge. The collateral that backed the MAI minted on Fantom lost its value, but the MAI itself had already been bridged out to other chains. There was now more MAI in circulation than there was collateral standing behind it: bad debt, stranded on the chains that had imported the tokens. QiDao isolated Fantom quickly, but the hole had already opened, and a bank run dynamic drove holders to dump MAI wherever it still had liquidity.",
+    "On July 6, 2023, nearly $120M drained out of Multichain's Fantom bridge. The collateral that backed the MAI minted on Fantom lost its value, but the MAI itself had already been bridged out to other chains. There was now more MAI in circulation than there was collateral standing behind it: bad debt, stranded on the chains that had imported the tokens. QiDao isolated Fantom quickly, but the hole had already opened, and a bank run dynamic drove holders to dump MAI wherever it still had liquidity.",
     "The result was not a clean break but a long bleed. MAI slipped a few percent in July, then drifted lower through the autumn (trading near $0.88 in early October and touching roughly $0.72 mid-month) before clawing back. Risk managers moved to wall it off: Gauntlet recommended Aave begin deprecating the MAI markets. QiDao spent months buying and burning supply against its treasury to close the bad debt, settling the last ~$668K on Polygon in February 2024 while the token still traded near $0.88. MAI is studied here as wounded, not dead: a CDP stablecoin that survived but carries the scar of a dependency it never controlled."
   ],
   "takeaways": [
-    "MAI depegged in 2023 because of bridge failure, not collateral price: the Multichain Fantom hack (~$125M) destroyed the collateral while the MAI minted against it had already been bridged to other chains, leaving bad debt.",
+    "MAI depegged in 2023 because of bridge failure, not collateral price: the Multichain Fantom hack (~$120M) destroyed the collateral while the MAI minted against it had already been bridged to other chains, leaving bad debt.",
     "A CDP stablecoin's multichain footprint turned a single-chain loss into a system-wide sub-peg: holders ran to dump MAI wherever liquidity remained, and the deviation spread rather than staying contained on Fantom.",
-    "The drift was slow and deep: a few percent in July, near $0.88 in early October, a low around $0.72 mid-month; by Q1 2024 the average trade price was roughly $0.53 (per Messari).",
+    "The drift was slow and deep: a few percent in July, near $0.88 in early October, a low around $0.72 mid-month; in Q1 2024 daily prices averaged about $0.88 (CoinGecko).",
     "Risk managers walled it off: Gauntlet recommended Aave deprecate the MAI markets (LTV to 0, raise borrow rates) in October 2023; QiDao burned treasury assets to clear the bad debt, settling the last ~$668K on Polygon in February 2024. The peg has since largely recovered."
   ],
   "primaryCoinId": "mai-qidao",
@@ -28,7 +28,7 @@
     {
       "dateISO": "2023-07-06",
       "headline": "Multichain's Fantom bridge drains; MAI's Fantom collateral is gutted",
-      "body": "Roughly $125M drained from Multichain's Fantom bridge in a single burst of abnormal outflows. QiDao's own contracts were not exploited, but the bridged assets used as collateral for MAI vaults on Fantom lost their value. The MAI minted against that collateral had already been bridged to other chains, so the loss became bad debt stranded elsewhere.",
+      "body": "Nearly $120M drained from Multichain's Fantom bridge in a single burst of abnormal outflows. QiDao's own contracts were not exploited, but the bridged assets used as collateral for MAI vaults on Fantom lost their value. The MAI minted against that collateral had already been bridged to other chains, so the loss became bad debt stranded elsewhere.",
       "severity": "high"
     },
     {
@@ -53,7 +53,7 @@
     {
       "dateISO": "2024-02-22",
       "headline": "QiDao settles the last bad debt; recovery is partial",
-      "body": "QiDao's community voted to burn treasury assets to cover the remaining bad debt, settling roughly $668K on Polygon via buy-and-burn. The token still traded near $0.88 at settlement, a point-in-time print, while Messari's broader Q1 average was much lower near $0.53. The peg recovered toward par over the following period, but liquidity stayed fragmented and some chain-specific MAI representations continued to trade well below a dollar.",
+      "body": "QiDao's community voted to burn treasury assets to cover the remaining bad debt, settling roughly $668K on Polygon via buy-and-burn. The token still traded near $0.88 at settlement, in line with its first-quarter average on CoinGecko daily prices, which ranged from about $0.79 to $0.91. Messari's brief cites a $0.53 average trade price that those daily prices do not support. The peg recovered toward par over the following period, but liquidity stayed fragmented and some chain-specific MAI representations continued to trade well below a dollar.",
       "severity": "low",
       "href": "https://www.dlnews.com/articles/defi/qidao-settles-bad-debt-on-polygon-to-save-stablecoin/"
     }
@@ -64,7 +64,7 @@
       "heading": "What happened",
       "paragraphs": [
         "MAI is a CDP stablecoin issued by QiDao: a borrower locks crypto collateral in a vault and mints MAI against it, overcollateralized, and recovers the collateral by repaying. The system is supposed to be fully backed because every MAI in circulation traces to a vault holding more value than it minted. That invariant held chain by chain, as long as the collateral in each chain's vaults remained worth what the oracle said.",
-        "On July 6, 2023, Multichain's Fantom bridge was drained of roughly $125M. The bridged assets that sat as collateral inside QiDao's Fantom vaults were suddenly worthless, but the MAI those vaults had minted did not evaporate with them; it had already been bridged to Polygon and other chains and was circulating freely. The result was that the protocol now had more MAI outstanding than collateral backing it: bad debt, and crucially, bad debt that lived on chains other than the one where the collateral failed.",
+        "On July 6, 2023, Multichain's Fantom bridge was drained of nearly $120M. The bridged assets that sat as collateral inside QiDao's Fantom vaults were suddenly worthless, but the MAI those vaults had minted did not evaporate with them; it had already been bridged to Polygon and other chains and was circulating freely. The result was that the protocol now had more MAI outstanding than collateral backing it: bad debt, and crucially, bad debt that lived on chains other than the one where the collateral failed.",
         "QiDao reacted fast, shutting the Multichain route and isolating Fantom to stop the bleed. But isolation came after the tokens had already escaped. The undercollateralization translated directly into price: MAI slipped a few percent in July, and as the market absorbed that the shortfall was structural rather than transient, the deviation widened through the autumn to a low near $0.72 in mid-October."
       ]
     },
@@ -150,7 +150,7 @@
       "href": "https://www.theblock.co/post/256499/gauntlet-proposes-deprecating-mai-on-aave-as-stablecoin-depegs-to-0-72"
     },
     {
-      "label": "Messari: QiDao Q1 2024 Brief (Q1 average trade price ~$0.53)",
+      "label": "Messari: QiDao Q1 2024 Brief",
       "href": "https://messari.io/report/qidao-q1-2024-brief"
     },
     {

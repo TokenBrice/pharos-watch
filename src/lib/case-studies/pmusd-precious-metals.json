@@ -2,11 +2,11 @@
   "slug": "pmusd-precious-metals",
   "eyebrow": "Chronic fragility",
   "title": "pmUSD and the in-situ gold collateral chain",
-  "subtitle": "RAAC's gold-RWA dollar token has never settled at par (hundreds of recorded sub-peg events, then an ~88% crater to its May 4, 2026 all-time low), yet it is still live. The story is structural, not a single blowup.",
+  "subtitle": "RAAC's gold-RWA dollar token never settled at par (hundreds of recorded sub-peg events, then an ~88% crater to its May 4, 2026 all-time low), and Pharos froze it on December 7, 2026. The story is structural, not a single blowup.",
   "lead": [
-    "pmUSD is a live dollar stablecoin issued by RAAC, built as a fork of f(x) Protocol 1.0 that the project labels RWf(x). Where the original f(x) splits ETH collateral into a stable token and a leveraged companion, RAAC applies the same volatility-splitting to gold: pmUSD is the stable fToken and xPM (the gold-volatility companion) absorbs the swings. What sits underneath is unusual. pmUSD is minted against a base token RAAC calls TokenBlender, which is itself minted against ION.au, a digital security issued by I-ON Digital Corp that represents a claim on in-situ (that is, un-mined, in-the-ground) gold reserves rather than vaulted bullion.",
+    "pmUSD is a dollar token issued by RAAC, built as a fork of f(x) Protocol 1.0 that the project labels RWf(x). Where the original f(x) splits ETH collateral into a stable token and a leveraged companion, RAAC applies the same volatility-splitting to gold: pmUSD is the stable fToken and xPM (the gold-volatility companion) absorbs the swings. What sits underneath is unusual. pmUSD is minted against a base token RAAC calls TokenBlender, which is itself minted against ION.au, a digital security issued by I-ON Digital Corp that represents a claim on in-situ (that is, un-mined, in-the-ground) gold reserves rather than vaulted bullion.",
     "Pharos has recorded 354 distinct deviation events on pmUSD across its February-to-May 2026 drift: 337 below par and 17 above. The overwhelming majority of the below-peg readings are shallow but persistent, clustered between roughly 100 and 356 basis points under par, with a median around 174 bps and most readings in the 100-to-200 bps band. Rather than occasionally wobbling and snapping back, the token has spent most of its tracked life trading at a visible discount, with only 17 brief excursions above par.",
-    "In early May 2026, the drift became a crater. pmUSD fell from near par into a deep selloff that reached a CoinGecko all-time low near $0.116 on May 4, a peak deviation around 8,840 bps, roughly 88% below the reference peg. It later recovered partway, trading around the low-to-mid $0.70s by mid-June, but it did not snap back to par. The token remains live, so Pharos classifies the outcome as wounded rather than collapsed. This study treats pmUSD as a case of chronic structural fragility: a layered, opaque collateral stack, manager-only minting, and a one-directional peg-defense module that together explain both the persistent discount and how a single week could erase most of the price."
+    "In early May 2026, the drift became a crater. pmUSD fell from near par into a deep selloff that reached a CoinGecko all-time low near $0.116 on May 4, a peak deviation around 8,840 bps, roughly 88% below the reference peg. It later recovered partway, trading around the low-to-mid $0.70s by mid-June, but it did not snap back to par. Pharos froze its coverage on December 7, 2026, after 219 days off peg with no working par exit, and records the failure from May 2. This study treats pmUSD as a case of chronic structural fragility: a layered, opaque collateral stack, manager-only minting, and a one-directional peg-defense module that together explain both the persistent discount and how a single week could erase most of the price."
   ],
   "takeaways": [
     "pmUSD has never reliably held par: 337 below-peg readings clustered mostly at 100-200 bps under $1, then an ~88% crater to a May 4, 2026 all-time low: chronic fragility, not a single blowup.",
@@ -16,14 +16,15 @@
   ],
   "primaryCoinId": "pmusd-precious-metals",
   "archetype": "cdp",
-  "outcome": "wounded",
-  "eventDateLabel": "2026 (ongoing)",
+  "outcome": "died",
+  "eventDateLabel": "February-December 2026",
   "eventWindow": {
     "startISO": "2026-02-15",
     "endISO": "2026-05-04",
     "peakDeviationBps": -8840,
     "lowPrice": 0.1162
   },
+  "cemeteryId": "pmusd-precious-metals",
   "timeline": [
     {
       "dateISO": "2025-10-02",
@@ -55,6 +56,13 @@
       "headline": "Selloff reaches an all-time low near $0.116",
       "body": "After the early-May break began, pmUSD reached a CoinGecko all-time low around $0.116 on May 4, a peak deviation near 8,840 bps, roughly 88% below the reference peg. It later recovered into the low-to-mid $0.70s by mid-June, but that partial recovery still left the token at a steep, unresolved discount rather than back at par.",
       "severity": "high"
+    },
+    {
+      "dateISO": "2026-12-07",
+      "headline": "Pharos freezes pmUSD after 219 days off peg",
+      "body": "The PSM had executed its last swap on April 30 and its sUSDS reserve stood at 16.5%, below the 20% floor that blocks swaps. The physical-redemption facility RAAC announced in May was still not in operation, so holders had no working par exit. Pharos froze its coverage and moved pmUSD to the cemetery.",
+      "severity": "med",
+      "href": "https://blog.raac.io/research/market-report-november-2026"
     }
   ],
   "sections": [
@@ -99,7 +107,7 @@
       "heading": "Lessons",
       "paragraphs": [
         "Persistent sub-peg drift is itself a signal, not noise. A token that lives at a 100-to-200 bps discount for months is telling the market that its peg defense is finite or its backing is doubted; PegScore and DEWS treat sustained drift as a standing condition rather than waiting for a single dramatic print. The 337 recorded sub-peg events here are not 337 surprises; they are one continuous structural fact.",
-        "Layered collateral concentrates opacity at the layer hardest to verify. The more steps between a stablecoin and a liquid, deliverable asset (pmUSD to TB to ION.au to in-situ gold), the more the holder depends on assertions rather than on an enforceable redemption. A reserve-gated, one-directional PSM can hold a soft floor in calm conditions but cannot manufacture par, and manager-only minting removes the symmetric arbitrage that normally pins a healthy peg. When confidence in the deepest layer slips and the floor mechanism hits its limit, a thin secondary market can gap far below par. pmUSD remains live, but its record is a clear illustration of how exotic backing and asymmetric peg defense produce chronic fragility long before, and during, any single crater."
+        "Layered collateral concentrates opacity at the layer hardest to verify. The more steps between a stablecoin and a liquid, deliverable asset (pmUSD to TB to ION.au to in-situ gold), the more the holder depends on assertions rather than on an enforceable redemption. A reserve-gated, one-directional PSM can hold a soft floor in calm conditions but cannot manufacture par, and manager-only minting removes the symmetric arbitrage that normally pins a healthy peg. When confidence in the deepest layer slips and the floor mechanism hits its limit, a thin secondary market can gap far below par. Its record is a clear illustration of how exotic backing and asymmetric peg defense produce chronic fragility long before, and during, any single crater."
       ]
     }
   ],
@@ -168,6 +176,6 @@
       "href": "https://cryptorank.io/price/precious-metals-usd"
     }
   ],
-  "metaDescription": "pmUSD, RAAC's gold-RWA dollar token, logged chronic sub-peg events and an ~88% crash to a May 4, 2026 all-time low, but remains live.",
+  "metaDescription": "pmUSD, RAAC's gold-RWA dollar token, logged chronic sub-peg events and an ~88% crash to a May 4, 2026 all-time low, and was frozen on Pharos in December.",
   "datePublished": "2026-05-23"
 }

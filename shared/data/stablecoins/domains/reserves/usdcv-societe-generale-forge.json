@@ -28,7 +28,7 @@
       },
       {
         "label": "SG-FORGE USDCV white paper version 2.2, September 2026 (re-opened 2026-10-01)",
-        "url": "https://www.sgforge.com/wp-content/uploads/2026/09/USDCV-WP-Ethereum_Solana_Canton_2026-09-30.pdf"
+        "url": "https://www.sgforge.com/wp-content/uploads/2026/12/USDCV-whitepaper-30092026.pdf"
       }
     ],
     "rationale": "The issuer's USD CoinVertible disclosure states 100% cash backing and Last update 30/10/2026, with BNY 50.17% and Societe Generale 49.83%. Displayed balances are USD 11,000,000.00 and USD 10,926,206.00 against USD 21,926,206.00 in circulation. The combined bank-deposit slice is retained; issuer-reported, not independently assured.",
@@ -74,7 +74,7 @@
       },
       {
         "label": "SG-FORGE USDCV white paper version 2.2, September 2026 (re-opened 2026-10-01)",
-        "url": "https://www.sgforge.com/wp-content/uploads/2026/09/USDCV-WP-Ethereum_Solana_Canton_2026-09-30.pdf"
+        "url": "https://www.sgforge.com/wp-content/uploads/2026/12/USDCV-whitepaper-30092026.pdf"
       }
     ],
     "uncertainty": "The daily page gives the current BNY and Societe Generale allocation but not account-level placement or rehypothecation terms. The white paper establishes statutory segregation and an exclusive pro-rata holder claim, identifies BNY's Belgian entity as an initial custodian, and permits additional qualifying custodians."

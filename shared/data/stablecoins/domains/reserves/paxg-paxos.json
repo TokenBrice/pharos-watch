@@ -37,7 +37,7 @@
       },
       {
         "label": "Paxos PAXG allocation and physical gold bar details",
-        "url": "https://support.paxos.com/articles/7204091747-paxg-allocation-and-physical-gold-bar-details-representing-my-paxg-tokens"
+        "url": "https://support.paxos.com/articles/5590384005-pax-gold-paxg-overview"
       }
     ],
     "rationale": "KPMG's unmodified examination as of October 30, 2026 at 5:00 PM Eastern Time, dated November 25, reconciles 446,552 PAXG natively minted tokens (440,940 redeemable Ethereum, 3,211 Solana, 10 Robinhood, 440 Base, plus 1,951 temporarily access-restricted frozen Ethereum tokens that remain outstanding and fully backed by reserves at all times) to 446,552 fine troy ounces of London Good Delivery gold, with zero timing differences and zero surplus/deficit after the 1,951-token temporary access-restricted deduction on Exhibit C. Exhibit B identifies allocated gold as the sole redemption asset type and names Brink's Global Services Ltd. and ICBC Standard Bank as LBMA-approved vault providers without provider-level ounce shares.",
@@ -95,7 +95,7 @@
       },
       {
         "label": "Paxos PAXG allocation and physical gold bar details",
-        "url": "https://support.paxos.com/articles/7204091747-paxg-allocation-and-physical-gold-bar-details-representing-my-paxg-tokens"
+        "url": "https://support.paxos.com/articles/5590384005-pax-gold-paxg-overview"
       }
     ],
     "uncertainty": "Paxos custody, allocated storage, and the current Brink's Global Services Ltd. and ICBC Standard Bank vault providers are disclosed. The September 2026 report, re-read November 4, does not disclose provider-level gold shares, vault-account identifiers, or explicit rehypothecation terms. The existing bankruptcy-remoteness classification is retained without a new insolvency-law opinion."

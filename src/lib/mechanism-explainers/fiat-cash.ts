@@ -33,7 +33,7 @@ export const content: ArchetypeContent = {
     },
     {
       headline: "Issuer or custodian failure",
-      body: "The design collapses if the issuer is insolvent, the custodian fails to segregate assets, or attestations turn out to be misleading. NuBits, USDR, and Tether's earlier commercial-paper-heavy reserve profile are the canonical reminders that the off-chain leg is the actual risk.",
+      body: "The design collapses if the issuer is insolvent, the custodian fails to segregate assets, or attestations turn out to be misleading. USDK, USDR, and Tether's earlier commercial-paper-heavy reserve profile are the canonical reminders that the off-chain leg is the actual risk.",
     },
     {
       headline: "Holder-level freezing and seizure",
@@ -75,7 +75,7 @@ export const content: ArchetypeContent = {
     {
       id: "mixed-cash-bitcoin-gold-loans",
       title: "Mixed cash with Bitcoin, gold, and loans",
-      body: "USDT's reserve mix includes Bitcoin, gold, and secured loans alongside Treasuries. The peg has held, but the Collateral Quality column on the Safety Score reflects heavier-tail exposure than the pure cash-and-repo profile.",
+      body: "USDT's reserve mix includes Bitcoin, gold, and secured loans alongside Treasuries. The peg has held, but the Backing pillar of the Safety Score reflects heavier-tail exposure than the pure cash-and-repo profile.",
     },
     {
       id: "mica-non-usd-yield-wrappers",
@@ -123,7 +123,7 @@ export const content: ArchetypeContent = {
       name: "Cashio Dollar",
       date: "2022-03",
       obituary:
-        "Solana-native dollar backed by interest-bearing Saber USDC/USDT LP tokens, rather than a reflexive algorithmic peg. An infinite-mint exploit let an attacker forge a fake collateral account, mint 2B CASH, and drain ~$48M of USDC and UST from the protocol within hours.",
+        "Solana-native dollar backed by interest-bearing Saber USDC/USDT LP tokens, rather than a reflexive algorithmic peg. An infinite-mint exploit let an attacker forge a fake collateral account, mint 2B CASH, and drain about $52M from the protocol within hours.",
       coinId: "cash-cashio-dollar-2022-03",
     },
     {
@@ -172,7 +172,7 @@ export const content: ArchetypeContent = {
       name: "Palm USD",
       date: "2026-01",
       obituary:
-        "Shariah-compliant fiat-cash dollar pegged to Gulf currencies, marketed alongside a $2.8B purchase agreement. Actual circulating supply briefly touched $26M before collapsing to $81K. The promised reserves stayed perpetually \"unreleased\"; the demand never appeared.",
+        "Shariah-compliant fiat-cash dollar said to be backed by Gulf currencies, marketed alongside a $2.8B purchase agreement. The $26M reported as circulating in November 2025 sat in wallets run by the minting signer, and 2,895,000 PUSD was still outstanding on Solana on December 24, 2026, with no live price found. The promised reserves stayed perpetually \"unreleased\"; the demand never appeared.",
       coinId: "pusd-palm-usd-2026-01",
     },
   ],

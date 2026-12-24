@@ -38,11 +38,11 @@
       "sources": [
         {
           "label": "Matrixdock XAGm minting and redemption execution process",
-          "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/minting-and-redeeming.md"
+          "url": "https://docs.matrixdock.com/#/english/silver-token-xagm/minting-and-redeeming"
         },
         {
           "label": "Matrixdock XAGm weight and fee accounting",
-          "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/token-design.md"
+          "url": "https://docs.matrixdock.com/#/english/silver-token-xagm/token-design"
         }
       ]
     },
@@ -52,11 +52,11 @@
     "sources": [
       {
         "label": "Matrixdock XAGm minting and redemption execution process",
-        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/minting-and-redeeming.md"
+        "url": "https://docs.matrixdock.com/#/english/silver-token-xagm/minting-and-redeeming"
       },
       {
         "label": "Matrixdock XAGm weight and fee accounting",
-        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/token-design.md"
+        "url": "https://docs.matrixdock.com/#/english/silver-token-xagm/token-design"
       }
     ]
   },
@@ -118,11 +118,11 @@
       },
       {
         "label": "Issuer cross-chain XAGm silver weight equivalence and 9-decimal precision",
-        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/token-design.md"
+        "url": "https://docs.matrixdock.com/#/english/silver-token-xagm/token-design"
       },
       {
         "label": "Issuer Ethereum/Sui XAGm exact deployment directory",
-        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/smart-contract/contract-address.md"
+        "url": "https://docs.matrixdock.com/#/english/silver-token-xagm/smart-contract/contract-address"
       }
     ],
     "routes": [

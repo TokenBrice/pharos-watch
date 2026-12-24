@@ -89,7 +89,7 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     note: "Require a complete same-block roster, receipt conversions/prices including BBTC/cemBTC/ceaBNBc, PSM/Venus assets and debt, and full supply reconciliation. Generic branch balances are only a component; Liquity ABIs are incompatible. Unknown categories must not be dropped into a known-only 100% book.",
   },
   "earnusd-lido": {
-    sourceUrl: "https://points.mellow.finance/v1/vaults",
+    sourceUrl: "https://api.mellow.finance/v1/vaults",
     sourceQuality: "weak-proof",
     expectedAdapterFamily: "Mellow Vault/ShareManager/Oracle/RiskManager and subvault accounting reader",
     freshnessEvidence: "Reviewed 2026-10-07: Mellow JSON has lido-earn-usd aggregateTVL, without reserve checkpoint or subvault weights. APY updated_at dates APY, not portfolio holdings.",
@@ -281,7 +281,7 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     note: "Require a coherent complete USM and mint-market collateral/liability census with noncircular LP/credit valuation. Borrow-market DUSD supply is not external backing; a fresh generatedAt cannot cure missing reserve scope or an invalid ledger checkpoint.",
   },
   "usdh-hubble": {
-    sourceUrl: "https://docs.hubbleprotocol.io/resources/technical-resources",
+    sourceUrl: "https://web.archive.org/web/20260810142514/https://docs.hubbleprotocol.io/resources/technical-resources",
     sourceQuality: "weak-proof",
     expectedAdapterFamily: "Hubble complete PSM/borrowing-market receipt valuation reader",
     freshnessEvidence: "Reviewed 2026-10-07: official vault identities are reachable; prior decoded PSM and three markets remain historical. Complete current LP/kToken/residual valuation is absent.",
@@ -305,7 +305,7 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     note: "Require readable authorized dated Veda accounting or complete verified strategy decoding. 401 means access failure, not an empty portfolio. ERC-4626, escrow and single-balance configs omit accountant/deployed positions and cannot establish full reserves.",
   },
   "weusd-picwe": {
-    sourceUrl: "https://docs.picwe.org/what-is-weusd",
+    sourceUrl: "https://web.archive.org/web/20260721102945/https://docs.picwe.org/what-is-weusd",
     sourceQuality: "weak-proof",
     expectedAdapterFamily: "complete EVM plus Movement mint-state collateral and liability census",
     freshnessEvidence: "Reviewed 2026-10-07: docs still claim Phase 1 USDC but do not reconcile historical Movement dual reserves and multichain issuance.",
@@ -321,7 +321,7 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     note: "Require complete dated active modules, external LP/vault constituents and matched liabilities. Arithmetic reconciliation cannot cure circular own-USDU collateral or undated accounting; a fresh fetch must not supply the missing checkpoint.",
   },
   "eurot-token-teknoloji": {
-    sourceUrl: "https://www.token.com.tr/en/proof-of-reserves/",
+    sourceUrl: "https://web.archive.org/web/20260722194924/https://www.token.com.tr/en/proof-of-reserves/",
     sourceQuality: "weak-proof",
     expectedAdapterFamily: "current currency-scoped EUROT balance and liability report reader",
     freshnessEvidence: "Reviewed 2026-10-07: shared proof page links 2024 bank reports, not a current EUR-scoped EUROT reserve balance.",

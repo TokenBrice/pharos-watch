@@ -144,8 +144,8 @@
       "reviewedAt": "2026-08-15",
       "sources": [
         {
-          "label": "Enosys Loans docs",
-          "url": "https://help.enosys.global/enosys/enosys-ecosystem/enosys-loans"
+          "label": "Enosys Loans product page (read 2026-12-24)",
+          "url": "https://www.enosys.global/products/loans"
         },
         {
           "label": "CDP token on Flare (EIP-1967 proxy)",

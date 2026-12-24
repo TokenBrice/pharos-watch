@@ -29,11 +29,11 @@
     "sources": [
       {
         "label": "A7A5 token contracts",
-        "url": "https://docs.a7a5.io/a7a5-token/token-contracts"
+        "url": "https://docs-en.a7a5.tech/introduction-to-a7a5/token-contracts"
       },
       {
-        "label": "A7A5 roadmap",
-        "url": "https://docs.a7a5.io/introduction-to-a7a5/roadmap"
+        "label": "A7A5 roadmap (archived 2026-08-18)",
+        "url": "https://web.archive.org/web/20260818140324/https://docs.a7a5.io/introduction-to-a7a5/roadmap"
       },
       {
         "label": "A7A5 Ethereum verified source",
@@ -41,7 +41,7 @@
       },
       {
         "label": "A7A5 wA7A5 wrapper mechanics",
-        "url": "https://docs.a7a5.io/a7a5-token/wa7a5.md"
+        "url": "https://docs-en.a7a5.tech/a7a5-token/wa7a5"
       },
       {
         "label": "A7A5 wA7A5 verified source",
@@ -75,7 +75,7 @@
         "sources": [
           {
             "label": "A7A5 token contracts",
-            "url": "https://docs.a7a5.io/a7a5-token/token-contracts"
+            "url": "https://docs-en.a7a5.tech/introduction-to-a7a5/token-contracts"
           },
           {
             "label": "A7A5 Ethereum verified source",
@@ -100,7 +100,7 @@
         "sources": [
           {
             "label": "A7A5 token contracts",
-            "url": "https://docs.a7a5.io/a7a5-token/token-contracts"
+            "url": "https://docs-en.a7a5.tech/introduction-to-a7a5/token-contracts"
           },
           {
             "label": "A7A5 Tron verified contract code",

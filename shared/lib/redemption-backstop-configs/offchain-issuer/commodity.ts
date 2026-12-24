@@ -291,11 +291,11 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
         "https://vnx.li/blog",
         ["route", "access", "settlement"],
       ),
-      sourceRefRouteCapacityAccess("VNX Gold executive summary", "https://vnx.gitbook.io/vnx-platform/vnx-gold/executive-summary"),
-      sourceRefRouteCapacityFees("VNX Gold token details", "https://vnx.gitbook.io/vnx-platform/vnx-gold/token-details"),
+      sourceRefRouteCapacityAccess("VNX Gold executive summary", "https://web.archive.org/web/20260715010128/https://vnx.gitbook.io/vnx-platform/vnx-gold/executive-summary"),
+      sourceRefRouteCapacityFees("VNX Gold token details", "https://web.archive.org/web/20260715005516/https://vnx.gitbook.io/vnx-platform/vnx-gold/token-details"),
       sourceRef(
         "VNX Gold operations",
-        "https://vnx.gitbook.io/vnx-platform/vnx-gold/operations-with-vnx-gold-on-vnx-platform",
+        "https://web.archive.org/web/20260715005126/https://vnx.gitbook.io/vnx-platform/vnx-gold/operations-with-vnx-gold-on-vnx-platform",
         ["route", "fees", "access", "settlement"],
       ),
       sourceRef(

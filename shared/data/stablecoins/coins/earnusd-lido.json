@@ -81,7 +81,7 @@
     },
     {
       "label": "Vault API",
-      "url": "https://points.mellow.finance/v1/vaults"
+      "url": "https://api.mellow.finance/v1/vaults"
     },
     {
       "label": "Docs",

@@ -20,7 +20,7 @@
     "sources": [
       {
         "label": "VNX Gold product disclosure",
-        "url": "https://vnx.li/gold/"
+        "url": "https://vnx.li/vnxau"
       },
       {
         "label": "AREVA VNXAU agreed-upon procedures report",
@@ -63,15 +63,15 @@
   "links": [
     {
       "label": "Website",
-      "url": "https://vnx.li/gold/"
+      "url": "https://vnx.li/vnxau"
     },
     {
       "label": "Twitter",
       "url": "https://x.com/VNX_Platform"
     },
     {
-      "label": "Docs",
-      "url": "https://vnx.gitbook.io/vnx-platform/vnx-gold/executive-summary"
+      "label": "Transparency",
+      "url": "https://vnx.li/vnxau-transparency"
     },
     {
       "label": "Current VNXAU Structure",
@@ -137,7 +137,7 @@
     "semantics": "single-asset",
     "breakerScope": "vnxau-vnx",
     "display": {
-      "url": "https://vnx.li/transparency/",
+      "url": "https://vnx.li/vnxau-transparency",
       "label": "VNX Transparency"
     },
     "inputs": {

@@ -47,7 +47,7 @@
     },
     {
       "label": "Docs",
-      "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/treasury-bill-token-stbt/smart-contract/contract-address.md"
+      "url": "https://docs.matrixdock.com/#/english/treasury-bill-token-stbt/smart-contract/contract-address"
     },
     {
       "label": "Current STBTv2 implementation creation, block 23193805 (2025-08-22)",
@@ -63,7 +63,7 @@
     },
     {
       "label": "Smart-contract audits",
-      "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/treasury-bill-token-stbt/smart-contract/contract-audit.md"
+      "url": "https://docs.matrixdock.com/#/english/treasury-bill-token-stbt/smart-contract/contract-audit"
     },
     {
       "label": "Transparency",
@@ -71,11 +71,11 @@
     },
     {
       "label": "Reserve feed replacement disclosure",
-      "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/announcements/notice-on-the-update-of-stbt-proof-of-reserves-data-feed-contract.md"
+      "url": "https://docs.matrixdock.com/#/english/announcements/notice-on-the-update-of-stbt-proof-of-reserves-data-feed-contract"
     },
     {
       "label": "Settlement and fee update",
-      "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/announcements/stbt-custodian-and-conversion-fee-reduction-and-settlement-optimization.md"
+      "url": "https://docs.matrixdock.com/#/english/announcements/stbt-custodian-and-conversion-fee-reduction-and-settlement-optimization"
     },
     {
       "label": "Twitter",

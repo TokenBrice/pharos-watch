@@ -61,7 +61,7 @@
       },
       {
         "label": "Mellow API exact lido-earn-usd row; aggregates are not a whole-book reserve census",
-        "url": "https://points.mellow.finance/v1/vaults"
+        "url": "https://api.mellow.finance/v1/vaults"
       },
       {
         "label": "Runtime Global strategist legal terms and third-party risk allocation",

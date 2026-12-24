@@ -150,7 +150,7 @@ export const DEFINITIONS = {
       "Three-pillar assessment of backing, exit quality, and economic control, with peg, deployment, dependency, and policy-limit effects applied explicitly.",
     detail:
       "The published score follows the bounded-headroom pillar aggregate through peg and deployment adjustments, then applies any binding caps. Insufficient required evidence produces NR.",
-    long: `Pharos's risk grade for a stablecoin. It evaluates Backing (${pct(V9_PILLAR_WEIGHTS.backing)}), Exit (${pct(V9_PILLAR_WEIGHTS.exit)}), and Economic Control (${pct(V9_PILLAR_WEIGHTS.control)}) with bounded aggregation, so a strong pillar cannot average away a weak material path. Peg behavior, dependencies, wrappers, evidence quality, track record, and structural caps can then only constrain the result. Grades run from ${TOP_GRADE.grade} (${TOP_GRADE.min}+) to F (below ${LOWEST_PASSING_GRADE.min}); NR means required evidence is insufficient.`,
+    long: `Pharos's risk grade for a stablecoin. It evaluates Backing (${pct(V9_PILLAR_WEIGHTS.backing)}), Exit (${pct(V9_PILLAR_WEIGHTS.exit)}), and Economic Control (${pct(V9_PILLAR_WEIGHTS.control)}) with bounded aggregation, so a strong pillar cannot average away a weak material path. Peg behavior, dependencies, wrappers, evidence quality, track record, and whole-score limits can then only constrain the result. Grades run from ${TOP_GRADE.grade} (${TOP_GRADE.min}+) to F (below ${LOWEST_PASSING_GRADE.min}); NR means required evidence is insufficient.`,
     listed: true,
     seeAlso: ["pegScore", "dependencyRisk", "mintAuthorityScore"],
     // The active Safety Score methodology is identity-based: no inline version chip.

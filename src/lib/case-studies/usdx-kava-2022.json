@@ -40,7 +40,7 @@
     {
       "dateISO": "2022-05-11",
       "headline": "USDX falls to roughly $0.47",
-      "body": "USDX dropped to about $0.47 around mid-week, a deviation on the order of 5,300 bps below par, before staging a partial recovery. Its market value had been above $115 million before the break, per CoinGecko.",
+      "body": "USDX dropped to about $0.47 around mid-week, a deviation on the order of 5,300 bps below par, before staging a partial recovery. DefiLlama counted about 170 million USDX in circulation on May 8, just before the break.",
       "severity": "high"
     },
     {
@@ -64,7 +64,7 @@
     {
       "dateISO": "2026-05-11",
       "headline": "Effectively defunct",
-      "body": "Years on, USDX still trades at a deep discount: around $0.70 with a market cap near $78 million and daily volume in the low thousands of dollars. It survives as a legacy debt token on Kava Mint rather than a functioning stablecoin, with a recorded all-time low near $0.10.",
+      "body": "Years on, USDX still trades at a deep discount: around $0.70 with a market cap near $7 million and daily volume in the low thousands of dollars. It survives as a legacy debt token on Kava Mint rather than a functioning stablecoin, with a recorded all-time low near $0.10.",
       "severity": "low"
     }
   ],
@@ -101,7 +101,7 @@
       "heading": "The slow fade",
       "paragraphs": [
         "Acute depegs usually resolve one of two ways: the coin recovers to par, or it is wound down. USDX did neither cleanly. The toxic collateral was removed and the contagion stopped, but the peg never came back, and the token was not retired. It settled into a long half-life as a discounted legacy claim.",
-        "By later years USDX traded persistently below a dollar, with a recorded all-time low near $0.10 and a market value that drifted down with its credibility. As of mid-2026 it changes hands around $0.70 with a market cap near $78 million and daily volume measured in the low thousands of dollars. It is present in the data, but no longer functioning as a stablecoin in any meaningful sense.",
+        "By later years USDX traded persistently below a dollar, with a recorded all-time low near $0.10 and a market value that drifted down with its credibility. As of mid-2026 it changes hands around $0.70 with a market cap near $7 million and daily volume measured in the low thousands of dollars. It is present in the data, but no longer functioning as a stablecoin in any meaningful sense.",
         "This is why the case is filed as died rather than wounded. A wounded stablecoin takes structural damage and goes on operating near par; USDX lost the one property that defined it and never got it back. The CDP machinery still runs, but what it produces is no longer a dollar."
       ]
     },
