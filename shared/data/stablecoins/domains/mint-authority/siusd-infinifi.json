@@ -4,8 +4,8 @@
     "mintPath": "wrapped-or-variant-inherited",
     "authorityPosture": "none-resolved-mint",
     "confidence": "verified",
-    "summary": "siUSD is an immutable ERC-4626 staking vault over iUSD. Share creation occurs only against deposited iUSD through ERC4626 deposit/mint, with no privileged arbitrary share-minter or proxy upgrade on the token itself. Core FINANCE_MANAGER (YieldSharing proxy) can deposit rewards, toggle the entry/exit gate, and slash vault-held iUSD via applyLosses(), while Core GOVERNOR (7-day Timelock proposed by the 4-of-7 admin Safe) can re-point yieldSharing and upgrade YieldSharing. Durable parent iUSD issuance remains inherited from iusd-infinifi.",
-    "headline": "Deposits back immutable siUSD shares; YieldSharing controls slashing and entry gating, while iUSD issuance stays upstream.",
+    "summary": "On Ethereum, siUSD is an immutable ERC-4626 staking vault over iUSD. Share creation there occurs only against deposited iUSD through ERC4626 deposit/mint, with no privileged arbitrary share-minter or proxy upgrade on the token itself. The Base and Monad tokens are proxies that the 4-of-7 infiniFi Safe can upgrade with no timelock, which Bridge Risk records. Core FINANCE_MANAGER (YieldSharing proxy) can deposit rewards, toggle the entry/exit gate, and slash vault-held iUSD via applyLosses(), while Core GOVERNOR (7-day Timelock proposed by the 4-of-7 admin Safe) can re-point yieldSharing and upgrade YieldSharing. Durable parent iUSD issuance remains inherited from iusd-infinifi.",
+    "headline": "On Ethereum, deposits back immutable siUSD shares; YieldSharing controls slashing and entry gating, while iUSD issuance stays upstream.",
     "inheritedFrom": "iusd-infinifi",
     "economicCapSemantics": "bounded",
     "capSemanticsReview": {
