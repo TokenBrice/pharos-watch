@@ -945,7 +945,7 @@ async function runEvmRpcBatch<Value>(
           continue endpoints;
         }
         if (result.status === "parse-error") throw result.error;
-        answers.push(...(Array.isArray(result.body) ? result.body : [result.body]));
+        answers.push(...(Array.isArray(result.body) ? result.body as unknown[] : [result.body]));
         if (result.status === "http-error" || result.status === "invalid-envelope" || result.invalidRows > 0) continue endpoints;
         for (const [id, row] of result.rows) byId.set(id, row);
       }
