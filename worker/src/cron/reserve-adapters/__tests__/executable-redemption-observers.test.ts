@@ -48,6 +48,7 @@ const forestOldPins = [
   readGzipJsonFixture<Fixture>(new URL("./fixtures/forest-road-observer-pinned.json.gz", import.meta.url)),
 ];
 const apyusd = readGzipJsonFixture<Fixture>(new URL("./fixtures/apyusd-observer-pinned.json.gz", import.meta.url));
+const maiPsm = readGzipJsonFixture<Fixture>(new URL("./fixtures/mai-psm-observer-pinned.json.gz", import.meta.url));
 
 function encodedResult<const A extends Abi, F extends NonNullable<EncodeFunctionResultParameters<A>["functionName"]>>(abi: A, functionName: F, result: EncodeFunctionResultParameters<A, F>["result"]) {
   return encodeFunctionResult<A, F>({ abi, functionName, result } as EncodeFunctionResultParameters<A, F>);
@@ -729,6 +730,7 @@ const {
   "monetrix-funded-queue": MONETRIX_FUNDED_QUEUE_OBSERVER,
   "saturn-v2-queue": SATURN_V2_QUEUE_OBSERVER,
   "apyusd-unlock-receipt": APYUSD_UNLOCK_RECEIPT_OBSERVER,
+  "mai-base-psm-queue": MAI_PSM_OBSERVER,
 } = EXECUTABLE_REDEMPTION_OBSERVERS;
 
 interface Fixture {
@@ -791,6 +793,7 @@ function observe(descriptor: ExecutableRedemptionObserverDescriptor, fixture: Fi
 const CASES = [
   { descriptor: FOREST_ROAD_USDFR_OBSERVER, fixture: forest }, { descriptor: MONETRIX_FUNDED_QUEUE_OBSERVER, fixture: monetrix },
   { descriptor: SATURN_V2_QUEUE_OBSERVER, fixture: saturn }, { descriptor: APYUSD_UNLOCK_RECEIPT_OBSERVER, fixture: apyusd },
+  { descriptor: MAI_PSM_OBSERVER, fixture: maiPsm },
 ];
 for (const { descriptor, fixture } of CASES) {
   describe(descriptor.coinId, () => {
@@ -958,6 +961,30 @@ describe("Monetrix pooled escrow", () => {
   });
   it("rejects decimals, obligation inconsistency and invalid config cooldown", async () => {
     for (const state of [{ "usdc-decimals": words(18) }, { "usdm-decimals": words(18) }, { "vault-shortfall": words(0) }, { cooldown: words(0) }]) await expect(observe(MONETRIX_FUNDED_QUEUE_OBSERVER, monetrix, { state })).rejects.toThrow();
+  });
+});
+describe("MAI Base PSM queue", () => {
+  it("counts only USDC left after queued requests, claimable after three days", async () => {
+    const r = await observe(MAI_PSM_OBSERVER, maiPsm);
+    expect(r).toMatchObject({ capacityRaw: 278_367_684_470n, capacityState: "measured", routeStatus: "open", feeBps: 30, allInFeeBps: 31, settlementDelaySec: 259_200 });
+    const entry = await buildRedemptionBackstopEntry(mockD1Strict([]), "mai-qidao", getRedemptionBackstopConfig("mai-qidao")!, 11_800_000, null, maiPsm.block.timestamp + 30, {
+      executableRedemptionObservation: r,
+      executableObserverValuation: { outputAssetKey: "usdc-circle", priceUsd: 1, observedAt: maiPsm.block.timestamp },
+    });
+    expect(entry.capacityProfile?.eventualUsd).toBeCloseTo(278_367.68447, 5);
+    expect(entry.capacityProfile?.immediateUsd ?? null).toBeNull();
+  });
+  it("drops a PSM that pauses requests or claims, or shuts down before a new request matures", async () => {
+    const now = maiPsm.block.timestamp;
+    for (const state of [{ "0-request-paused": words(1) }, { "0-claim-paused": words(1) }, { "0-stopped": words(1), "0-upgrade": words(now + 86_400) }]) {
+      expect((await observe(MAI_PSM_OBSERVER, maiPsm, { state }))?.capacityRaw).toBe(278_367_684_470n - 89_199_229_633n);
+    }
+    const paused = { "0-claim-paused": words(1), "1-claim-paused": words(1), "2-claim-paused": words(1) };
+    expect(await observe(MAI_PSM_OBSERVER, maiPsm, { state: paused })).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused", feeBps: null });
+  });
+  it("caps capacity at what the yield vault can pay and rejects a changed vault or payout token", async () => {
+    expect((await observe(MAI_PSM_OBSERVER, maiPsm, { state: { "1-redeemable": words(131_704_832_527n) } }))?.capacityRaw).toBe(278_367_684_470n - 93_166_241_286n + 1n);
+    for (const label of ["0-gem", "2-usdc"]) await expect(observe(MAI_PSM_OBSERVER, maiPsm, { state: { [label]: words(1) } })).rejects.toThrow("identity drift");
   });
 });
 describe("Saturn V2 queue", () => {

@@ -16,6 +16,7 @@ import { EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/redem
 import { observeForestRoadUsdfr } from "./forest-road-usdfr-observer";
 import { observeMonetrixFundedQueue } from "./monetrix-funded-queue-observer";
 import { observeSaturnV2Queue } from "./saturn-v2-queue-observer";
+import { observeMaiPsmQueue } from "./mai-psm-queue-observer";
 import { observeApyusdUnlockReceipt } from "./apyusd-unlock-receipt-observer";
 import {
   fail,
@@ -72,6 +73,7 @@ export const EXECUTABLE_REDEMPTION_OBSERVERS = {
   "apyusd-unlock-receipt": defineObserver("apyusd-unlock-receipt", observeApyusdUnlockReceipt),
   "monetrix-funded-queue": defineObserver("monetrix-funded-queue", observeMonetrixFundedQueue),
   "saturn-v2-queue": defineObserver("saturn-v2-queue", observeSaturnV2Queue),
+  "mai-base-psm-queue": defineObserver("mai-base-psm-queue", observeMaiPsmQueue),
 } satisfies Record<ExecutableRedemptionObserverId, ExecutableRedemptionObserverDescriptor>;
 
 export function getExecutableRedemptionObserver(id: ExecutableRedemptionObserverId): ExecutableRedemptionObserverDescriptor | null {

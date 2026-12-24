@@ -118,8 +118,8 @@ describe("getRedemptionBackstopConfig", () => {
     },
   );
 
-  it.each(["frax-frax", "mai-qidao"])("keeps the explicitly unmodeled %s route absent", (id) => {
-    expect(getRedemptionBackstopConfig(id)).toBeNull();
+  it("keeps the explicitly unmodeled frax-frax route absent", () => {
+    expect(getRedemptionBackstopConfig("frax-frax")).toBeNull();
   });
 
   it("declares River satUSD's complete 11-chain on-chain collateral output set", () => {

@@ -195,22 +195,6 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     evidenceUrls: ["https://leverup.gitbook.io/docs/liquidity-layer/lvusd-stablecoin"],
     allowedRouteFamilyIfProven: "stablecoin-redeem",
   }),
-  reviewedOn("2026-10-07", {
-    id: "mai-qidao",
-    disposition: "defer",
-    reasonCode: "capacity-unpublished",
-    blocker:
-      "QiDao's PSM documentation is reachable at /docs/peg-stability-module and explicitly describes permissionless MAI redemption after a three-day public withdrawal queue. It names USDC and DAI strategies but gives no numeric redemption fee or live executable PSM capacity.",
-    rationale:
-      "Recovered three-day PSM queue docs name USDC/DAI strategies but do not close the active deployment census, withdrawal fee, withdrawable liquidity or pending liabilities. The legacy 15-chain list and current two-chain text also need reconciliation; deposited assets or CDP repayment fees cannot substitute for current payout capacity.",
-    evidenceNeeded:
-      "Exact active PSM deployments and complete payout identities, current queue and fee parameters, pause state, and same-run executable withdrawal capacity.",
-    evidenceUrls: [
-      "https://docs.mai.finance/docs/peg-stability-module",
-      "https://docs.mai.finance/docs/fees",
-    ],
-    allowedRouteFamilyIfProven: "queue-redeem",
-  }),
   reviewed({
     id: "money-defi-money",
     disposition: "defer",
