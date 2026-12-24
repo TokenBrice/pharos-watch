@@ -595,6 +595,23 @@ describe("measured execution join activation", () => {
     expect(retainedRoutes(measuredTarget, evidence, 11_861).size).toBe(0);
   });
 
+  it("keeps the route of a pool the hourly rotation did not read, but not of a pool it read and refused", () => {
+    const { measuredTarget, profile } = makeV3LkgRoute([[1_000, 999], [100_000, 99_900]]);
+    const routes = (resolution: "latest" | "last-known-good", deferred: boolean, nowSec = 2_000, tvlUsd = measuredTarget.retainedTvlUsd) =>
+      retainedRoutes(measuredTarget, latestEvidence(measuredTarget.targetId, 2_000, makeJoinQuote(measuredTarget, profile, {
+        resolution, latestFailureReason: resolution === "latest" ? null : "quote-missing",
+        observationHistory: makeObservationHistory(profile),
+      })), nowSec, [makeJoinPool(measuredTarget, { tvlUsd, extra: {
+        executionCapabilityGate: { family: "measured-execution", reason: "target-unresolved" },
+        ...(deferred ? { measuredExecutionTargetDeferred: true } : {}),
+      } })]).size;
+
+    expect([routes("latest", true), routes("last-known-good", true), routes("last-known-good", true, 11_860)]).toEqual([1, 1, 1]);
+    expect([routes("latest", false), routes("last-known-good", false)]).toEqual([0, 0]);
+    // The quote keeps its three-hour budget and must still match the pool's current TVL.
+    expect([routes("last-known-good", true, 11_861), routes("latest", true, 2_000, measuredTarget.retainedTvlUsd / 2)]).toEqual([0, 0]);
+  });
+
   it("rejects a last-known-good profile once its original quote clock is stale", () => {
     const { measuredTarget, profile } = makeV3LkgRoute([[1_000, 970]]);
     const pool = makeJoinPool(measuredTarget);

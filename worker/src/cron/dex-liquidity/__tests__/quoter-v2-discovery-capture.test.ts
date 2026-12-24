@@ -125,6 +125,21 @@ describe("retained discovered rows enter actual target production", () => {
       attempted: 127, enriched: 0, dropReasons: { "enrichment-cap": 2, "source-failure": 127 },
     });
     expect([...ethereum, bsc].every((pool) => pool.extra?.measuredExecutionTarget === undefined)).toBe(true);
+    expect([...ethereum, bsc].every((pool) => pool.extra?.measuredExecutionTargetDeferred)).toBe(true);
+  });
+  it("does not defer pools of a group too large to come round while a quote lasts", async () => {
+    rpc.fetchEvmBlockNumber.mockResolvedValue(null);
+    const ethereum = Array.from({ length: 257 }, (_, index) => row("uniswap-v3", "ethereum", "cg-concentrated", `ethereum:${addr(index + 1)}`));
+    const bsc = row("pancakeswap", "bsc", "cg-concentrated");
+    await enrich([...ethereum, bsc]);
+    expect(ethereum.some((pool) => pool.extra?.measuredExecutionTargetDeferred)).toBe(false);
+    expect(bsc.extra?.measuredExecutionTargetDeferred).toBe(true);
+  });
+  it("does not call a pool deferred once the factory has refused it", async () => {
+    answers("pancakeswap-v3-quoter-v2", "bsc", 100, addr(9));
+    const pool = row("pancakeswap", "bsc", "cg-cl-1bp");
+    expect((await enrich([pool])).telemetry[0]?.dropReasons).toEqual({ "descriptor-builder-unresolved": 1 });
+    expect(pool.extra?.measuredExecutionTargetDeferred).toBeUndefined();
   });
   it("clips capture to the original event deadline after a readiness wait", async () => {
     const nowMs = Date.now();
