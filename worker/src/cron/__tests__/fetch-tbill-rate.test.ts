@@ -1653,7 +1653,7 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
   ])("compares a FRED print nearing its bound with a %s print", async (_, xml, source, recordDate) => {
     mockFeeds({
       "id=DGS3MO": new Response(`DATE,DGS3MO\n${NEAR_BOUND_DATE},3.70\n`, { status: 200 }),
-      [TREASURY_HOST]: xml && new Response(xml, { status: 200 }),
+      [TREASURY_HOST]: xml === null ? null : new Response(xml, { status: 200 }),
     });
     await runDaily();
     expectRate("USD", { source, recordDate, isFallback: false });
