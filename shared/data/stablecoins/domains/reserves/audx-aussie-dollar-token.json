@@ -18,22 +18,26 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-19",
-    "reviewer": "GLM evidence renewal 2026-11-19 (audx October admission, #2143)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Aura Partners AUDX Independent Limited Assurance Report - October 2026",
-        "url": "https://www.audxtoken.com/_files/ugd/539754_a37924845b55425fa08a4f96fdc23f20.pdf"
+        "label": "Aura Partners AUDX Independent Limited Assurance Report - November 2026",
+        "url": "https://www.audxtoken.com/_files/ugd/539754_7003e13cc2e74fadaab233f837d87e65.pdf"
       },
       {
         "label": "AUDX reserve transparency archive",
         "url": "https://www.audxtoken.com/transparency"
+      },
+      {
+        "label": "Conflux eSpace burn of 1,994.758 AUDX at block 161932120 (2026-12-01 01:51:49 UTC)",
+        "url": "https://evm.confluxscan.org/tx/0x23561b931d5d315d90aa35f64f0158d66c30c7a1c44f0127682156c37f2846c3"
       }
     ],
-    "rationale": "The October 31, 2026 AUDX Reserve Verification Report records AUD 4,126,262.55 in designated TAU accounts against AUD 4,103,073.50 of AUDX in circulation across eight named chains. Aura Partners' independent limited-assurance report, dated November 12, 2026 and performed under ASAE 3000 and ASAE 3100, obtained independent confirmation of reserve balances directly from the relevant financial institutions, inspected blockchain ledger data, and reconciled reserves to issued supply. Its conclusion found no matter indicating that supply was under-backed; it expressly disclaims an audit opinion. Management states that all reserves are held in segregated, unencumbered accounts. The report identifies the full reserve as designated bank-account balances but does not name financial institutions or disclose account-level allocation. The report's signing date is not treated as its publication date.",
-    "compositionBasis": "Aura Partners independent limited assurance under ASAE 3000/3100 of the AUDX Reserve Verification Report as of October 31, 2026",
-    "compositionAsOf": "2026-10-31",
+    "rationale": "The AUDX Reserve Verification Report for November 30, 2026, 11:59 PM Sydney time records AUD 3,476,490.50 in designated TAU accounts against 3,476,188.24 AUDX in circulation on eight chains. Aura Partners' limited-assurance report, dated December 8, 2026 and performed under ASAE 3000 and ASAE 3100, found nothing indicating that supply was under-backed; it is not an audit opinion. Management states that all reserves are held in segregated, unencumbered accounts. The report lists 5.24 AUDX on Conflux, but the Conflux eSpace contract still showed 2,000 AUDX at that time: 1,994.76 AUDX were burned only on December 1 at 01:51:49 UTC. Counting those tokens, supply was 3,478,183.00, about AUD 1,692.50 (0.05%) more than the reported reserves. The report does not name the banks or the split between accounts.",
+    "compositionBasis": "Aura Partners independent limited assurance under ASAE 3000/3100 of the AUDX Reserve Verification Report as of November 30, 2026",
+    "compositionAsOf": "2026-11-30",
     "scope": "full-composition",
     "knownUnknownExposure": "The report establishes that the full reserve is held in designated bank accounts, but does not name the financial institutions or disclose provider shares and deposit terms.",
     "knownUnknownExposurePct": 0,

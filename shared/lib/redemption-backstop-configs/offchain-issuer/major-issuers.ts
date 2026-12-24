@@ -179,14 +179,14 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     routeStatus: "open",
     costModel: fixedFee(
       0,
-      "Glo Dollar's offramp guide lists Brale Business Account 1:1 USDGLO redemption by US wire or ACH as free, and Brale pricing charges 0 bps on standard money movement. This is the issuer fee for eligible US Brale Business Account holders only; Brale's per-transfer rail charges (published at $0.25 per ACH and $20 per wire), network gas, and third-party costs are not included",
+      "Glo Dollar's offramp guide lists Brale Business Account 1:1 USDGLO redemption by US wire or ACH as free, which is the issuer fee for eligible US Brale Business Account holders only. Brale's per-transfer rail charges (published at $0.50 per standard ACH, $1 per same-day ACH, $2 per FedNow payment and $20 per wire), network gas, and third-party costs are not included",
     ),
     docs: [
       sourceRefRouteCapacity("Glo Dollar contracts and reserves", "https://www.glodollar.org/articles/smart-contract-addresses"),
       sourceRef("Brale USDGLO", "https://brale.xyz/stablecoins/USDGLO", ["capacity"]),
       sourceRef("Brale Business User Agreement on redemption delays", "https://brale.xyz/legal/business-user-agreement", ["settlement"]),
-      sourceRef("Brale pricing (reviewed 2026-10-03)", "https://brale.xyz/pricing", ["fees"]),
-      sourceRef("Glo Dollar offramp guide (reviewed 2026-10-03)", "https://www.glodollar.org/articles/offramping-glo-dollars", [
+      sourceRef("Brale pricing (reviewed 2026-12-24)", "https://brale.xyz/pricing", ["fees"]),
+      sourceRef("Glo Dollar offramp guide (reviewed 2026-12-24)", "https://www.glodollar.org/articles/offramping-glo-dollars", [
         "route",
         "fees",
         "access",
@@ -222,14 +222,15 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     ...documentedBoundSupplyFull(REVIEWED_WRAPPER_WAVE_AT),
     settlementModel: "days",
     routeStatus: "open",
-    costModel: undisclosedReviewedFee(
-      "Forte documents 1:1 AUDF issuance and redemption for eligible users, but the reviewed public materials do not publish a standalone numeric redemption fee schedule",
+    costModel: fixedFee(
+      0,
+      "Forte's product disclosure statement of June 30, 2026 says no mark-up or conversion fee is charged on AUDF issue or redemption at 1 AUDF = 1 AUD. Bank, payment and network fees are borne by the holder, and Forte may introduce fees by notice on its website",
     ),
     docs: [
       sourceRef("Forte home", "https://www.forteaud.com/", ["route"]),
       sourceRef("Forte reserve reports", "https://www.forteaud.com/new-page", ["capacity"]),
-      sourceRefRouteCapacityFees("Forte PDS", "https://www.forteaud.com/s/AUDF_PDS.pdf"),
-      sourceRef("Forte terms", "https://www.forteaud.com/s/ForteAUDTermsofUseJanuary2026.pdf", [
+      sourceRefRouteCapacityFees("Forte PDS of June 30, 2026 (reviewed 2026-12-24)", "https://www.forteaud.com/api/documents/view/product-disclosure-statement"),
+      sourceRef("Forte terms (reviewed 2026-12-24)", "https://www.forteaud.com/api/documents/view/terms-of-use", [
         "route",
         "access",
         "fees",

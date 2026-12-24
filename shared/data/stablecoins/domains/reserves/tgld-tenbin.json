@@ -2,11 +2,16 @@
   "id": "tgld-tenbin",
   "reserves": [
     {
-      "name": "USDC collateral (on-chain manager + Ripple Prime prime-brokerage custody; CME gold-futures margin)",
-      "pct": 100,
+      "name": "USDC lent through Tenbin's tGLD vault (Morpho V2)",
+      "pct": 80.687,
       "risk": "medium",
       "coinId": "usdc-circle",
       "depType": "collateral"
+    },
+    {
+      "name": "Off-chain balance at Hidden Road Partners / Ripple Prime (CME gold-futures margin account; asset mix undisclosed)",
+      "pct": 19.313,
+      "risk": "high"
     }
   ]
 }

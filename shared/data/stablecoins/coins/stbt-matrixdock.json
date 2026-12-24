@@ -105,12 +105,16 @@
     {
       "type": "info",
       "title": "Unsecured debt and restricted redemption",
-      "message": "STBT represents an unsecured claim on issuer Matrixdock restricted to qualified institutional investors, with primary T+0 (up to $1M) or T+2 redemption under April 28, 2026 terms.",
-      "asOf": "2026-11-26",
+      "message": "STBT is an unsecured debt claim on Prometheus, the Matrixdock issuer. It is restricted to investors who meet the accreditation rules of their jurisdiction, including individuals, and hold an approved account, with primary T+0 (up to $1M) or T+2 redemption under the April 28, 2026 update.",
+      "asOf": "2026-12-24",
       "sources": [
         {
           "label": "Matrixdock: STBT overview",
           "url": "https://www.matrixdock.com/stbt"
+        },
+        {
+          "label": "STBT Token Terms and Conditions (section 2.1)",
+          "url": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FzHip8cJaP5aud3KfdVud%2FSTBT%20Token%C2%A0Terms%20and%20Conditions.pdf?alt=media&token=79d5fd49-deae-41b4-a809-9e1afaa02f32"
         }
       ]
     }

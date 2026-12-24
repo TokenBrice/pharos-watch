@@ -3,14 +3,14 @@
   "name": "Brazilian Digital",
   "symbol": "BRZ",
   "brand": "Transfero",
-  "oneLiner": "BRZ is Transfero's centralized Brazilian real stablecoin, redeemable 1:1 by KYC'd users against BRL cash held at a regulated Brazilian institution.",
+  "oneLiner": "BRZ is Transfero's Brazilian real stablecoin, redeemable 1:1 by onboarded holders. Its terms limit the reserve to BRL cash and Brazilian federal securities.",
   "flags": {
     "backing": "rwa-backed",
     "pegCurrency": "BRL",
     "governance": "centralized"
   },
-  "collateral": "Brazilian real (BRL) cash reserves held at a financial institution authorized by the Central Bank of Brazil",
-  "pegMechanism": "1:1 mint and redemption for BRL through Transfero's reserve-manager and teller process; KYC verification is required. The historically reviewed Brazil redemption fee is 1%. The current linked whitepaper describes token burning and a reserve-manager payment order but does not state a maximum end-to-end fiat payout time.",
+  "collateral": "Brazilian reais in a segregated account at Transfero Instituição de Pagamento Ltda., a payment institution authorized by the Central Bank of Brazil and under common control with the issuer, or at other institutions the issuer designates, and Brazilian federal public securities held in the issuer's name. No current split between them is published.",
+  "pegMechanism": "1:1 issuance and redemption in BRL for onboarded holders, through an Authorized Distributor or directly with the issuer where the law permits. In Brazil only Authorized Distributors issue and redeem. Under the Holder Terms effective December 15, 2026, the issuer charges no redemption fee and Transfero's own distributor charges none; other distributors may charge fees they disclose. The terms set no deadline for the BRL payout.",
   "mechanismArchetype": "fiat-cash",
   "llamaId": "249",
   "detailProvider": "coingecko",

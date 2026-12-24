@@ -158,7 +158,7 @@ function buildPegIntro({
   topCoins: readonly StablecoinClientMeta[];
 }): string {
   const baseIntro = peg === "MYR"
-    ? "Malaysian ringgit stablecoins target one MYR per token. MYRC’s August 2026 reserve examination recorded ringgit bank deposits and units in the Halogen Shariah MYR Liquid Fund."
+    ? "Malaysian ringgit stablecoins target one MYR per token. MYRC’s October 2026 reserve examination recorded ringgit bank deposits and units in the Halogen Shariah MYR Liquid Fund and the Kenanga Islamic Money Market Fund."
     : PEG_INTRO[peg] ?? `Tracked stablecoins pegged to ${PEG_LABELS[peg]}.`;
   const marketContext = PEG_MARKET_CONTEXT[peg];
   const coinText = topCoins.length > 0 ? ` The cohort includes ${formatCoinList(topCoins)}.` : "";

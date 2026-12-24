@@ -528,16 +528,18 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     outputAssetType: "nav",
     holderEligibility: "whitelisted-primary",
     settlementModel: "days",
-    costModel: undisclosedReviewedFee(
-      "Anemoy materials describe subscriptions and redemptions in stablecoins; public materials reviewed do not publish one fixed JAAA redemption fee",
+    costModel: fixedFee(
+      0,
+      "Anemoy's JAAA pool disclosure states no entry or exit fees. Redemptions paid in USDT can carry a variable USDT/USDC conversion fee, passed through to the investor",
     ),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "settlement", "cost"],
+      missingScoringFields: ["capacity", "settlement"],
       rationale:
-        "Anemoy's JAAA page and the dated 2025-06-05 launch announcement describe daily access and institutional liquidity, but the 2026-09-04 re-open found no dated governing terms establishing the scored notional's executable capacity, maximum settlement SLA, gates, or holder-paid charges.",
-      reviewedAt: "2026-09-04",
+        "Anemoy's JAAA pool disclosure, referenced onchain by the Centrifuge hub registry, states no entry or exit fees and settlement on the same day for requests by 10:00 ET or the next day for requests by 15:00 ET. It is undated, states no committed capacity, and sets no maximum settlement time or suspension terms.",
+      reviewedAt: "2026-12-22",
       docs: [
+        sourceRef("Anemoy JAAA pool disclosure (reviewed 2026-12-22)", "https://ipfs.centrifuge.io/ipfs/bafkreiauaazfd67dsxvihul4vrckaymurmxpetfaz2o77l2nnsbgv7tkry", ["fees", "access", "settlement"]),
         sourceRef("Anemoy JAAA fund", "https://www.anemoy.io/funds/jaaa", ["route", "access", "settlement"]),
         sourceRef(
           "Anemoy JAAA launch (published 2025-06-05)",
@@ -555,7 +557,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
       ]),
     ],
     notes: [
-      "Approved non-US professional investors redeem through Anemoy and Centrifuge at fund NAV.",
+      "Approved non-US professional investors redeem daily through Anemoy and Centrifuge at fund NAV. The pool disclosure states same-day settlement for requests by 10:00 ET and next-day settlement for requests by 15:00 ET.",
     ],
   },
   ...SPIKO_FUND_CONFIGS,

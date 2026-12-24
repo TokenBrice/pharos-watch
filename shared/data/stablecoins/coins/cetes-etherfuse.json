@@ -24,17 +24,17 @@
     "provider": "BHR México",
     "attestorJurisdiction": "Mexico",
     "latestReport": {
-      "periodEnd": "2026-11-25",
-      "publishedAt": "2026-11-25",
+      "periodEnd": "2026-12-22",
+      "publishedAt": "2026-12-22",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Pharos PR-1B reserve verification",
+      "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "BHR México reasonable-assurance report - November 25, 2026",
-          "url": "https://api.etherfuse.com/statement/attestation/9fa9cef5-3077-435d-9bcf-9f3990256ab3.pdf"
+          "label": "BHR México reasonable-assurance report - December 22, 2026",
+          "url": "https://api.etherfuse.com/statement/attestation/f31235a0-1d2e-4a2c-8f57-0b3773ee59b6.pdf"
         },
         {
           "label": "Etherfuse attestation history",

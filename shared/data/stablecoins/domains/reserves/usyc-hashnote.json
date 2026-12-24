@@ -3,11 +3,11 @@
   "reserves": [
     {
       "sourceKey": "chainlink-nav:token:0x136471a34f6ef19fe571effc1ca711fdb8e49f2b",
-      "name": "U.S. Treasury Bills and reverse repos",
+      "name": "U.S. Treasury Bills of up to six months",
       "pct": 100,
       "risk": "very-low",
       "assetClass": "other",
-      "issuerOrObligor": "United States Treasury and institutional reverse-repo counterparties",
+      "issuerOrObligor": "United States Treasury; any remaining reverse-repo counterparties are undisclosed",
       "riskFactors": [
         "counterparty",
         "duration",
@@ -18,16 +18,20 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-07-14",
-    "reviewer": "OpenAI Codex backing review",
-    "confidence": "verified",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
+    "confidence": "probable",
     "sources": [
       {
-        "label": "Circle USYC product disclosure",
+        "label": "Circle USYC product page: Treasury bills of up to six months (read 2026-12-24)",
         "url": "https://www.circle.com/usyc"
       },
       {
-        "label": "Circle USYC developer overview",
+        "label": "Circle post of 2026-11-09: fund moved from predominantly overnight reverse repo into longer-duration Treasury bills",
+        "url": "https://x.com/circle/status/2119869752273436891"
+      },
+      {
+        "label": "Circle USYC developer overview, which still describes reverse repo (read 2026-12-24)",
         "url": "https://developers.circle.com/tokenized/usyc/overview"
       },
       {
@@ -39,19 +43,19 @@
         "url": "https://usyc.docs.hashnote.com/overview/subscription-and-redemption"
       }
     ],
-    "rationale": "Current Circle disclosures identify the fund strategy as short-term U.S. Treasury bills and reverse repurchase agreements backed by U.S. government securities, but do not publish a durable current allocation between those categories. The reviewed row therefore preserves the exact aggregate identity emitted by the Chainlink NAV adapter.",
-    "compositionBasis": "Circle USYC fund and developer disclosures",
-    "compositionAsOf": "2026-07-14",
+    "rationale": "Circle announced on November 9, 2026 that the fund moved from predominantly overnight reverse repo into longer-duration U.S. Treasury bills, and its product page states maturities of up to six months. Its developer page still describes reverse repo. No holdings list, maturity breakdown or remaining repo weight is published, so the reviewed row keeps the single aggregate emitted by the Chainlink NAV adapter, with its asset class and liquidity horizon unchanged.",
+    "compositionBasis": "Circle's November 9, 2026 statement on the fund's holdings and its current product page",
+    "compositionAsOf": "2026-11-09",
     "scope": "full-composition",
-    "knownUnknownExposure": "Current Treasury-bill versus reverse-repo weights and repo counterparties remain undisclosed in the reviewed public materials. Circle's 2025 annual report identifies SDYF as an unconsolidated managed fund and states that Circle provides no guarantees or other financial obligations to the funds; it does not establish a sponsor first-loss backstop. The report includes SDYF's December 31, 2025 total assets and income, but is an audit of Circle's consolidated financial statements, not a current independent SDYF reserve-to-USYC-liability reconciliation. Current loss-allocation and recovery mechanics beyond that no-guarantee boundary remain unresolved.",
+    "knownUnknownExposure": "The maturity breakdown of the Treasury bills, any remaining reverse-repo weight and the repo counterparties remain undisclosed in the reviewed public materials. Circle's 2025 annual report identifies SDYF as an unconsolidated managed fund and states that Circle provides no guarantees or other financial obligations to the funds; it does not establish a sponsor first-loss backstop. The report includes SDYF's December 31, 2025 total assets and income, but is an audit of Circle's consolidated financial statements, not a current independent SDYF reserve-to-USYC-liability reconciliation. Current loss-allocation and recovery mechanics beyond that no-guarantee boundary remain unresolved.",
     "knownUnknownExposurePct": 100,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "U.S. Treasury Bills and reverse repos",
+        "reserveName": "U.S. Treasury Bills of up to six months",
         "pct": 100,
         "disposition": "basket-needs-split",
-        "rationale": "The public fund description identifies both categories but does not provide current category weights."
+        "rationale": "Circle describes a Treasury-bill portfolio but publishes no holdings, maturities or remaining reverse-repo weight."
       }
     ]
   },

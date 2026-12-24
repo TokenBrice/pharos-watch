@@ -19,7 +19,7 @@ import { reserveDegradedWarning } from "./warnings";
 const ADAPTER_KEY = "brla-independent-assurance";
 
 /**
- * Reviewed 2026-11-20: pinned Notion block identity for the October 31, 2026 UHY
+ * Reviewed 2026-12-24: pinned Notion block identity for the November 30, 2026 UHY
  * reasonable-assurance report on the official BRLA transparency page. The
  * runtime re-resolves the signed download URL through loadPageChunk /
  * getSignedFileUrls and fails closed on any page-block drift; the bytes are
@@ -43,11 +43,11 @@ export const BRLA_NOTION_PIN = {
   ],
   yearBlockId: "3047f28f-0ae4-80b4-90cd-dd40ecf60481",
   yearTitle: "2026",
-  reportBlockId: "41a7f28f-0ae4-80a0-a0ae-ecf0f8b6ab4b",
-  attachmentTitle: "Avenia - Transparency Report - 20261031 (Audit Attestation).pdf",
+  reportBlockId: "43e7f28f-0ae4-81de-bd97-db568807e754",
+  attachmentTitle: "Avenia - Transparency Report - 20261130 (Audit Attestation).pdf",
   attachmentSource:
-    "attachment:3fb1ac9a-e7fc-4996-82f3-ccdb66bd93c6:Avenia_-_Transparency_Report_-_20261031_(Audit_Attestation).pdf",
-  attachmentId: "3fb1ac9a-e7fc-4996-82f3-ccdb66bd93c6",
+    "attachment:5f03eeae-db0f-459d-9ba4-1a871d77a170:Avenia_-_Transparency_Report_-_20261130_(Audit_Attestation).pdf",
+  attachmentId: "5f03eeae-db0f-459d-9ba4-1a871d77a170",
 } as const;
 
 const BRLA_REPORT_FILE_PATTERN = /^Avenia - Transparency Report - (\d{8}) \(Audit Attestation\)\.pdf$/;

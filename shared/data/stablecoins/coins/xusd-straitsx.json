@@ -23,19 +23,20 @@
     "attestorJurisdiction": "Singapore",
     "attestorLicense": "ACRA-registered public accountants",
     "latestReport": {
-      "periodEnd": "2026-09-30",
-      "publishedAt": "2026-10-21",
+      "periodEnd": "2026-10-31",
+      "publishedAt": "2026-11-26",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Pharos reserve research 2026-10-24 (September examination, composition and all circulation rows verified)",
+      "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "KK Yap & Associates XUSD SCS Reserve Account Report, 30 September 2026",
-          "url": "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6ad97333a5d664d8e3a09df9_XUSD%20SCS%20Reserve%20Account%20Report%20(30%20Sep%202026).pdf"
+          "label": "KK Yap & Associates XUSD SCS Reserve Account Report, 31 October 2026",
+          "url": "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6b0d212df054333d8976760a_XUSD%20SCS%20Reserve%20Account%20Report%20(31%20Oct%202026).pdf"
         }
-      ]
+      ],
+      "publishedAtBasis": "signed-date-standin"
     }
   },
   "links": [

@@ -4,26 +4,26 @@
       "_order": 32,
       "assetId": "rlusd-ripple",
       "archetype": "fiat-cash",
-      "reviewedAt": "2026-07-20",
+      "reviewedAt": "2026-12-24T11:23:16Z",
       "sources": [
         {
-          "label": "Ripple Stablecoin Terms (reserve segregation and denial of holder property interests)",
+          "label": "RLUSD User Terms, last updated November 16 2026 (segregated reserve, collateral trustee for all holders, limits on holder rights; read December 24 2026)",
           "url": "https://ripple.com/legal/stablecoin/"
         },
         {
-          "label": "Deloitte RLUSD examination report for May 2026 (segregated reserve reconciliation)",
-          "url": "https://cdn.sanity.io/files/ior4a5y3/production/00bb3899f244c392ab77e55e65dee33cf271dfce.pdf/RLUSD_Attestation_Report_-_May_2026_Final.pdf"
+          "label": "Deloitte RLUSD reserve examination for October 30 2026, signed November 23 2026 (reserve segregated from the issuer's own assets)",
+          "url": "https://cdn.sanity.io/files/ior4a5y3/production/cde668014d46ea16250f8eda81d4785b87f31105.pdf/RLUSD_Attestation_Report_-_October_2026%20Final.pdf"
         },
         {
-          "label": "Ripple press release: Ripple Selects BNY to Custody Ripple USD Reserves (2025-07-09)",
+          "label": "Ripple press release of July 9 2025: BNY is primary custodian of the RLUSD reserve (read December 24 2026)",
           "url": "https://ripple.com/ripple-press/ripple-selects-bny-to-custody-ripple-usd-reserves/"
         }
       ],
-      "notes": "Carried forward from the 2026-07-19 review and re-verified against live sources on 2026-07-20: Ripple's RLUSD User Terms (last updated 2024-10-03) require the reserve to be maintained at no less than 100% of outstanding RLUSD in accounts segregated from SCTC's other assets at depository institutions and securities custodians, but expressly state that RLUSD conveys no direct or indirect property interest in or right to withdraw reserve assets, that no trust or fiduciary services are provided to users, and that the holder redemption right is conditioned on becoming a Ripple Customer; the governing terms therefore contradict the direct reserve-asset claim required for a higher tier, so claim and segregation stays weak. Custody continuity stays limited: Ripple's July 9, 2025 press release names The Bank of New York Mellon as the primary reserve custodian, the terms covenant segregated accounts, and Deloitte's May 2026 examination confirms the reserve is segregated from SCTC's proprietary assets and held in custody with U.S. state or federally chartered depository institutions and custodians approved in advance in writing by the DFS. NOT established: the remaining depository institutions and custodians are not publicly identified, and custody allocation shares, substitute-custodian or failure-recovery arrangements, and reserve-wide non-rehypothecation protections remain undisclosed.",
+      "notes": "Read again on December 24 2026, because the July review cited terms of October 2024. The terms of November 16 2026 change the holder's position. Section 2.1(c) says Ripple National Trust Bank, an affiliate of the issuer, holds a security interest in the reserve as collateral trustee for the benefit of all RLUSD holders, and may take possession of the reserve after certain uncured issuer defaults to satisfy holders ahead of the issuer's other creditors. Section 2.1(b) keeps the reserve in accounts segregated from the issuer's other assets, and Deloitte's examination for October 30 2026 confirms that segregation. Claim and segregation therefore moves from weak to limited. It is not rated adequate for four reasons: the trust agreement and the filing of the security interest are not published; the trustee is an affiliate; Deloitte's report predates the new terms and does not mention the security interest; and the same terms still say that RLUSD conveys no right to withdraw reserve assets (2.1(d)) and that Ripple provides no trust or fiduciary services to users (12.3). Redemption with the issuer still requires becoming a customer. Custody continuity stays limited: BNY is named as primary custodian, while the other institutions, their shares, any replacement plan and a ban on reuse of the assets are not published.",
       "metrics": {},
       "components": {
         "claimAndSegregation": {
-          "quality": "weak"
+          "quality": "limited"
         },
         "custodyContinuity": {
           "quality": "limited"

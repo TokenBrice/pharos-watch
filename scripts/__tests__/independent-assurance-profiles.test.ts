@@ -110,20 +110,25 @@ issued and in circulation 278,330,633.31 FDUSD
 ` },
   { profile: brla, heading: "Repurchase Agreements", text: `
 UHY Bendoraytes REASONABLE ASSURANCE REPORT NBC TO 3000 ISAE 3000
-October 31, 2026 at 11:59:59 PM +UTC adequately presented, in all material respects
-November 16, 2026 CAROLINE MEDEIROS VASQUES
-Cash or Equivalent 181,324,465.25
-Stark Bank S.A. (20018183) 951,268.75
-Woovi Instituição de Pagamento Ltda 46,262,566.18
-Banco BTG Pactual S.A. (208) 323,403.89
-Banco Itaú Unibanco S.A. (341) 128,358,011.34
-XP Investimentos (102) 5,429,215.09
-Grand Total 181,324,465.25
-Polygon PoS Chain 18,412,308.29
-Moonbeam Chain 4,294.09
-Celo Chain 152,831,655.82
-Gnosis Chain 2,874,685.81
-Grand Total 174,122,944.01
+November 30, 2026 at 9:00:00 PM BRT (UTC-3) adequately presented, in all material respects
+December 16, 2026 CAROLINE MEDEIROS VASQUES
+Cash or Equivalent 353,147,884.39
+Stark Bank S.A. (20018183) 627,746.13
+Woovi Instituição de Pagamento Ltda 6,583,113.36
+Banco BTG Pactual S.A. (208) 15.77
+Banco Itaú Unibanco S.A. (341) 340,597,450.97
+XP Investimentos (102) 5,339,558.16
+Grand Total 353,147,884.39
+Polygon PoS Chain 18,360,383.69
+Celo Chain 275,724,338.23
+Gnosis Chain 2,961,184.26
+Ethereum Mainnet 32,668.12
+Base Chain 427,353.08
+BNB Smart Chain 87,323.94
+Avalanche C-Chain 0.99
+Tempo Chain 50,100.00
+Arc Chain 100.99
+Grand Total 297,643,453.30
 ` },
 ])("rejects an unreadable sleeve for $profile.product", ({ profile, heading, text }) => {
   const manifest = getIndependentAssuranceManifest(profile.product);

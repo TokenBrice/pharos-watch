@@ -4,46 +4,46 @@
       "_order": 174,
       "assetId": "itry-brix",
       "archetype": "tbill",
-      "reviewedAt": "2026-11-15T23:01:48Z",
+      "reviewedAt": "2026-12-24T11:16:08Z",
       "sources": [
         {
-          "label": "Brix iTRY Token Terms, updated March 25 2026; issuer owns reserves and holding users have no reserve rights (retrieved November 15 2026)",
+          "label": "Brix iTRY Token Terms, updated March 25 2026; issuer owns reserves and holding users have no reserve rights (read December 24 2026)",
           "url": "https://docs.brix.money/resources/terms-and-policies/itry-token-terms.md"
         },
         {
-          "label": "Brix backing documentation: DLF Turkish money-market fund basket, daily administrator NAV, hybrid custody (retrieved November 15 2026)",
+          "label": "Brix backing documentation: regulated Turkish money-market funds, Zodia Custody named as primary custodian (read December 24 2026)",
           "url": "https://docs.brix.money/itry/backing.md"
         },
         {
-          "label": "Brix oracle documentation: Redstone conveys administrator NAV for mint/redeem and reward calculations (retrieved November 15 2026)",
+          "label": "Brix oracle documentation: Redstone conveys the administrator NAV (read December 24 2026)",
           "url": "https://docs.brix.money/technical/oracles.md"
         },
         {
-          "label": "Accountable Brix assets-and-liabilities JSON, source timestamp November 15 2026 22:31:00.165 UTC",
+          "label": "Accountable Brix assets-and-liabilities JSON, source timestamp December 24 2026 11:01:01 UTC, DLF NAV check from statements dated December 24 2026",
           "url": "https://accountable.brix.money:8443/dashboard"
         },
         {
-          "label": "Brix proof-of-reserves disclosure: Accountable read-only custody-location verification (retrieved November 15 2026)",
+          "label": "Brix proof-of-reserves disclosure: Accountable read-only custody-location verification (read December 24 2026)",
           "url": "https://docs.brix.money/itry/proof-of-reserves.md"
         },
         {
-          "label": "Brix mint/redemption documentation: permissioned primary route and potentially delayed larger redemptions (retrieved November 15 2026)",
+          "label": "Brix mint/redemption documentation: larger redemptions may be delayed (read December 24 2026)",
           "url": "https://docs.brix.money/itry/mint-and-redemption.md"
         },
         {
-          "label": "iTRY Ethereum token and issuer verified deployments; pinned total supply and DLF custody accounting at block 26423424",
-          "url": "https://etherscan.io/address/0xb492b4afd9658093694cf9452d5c272e8230f3b0#code"
+          "label": "DLF fund token contract on Ethereum: total supply zero since the November 16 2026 burns",
+          "url": "https://etherscan.io/token/0x861e702e9d0fa68eae8f8735080b6ad1f5878f54"
         },
         {
-          "label": "Ethereum Alchemy RPC, block 26423424 hash 0x6c345ceffeb90c07e2a1a17c1d462474c88927f4814c8108f2d87d0963b2e7ed, November 15 2026 22:33:59 UTC",
-          "url": "https://eth-mainnet.g.alchemy.com/v2/"
-        },
-        {
-          "label": "Current iTRY issuer oracle pointer and administrator replacement powers, pinned Ethereum block 26423424",
+          "label": "Current iTRY issuer contract: DLF unit ledger and oracle pointer",
           "url": "https://etherscan.io/address/0x9a40dce442013e6664c308016206da4ba2a9e824#code"
+        },
+        {
+          "label": "Ethereum finalized block 26699779 hash 0x55a3ea8b5ef1e2ca6db332b82a092adabc97bf4acc4aed29704b683b9e79293b (December 24 2026 10:56:23 UTC), read through PublicNode and Blast",
+          "url": "https://ethereum-rpc.publicnode.com"
         }
       ],
-      "notes": "Evidence re-opened November 15 2026 at 22:47 UTC. Fund claim and seniority is weak: the iTRY Token Terms identify iTRY Limited as issuer, explicitly deny holders rights in the company-owned reserves and restrict primary redemption to onboarded, whitelisted users. iTRY is a fixed-TRY issuer obligation, not a DLF fund share owned directly by holders; the terms provide no protected holder priority. NAV valuation is limited: Brix documents a business-day licensed-administrator NAV and Redstone relay, while Accountable publishes itemized reserve/liability totals, a dated DLF NAV check and current onchain collateral quantities. The named fund administrator, underlying constituent positions and independently verified valuation methodology remain undisclosed. Duration and liquidity remains unavailable: the docs promise a limited fast-redemption buffer but establish no current capacity, complete realization horizon, fund maturity maximum or same-notional completion bound. Loss recovery design is limited solely as an operational reconciliation control: Accountable's November 15 22:31 UTC response reports TRY 105531241.50 of reserves versus TRY 105526365.31 of iTRY liabilities and separately shows wiTRY shares/underlying iTRY value, with DLF NAV timestamp November 13 07:30 UTC. This is source-reported cryptographic/onchain proof, not an independently reviewed financial audit or legal recovery waterfall; cryptographic signatures and whole-book custodial rights have not been independently validated. No fund look-through, maturity, segregation, bankruptcy-remoteness or holder recovery priority is inferred. Onchain reads acquired at 22:53 UTC at Ethereum block 26423424 (hash 0x6c345ceffeb90c07e2a1a17c1d462474c88927f4814c8108f2d87d0963b2e7ed, block time 22:33:59 UTC) corroborate iTRY totalSupply 105526365.307175497186410053, issuer collateralToken 0x861e702e9d0fa68eae8f8735080b6ad1f5878f54 and getCollateralUnderCustody 80527695.886401242458870551 DLF units. The Fast Access Vault getAvailableBalance is zero at that block; this measures only its local available buffer and establishes neither exhaustion nor zero realizable value of the complete custody book. transferState is WHITELIST_ENABLED at the same pin, so permissionless secondary transfer is not asserted. The pinned current issuer oracle pointer differs from the older published NAV-feed address. Redstone is the documented publication arrangement, not a verified identity or signer characterization of the current replacement feed.",
+      "notes": "Evidence read again on December 24 2026, because the November 15 review relied on fund units held on Ethereum. All DLF tokens were burned on November 16 2026 (blocks 26426559 to 26427402) and none were minted since: at block 26699779 the DLF total supply is zero. The issuer contract still records 49,317,540.734605 DLF units in its own ledger, but no token stands behind that number on chain. Fund claim and seniority stays weak: the Token Terms say the company owns the reserves, deny holders any right in them and limit redemption to onboarded users. NAV valuation stays limited: the on-chain oracle price of TRY 1.37276867 equals the NAV Accountable shows for December 24, 07:30 UTC, while the fund administrator, the funds held and the valuation method are not named. Duration and liquidity stays unavailable: no maturity limit, buffer amount or completion time is published. Loss recovery design moves from limited to unavailable. It rested only on a reserve check that could be compared with tokens on chain. Accountable now marks the asset side as taken from statements: TRY 67,701,574.94 at an unnamed regulated investment bank, for a unit count equal to the issuer's own ledger. Only the liability side can be checked on chain: 67,701,575.80 iTRY, against total reported reserves of TRY 67,704,576.50. That surplus of TRY 3,000.70 is not a committed loss buffer, and no recovery waterfall is published. Supply fell from 99.5 million iTRY in the feed's December 21 point to 67.6 million on December 23, and the feed shows no pending redemptions.",
       "metrics": {},
       "components": {
         "fundClaimAndSeniority": {
@@ -58,7 +58,9 @@
           "sourceUrl": "https://docs.brix.money/itry/mint-and-redemption.md"
         },
         "lossRecoveryDesign": {
-          "quality": "limited"
+          "applicability": "unavailable",
+          "rationale": "Brix publishes no loss waterfall, funded buffer or holder recovery priority. The asset side of Accountable's reserve check now comes from statements of an unnamed bank, and no DLF token remains on chain to compare it with, so the reserve check no longer supports a quality rating here.",
+          "sourceUrl": "https://accountable.brix.money:8443/dashboard"
         }
       }
     }
