@@ -567,7 +567,7 @@ Verified redemptions and corrected provider circulating perimeters can use dated
 - **Inventory and identity.** TRYB excludes redeemed tokens awaiting burns. A correction requires reconciled net deployment totals and does not itself mark a new redemption. Archived assets stay outside active collection. Unpriceable or incomplete records stay quarantined without a waiver. See [provider identity and quarantine](./process/supply-snapshot-appendix.md#provider-identity-and-quarantine).
 - **USDv.** Keep the six-decimal Chancery replacement on the separate v2 supplemental lane. Legacy USDv uses `getTokenSupply` on its exact mint, failing closed. Ignore recycled list row 261. Neither generation imports history from `solomon-usdv`. Use forward local history and cache, preserving legacy rows pending reviewed repair.
 
-savUSD's curated aggregate splits Avalanche supply into free float and the listed remote chains. CCIP escrow `0x8fcc42c414e29e8e3dbfa1628cf45e8ed80c999d` and Stellar's `0x465eb8613fd6aab041ad92eef2abe72b2ae7e167` (`dedicatedEscrowByChain`) must each cover their chains. Pool stock no listed chain claims becomes `savUSD unattributed CCIP escrow`; Movement stays in the Avalanche row. Reject unreadable escrows or a total reaching supply.
+savUSD's curated aggregate splits Avalanche supply into free float and the listed remote chains. CCIP escrow `0x8fcc42c414e29e8e3dbfa1628cf45e8ed80c999d` and Stellar's `0x465eb8613fd6aab041ad92eef2abe72b2ae7e167` (`dedicatedEscrowByChain`) must each cover their chains. Escrow no listed chain claims becomes `savUSD unattributed bridge escrow`; Movement stays in the Avalanche row. Reject unreadable escrows or a total reaching supply.
 
 ### RWAUSDi price and circulation review
 

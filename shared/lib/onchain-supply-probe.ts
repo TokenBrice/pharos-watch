@@ -1312,7 +1312,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "arbitrum", allowZeroSupply: true },
     ],
     canonicalSupplyChain: "avalanche",
-    // CCIP LockRelease stock that no listed chain claims stays a separate row, outside
+    // Escrow stock of either bridge that no listed chain claims stays one separate row, outside
     // Avalanche free float; pool getToken() reverified 2026-12-24.
     // Stellar has its own LayerZero lock/mint adapter: 7,438,921.862003 savUSD
     // locked equals Stellar's supply (Avalanche 103967033, 2026-12-24). Movement's
@@ -1321,7 +1321,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     escrowResidual: {
       escrowAddress: "0x8fcc42c414e29e8e3dbfa1628cf45e8ed80c999d",
       dedicatedEscrowByChain: { stellar: "0x465eb8613fd6aab041ad92eef2abe72b2ae7e167" },
-      unattributedChainLabel: "savUSD unattributed CCIP escrow",
+      unattributedChainLabel: "savUSD unattributed bridge escrow",
     },
   },
   // cUSDO runs an independent ERC-4626 wrapper on each chain over that chain's
