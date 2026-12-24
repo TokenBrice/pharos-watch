@@ -565,13 +565,13 @@
     {
       "type": "warning",
       "title": "Noble native USDC discontinued",
-      "message": "Circle is ending USDC and CCTP V1 support on Noble. Circle Mint stopped October 13, 2026, burn limits taper from October 31, and Noble USDC and CCTP pause permanently on January 12, 2027. Bridge off beforehand; from January 13, only manual Circle Help Center redemption applies.",
+      "message": "Circle is ending USDC and CCTP V1 support on Noble. New minting through Circle Mint stopped October 13, 2026. Redemption from Noble through Circle Mint stays open until January 12, 2027, when Noble USDC and CCTP pause permanently. CCTP burn limits have been falling since October 31. Move off Noble beforehand; from January 13, only manual redemption by Circle applies.",
       "kind": "deadline",
       "deadline": "2027-01-12",
       "chains": [
         "noble"
       ],
-      "asOf": "2026-11-26",
+      "asOf": "2026-12-24",
       "sources": [
         {
           "label": "Circle: Noble sunset",
