@@ -130,9 +130,9 @@
         "expectedAssetAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
       },
       "deployedExposure": {
-        "basis": "Complete fixed-block census at Ethereum block 26197390 (2026-10-15T10:43:11Z) identifies zero idle USDC and 55037908277824 atomic USDC of lender claims across PT-reUSD-10DEC2026, PT-sUSDS-26NOV2026 and PT-sUSDE-26NOV2026 Morpho markets. Borrower collateral is not directly owned by the vault.",
-        "reviewedAt": "2026-10-15",
-        "sourceUrl": "https://eth-mainnet.g.alchemy.com/v2/"
+        "basis": "At Ethereum block 26699692 (2026-12-24T10:38:47Z), total assets are 9,353,128.93 USDC, none of it idle. Only the lent part counts as a lending position; idle USDC is counted separately. The vault does not own the borrowers' collateral.",
+        "reviewedAt": "2026-12-24",
+        "sourceUrl": "https://app.morpho.org/ethereum/vault/0x55c1b6e461a6334b567baf0feb5d728715446f05"
       },
       "redemptionLiquidity": {
         "source": "morpho-vault-v2",

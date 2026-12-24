@@ -4,7 +4,7 @@
     {
       "sourceKey": "erc4626-single-asset:ethereum:0x6c3ea9036406852006290770bedfcaba0e23a0e8",
       "name": "Paypal USD Main idle underlying",
-      "pct": 5.2532,
+      "pct": 16.9895,
       "risk": "medium",
       "coinId": "pyusd-paypal",
       "depType": "wrapper",
@@ -20,7 +20,7 @@
     {
       "sourceKey": "erc4626-single-asset:ethereum:0xb576765fb15505433af24fee2c0325895c559fb2:deployed",
       "name": "Paypal USD Main deployed strategy positions",
-      "pct": 94.7468,
+      "pct": 83.0105,
       "risk": "high",
       "coinId": "pyusd-paypal",
       "depType": "wrapper",
@@ -38,44 +38,44 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-15",
-    "reviewer": "Batch64 review (Rev_SenpyusdmainSentora)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
     "confidence": "verified",
     "sources": [
       {
-        "label": "PayPal USD Main exact vault",
+        "label": "Morpho vault page",
         "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
       },
       {
-        "label": "Exact verified VaultV2 source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
+        "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+        "url": "https://etherscan.io/block/26699692"
       },
       {
-        "label": "Exact current MorphoMarketV1AdapterV2 source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-      },
-      {
-        "label": "Morpho Vault V2 accounting and redemption mechanics",
-        "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-      },
-      {
-        "label": "Ethereum RPC, pinned block 26197398, 2026-10-15T10:44:47Z",
+        "label": "Ethereum RPC operator 1",
         "url": "https://ethereum-rpc.publicnode.com"
       },
       {
-        "label": "Morpho exact-vault portfolio API",
-        "url": "https://api.morpho.org/graphql"
+        "label": "Ethereum RPC operator 2",
+        "url": "https://gateway.tenderly.co/public/mainnet"
       },
       {
-        "label": "Sentora Terms of Use, June 2026, sections 4.3 and 21.4",
-        "url": "https://sentora.com/legal/terms-of-use"
+        "label": "Morpho Vault V2 accounting and redemption",
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+      },
+      {
+        "label": "VaultV2 source",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+      },
+      {
+        "label": "MorphoMarketV1AdapterV2 source",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
       }
     ],
-    "rationale": "At Ethereum block 26197398 (hash 0x6fd1992621fb11dd9599781da3964b4af01610ac03562cc0735ea6dd7cf9ad87, 2026-10-15T10:44:47Z), asset() is PYUSD; totalAssets=398852797264458, idle underlying=20952583445586 and sole adapter realAssets=377900213818872 in six-decimal PYUSD base units. Idle plus adapter assets reconcile exactly to totalAssets. The eight NAV-accounted lender positions have zero local borrow shares and zero posted collateral. Expected supply assets by borrower collateral: cbBTC=1702056124524, wstETH=110613783992, sUSDe=109518113581333, syrupUSDC=57990335836043, LBTC=2790743292, weETH=29787538551323, WBTC=1192648336206, kBTC=177596116862159. The largest borrower-collateral exposures are kBTC (44.5267% of total NAV), sUSDe (27.4583%) and syrupUSDC (14.5393%). These are PYUSD loans, not direct holdings of the posted collateral. The parent link denotes denomination and inherited token risk, not ownership of the parent issuer reserves. Current forceDeallocate calls Morpho.withdraw and charges 0.01% of assets deallocated; a direct in-kind lender-position transfer is not an entrypoint of this adapter.",
-    "compositionBasis": "Pinned exact-vault PYUSD balance and sole adapter realAssets; percentages of totalAssets rounded to four decimals; complete eight-market adapter census reconciles to realAssets",
-    "compositionAsOf": "2026-10-15",
+    "rationale": "At Ethereum block 26699692 (2026-12-24T10:38:47Z), total assets are 341,554,712.31 PYUSD, of which 58,028,520.00 PYUSD (16.99%) is idle in the vault. The rest is lent through its one adapter. Loans by borrower collateral, as a share of vault assets: kBTC 40.39%, syrupUSDC 14.72%, USDe 13.08%, sUSDe 12.91%, weETH 1.49%, cbBTC 0.42%; WBTC, LBTC, wstETH under 0.01% each. The idle balance and the adapter positions add up to total assets exactly. The adapter has no debt and has posted no collateral. The deployed part is a claim on loans, not ownership of the borrowers' collateral.",
+    "compositionBasis": "Vault balance and full list of adapter positions, read at one block",
+    "compositionAsOf": "2026-12-24",
     "scope": "full-composition",
-    "knownUnknownExposure": "Current vault/adapter accounting is identified. Collateral custody, enforceable insolvency priority, borrower losses and stressed liquidation capacity are not established across every underlying layer.",
+    "knownUnknownExposure": "The split between idle funds and loans is known. Who holds the borrowers' collateral, who is paid first after a default and how the vault will lend in future are not established.",
     "knownUnknownExposurePct": 0
   },
   "custodyProfile": {
@@ -97,43 +97,43 @@
     "segregation": "unknown",
     "bankruptcyRemoteness": "unknown",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-10-03",
-    "reviewer": "Sol refinement 2026-10-03 (Refine10)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
     "confidence": "probable",
     "sources": [
       {
-        "label": "PayPal USD Main exact vault",
+        "label": "Morpho vault page",
         "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
       },
       {
-        "label": "Exact verified VaultV2 source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
+        "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+        "url": "https://etherscan.io/block/26699692"
       },
       {
-        "label": "Exact current MorphoMarketV1AdapterV2 source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-      },
-      {
-        "label": "Morpho Vault V2 accounting and redemption mechanics",
-        "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-      },
-      {
-        "label": "Ethereum RPC, pinned block 26107702",
+        "label": "Ethereum RPC operator 1",
         "url": "https://ethereum-rpc.publicnode.com"
       },
       {
-        "label": "Morpho exact-vault portfolio API",
-        "url": "https://api.morpho.org/graphql"
+        "label": "Ethereum RPC operator 2",
+        "url": "https://gateway.tenderly.co/public/mainnet"
       },
       {
-        "label": "Sentora Terms of Use, June 2026, sections 4.3 and 21.4",
+        "label": "Morpho Vault V2 accounting and redemption",
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+      },
+      {
+        "label": "VaultV2 source",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+      },
+      {
+        "label": "MorphoMarketV1AdapterV2 source",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+      },
+      {
+        "label": "Sentora terms of use",
         "url": "https://sentora.com/legal/terms-of-use"
-      },
-      {
-        "label": "Morpho Vault V2 and MarketV1AdapterV2 security audits; no financial assurance",
-        "url": "https://docs.morpho.org/get-started/resources/audits/"
       }
     ],
-    "uncertainty": "Immediate lender positions are held in contracts and intentionally reused as loans. No whole-book claim of exclusively on-chain ultimate collateral custody is made. Parent issuer custody remains inherited; underlying collateral legal/custody layers and recoveries are unresolved. June 2026 Sentora terms section 4.3 describes non-custodial vault configurations; section 21.4 specifies BVI governing law and arbitration. This is an issuer legal statement, not evidence of borrower collateral segregation or removal of observed curator powers. Lending deployment is intentional strategy reuse; it does not establish custodians' contractual rights to repledge collateral, which remain unknown."
+    "uncertainty": "At Ethereum block 26699692 (2026-12-24T10:38:47Z) the vault, its adapters and Morpho hold every position on-chain. The collateral mixes wrapped Bitcoin, staked Ether, Ethena tokens and Maple syrupUSDC, whose backing sits with other parties. Sentora's terms say it holds no client assets or keys; that is an issuer statement. Legal separation of the assets, protection in a bankruptcy and the right of custodians to reuse collateral are not established. The vault lends its deposits on purpose; that is a separate matter from custodian reuse."
   }
 }

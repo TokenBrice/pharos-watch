@@ -131,8 +131,8 @@
         "expectedAssetAddress": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
       },
       "deployedExposure": {
-        "basis": "MorphoMarketV1AdapterV2 holds all deployed assets (13 markets) and the enabled MidnightAdapter held none on 22 December 2026; supplied USDC is a lending position, not idle cash",
-        "reviewedAt": "2026-12-22",
+        "basis": "At Base block 74591625 (2026-12-24T10:38:20Z), total assets are 42,571,985.04 USDC, of which 250.02 USDC (under 0.01%) is idle in the vault. Only the lent part counts as a lending position; idle USDC is counted separately. The vault does not own the borrowers' collateral.",
+        "reviewedAt": "2026-12-24",
         "sourceUrl": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
       },
       "redemptionLiquidity": {

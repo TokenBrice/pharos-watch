@@ -4,7 +4,7 @@
     {
       "sourceKey": "erc4626-single-asset:ethereum:0x6c3ea9036406852006290770bedfcaba0e23a0e8",
       "name": "Sentora mWIN Main idle underlying",
-      "pct": 24.4778,
+      "pct": 100,
       "risk": "medium",
       "coinId": "pyusd-paypal",
       "depType": "wrapper",
@@ -20,7 +20,7 @@
     {
       "sourceKey": "erc4626-single-asset:ethereum:0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57:deployed",
       "name": "PYUSD supplied to Sentora mWIN Main Morpho lending positions",
-      "pct": 75.5222,
+      "pct": 0,
       "risk": "high",
       "coinId": "pyusd-paypal",
       "depType": "wrapper",
@@ -37,48 +37,44 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-15",
-    "reviewer": "Rev_SenpyusdmwinSentora",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Exact Sentora vault",
+        "label": "Morpho vault page",
         "url": "https://app.morpho.org/ethereum/vault/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
       },
       {
-        "label": "Ethereum block 26197000, 2026-10-15T09:24:59Z; complete root, adapter and market census",
-        "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        "label": "Ethereum block 26699693, 2026-12-24T10:38:59Z, read with two RPC operators",
+        "url": "https://etherscan.io/block/26699693"
       },
       {
-        "label": "Morpho Vault V2 documentation",
+        "label": "Ethereum RPC operator 1",
+        "url": "https://ethereum-rpc.publicnode.com"
+      },
+      {
+        "label": "Ethereum RPC operator 2",
+        "url": "https://gateway.tenderly.co/public/mainnet"
+      },
+      {
+        "label": "Morpho Vault V2 accounting and redemption",
         "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
       },
       {
-        "label": "Exact VaultV2 source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
+        "label": "VaultV2 source",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
       },
       {
         "label": "MorphoMarketV1AdapterV2 source",
         "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
-      },
-      {
-        "label": "Paxos USD stablecoin terms, section 3.5",
-        "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions"
-      },
-      {
-        "label": "Sentora Terms of Use, June 2026, sections 4.3 and 21.4",
-        "url": "https://sentora.com/legal/terms-of-use"
-      },
-      {
-        "label": "Exact verified sole adapter source and interface",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0d7d615c2d3b9d3656a045d8e584aada84910c8b"
       }
     ],
-    "rationale": "At Ethereum block 26197000 (hash 0x7f8f6377ac8f3948e1ac61d81c1a236b58c7ef57ef2743f18189cca1127aa66d; 2026-10-15T09:24:59Z), asset() was PYUSD 0x6c3ea9036406852006290770bedfcaba0e23a0e8; totalAssets raw 12701894517329 and totalSupply raw 12671472046590045530313548. adaptersLength() was 1, binding sole adapter 0x0d7d615c2d3b9d3656a045d8e584aada84910c8b to this parentVault. Idle PYUSD raw 3109139525532 plus adapter realAssets and expectedSupplyAssets raw 9592754991797 reconciled exactly to totalAssets, with no unassigned residual. marketIdsLength() was 1; market 0xeecbfa4b6caa83c5000ce68a77808c80504e2ff56e81095c7742a615ecd9c774 lends PYUSD against mWIN 0x4e72025984424e52838cf8953e2863eff036b67a at 77% LLTV. Adapter borrowShares and collateral were zero. Idle represents approximately 24.48% of the PYUSD-denominated book; the remainder is a lender claim, not idle cash or legal ownership of borrower collateral. Reserve rows split measured idle PYUSD (24.4778% of totalAssets) from the deployed lender claim (75.5222%) at the same pin, matching the measured idle/deployed runtime split. No whole-book cash-realization horizon is established.",
-    "compositionBasis": "Complete pinned idle-plus-sole-adapter accounting; measured idle and deployed shares of totalAssets, rounded to four decimals",
-    "compositionAsOf": "2026-10-15",
+    "rationale": "At Ethereum block 26699693 (2026-12-24T10:38:59Z), total assets are 197,345.57 PYUSD, all idle in the vault except 0.006 PYUSD. The rest is lent through its one adapter. The mWIN market still holds 0.006 PYUSD, and its cap is zero. The idle balance and the adapter positions add up to total assets exactly. The adapter has no debt and has posted no collateral. The deployed part is a claim on loans, not ownership of the borrowers' collateral.",
+    "compositionBasis": "Vault balance and full list of adapter positions, read at one block",
+    "compositionAsOf": "2026-12-24",
     "scope": "full-composition",
-    "knownUnknownExposure": "Current immediate asset and adapter inventory are identified. Borrower legal recovery, default liquidation proceeds and future allocations remain uncertain.",
+    "knownUnknownExposure": "The split between idle funds and loans is known. Who holds the borrowers' collateral, who is paid first after a default and how the vault will lend in future are not established.",
     "knownUnknownExposurePct": 0
   },
   "custodyProfile": {
@@ -97,68 +93,48 @@
         "name": "Sentora Digital Holdings (BVI) Ltd, risk curator; issuer states it is not a custodian",
         "role": "other",
         "jurisdiction": "British Virgin Islands"
-      },
-      {
-        "name": "Northern Trust, issuer-reported custodian of the off-chain mWIN collateral compartment, not custodian of senPYUSDmWIN shares",
-        "role": "custodian"
       }
     ],
     "segregation": "unknown",
     "bankruptcyRemoteness": "unknown",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-10-15",
-    "reviewer": "Rev_SenpyusdmwinSentora",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Exact Sentora vault",
+        "label": "Morpho vault page",
         "url": "https://app.morpho.org/ethereum/vault/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
       },
       {
-        "label": "Ethereum block 26197000, 2026-10-15T09:24:59Z; immediate position custody",
-        "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        "label": "Ethereum block 26699693, 2026-12-24T10:38:59Z, read with two RPC operators",
+        "url": "https://etherscan.io/block/26699693"
       },
       {
-        "label": "Morpho Vault V2 documentation",
+        "label": "Ethereum RPC operator 1",
+        "url": "https://ethereum-rpc.publicnode.com"
+      },
+      {
+        "label": "Ethereum RPC operator 2",
+        "url": "https://gateway.tenderly.co/public/mainnet"
+      },
+      {
+        "label": "Morpho Vault V2 accounting and redemption",
         "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
       },
       {
-        "label": "Exact VaultV2 source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
+        "label": "VaultV2 source",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
       },
       {
         "label": "MorphoMarketV1AdapterV2 source",
         "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
       },
       {
-        "label": "Paxos USD stablecoin terms, section 3.5",
-        "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions"
-      },
-      {
-        "label": "Sentora Terms of Use, June 2026, sections 4.3 and 21.4",
+        "label": "Sentora terms of use",
         "url": "https://sentora.com/legal/terms-of-use"
-      },
-      {
-        "label": "Morpho Vault V2 and MarketV1AdapterV2 security audits; no financial assurance",
-        "url": "https://docs.morpho.org/get-started/resources/audits/"
-      },
-      {
-        "label": "Sentora mWIN structured-credit collateral risk assessment",
-        "url": "https://sentora.com/asset-risk-reviews/mwin-risk-structuring-assessment"
-      },
-      {
-        "label": "Midas mWIN launch disclosure: Northern Trust compartment custody and daily pricing",
-        "url": "https://blog.midas.app/introducing-mwin-bringing-institutional-credit-onchain-with-wellington-management/"
-      },
-      {
-        "label": "Vault Street mWIN research: custody description conflicting with LlamaRisk's quoted terms",
-        "url": "https://app.vaultstreet.com/research/mwin"
-      },
-      {
-        "label": "Midas onboarding and LlamaRisk mWIN review: transfer allowlisting and quoted omnibus, cash commingling and lien terms",
-        "url": "https://governance.aave.com/t/arfc-onboard-mwin-midas-wellington-management-to-aave-horizon/25536/8"
       }
     ],
-    "uncertainty": "Immediate assets are held in on-chain vault and lender-position contracts; borrower collateral and upstream stablecoin reserve custody are separate exposures. No exact-share legal insolvency priority or whole-book off-chain collateral-custody safeguards were established. Lending reuse is explicit. June 2026 Sentora terms section 4.3 describes non-custodial vault configurations; section 21.4 specifies BVI governing law and arbitration. This is an issuer legal statement, not evidence of borrower collateral segregation or removal of observed curator powers. Underlying mWIN disclosures conflict. Sentora describes mWIN transfers as permissionless, while the Midas/Aave material and LlamaRisk review describe transfer allowlisting; underlying mWIN transfer eligibility remains unresolved and is distinct from the vault share's observed permissionless transfers. Vault Street's custody description denies custody use/reuse rights, while LlamaRisk quotes terms permitting omnibus use, cash commingling and a custodian lien. No no-reuse, segregation or unencumbered-custody conclusion is established from these conflicting descriptions. Lending deployment is intentional strategy reuse; it does not establish custodians' contractual rights to repledge collateral, which remain unknown."
+    "uncertainty": "At Ethereum block 26699693 (2026-12-24T10:38:59Z) the vault, its adapters and Morpho hold every position on-chain. All assets except 0.006 PYUSD are PYUSD held by the vault at this block. The mWIN market the vault was built for has a zero cap, so the custody of the mWIN fund assets does not affect holders today. Sentora's terms say it holds no client assets or keys; that is an issuer statement. Legal separation of the assets, protection in a bankruptcy and the right of custodians to reuse collateral are not established. The vault lends its deposits on purpose; that is a separate matter from custodian reuse."
   }
 }

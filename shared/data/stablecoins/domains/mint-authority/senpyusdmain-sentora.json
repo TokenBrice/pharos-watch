@@ -122,12 +122,12 @@
           "threshold": 1,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 26197388,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26699715,
+          "observedAt": "2026-12-24",
           "source": "onchain"
         },
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197398,
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699715,
         "sources": [
           {
             "label": "PayPal USD Main exact vault",
@@ -160,9 +160,13 @@
           {
             "label": "Safe signing, guards, terminal module pages and runtime pin, Ethereum block 26197388 (2026-10-15T10:42:47Z)",
             "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Ethereum block 26699715, 2026-12-24T10:43:23Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699715"
           }
         ],
-        "evidence": "Pinned block 26197398: getThreshold()=1, getOwners() contains sole signer 0x295df6b70f4ed2be704bd802a4d805fe700bd7e9, whose code is empty (EOA); no enabled modules and zero guard. This is single-key control, not an independent multi-signer quorum. Owner appoints curator and sentinels. Fresh Safe extension and signer-code observations are separately pinned at block 26197388; current threshold/owners are also re-read at 26197398."
+        "evidence": "Pinned block 26197398: getThreshold()=1, getOwners() contains sole signer 0x295df6b70f4ed2be704bd802a4d805fe700bd7e9, whose code is empty (EOA); no enabled modules and zero guard. This is single-key control, not an independent multi-signer quorum. Owner appoints curator and sentinels. Fresh Safe extension and signer-code observations are separately pinned at block 26197388; current threshold/owners are also re-read at 26197398. Re-read at Ethereum block 26699715 (2026-12-24T10:43:23Z): still a 1-of-1 Safe with the same owner, no modules and no guard. The issuer documents checked on 2026-12-24 do not say who holds the keys."
       },
       {
         "chain": "ethereum",
@@ -185,12 +189,12 @@
           "threshold": 1,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 26197388,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26699715,
+          "observedAt": "2026-12-24",
           "source": "onchain"
         },
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197398,
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699715,
         "sources": [
           {
             "label": "PayPal USD Main exact vault",
@@ -223,9 +227,13 @@
           {
             "label": "Safe signing, guards, terminal module pages and runtime pin, Ethereum block 26197388 (2026-10-15T10:42:47Z)",
             "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Ethereum block 26699715, 2026-12-24T10:43:23Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699715"
           }
         ],
-        "evidence": "Pinned block 26197398: getThreshold()=1, getOwners() contains sole signer 0x992592e073aa9b98daed79ee05c4af832e1d0abe, whose code is empty (EOA); no enabled modules and zero guard. This is single-key control, not an independent multi-signer quorum. Curator can configure allocation caps, fees and the send-assets gate. Fee and send-assets-gate actions have zero timelock; adding an adapter and increasing absolute caps have a three-day timelock. No arbitrary direct share mint is established. Source review distinguishes sendAssetsGate (deposits) from permanently abdicated receiveAssetsGate (withdrawals); no future gate-setting withdrawal power is claimed. At pinned block 26197398, full deployment-history role logs and current mapping reads establish allocator and sentinel authority. Allocator can allocate/deallocate within caps, change liquidityAdapter/data and maxRate without delay; this can affect future fee accrual and cash-exit routing but is not arbitrary share minting. Sentinel can deallocate, reduce caps and revoke pending changes. Fresh Safe extension and signer-code observations are separately pinned at block 26197388; current threshold/owners are also re-read at 26197398. Full creation-to-26197398 role events and current mappings identify this curator Safe also as an allocator and sentinel. Current adapter burnShares is curator-submitted with a 259200-second delay; setSkimRecipient has zero delay and its recipient is currently zero. forceDeallocatePenalty is 0.01% with zero setter delay. These adapter and fee authorities do not bypass asset-backed share minting.",
+        "evidence": "Pinned block 26197398: getThreshold()=1, getOwners() contains sole signer 0x992592e073aa9b98daed79ee05c4af832e1d0abe, whose code is empty (EOA); no enabled modules and zero guard. This is single-key control, not an independent multi-signer quorum. Curator can configure allocation caps, fees and the send-assets gate. Fee and send-assets-gate actions have zero timelock; adding an adapter and increasing absolute caps have a three-day timelock. No arbitrary direct share mint is established. Source review distinguishes sendAssetsGate (deposits) from permanently abdicated receiveAssetsGate (withdrawals); no future gate-setting withdrawal power is claimed. At pinned block 26197398, full deployment-history role logs and current mapping reads establish allocator and sentinel authority. Allocator can allocate/deallocate within caps, change liquidityAdapter/data and maxRate without delay; this can affect future fee accrual and cash-exit routing but is not arbitrary share minting. Sentinel can deallocate, reduce caps and revoke pending changes. Fresh Safe extension and signer-code observations are separately pinned at block 26197388; current threshold/owners are also re-read at 26197398. Full creation-to-26197398 role events and current mappings identify this curator Safe also as an allocator and sentinel. Current adapter burnShares is curator-submitted with a 259200-second delay; setSkimRecipient has zero delay and its recipient is currently zero. forceDeallocatePenalty is 0.01% with zero setter delay. These adapter and fee authorities do not bypass asset-backed share minting. Re-read at Ethereum block 26699715 (2026-12-24T10:43:23Z): still a 1-of-1 Safe with the same owner, no modules and no guard. The issuer documents checked on 2026-12-24 do not say who holds the keys.",
         "timelockDelaySec": 0,
         "capDescription": "At Ethereum block 26197870 (2026-10-15T12:19:35Z), addAdapter, increaseAbsoluteCap and increaseRelativeCap each have a 259200-second selector delay; removeAdapter, increaseTimelock and abdicate each have 604800 seconds. Allocator, deposit-gate, fee, fee-recipient and force-deallocation-penalty setters have zero configured delay. The three share-transfer/withdrawal gate setters and setAdapterRegistry are abdicated. decreaseTimelock uses the target selector's delay, not its own zero entry. These are allocation and configuration constraints, not a blanket timelock or a share-issuance cap. The three abdicated share-transfer/withdrawal gate setters retain 604800-second stored delays; abdication prevents their execution."
       },
@@ -524,40 +532,20 @@
           "controlRef": "ethereum:0xe8c9c99ecad0686a14a00d8521c572281e938008",
           "question": "The identified 1-of-1 Safe has sole signer 0x295df6b70f4ed2be704bd802a4d805fe700bd7e9; the human or organizational key controller, independence from other Sentora role signers, and independently attested key custody/signing policy are undisclosed. Sentora terms do not identify the key holder.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine10)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "sources": [
             {
-              "label": "PayPal USD Main exact vault",
-              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
+              "label": "Ethereum block 26699715, 2026-12-24T10:43:23Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699715"
             },
             {
-              "label": "Exact verified VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact current MorphoMarketV1AdapterV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-            },
-            {
-              "label": "Morpho Vault V2 accounting and redemption mechanics",
-              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-            },
-            {
-              "label": "Ethereum RPC, pinned block 26107702",
-              "url": "https://ethereum-rpc.publicnode.com"
-            },
-            {
-              "label": "Morpho exact-vault portfolio API",
-              "url": "https://api.morpho.org/graphql"
-            },
-            {
-              "label": "Sentora owner 1-of-1 Safe",
-              "url": "https://etherscan.io/address/0xe8c9c99ecad0686a14a00d8521c572281e938008"
-            },
-            {
-              "label": "Sentora Terms of Use, June 2026, sections 4.3 and 21.4",
+              "label": "Sentora terms of use",
               "url": "https://sentora.com/legal/terms-of-use"
+            },
+            {
+              "label": "VaultV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
             }
           ]
         },
@@ -565,40 +553,20 @@
           "controlRef": "ethereum:0x9e396de3312d373b87f9bd8763fb48184b42aac0",
           "question": "The identified 1-of-1 Safe has sole signer 0x992592e073aa9b98daed79ee05c4af832e1d0abe; the human or organizational key controller, independence from other Sentora role signers, and independently attested key custody/signing policy are undisclosed. Sentora terms do not identify the key holder.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine10)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "sources": [
             {
-              "label": "PayPal USD Main exact vault",
-              "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2"
+              "label": "Ethereum block 26699715, 2026-12-24T10:43:23Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699715"
             },
             {
-              "label": "Exact verified VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2"
-            },
-            {
-              "label": "Exact current MorphoMarketV1AdapterV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
-            },
-            {
-              "label": "Morpho Vault V2 accounting and redemption mechanics",
-              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-            },
-            {
-              "label": "Ethereum RPC, pinned block 26107702",
-              "url": "https://ethereum-rpc.publicnode.com"
-            },
-            {
-              "label": "Morpho exact-vault portfolio API",
-              "url": "https://api.morpho.org/graphql"
-            },
-            {
-              "label": "Sentora curator 1-of-1 Safe",
-              "url": "https://etherscan.io/address/0x9e396de3312d373b87f9bd8763fb48184b42aac0"
-            },
-            {
-              "label": "Sentora Terms of Use, June 2026, sections 4.3 and 21.4",
+              "label": "Sentora terms of use",
               "url": "https://sentora.com/legal/terms-of-use"
+            },
+            {
+              "label": "VaultV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
             }
           ]
         },
