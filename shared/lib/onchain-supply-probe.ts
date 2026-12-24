@@ -645,9 +645,14 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // additive, not an Ethereum lockbox plus representation. The complete roster
   // repairs DefiLlama's omitted Solana leg without mixing a retained baseline.
   // Ondo's own settlement stock left the count on 2026-12-24 (DEC-20261224-1, #2813). Both EVM
-  // wallets are Ondo Safes with the same six owners, and Ondo's converter contracts name them
-  // through wallet() (0x54f5eb3e…c813 and 0xc58584ff…a689). The Solana account is the usdon_vault
-  // of Ondo's program XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm.
+  // wallets are Ondo Safes with the same six owners. Ondo's address list names the GMTokenManagers
+  // (Ethereum 0x2c158bc456e027b2affccadf1bdbd9f5fc4c5c8c, BNB Chain
+  // 0x91f8aff3738825e8eb16fc6f6b1a7a4647bdb299), and usdonManager() on each returns its verified
+  // USDonConverter (0x54f5eb3e9a3b1bb71f1a7a89c445fba55b1fc813 and
+  // 0xc58584ff45b06822f49ec8871ba8af9b8943a689). wallet() there, "the wallet that holds both
+  // stablecoin and USDon reserves", returns the Safe. The Solana account is the usdon_vault of
+  // Ondo's program XzTT4XB8m7sLD2xi6snefSasaswsKCxx5Tifjondogm, on the same list.
+  // https://docs.ondo.finance/addresses
   "usdon-ondo": {
     preferMcap: true,
     requireStateClock: true,
@@ -659,8 +664,10 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   },
   // Reviewed 2026-12-24 (DEC-20261224-1, #2813): MONEY waiting in PegKeeper contracts belongs to
   // the protocol, not to a holder. The three lists match peg_keepers(i) on each chain's regulator
-  // (Arbitrum 0xf2b12abe…1595, OP Mainnet 0xe7e7185c…c0c1, Base 0xf6fb5483…be3f); the controller
-  // that names those regulators is a MONEY minter. MONEY deposited in Curve pools stays counted.
+  // (Arbitrum 0xf2b12abebf522d4a0f195ac21a6c9af196ed1595, OP Mainnet
+  // 0xe7e7185c801d28197cbc8d724f67f402d948c0c1, Base 0xf6fb548337c2dbfd6b62590788ea5745e7a9be3f);
+  // the controller that names those regulators is a MONEY minter. MONEY deposited in Curve pools
+  // stays counted.
   // https://docs.defi.money/welcome/protocol-components/peg-keepers.md
   "money-defi-money": {
     preferMcap: true,
@@ -697,21 +704,31 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       },
     ],
   },
-  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): lisUSD waiting in Lista's own PSM (USDT) belongs to
-  // the protocol, not to a holder. The lisUSD in the Lista Lending contract 0x8f73b65b…5d8c (2,071,405.94) stays counted:
-  // public evidence does not show who supplied it.
-  // https://docs.bsc.lista.org/for-developer/smart-contract.md
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): two stocks belong to the protocol, not to a holder.
+  // 1. lisUSD waiting in Lista's own PSM (USDT) 0xaa57f36dd5ef2ac471863ec46277f976f272ec0c.
+  //    https://docs.bsc.lista.org/for-developer/smart-contract.md
+  // 2. lisUSD not lent out in Lista Lending 0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c. At BSC block
+  //    141236903 it held 2,071,405.94, exactly supply minus borrowings of the lisUSD markets. Lista's
+  //    vault 0xe03d86e5baa3509ac4a059a41737baa8169b6529 supplies 99.998% of those markets, accepts
+  //    deposits from three Lista addresses only, and 99.999% of its shares belong to Lista's
+  //    MoolahVaultAccount 0xa0b8b78208cfe45ddc7ac7b51b108b2742b32652.
+  //    https://docs.bsc.lista.org/for-developer/lista-lending/smart-contract/smart-contract-bsc-core.md
+  // Borrowed lisUSD stays counted. Review again if others start to supply these markets.
   "lisusd-lista": {
     preferMcap: true,
     requireStateClock: true,
-    aggregateContracts: [{ chain: "bsc", excludedHolders: ["0xaa57f36dd5ef2ac471863ec46277f976f272ec0c"] }],
+    aggregateContracts: [
+      { chain: "bsc", excludedHolders: ["0xaa57f36dd5ef2ac471863ec46277f976f272ec0c", "0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c"] },
+    ],
   },
   // Reviewed 2026-12-24 (DEC-20261224-1, #2813): Ethereum locks every remote token in CCIP pool
-  // 0x0e9ca42b…5bb5. The excluded wallet is Apyx's Safe: it holds the mint role on Ethereum, and at
-  // the same address it owns the CCIP pools on Base, BNB Chain and Monad. On Solana it is the account
-  // of the Squads vault that can mint apxUSD there. Apyx also leaves its pool positions out of its
-  // own figure; no public list names them, so they stay counted.
-  // https://docs.apyx.fi/resources/smart-contract-addresses.md
+  // 0x0e9ca42bc60be25f9a67f52173067cc0bb405bb5. The excluded wallet is Apyx's 4-of-7 Safe. It has
+  // role 2 on Apyx's AccessManager 0xe167330e2eac88666de253e9607c6d9ae0ca2824: it requests and
+  // executes mints through MinterV0, but cannot mint the token itself (role 4). It owns that CCIP
+  // pool and, at the same address, the pools on Base, BNB Chain and Monad. On Solana it is the
+  // account of the Squads vault that can mint apxUSD there. Apyx also leaves its pool positions out
+  // of its own figure; no public list names them, so they stay counted.
+  // Control record: shared/data/stablecoins/domains/mint-authority/apxusd-apyx.json
   "apxusd-apyx": {
     preferMcap: true,
     requireStateClock: true,

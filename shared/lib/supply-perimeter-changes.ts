@@ -540,11 +540,12 @@ export const SUPPLY_PERIMETER_CHANGES = [
     marketWide: false,
   },
   // Owner ruling DEC-20261224-1 (#2813): stock held by the issuer or the protocol leaves four supplies.
+  // The plan comments in onchain-supply-probe.ts give the evidence for every wallet.
   {
     stablecoinId: "usdon-ondo",
     changedAt: RELEASE_2026_12_24_CHANGED_AT,
     chainIds: ["ethereum", "bsc", "solana"],
-    evidenceUrl: "https://docs.ondo.finance/addresses",
+    evidenceUrl: "https://sourcify.dev/server/v2/contract/56/0xc58584ff45b06822f49ec8871ba8af9b8943a689?fields=sources",
     marketWide: false,
   },
   {
@@ -565,7 +566,7 @@ export const SUPPLY_PERIMETER_CHANGES = [
     stablecoinId: "apxusd-apyx",
     changedAt: RELEASE_2026_12_24_CHANGED_AT,
     chainIds: ["ethereum", "base", "bsc", "monad", "solana"],
-    evidenceUrl: "https://docs.apyx.fi/resources/smart-contract-addresses",
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/blob/main/shared/data/stablecoins/domains/mint-authority/apxusd-apyx.json",
     marketWide: false,
   },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
