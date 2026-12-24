@@ -30,7 +30,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "cUSD has native issuance on Ethereum through Cap's collateralized vault and on Tempo through a separate TIP-20 issuer path. MegaETH is a LayerZero OFT V2 burn-and-mint representation whose owner-controlled OFT and Ethereum-side OFT lockbox are assessed here with their 1-day timelocks, Cap Safe governance, peer wiring, lockbox accounting, and unresolved DVN, executor, and route-limit details; these bridge capabilities are not Mint Authority.",
+    "summary": "cUSD has native issuance on Ethereum through Cap's collateralized vault. Tempo and MegaETH are LayerZero V2 copies of cUSD locked in one Ethereum lockbox; Tempo's was recorded as native until 2026-12-24. MegaETH is a LayerZero OFT V2 burn-and-mint representation whose owner-controlled OFT and Ethereum-side OFT lockbox are assessed here with their 1-day timelocks, Cap Safe governance, peer wiring, lockbox accounting, and unresolved DVN, executor, and route-limit details; these bridge capabilities are not Mint Authority.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex FIX2-02 cUSD Cap bridge-route migration",
     "confidence": "verified",
@@ -116,26 +116,43 @@
       },
       {
         "id": "tempo:0x20c0000000000000000000000520792dcccccccc",
+        "sourceChain": "ethereum",
         "destinationChain": "tempo",
+        "canonicalChain": "ethereum",
         "contractAddress": "0x20c0000000000000000000000520792dcccccccc",
-        "protocol": "Cap cUSD (Tempo TIP-20)",
-        "issuanceModel": "native-issuance",
-        "routeClass": "native",
-        "riskTier": "issuer-native-burn-mint",
-        "semantics": "native-mint",
-        "scope": "canonical",
+        "protocol": "LayerZero OFT V2",
+        "providerKeys": [
+          "layerzero"
+        ],
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Issuer-native Tempo deployment: the token sits in Tempo's TIP-20 precompile address space and its ISSUER_ROLE is held by Cap's own issuer proxy 0xbd12e50bfaa25735d074dbfdcf73208b9ccd2e43 (UUPS; owner = Tempo TimelockController 0x0000000035A7744F94e6949431CE20EA77312a55 behind the 3-of-5 Cap Safe, read 2026-07-20). No bridge mints this deployment.",
+        "reviewNote": "Read at Tempo block 55441665 (2026-12-24T16:12:36Z) on two RPC operators: symbol() cUSD, 6 decimals, totalSupply() 50,909.592840, not paused. LayerZero adapter 0xbd12e50bfaa25735d074dbfdcf73208b9ccd2e43 (implementation 0x2df83a34269bf665a3de9ccd7234867401526ae8, EID 30410) is the only address with the token's ISSUER_ROLE, so every token here is a copy of cUSD locked in Ethereum lockbox 0xa62571ebdffabc3051a2e5b9e1f57b23d830c8fd, which held 55,157.433217 cUSD for all copies at Ethereum block 26701348. Peers point at each other on both chains. This corrects the 2026-07-20 review, which took the adapter for a native issuer. The adapter owner and token admin is the 86,400-second TimelockController 0x0000000035a7744f94e6949431ce20ea77312a55, whose proposer is the 3-of-5 Cap Safe; the Endpoint delegate is that Safe with no delay. Send and receive libraries require 3 of 3 DVNs with 15 confirmations on both chains. Adapter source and rate limits were not reviewed.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "controllerChain": "tempo",
+        "controllerAddress": "0x0000000035a7744f94e6949431ce20ea77312a55",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "protocol:layerzero-dvns",
+          "contract:ethereum:0xa62571ebdffabc3051a2e5b9e1f57b23d830c8fd",
+          "contract:tempo:0xbd12e50bfaa25735d074dbfdcf73208b9ccd2e43",
+          "timelock:tempo:0x0000000035a7744f94e6949431ce20ea77312a55",
+          "safe:tempo:0xb8fc49402df3ee4f8587268fb89fda4d621a8793",
+          "cap-governance-safe"
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 55441665,
         "sources": [
           {
-            "label": "Tempo TIP-20 spec",
-            "url": "https://docs.tempo.xyz/protocol/tip20/spec"
+            "label": "Cap contract addresses",
+            "url": "https://docs.cap.app/developers/addresses"
           },
           {
-            "label": "cUSD Tempo token",
-            "url": "https://explore.tempo.xyz/address/0x20C0000000000000000000000520792DcCccCccC"
+            "label": "Pinned Tempo RPC reads at block 55441665 (2026-12-24T16:12:36Z)",
+            "url": "https://rpc.tempo.xyz"
           }
         ]
       }
@@ -285,6 +302,126 @@
           }
         ],
         "evidence": "At Ethereum block 25770497 on 2026-08-16, the canonical-side OFTLockboxUpgradeable proxy 0xa62571ebdffabc3051a2e5b9e1f57b23d830c8fd pointed to implementation 0x5ed9f8095e8c559AA07aE0e7dC748894B825F80E, token() returned the Ethereum cUSD deployment, owner() returned TimelockController 0xD8236031d8279d82E615aF2BFab5FC0127A329ab, peers(30398) returned the MegaETH cUSD representation, and sharedDecimals() returned 6. The lockbox owner controls escrow, bridge burn/mint accounting, upgrades, administration, and peer configuration through the 86400-second timelock; the LayerZero validator/DVN/executor and route-limit details remain unresolved."
+      },
+      {
+        "id": "cusd-tempo-oft-timelock",
+        "label": "Cap Tempo cUSD OFT adapter owner TimelockController",
+        "routeRefs": [
+          "tempo:0x20c0000000000000000000000520792dcccccccc"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config"
+        ],
+        "controllerChain": "tempo",
+        "controllerAddress": "0x0000000035a7744f94e6949431ce20ea77312a55",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "protocol:layerzero-dvns",
+          "contract:tempo:0xbd12e50bfaa25735d074dbfdcf73208b9ccd2e43",
+          "timelock:tempo:0x0000000035a7744f94e6949431ce20ea77312a55",
+          "safe:tempo:0xb8fc49402df3ee4f8587268fb89fda4d621a8793",
+          "cap-governance-safe"
+        ],
+        "authorityType": "timelock",
+        "threshold": 3,
+        "signerCount": 5,
+        "timelockDelaySec": 86400,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0xdd30a4712e6b34926d4f5aa99c1881573407538c",
+            "0xdf466fa3ddd0042d990fa9a023e040884cbad439",
+            "0x7c29f6a93df60bcd3b20f03b57a2f9e698fd4128",
+            "0x62d0b3c0a77be77eab2060266a95ffad9e6a3f51",
+            "0xa62f87a9d4b5ee1f83cb644ea076832a396101b8"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 55441665,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "trustedPeerOrRemote": "At Tempo block 55441665, adapter peers(30101) = 0xa62571ebdffabc3051a2e5b9e1f57b23d830c8fd. At Ethereum block 26701348, lockbox peers(30410) = 0xbd12e50bfaa25735d074dbfdcf73208b9ccd2e43.",
+          "attestorQuorum": "At Tempo block 55441665, send library 0x572863d9247e52026e0892d9cd2e519b41edb73c and receive library 0x0b6f08c2d39421acb49c99abce82050e356171e5 both require 3 of 3 DVNs (0x0d875bd6c833cedef7fca4fe154d023cdb8eb1cb, 0x76faff60799021b301b45dc1bbede53f261f9961, 0xb30b5b27cb23356de1d3100e0e120d481da97b1f) with 15 confirmations and no optional DVN.",
+          "pausersAdminsUpgraders": "Adapter owner() and the token's only DEFAULT_ADMIN_ROLE holder are TimelockController 0x0000000035a7744f94e6949431ce20ea77312a55 (getMinDelay() = 86400 seconds); PROPOSER_ROLE is held by the 3-of-5 Cap Safe 0xb8fc49402df3ee4f8587268fb89fda4d621a8793 with no modules and a zero guard."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 55441665,
+        "evidence": "At Tempo block 55441665 (2026-12-24T16:12:36Z), owner() of adapter 0xbd12e50bfaa25735d074dbfdcf73208b9ccd2e43 returned TimelockController 0x0000000035a7744f94e6949431ce20ea77312a55 with getMinDelay() 86400, and hasRole(PROPOSER_ROLE) returned true for the 3-of-5 Cap Safe. The token's full role history up to that block leaves the adapter as the only ISSUER_ROLE holder; an earlier issuer was revoked at block 8633155. The timelock could name another issuer.",
+        "sources": [
+          {
+            "label": "Cap contract addresses",
+            "url": "https://docs.cap.app/developers/addresses"
+          },
+          {
+            "label": "Pinned Tempo RPC reads at block 55441665 (2026-12-24T16:12:36Z)",
+            "url": "https://rpc.tempo.xyz"
+          }
+        ]
+      },
+      {
+        "id": "cusd-tempo-oft-delegate-safe",
+        "label": "Cap Tempo cUSD LayerZero Endpoint delegate Safe (zero delay)",
+        "routeRefs": [
+          "tempo:0x20c0000000000000000000000520792dcccccccc"
+        ],
+        "capabilities": [
+          "admin",
+          "validator"
+        ],
+        "controllerChain": "tempo",
+        "controllerAddress": "0xb8fc49402df3ee4f8587268fb89fda4d621a8793",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "protocol:layerzero-dvns",
+          "contract:tempo:0xbd12e50bfaa25735d074dbfdcf73208b9ccd2e43",
+          "safe:tempo:0xb8fc49402df3ee4f8587268fb89fda4d621a8793",
+          "cap-governance-safe"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "timelockDelaySec": 0,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0xdd30a4712e6b34926d4f5aa99c1881573407538c",
+            "0xdf466fa3ddd0042d990fa9a023e040884cbad439",
+            "0x7c29f6a93df60bcd3b20f03b57a2f9e698fd4128",
+            "0x62d0b3c0a77be77eab2060266a95ffad9e6a3f51",
+            "0xa62f87a9d4b5ee1f83cb644ea076832a396101b8"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 55441665,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "attestorQuorum": "At Tempo block 55441665, EndpointV2 delegates(0xbd12e50bfaa25735d074dbfdcf73208b9ccd2e43) returned the Cap Safe directly, so the 3-of-5 Safe can change LayerZero libraries and DVN settings without the timelock."
+        },
+        "observedAt": "2026-12-24",
+        "observedBlock": 55441665,
+        "evidence": "At Tempo block 55441665 (2026-12-24T16:12:36Z), LayerZero EndpointV2 0x20bb7c2e2f4e5ca2b4c57060d1ae2615245dcc9c delegates(0xbd12e50bfaa25735d074dbfdcf73208b9ccd2e43) returned 0xb8fc49402df3ee4f8587268fb89fda4d621a8793, a 3-of-5 Safe 1.4.1 with no modules and a zero guard.",
+        "sources": [
+          {
+            "label": "Cap contract addresses",
+            "url": "https://docs.cap.app/developers/addresses"
+          },
+          {
+            "label": "Pinned Tempo RPC reads at block 55441665 (2026-12-24T16:12:36Z)",
+            "url": "https://rpc.tempo.xyz"
+          }
+        ]
       }
     ]
   },
