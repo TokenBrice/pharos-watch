@@ -83,7 +83,7 @@ export const SafetyScoreV9MechanismReviewOverlaySchema = z
       .strict()
       .nullable()
       .optional(),
-    /** Why a published ratio below 1 is not a shortfall. It covers no ratio under `downToRatio`. */
+    /** Why a published ratio below 1 carries no haircut, with any shortfall left open. It covers no ratio under `downToRatio`. */
     ratioBelowOneReason: z
       .object({
         downToRatio: z.number().positive().max(1),

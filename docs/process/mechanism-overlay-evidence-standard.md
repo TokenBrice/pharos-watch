@@ -165,7 +165,9 @@ receives a new identity.
 
 A recorded `collateralizationRatio` more than 0.005 below 1 needs one of two records:
 a measurement whose ratio is at most 0.005 above it, or a `ratioBelowOneReason` with a
-source, a rationale and `downToRatio`, the lowest ratio the reason explains.
+source, a rationale and `downToRatio`, the lowest ratio the reason explains. The MUSD (Mezo)
+reason covers only the protocol's own MUSD: about 16% of the MUSD others hold has no collateral,
+and whether that becomes a haircut is an open owner decision (#2785).
 `npm run check:safety-score-v9-data` enforces this for recorded ratios. The weekly
 [curation sweep](./safety-score-curation-expiry-sweep.md) applies the same rule to live
 reserve ratios through `--live-ratios` and lists the coins that fail. There an expired

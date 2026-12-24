@@ -33,8 +33,8 @@
         "liquidationCapacityRatio": 0.747
       },
       "ratioBelowOneReason": {
-        "downToRatio": 0.5,
-        "rationale": "The recorded ratio divides by total supply, which includes MUSD the protocol holds itself. That MUSD needs no backing. At Mezo block 14113270 (2026-12-24T12:58:24Z), three public nodes showed the protocol's own PCV contract owning all 14,172,031.98 MUSD of Stability Pool deposits, out of a total supply of 18,967,774.29. The 4,795,742.31 MUSD held by others are backed by about 250.45 BTC, worth about 12.14 million USD at the protocol's price of 48,477.82 USD, or about 2.53 times. Below a recorded ratio of 0.5 this needs a new reading.",
+        "downToRatio": 0.63,
+        "rationale": "The recorded 0.633 divides all BTC collateral by total supply, and total supply includes MUSD the protocol holds itself, which needs no backing. At Mezo block 14113270 (2026-12-24T12:58:24Z) three public nodes gave the same figures. The protocol's own PCV contract held 14,172,032.08 of 18,967,774.29 MUSD, almost all of it in the Stability Pool. Others held 4,795,742.21. Of those, 5,170.55 are covered by Trove collateral and 4,017,622.93 by the BTC locked behind one Enclave loan. The other 772,948.73 come from the protocol's bootstrap loan and have no collateral. Surplus BTC behind one loan does not cover coins from another, so about 0.839 of the MUSD held by others is covered. That remaining shortfall is real. Whether it should lower Backing is an open owner decision (#2785). Below a ratio of 0.63 this needs a new reading.",
         "sourceUrl": "https://raw.githubusercontent.com/mezo-org/musd/main/solidity/artifacts/deployments/mainnet/PCV.json"
       },
       "metricApplicability": {
