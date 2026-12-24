@@ -181,7 +181,7 @@ describe("stablecoin markdown", () => {
       "usde-ethena": { grade: "C", score: 58, bucket: "neutral" },
     } } as const;
     expect(renderStablecoinDetail("susde-ethena", undefined, release))
-      .toMatch(/Safety Score C- \(53\/100\)[\s\S]*ties sUSDe's rating limit to USDe/);
+      .toMatch(/Safety Score C- \(53\/100\)[\s\S]*sUSDe cannot rate above USDe/);
   });
 
   it.each(["usdt-tether", "usdc-circle"] as const)("puts Quick answers and reviewed Sources before Contracts for %s", (id) => {

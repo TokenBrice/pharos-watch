@@ -323,13 +323,15 @@
         { "source": "\\b(?:grade|score|card)\\b[^.;]{0,40}\\b(?:held (?:down|back)|dragged down|pulled down|set|led|driven)\\s+(?:(?:most|mostly|mainly|only|less)\\s+)?by\\s+(?:the\\s+)?(?:backing|exit|control|economic[ -]control)\\b", "flags": "giu" },
         { "source": "\\b(?:binding|structural|parent|(?:shared-|critical-)?dependency|track-record|score|grade)\\s+(?:score\\s+)?caps?\\b", "flags": "giu" },
         { "source": "\\bcaps?\\s+(?:binds?|binding|(?:the|its|this)\\s+(?:\\{\\{(?:grade|score)\\}\\}|overall|composite|grade|score|rating|report card|card))(?!\\w)", "flags": "giu" },
-        { "source": "\\b(?:grade|score|rating|card)\\s+(?:is|sits|stays|held)\\s+(?:\\w+\\s+)?(?:capped|at\\s+an?\\s+(?:\\w+\\s+)?cap)\\b", "flags": "giu" }
+        { "source": "\\b(?:grade|score|rating|card)\\s+(?:is|sits|stays|held)\\s+(?:\\w+\\s+)?(?:capped|at\\s+an?\\s+(?:\\w+\\s+)?cap)\\b", "flags": "giu" },
+        { "source": "\\b(?:wrapper|vault|rating|parent|score|grade)(?:-specific)?\\s+(?:limits?|ceilings?)\\b", "flags": "giu" },
+        { "source": "\\bceilings?\\s+(?:on|for)\\s+[^.;]{0,40}\\b(?:score|grade|rating)\\b", "flags": "giu" }
       ],
       "severity": { "default": "off", "byRegister": { "coin-summary": "hard" } },
       "replacementAdvice": "State the evidence, route or control the pillar rests on. Leave ranks, positions on the card and caps to the live report card.",
       "introducedIn": "1.5",
       "examples": {
-        "violating": ["Exit is the weakest pillar on the card.", "The grade is held down by economic control.", "The exit pillar is the strongest line on the card.", "Backing scores highest.", "A structural cap binds the score."],
+        "violating": ["Exit is the weakest pillar on the card.", "The grade is held down by economic control.", "The exit pillar is the strongest line on the card.", "Backing scores highest.", "A structural cap binds the score.", "The grade reflects a wrapper limit tied to the parent."],
         "clean": ["The exit pillar rests on issuer redemption, open to verified customers.", "By rule the share cannot rate above the coin it wraps.", "The Safe can mint without a supply cap."]
       }
     },

@@ -88,7 +88,7 @@ Two classes. **Hard** rules are exact, scanner-safe, and can block a runtime edi
 - Closer position only (`no-hedged-closer`): "worth watching", "worth monitoring", "bears watching", "for now", "the question is whether". Say what to watch, when, and what it would mean.
 - Decorative dead metaphors in editorial registers (`no-dead-metaphor`): "beneath the calm", "surface calm", "restless depths", "something moving underneath". Literal physical descriptions and ordinary verbs such as "belies" are not in the hard set.
 - Claim-safety patterns above, in product scopes.
-- Pillar rankings and cap claims in coin summaries (`no-pillar-ranking`): "the weakest pillar", "exit leads the card", "held down by economic control", "the binding cap". The live report card shows rank and caps, and any score change can make the sentence false. Say what each pillar rests on. A standing rule is fine: "a wrapper cannot rate above the asset it wraps".
+- Pillar rankings and cap claims in coin summaries (`no-pillar-ranking`): "the weakest pillar", "exit leads the card", "held down by economic control", "the binding cap", "a wrapper limit tied to its parent". The live report card shows rank and caps, and any score change can make the sentence false. Say what each pillar rests on. A standing rule is fine: "a wrapper cannot rate above the asset it wraps".
 - Empty intensifiers, exclamation marks, and clickbait questions in daily, weekly, and coin-summary (`no-booster-language`); advisory elsewhere.
 
 ### Advisory (review triggers)
