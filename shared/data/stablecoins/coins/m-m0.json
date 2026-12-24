@@ -48,7 +48,7 @@
     {
       "type": "warning",
       "title": "15.5 million M on Solana's old mint are not counted",
-      "message": "M0 moved Solana to a new mint. On December 24, 2026, the old mint still showed 15.47 million M. The M locked on Ethereum covers the new mint and the other chains, but not the old mint, so Pharos leaves the old tokens out of the Solana row. The total supply shown here is the supply on Ethereum and does not change. Pharos could not read who holds the old tokens.",
+      "message": "M0 moved Solana to a new mint. On December 24, 2026, the old mint still showed 15.47 million M. The M locked on Ethereum covers the new mint and the other chains Pharos can read, but not the old mint, so Pharos leaves the old tokens out of the Solana row. The total supply shown here is the supply on Ethereum and does not change. Pharos could not read who holds the old tokens.",
       "chains": [
         "solana"
       ],

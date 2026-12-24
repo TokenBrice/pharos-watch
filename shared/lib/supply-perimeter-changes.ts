@@ -721,12 +721,12 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://api.agora.finance/v0/metrics",
     marketWide: false,
   },
-  // M keeps its total. Its rows change: Solana loses the old mint's 15,470,452 M, which no bridge deposit covers, and Linea,
-  // Soneium, RISE, Fluent, BNB Chain and Base leave the Ethereum row.
+  // M keeps its total. Its rows change: Solana loses the old mint's 15,470,452 M, which no bridge deposit covers. Noble's
+  // 1,267,524 M has no contract we can read and joins the Ethereum row. Linea, Soneium, RISE, Fluent, BNB Chain and Base leave it.
   {
     stablecoinId: "m-m0",
     changedAt: RELEASE_2026_12_25_CHANGED_AT,
-    chainIds: ["ethereum", "solana", "linea", "soneium", "rise", "fluent", "bsc", "base"],
+    chainIds: ["ethereum", "solana", "noble", "linea", "soneium", "rise", "fluent", "bsc", "base", "optimism", "plume"],
     evidenceUrl: "https://etherscan.io/token/0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b?a=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
     marketWide: false,
   },

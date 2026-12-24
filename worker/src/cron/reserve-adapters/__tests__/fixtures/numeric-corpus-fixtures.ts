@@ -524,7 +524,7 @@ const mapleStrategies = [
 ] as const;
 export const mapleNetwork = (ustb: bigint | null = 8393929504797n): AdapterNetworkSpec => ({ block: mapleBlock, rpc: {
   "asset()": usdc, "manager()": "0x7ad5ffa5fdf509e30186f4609c2f6269f4b6158f", "decimals()": 6n,
-  "strategyList(uint256)": ({ data }) => ["0x6aceb4caba81fa6a8065059f3a944fb066a10fac", ...[3, 1, 4, 2, 5, 0].map((i) => mapleStrategies[i][0])][Number(`0x${data.slice(10)}`)],
+  "strategyListLength()": 7n, "strategyList(uint256)": ({ data }) => ["0x6aceb4caba81fa6a8065059f3a944fb066a10fac", ...[3, 1, 4, 2, 5, 0].map((i) => mapleStrategies[i][0])][Number(`0x${data.slice(10)}`)],
   "totalAssets()": 641515375527520n, "totalSupply()": 534769448137287n, "unrealizedLosses()": 0n,
   "assetsUnderManagement()": 297735693143234n, [`${usdc}:balanceOf(address)`]: 130009191n,
   "0x8292bb45bf1ee4d140127049757c2e0ff06317ed:balanceOf(address)": 168545923001870000000007000n,

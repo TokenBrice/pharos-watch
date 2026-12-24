@@ -39,7 +39,7 @@ const ALLOCATIONS = [
   { manager: "0xfd0c3501be98a21be893fffc288fa267b41a1acc", underlying: "0x79c3461594f7c319e63b6d0227eb41c01ab1b993", taker: null, use: null },
   { manager: "0x0ba365b4059db87dda04575ebeca5ae1a9881180", underlying: "0x25d73704b0df8f84839461da0399627bec91c495", taker: null, use: null },
 ] as const;
-/** The pool manager's own list, in its order. totalAssets() adds these up, so a replaced entry must not be read as before. */
+/** The pool manager's own list, in its order. totalAssets() adds these up, so a replaced or added entry must not be read as before. */
 const STRATEGY_LIST = [LOAN_MANAGER, ALLOCATIONS[2].manager, ALLOCATIONS[0].manager, ALLOCATIONS[3].manager, ALLOCATIONS[1].manager,
   ALLOCATIONS[4].manager, AAVE_STRATEGY.manager];
 /**
@@ -74,6 +74,8 @@ export const fetchMapleSyrupPoolReserves: AdapterFn = async (coin, config, signa
       addressObservation({ label: "asset", contract: POOL, data: ERC4626_ASSET_SELECTOR,
         verify: (value) => value === USDC ? null : "asset changed" }),
       identity("manager", POOL, "manager()", POOL_MANAGER),
+      uint256Observation({ label: "strategyListLength", contract: POOL_MANAGER, data: toFunctionSelector("strategyListLength()"),
+        verify: (value) => value === BigInt(STRATEGY_LIST.length) ? null : "strategy list length changed" }),
       ...STRATEGY_LIST.map((expected, index) => addressObservation({ label: `strategyList${index}`, contract: POOL_MANAGER,
         data: `${toFunctionSelector("strategyList(uint256)")}${encodeUint256(BigInt(index))}`,
         verify: (value) => value === expected ? null : `strategy ${index} changed` })),
