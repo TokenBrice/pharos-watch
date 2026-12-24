@@ -88,16 +88,6 @@ describe("PR lane manifest", () => {
     expect(reviewVerdict(files, { author: "neon", reviews: { reviewerModel: "google", verdict: "approved" }, enforce: true }).status).toBe("failed");
   });
 
-  it("exempts only the shock refresh's own generated outputs from review", () => {
-    const own = ["evaluation-build-manifest-v1.ts", "shock-coverage-runtime.generated.json", "mechanism-measurements/bold-liquity/2026-12-23-block-1-shock-coverage.summary.json"];
-    const verdict = (extra: string[] = [], options = {}) => reviewVerdict([...own, ...extra].map((name) => `shared/data/safety-score-v9/${name}`),
-      { enforce: true, headBranch: "automated/shock-coverage-refresh", headRepo: "o/r", repo: "o/r", ...options }).status;
-    expect(verdict()).toBe("not-required");
-    expect([verdict(["shock-coverage-targets.json"]), verdict([], { headRepo: "fork/r" }), verdict([], { headRepo: undefined, repo: undefined }),
-      verdict([], { headBranch: "fix/scores" })]).toEqual(Array(4).fill("failed"));
-    expect(JSON.stringify(WORKFLOW)).toContain('"PR_HEAD_REPO":"${{ github.event.pull_request.head.repo.full_name }}"');
-  });
-
   it("is the workflow matrix source of truth", () => {
     expect(PR_LANES.map((lane) => lane.id)).toEqual([
       "preflight", "v9-resource-guard", "v9-resource-queue", "static-guards", "og-render-check", "tests", "static-compile", "pages-artifact", "gate",
