@@ -7525,5 +7525,27 @@
         "factsAsOf": "2026-12-21"
       }
     ]
+  },
+  "usdinfra-dawn": {
+    "title": "DAWN's settlement dollar on M0",
+    "text": "USD.infra is the dollar token of DAWN, a protocol that lends to internet and computing infrastructure projects. It is a one-for-one Solana wrapper over M0's M, so holders rely on the Treasury collateral behind M. {{supplyUsd}} is outstanding. DAWN keeps the income on that collateral, and USD.infra itself pays no yield. The yield-bearing token is sUSD.infra, a separate claim on DAWN's loan book. On December 24, 2026, the on-chain vault held enough M to cover all USD.infra. The vault program matches its published source, although an M0 multisig can replace it after a three-day delay. A DAWN multisig can freeze accounts or pause transfers after a two-day delay. Its report card grade is {{grade}}. The way out needs attention: DAWN says selling USD.infra for USDC is not a guaranteed 1:1 redemption, and the listed exchange pool is very small next to supply. DAWN also does not name the legal entity that mints the token. Holders therefore have well-documented backing but no published right to redeem at par.",
+    "updatedAt": "2026-12-24",
+    "authoredBy": "ai",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-24",
+    "claimTokens": [
+      {
+        "token": "supplyUsd",
+        "placeholder": "{{supplyUsd}}",
+        "source": "stablecoin.circulating-usd",
+        "factsAsOf": "2026-12-24"
+      },
+      {
+        "token": "grade",
+        "placeholder": "{{grade}}",
+        "source": "report-card.grade",
+        "factsAsOf": "2026-12-24"
+      }
+    ]
   }
 }

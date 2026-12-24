@@ -554,6 +554,7 @@
     "bancomat-coin-flowpay": "core-stablecoin",
     "gbp-monee": "core-stablecoin",
     "thslvr-theo": "core-stablecoin",
-    "adiusd-adi-foundation": "core-stablecoin"
+    "adiusd-adi-foundation": "core-stablecoin",
+    "usdinfra-dawn": "stablecoin-variant"
   }
 }
