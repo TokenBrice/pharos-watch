@@ -75,6 +75,7 @@ interface StablecoinsIntakeMainResult extends StablecoinsFxSelection {
   cgData: CoinGeckoMcapData;
   supplyGapReconciliation: SupplyGapReconciliationResult;
   supplyChainGuard: SupplyChainGuardResult;
+  missingLegsNotStarted: string[];
   trackedCoverage: TrackedCoverageRestoreResult;
   exactParUsdListObservations: Map<string, number>;
 }
@@ -689,7 +690,7 @@ export async function loadStablecoinsIntake(
       }),
     };
   }
-  const unreconciledAssets = await addReviewedMissingLegs({
+  const { unreconciled: unreconciledAssets, notStarted: missingLegsNotStarted } = await addReviewedMissingLegs({
     assets,
     listObservations,
     previousAssetsById,
@@ -782,6 +783,7 @@ export async function loadStablecoinsIntake(
     cgData,
     supplyGapReconciliation,
     supplyChainGuard,
+    missingLegsNotStarted,
     trackedCoverage,
     exactParUsdListObservations,
   };

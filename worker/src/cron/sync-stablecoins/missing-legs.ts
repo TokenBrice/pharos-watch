@@ -47,6 +47,7 @@ export function missingLegStarted(chain: string, hasBaseline: boolean, previous:
  * ADR-8(e): adds each reviewed chain that the list provider has no row for to this run's list total. The provider's
  * amounts are never changed. A leg that cannot be added stays absent, and the dropout guard treats it as an omitted chain.
  * Returns the coins whose provider rows do not add up to their total: there the leg may already be counted.
+ * Also returns each chain (`coin:chain`) whose start day passed before it started: it stays out until it gets a new clock.
  */
 export async function addReviewedMissingLegs(input: {
   assets: readonly PeggedAsset[];
@@ -58,8 +59,9 @@ export async function addReviewedMissingLegs(input: {
   now: number;
   chainRpcs?: Map<string, ChainRpcConfig>;
   signal?: AbortSignal;
-}): Promise<Set<PeggedAsset>> {
+}): Promise<{ unreconciled: Set<PeggedAsset>; notStarted: string[] }> {
   const unreconciled = new Set<PeggedAsset>();
+  const notStarted: string[] = [];
   for (const asset of input.assets) {
     const legs = reviewedMissingLegs(asset.id);
     const observation = input.listObservations.get(asset);
@@ -75,16 +77,7 @@ export async function addReviewedMissingLegs(input: {
     const adopted = legs.every(({ chain, providerChain }) => adoptProviderChainRow(asset, chain, providerChain));
     const diagnostics: ChainCirculatingNormalizationDiagnostics = { droppedRows: 0, droppedChainIds: [] };
     const provider = canonicalizeChainCirculating(rows, diagnostics);
-    const total = getCirculatingRawOrNull(asset);
-    const [pegKey, ...otherPegs] = Object.keys(asset.circulating ?? {});
-    const attributed = [...provider.values()].reduce((sum, row) => sum + (row.current ?? Number.NaN), 0);
-    if (!adopted || !total || otherPegs.length > 0 || diagnostics.droppedRows > 0 ||
-      !(Math.abs(attributed - total) <= Math.max(0.01, total * 1e-6))) {
-      unreconciled.add(asset);
-      continue;
-    }
     const missing = legs.filter(({ chain }) => !provider.has(chain));
-    if (missing.length === 0 || observation.price == null) continue;
 
     // Every daily close after the perimeter clock must hold every leg, so a coin starts all of them on that clock's
     // UTC day or not at all. After that day only a leg that has started is read.
@@ -98,7 +91,20 @@ export async function addReviewedMissingLegs(input: {
     if (due.length < missing.length) {
       warn("supply-missing-leg-not-started", "Reviewed missing chains can start only on their perimeter clock's UTC day",
         { assetId: asset.id, changedAt: changedAt ?? null });
+      if (changedAt == null || input.now >= changedAt) {
+        notStarted.push(...missing.filter((leg) => !due.includes(leg)).map(({ chain }) => `${asset.id}:${chain}`));
+      }
     }
+
+    const total = getCirculatingRawOrNull(asset);
+    const [pegKey, ...otherPegs] = Object.keys(asset.circulating ?? {});
+    const attributed = [...provider.values()].reduce((sum, row) => sum + (row.current ?? Number.NaN), 0);
+    if (!adopted || !total || otherPegs.length > 0 || diagnostics.droppedRows > 0 ||
+      !(Math.abs(attributed - total) <= Math.max(0.01, total * 1e-6))) {
+      unreconciled.add(asset);
+      continue;
+    }
+    if (missing.length === 0 || observation.price == null) continue;
 
     const added: Array<NonNullable<PeggedAsset["supplyMissingLegs"]>["legs"][number]> = [];
     for (const { chain, rpcUrl, fallbackRpcUrl, excludedHolders = [] } of due) {
@@ -129,7 +135,7 @@ export async function addReviewedMissingLegs(input: {
     asset.supplyMissingLegs = { providerSource: "defillama", providerCurrentUsd: total, legs: added };
     observation.usd = getCirculatingRawOrNull(asset);
   }
-  return unreconciled;
+  return { unreconciled, notStarted };
 }
 
 /**

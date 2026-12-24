@@ -186,6 +186,7 @@ describe("stablecoins pricing metadata", () => {
     const result = buildStablecoinsSyncResult({
       ...syncInput(pricedAssets()),
       supplyChainGuard: { flagged: 25, repaired: quarantined ? 0 : 25, quarantinedAssetIds: quarantined ? Array.from({ length: 25 }, (_, i) => `asset-${i}`) : [], unavailableAssetIds: quarantined ? ["asset-0"] : [], historyFetches: 8, stateReadFailed: false },
+      missingLegsNotStarted: quarantined ? ["cusd-celo:polygon"] : [],
     });
     expect(result.status).toBe("ok");
     const metadata = JSON.parse(result.metadata!);
@@ -193,7 +194,8 @@ describe("stablecoins pricing metadata", () => {
     expect(metadata.supplyChainGuard.quarantinedAssetIds).toHaveLength(quarantined ? 20 : 0);
     expect(metadata.supplyChainGuard.state).toBeUndefined();
     expect(metadata.reason).toBeUndefined();
-    expect(metadata.quality).toEqual(quarantined ? { reason: "supply-chain-dropout-quarantine", quarantinedAssetCount: 25, unavailableAssetCount: 1 } : undefined);
+    expect(metadata.quality).toEqual(quarantined ? { reason: "supply-chain-dropout-quarantine", reasons: ["supply-chain-dropout-quarantine", "supply-missing-leg-not-started"],
+      quarantinedAssetCount: 25, unavailableAssetCount: 1, missingLegsNotStarted: { ids: ["cusd-celo:polygon"], total: 1, truncated: 0 } } : undefined);
   });
 
   it("names the degrading publication gap as the quality driver ahead of an informational quarantine", () => {
