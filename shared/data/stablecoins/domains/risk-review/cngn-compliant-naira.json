@@ -26,7 +26,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "cNGN's issuer mints and burns the token directly on each network it supports. Its documentation says cNGN is issued on multiple networks, and balances agree: on 2026-12-24 about 3.90 billion cNGN existed on the seven networks Pharos tracks for this coin, against 144,420 on Bantu plus 1,166.7 claimable. The issuer also lists Stellar, Arc, Monad and ADI, which together held about 1.13 million cNGN that day and are not reviewed here. An older Bantu Foundation case study describes locking cNGN on Bantu and minting copies elsewhere, but almost nothing is held there. Users can move cNGN between networks through the issuer's own service: they send tokens to an issuer address on one network and receive the same amount on another. The issuer has not published how it retires the tokens it receives. The keys that control minting are reviewed under Mint Authority.",
+    "summary": "cNGN's issuer mints and burns the token directly on each network it supports. Its documentation says cNGN is issued on multiple networks, and balances agree: on 2026-12-24 about 3.90 billion cNGN existed on the seven networks Pharos then tracked for this coin, against 144,420 on Bantu plus 1,166.7 claimable. Monad and Arc, with 3,051 cNGN, were added that day. The issuer also lists Stellar and ADI, which together held about 1.13 million cNGN and are not reviewed here. An older Bantu Foundation case study describes locking cNGN on Bantu and minting copies elsewhere, but almost nothing is held there. Users can move cNGN between networks through the issuer's own service: they send tokens to an issuer address on one network and receive the same amount on another. The issuer has not published how it retires the tokens it receives. The keys that control minting are reviewed under Mint Authority.",
     "reviewedAt": "2026-12-24",
     "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
     "confidence": "manual-review",
@@ -300,6 +300,76 @@
           {
             "label": "cNGN Asset Chain token",
             "url": "https://scan.assetchain.org/address/0x7923c0f6fa3d1ba6eafcaedaad93e737fd22fc4f"
+          }
+        ]
+      },
+      {
+        "id": "monad:0x567bb1ca4748cd316f25fa502e77362a632771ee",
+        "destinationChain": "monad",
+        "canonicalChain": "monad",
+        "contractAddress": "0x567bb1ca4748cd316f25fa502e77362a632771ee",
+        "protocol": "cNGN issuer (Wrapped CBDC)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "The issuer mints and burns cNGN directly on Monad. The token runs the same code, byte for byte, as cNGN on Celo, whose source is verified: mint() accepts only a caller that the issuer's AdminOperations contract has approved for that exact amount, and the code names no bridge, message checker or locked token. Supply was 10 cNGN at Monad block 133668685 (0xbfad30eeb4e7410d76602b0fde94f131d5f5e29c00dbae7ed8c046b138bc4c1f, 2026-12-24T19:19:23Z, two RPC operators).",
+        "mappingVersion": "bridge-route-facts-v2",
+        "observedAt": "2026-12-24",
+        "observedBlock": 133668685,
+        "sources": [
+          {
+            "label": "cNGN networks guide",
+            "url": "https://docs.cngn.co/guides/networks"
+          },
+          {
+            "label": "cNGN contract addresses",
+            "url": "https://docs.cngn.co/guides/contract-addresses"
+          },
+          {
+            "label": "cNGN Celo implementation, verified source (same code)",
+            "url": "https://sourcify.dev/server/v2/contract/42220/0xee2455e4973d6a58ab9991bbdbb7abe0633ecb01?fields=sources"
+          },
+          {
+            "label": "cNGN Monad token",
+            "url": "https://explorer.monad.xyz/address/0x567bb1ca4748cd316f25fa502e77362a632771ee"
+          }
+        ]
+      },
+      {
+        "id": "arc:0x5d1c90779f9de46b65cf368caa1f36b39e5f2614",
+        "destinationChain": "arc",
+        "canonicalChain": "arc",
+        "contractAddress": "0x5d1c90779f9de46b65cf368caa1f36b39e5f2614",
+        "protocol": "cNGN issuer (Wrapped CBDC)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "The issuer mints and burns cNGN directly on Arc. The token runs the same code, byte for byte, as cNGN on Celo, whose source is verified: mint() accepts only a caller that the issuer's AdminOperations contract has approved for that exact amount, and the code names no bridge, message checker or locked token. Supply was 3,041.46 cNGN at Arc block 38093566 (0xa497b26c3873abd5335a18baaaf338189f98ad5de1b8948d73fc0c9df20b9b43, 2026-12-24T19:19:20Z, two RPC operators).",
+        "mappingVersion": "bridge-route-facts-v2",
+        "observedAt": "2026-12-24",
+        "observedBlock": 38093566,
+        "sources": [
+          {
+            "label": "cNGN networks guide",
+            "url": "https://docs.cngn.co/guides/networks"
+          },
+          {
+            "label": "cNGN contract addresses",
+            "url": "https://docs.cngn.co/guides/contract-addresses"
+          },
+          {
+            "label": "cNGN Celo implementation, verified source (same code)",
+            "url": "https://sourcify.dev/server/v2/contract/42220/0xee2455e4973d6a58ab9991bbdbb7abe0633ecb01?fields=sources"
+          },
+          {
+            "label": "cNGN Arc token",
+            "url": "https://arc.etherscan.io/address/0x5d1c90779f9de46b65cf368caa1f36b39e5f2614"
           }
         ]
       }
