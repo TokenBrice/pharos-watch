@@ -4,15 +4,19 @@
       "_order": 27,
       "assetId": "usyc-hashnote",
       "archetype": "tbill",
-      "reviewedAt": "2026-07-20",
+      "reviewedAt": "2026-12-24T19:00:42Z",
       "sources": [
         {
-          "label": "Circle USYC product disclosure (tokenized fund-share representation; instant-redemption capacity and T+0/T+1 settlement terms)",
+          "label": "Circle USYC product page (tokenized fund share; Treasury bills of up to six months; instant-redemption capacity and T+0/T+1 settlement)",
           "url": "https://www.circle.com/usyc"
         },
         {
-          "label": "Circle USYC developer overview (fund and token-administrator identities; reverse-repo mandate and 24/7 atomic settlement)",
+          "label": "Circle USYC developer overview (fund and token-administrator identities; atomic settlement; still describes reverse repo)",
           "url": "https://developers.circle.com/tokenized/usyc/overview"
+        },
+        {
+          "label": "Circle post of 2026-11-09: fund moved from predominantly overnight reverse repo into longer-duration Treasury bills",
+          "url": "https://x.com/circle/status/2119869752273436891"
         },
         {
           "label": "USYC service providers (Marex prime broker, Customers Bank, Cohen and Company auditor, NAV Consulting fund administrator, Fireblocks)",
@@ -27,11 +31,11 @@
           "url": "https://usyc.docs.hashnote.com/overview/subscription-and-redemption"
         },
         {
-          "label": "Ethereum PublicNode RPC used for the USYC NAV oracle read at block 25572010",
-          "url": "https://ethereum-rpc.publicnode.com"
+          "label": "USYC NAV oracle on Ethereum, latestRoundData at block 26702095",
+          "url": "https://etherscan.io/address/0x74f2199AEb743f68f05943e5715A33EaF2b61f53#readContract"
         }
       ],
-      "notes": "Circle states that each USYC token represents a share of Hashnote International Short Duration Yield Fund Ltd. and identifies Circle International Bermuda Limited as token administrator; because only issuer product disclosures are public and no offering memorandum or equivalent governing document was reviewed, the direct fund-share claim remains limited, and liquidation priority or seniority was not established. New on 2026-07-20: the USYC service-providers page names Marex (prime broker), Customers Bank (bank), Cohen and Company (auditor), NAV Consulting (fund administrator), and Fireblocks (MPC wallet), and the token-price documentation establishes that the USYC price equals the prime-brokerage-account NAV divided by USYC on issue, reported once per business day (typically 9 am ET) to an on-chain Chainlink-aggregator-interface oracle; verified on-chain via eth_call latestRoundData on 0x74f2199AEb743f68f05943e5715A33EaF2b61f53 at Ethereum block 25572010 through ethereum-rpc.publicnode.com: roundId 471, price 1.1312999829599658 (18 decimals), updatedAt 2026-07-17T13:13:23Z. A named independent fund administrator, documented daily NAV methodology and cadence, and the measured on-chain publication support adequate NAV valuation. Circle's product and developer disclosures establish 24/7 Teller subscription and redemption in USDC with one-block settlement below the instant-redemption capacity and T+0 or T+1 above it, and a short-duration mandate of short-term U.S. government securities and reverse repo earning the overnight federal funds rate, but publish no WAM or maturity table and no bills-versus-repo split, so duration and liquidity is limited. The named annual auditor Cohen and Company, segregated prime-brokerage custody, and daily NAV publication give a documented assurance and reconciliation control supporting limited loss-recovery design; not established: any loss-allocation waterfall or holder priority, the Cohen and Company audit report itself (not public), itemized attestation of the NAV computation, rehypothecation terms, and treatment of the single-prime-broker (Marex) concentration.",
+      "notes": "Re-reviewed 2026-12-24. Circle states that USYC is the onchain representation of Hashnote International Short Duration Yield Fund Ltd., a Cayman Islands mutual fund, issued by Circle International Bermuda Limited. No offering memorandum or equivalent governing document is public, so the fund-share claim stays limited and liquidation priority is not established. The service-providers page names Marex (prime broker), Customers Bank (bank), Cohen and Company (auditor), NAV Consulting (fund administrator) and Fireblocks (MPC wallet). The token-price documentation states that the price is reported once per business day, typically at 9 am ET, to an onchain oracle. At Ethereum block 26702095 two independent operators returned the same reading from 0x74f2199AEb743f68f05943e5715A33EaF2b61f53: roundId 581, price 1.148093796689973219, updatedAt 2026-12-24T13:31:35Z. A named administrator, a documented daily method and the measured publication support adequate NAV valuation. The mandate changed: Circle announced on 2026-11-09 that the fund moved from predominantly overnight reverse repo into longer-duration U.S. Treasury bills, and its product page states maturities of up to six months. The developer page still says that the fund invests primarily in reverse repo and earns the overnight federal funds rate, so that wording is outdated. Redemptions in USDC settle in one block below the instant-redemption capacity and at T+0 or T+1 above it. No holdings list, maturity table or remaining repo weight is published, so duration and liquidity stays limited. The named auditor, prime-brokerage custody and daily NAV give a documented control that supports limited loss-recovery design. Not established: any loss-allocation waterfall or holder priority, the audit report itself, attestation of the NAV computation, rehypothecation terms, and treatment of the single-prime-broker concentration.",
       "metrics": {},
       "components": {
         "fundClaimAndSeniority": {
