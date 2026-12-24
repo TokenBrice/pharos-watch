@@ -25,6 +25,7 @@ const PYUSD_PAYPAL_ID = "pyusd-paypal";
 const M_M0_ID = "m-m0";
 const USDK_KAST_ID = "usdk-kast";
 const USDNR_NERONA_ID = "usdnr-nerona";
+const USDR_RISE_ID = "usdr-rise";
 const USDN_NOBLE_ID = "usdn-noble";
 const WM_M0_ID = "wm-m0";
 const WEUSD_PICWE_ID = "weusd-picwe";
@@ -76,6 +77,10 @@ const INHERITED_TRACKED_PRICE_CONFIGS = {
     allowFreshReplaySafeSingleSourceParent: true,
   },
   [USDNR_NERONA_ID]: {
+    parentId: M_M0_ID,
+    allowFreshReplaySafeSingleSourceParent: true,
+  },
+  [USDR_RISE_ID]: {
     parentId: M_M0_ID,
     allowFreshReplaySafeSingleSourceParent: true,
   },

@@ -230,7 +230,7 @@ describe("runPostEnrichmentPricePipeline", () => {
       const recovered = list("alusdb-alchemix");
       const rejected: [PeggedAsset, number, number?][] = [
         [list("rcusd-r25"), 0.9987, 1801], [list("rusd-reservoir"), 0.98],
-        [list("usdso-somnia"), 1], [list("usdr-rise"), 0.99987355779],
+        [list("usdso-somnia"), 1], [list("usdnr-nerona"), 0.99987355779],
         [list("itry-brix", "peggedTRY", 0.0195), 0.01951], [list("iusd-indigo-protocol"), 0.9995],
       ];
       const retained = rejected.map(([asset]) => asset);

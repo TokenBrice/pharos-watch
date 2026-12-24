@@ -103,7 +103,7 @@ describe("authoritative-price-sources", () => {
 
   it("returns live inherited overrides for M0 extension assets from tracked M pricing", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const ids = ["wm-m0", "usdk-kast", "usdnr-nerona"] as const;
+    const ids = ["wm-m0", "usdk-kast", "usdnr-nerona", "usdr-rise"] as const;
     const overrides = await fetchLiveOverrides([
       ...ids.map((id) => asset(id, { circulating: { peggedUSD: 24_000_000 } })),
       freshParent("xo-exodus", 0.987, "coingecko", { nowSec, priceConfidence: "single-source" }),
@@ -225,7 +225,7 @@ describe("authoritative-price-sources", () => {
   });
 
   it.each([
-    ["usdk-kast", true, "protocol-redeem"], ["xo-exodus", false, null], ["usdnr-nerona", true, "protocol-redeem"],
+    ["usdk-kast", true, "protocol-redeem"], ["xo-exodus", false, null], ["usdnr-nerona", true, "protocol-redeem"], ["usdr-rise", true, "protocol-redeem"],
     ["wm-m0", false, null], ["m-m0", false, null], ["weusd-picwe", false, null], ["oned-gennius", false, null], ["pyusdx-moonpay", false, null],
   ] as const)("preserves backfill / own market history for %s without synthesizing parent series", async (id, matched, source) => {
     const result = await fetchAuthoritativeHistoricalPriceSeries(
@@ -275,7 +275,7 @@ describe("authoritative-price-sources", () => {
     expect(addr.has("xo-exodus")).toBe(false);
     expect(addr.has("wm-m0")).toBe(false);
 
-    const singleIds = ["wm-m0", "usdk-kast", "usdnr-nerona"] as const;
+    const singleIds = ["wm-m0", "usdk-kast", "usdnr-nerona", "usdr-rise"] as const;
     const single = await fetchLiveOverrides([
       ...singleIds.map((id) => asset(id)), unpricedChild("xo-exodus"),
       freshParent("m-m0", 0.999674, "coingecko", { nowSec, priceConfidence: "single-source" }),

@@ -4,22 +4,26 @@
       "_order": 83,
       "assetId": "eurq-quantoz",
       "archetype": "fiat-cash",
-      "reviewedAt": "2026-08-29",
+      "reviewedAt": "2026-12-24T19:00:42Z",
       "sources": [
         {
-          "label": "Quantoz EURQ and USDQ product disclosure",
-          "url": "https://www.quantoz.com/products/eurq-usdq"
+          "label": "Quantoz EURQ MiCA white paper v1.4, 2026-04-30 (bankruptcy-remote foundation; holder redemption in I.07 and D.1)",
+          "url": "https://www.quantoz.com/documents/eurq-wp-1.4-30-4-2026.pdf"
+        },
+        {
+          "label": "Quantoz token terms of service, 2026-04-30 (redemption access in sections 25 and 26)",
+          "url": "https://www.quantoz.com/documents/terms-of-service-q-s-30-4-2026.pdf"
+        },
+        {
+          "label": "Quantoz token redemption page (read 2026-12-24)",
+          "url": "https://www.quantoz.com/token-redemption/"
         },
         {
           "label": "Quantoz transparency disclosure",
           "url": "https://quantoz.com/transparency"
-        },
-        {
-          "label": "Quantoz EURQ MiCA white paper v1.2 notified to AFM and amended 2025-03-24 (bankruptcy-remote foundation and holder redemption)",
-          "url": "https://cdn.prod.website-files.com/681a44e26c4471fa4634aa06/682b6bf9f6f14084a0cb87ac_EURQ-Whitepaper-24032025.pdf"
         }
       ],
-      "notes": "Re-reviewed 2026-08-29. The EURQ MiCA white paper v1.2, notified to AFM on 2024-10-10 and amended on 2025-03-24, states that each EURQ is backed by one euro reserve held by Stichting Quantoz in a bankruptcy-remote setup and gives registered EEA account holders at-par redemption. This dated regulatory filing supports adequate claimAndSegregation. The product and transparency pages identify only generic Tier 1 institutions and publish no current itemized independent reserve-to-liability report, named providers, allocations, or continuity mechanics; assuranceAndReconciliation and custodyContinuity remain unavailable.",
+      "notes": "Re-reviewed 2026-12-24. The current EURQ MiCA white paper, v1.4 of 2026-04-30, states that reserves are held by Stichting Quantoz in a bankruptcy-remote setup and that EURQ redeems at par. This regulatory document supports adequate claimAndSegregation. The white paper and the token terms of the same date conflict on who can redeem with the issuer. Section I.07 of the white paper gives the right to registered account holders resident in the EEA and sends all others to partners. Its own section D.1 instead admits registered holders in the EEA, Switzerland or the UK who mint at least 100,000 euros per transaction, and lets other holders use a partner or a redemption form. The terms give all holders an unconditional right free of charge, regardless of account status (25.1), but restrict the service to customers with a verified address and bank account in the EEA, Switzerland or the UK (26). The redemption page follows the terms and requires no existing account. No clause was found that says which document prevails, so issuer redemption for holders outside those countries is not established. The transparency page shows a 31 October 2026 snapshot with a 100.17% reserve ratio, but names only Tier 1 European banks and publishes no independent reserve-to-liability report, provider allocations or continuity mechanics. assuranceAndReconciliation and custodyContinuity remain unavailable.",
       "metrics": {},
       "components": {
         "claimAndSegregation": {

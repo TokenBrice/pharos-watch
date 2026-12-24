@@ -422,7 +422,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "Holders sell ONyc for USDG in one transaction. Capacity is the largest single sale on Ethereum that the contract quotes at a total cost of 2% or less, not the vault balance: on December 24, 2026 the Ethereum vault held 7,077,478 USDG, but a sale of about $1.18 million already cost 1.47% and larger sales soon cost far more.",
-      "Solana has the same route and its own vault. That vault is not counted, so the measured amount is a lower bound.",
+      "Solana has the same route and its own vault. That vault is not counted, because its quote needs a simulated program call that Pharos does not run yet, so the measured amount is a lower bound. On December 24, 2026 the Solana vault held 8,209,830 USDG. The program quoted a sale of 750,000 ONyc at a total cost of 1.20% (about $874,000 paid out) and a sale of 1,000,000 ONyc at 2.35%.",
       "The prior monthly 2.5%-of-NAV capacity and 30-day queue terms are not the current primary channel. The approximately 15% capital liquidity reserve is a changeable management target, not an executable capacity bound.",
       "Observed 2026-12-22: the OnRe application requires a verified wallet (AML/ATF) to redeem through its interface, but the instant-sell functions on the Solana program and the Ethereum Diamond apply no wallet approval, so any holder can call them directly or through a router. OnRe administrators can disable the offers, change the terms or activate the kill switch.",
     ],
