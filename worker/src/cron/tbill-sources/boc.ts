@@ -8,7 +8,7 @@ const BocValetSeriesSchema = z.object({ observations: z.array(z.record(z.string(
 
 /**
  * Parse a Bank of Canada Valet observations response. Shape:
- *   { observations: [{ d: "YYYY-MM-DD", V122530: { v: "4.75" } }] }
+ *   { observations: [{ d: "YYYY-MM-DD", V39078: { v: "4.75" } }] }
  */
 export function parseBocValetSeries(
   json: string,
@@ -27,7 +27,8 @@ export function parseBocValetSeries(
   return null;
 }
 
-export async function tryBocCorra(
+/** Bank Rate, not CORRA; the failure id `boc-corra-failed` keeps its old name so stored records stay comparable. */
+export async function tryBocBankRate(
   signal?: AbortSignal,
   onDiagnostic?: (diagnostic: BenchmarkResponseDiagnostic) => void,
 ): Promise<{ rate: number; recordDate: string } | null> {
@@ -37,8 +38,8 @@ export async function tryBocCorra(
       "User-Agent": USER_AGENT,
       Accept: "application/json",
     },
-    parse: (body) => parseBocValetSeries(body, "V122530"),
-    warnLabel: "BoC Valet CORRA",
+    parse: (body) => parseBocValetSeries(body, "V39078"),
+    warnLabel: "BoC Valet Bank Rate",
     signal,
     onDiagnostic,
   });

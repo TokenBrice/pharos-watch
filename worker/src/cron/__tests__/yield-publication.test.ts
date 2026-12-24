@@ -1652,8 +1652,8 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources benchmark projection", (
       label: "CAD Bank of Canada Bank Rate",
       currency: "CAD",
       rate: 2.75,
-      // A monthly series: far past the 5-day daily bound, inside its own 45-day one.
-      recordDate: "2026-03-01",
+      // Past the 5-day daily bound, inside its own 7-day one.
+      recordDate: "2026-03-20",
       source: "boc-policy-rate",
     });
     const payload = buildPayloadWithObservedAt(
@@ -1670,11 +1670,11 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources benchmark projection", (
       maxRecordAgeSec: 5 * DAY_SECONDS,
     });
     expect(payload.benchmarks?.CAD).toMatchObject({
-      recordAgeSec: 25 * DAY_SECONDS + 12 * 3600,
+      recordAgeSec: 6 * DAY_SECONDS + 12 * 3600,
       maxFetchAgeSec: YIELD_BENCHMARK_SCORE_TTL_SEC,
-      maxRecordAgeSec: 45 * DAY_SECONDS,
+      maxRecordAgeSec: 7 * DAY_SECONDS,
     });
-    expect(payload.provenance?.benchmarks?.CAD?.maxRecordAgeSec).toBe(45 * DAY_SECONDS);
+    expect(payload.provenance?.benchmarks?.CAD?.maxRecordAgeSec).toBe(7 * DAY_SECONDS);
     expect(payload.provenance?.benchmark.maxFetchAgeSec).toBe(YIELD_BENCHMARK_SCORE_TTL_SEC);
     expect(payload.provenance?.benchmarks?.CAD?.maxFetchAgeSec).toBe(YIELD_BENCHMARK_SCORE_TTL_SEC);
   });

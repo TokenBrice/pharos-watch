@@ -79,7 +79,7 @@ export const DATA_SOURCE_GROUPS = [
     label: "Reference data",
     summary: "Chain-risk snapshots, central-bank FX feeds, commodity marks, and currency benchmark rates.",
     sources:
-      "eurostablecoins.xyz, L2BEAT chain-risk and Interop snapshots, Chainlink Data Feeds, ECB (Frankfurter and ECB Data API), Open Exchange Rates, fawazahmed0/currency-api, ExchangeRate-API, gold-api.com, FRED, New York Fed EFFR, Treasury.gov, SIX SARON, Bank of England SONIA, Bank of Japan, Banxico CETES, BCB SELIC, Reserve Bank of Australia, Bank of Canada CORRA, Central Bank of Russia, and CBRT TLREF.",
+      "eurostablecoins.xyz, L2BEAT chain-risk and Interop snapshots, Chainlink Data Feeds, ECB (Frankfurter and ECB Data API), Open Exchange Rates, fawazahmed0/currency-api, ExchangeRate-API, gold-api.com, FRED, New York Fed EFFR, Treasury.gov, SIX SARON, Bank of England SONIA, Bank of Japan, Banxico CETES, BCB SELIC, Reserve Bank of Australia, Bank of Canada Bank Rate, Central Bank of Russia, and CBRT TLREF.",
   },
   {
     label: "Regulatory registers",

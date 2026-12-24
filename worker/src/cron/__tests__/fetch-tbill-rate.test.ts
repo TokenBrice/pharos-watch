@@ -397,7 +397,7 @@ describe("fetchTbillRate", () => {
       jpyRate: 0.1, audSource: "rba-cash-rate-target",
       audRate: 4.3, mxnSource: "banxico-cetes-28d",
       mxnRate: 10.45, brlSource: "bcb-selic",
-      cadSource: "boc-valet-v122530", cadRate: 4.75,
+      cadSource: "boc-valet-v39078", cadRate: 4.75,
       rubSource: "cbr-key-rate", rubRate: 14.5,
       trySource: "cbrt-evds-tlref", tryRate: 40,
     });
@@ -1322,8 +1322,8 @@ describe("classifyYieldBenchmarkFreshness", () => {
     })).toBe("healthy");
   });
 
-  it("applies the bound per key: a 42-day-old CAD print is current where USD would be stale", () => {
-    const recordDate = "2026-05-14";
+  it("applies the bound per key: a six-day-old CAD print is current where USD would be stale", () => {
+    const recordDate = "2026-06-19";
     expect(classifyYieldBenchmarkFreshness(FRESH_FETCH, {
       recordDate,
       maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.CAD,
@@ -1385,10 +1385,10 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
       }, { highWaterMark: 0 }), { status: 403, headers: { "Content-Type": "text/html" } }));
     vi.stubGlobal("fetch", physical);
     try {
-      const { tryBocCorra } = await import("../tbill-sources/boc");
+      const { tryBocBankRate } = await import("../tbill-sources/boc");
       const { tryBcbSelic } = await import("../tbill-sources/bcb");
       const observe = vi.fn();
-      const pending = (legacy ? tryBcbSelic : tryBocCorra)(undefined, observe);
+      const pending = (legacy ? tryBcbSelic : tryBocBankRate)(undefined, observe);
       await vi.runAllTimersAsync();
       if (legacy) {
         expect(await pending).toBeNull();
@@ -1502,7 +1502,7 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
     seedRegistry({
       ...Object.fromEntries(YIELD_BENCHMARK_KEY_VALUES.filter(key => key !== "SGD").map(key => [key, { ...USD, key }])),
       ...(key ? { [key]: cacheEntry({ key, rate: 2.25, recordDate: "2025-01-01",
-        fetchedAt: fetchedAt - 3600, source: "boc-valet-v122530" }) } : {}),
+        fetchedAt: fetchedAt - 3600, source: "boc-valet-v39078" }) } : {}),
     }, fetchedAt - 3600);
     const calls = trackRequests();
     const result = await runHourlyRetry();
@@ -1888,16 +1888,16 @@ describe("BCB SELIC parsers", () => {
 
 describe("parseBocValetSeries", () => {
   it.each([
-    ["extracts the most recent V122530 observation", "4.74", 4.74, "2026-03-26"],
+    ["extracts the most recent V39078 observation", "4.74", 4.74, "2026-03-26"],
     ["skips invalid trailing rows and returns the latest valid observation", null, 4.75, "2026-03-25"],
   ] as const)("%s", (_, v, rate, recordDate) => {
-    const observations = [{ d: "2026-03-25", V122530: { v: "4.75" } }, { d: "2026-03-26", V122530: { v } }];
-    expect(parseBocValetSeries(JSON.stringify({ observations }), "V122530")).toEqual({ rate, recordDate });
+    const observations = [{ d: "2026-03-25", V39078: { v: "4.75" } }, { d: "2026-03-26", V39078: { v } }];
+    expect(parseBocValetSeries(JSON.stringify({ observations }), "V39078")).toEqual({ rate, recordDate });
   });
 
   it("returns null when the series code is missing", () => {
     const payload = JSON.stringify({ observations: [{ d: "2026-03-26" }] });
-    expect(parseBocValetSeries(payload, "V122530")).toBeNull();
+    expect(parseBocValetSeries(payload, "V39078")).toBeNull();
   });
 });
 

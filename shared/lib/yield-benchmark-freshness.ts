@@ -44,9 +44,8 @@ const MEXICO_FIXED_BANK_HOLIDAYS = new Set(["01-01", "05-01", "09-16", "11-02", 
  * or rewound upstream keeps returning an old CSV, and the fetch-age TTL alone
  * would stamp it as current market data forever. Bounds follow each series'
  * real publication calendar, not one size: daily/overnight series get five
- * days (a long weekend plus one failed run), keys whose calendars have
- * multi-day holiday clusters carry more (see per-key comments), and CAD is
- * the Bank of Canada's monthly announced Bank rate.
+ * days (a long weekend plus one failed run), and keys whose calendars have
+ * multi-day holiday clusters carry more (see per-key comments).
  */
 export const YIELD_BENCHMARK_RECORD_MAX_AGE_SEC: Record<YieldBenchmarkKey, number> = Object.fromEntries(
   YIELD_BENCHMARK_KEY_VALUES.map((key) => [
