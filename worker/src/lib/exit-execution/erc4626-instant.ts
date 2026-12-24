@@ -3,7 +3,7 @@ import type { ExitExecutionCanonicalAttempt, ExitExecutionCertificate, ExitExecu
 import { requestedExitRawInput, exitRawUsd, exitUsdBoundary } from "@shared/lib/safety-score-v9/exit-execution-units";
 import { sha256Hex } from "@shared/lib/sha256";
 import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
-import { fetchEvmBlockNumber, fetchEvmBlockHeader, fetchEvmCodeAtBlock, fetchEvmStorageAtBlock, fetchEvmRpcBatchDetailed, evmRpcUrlsForCalls, isRpcExecutionRevertError, MULTICALL3_ADDRESS, type EvmRpcBatchError, type EvmRpcOptions } from "../evm-rpc";
+import { fetchEvmBlockNumber, fetchEvmBlockHeader, fetchEvmCodeStatusAtBlock, fetchEvmStorageAtBlock, fetchEvmRpcBatchDetailed, evmRpcUrlsForCalls, isRpcExecutionRevertError, MULTICALL3_ADDRESS, type EvmRpcBatchError, type EvmRpcOptions } from "../evm-rpc";
 
 const ABI = parseAbi([
   "function asset() view returns (address)", "function decimals() view returns (uint8)",
@@ -133,37 +133,37 @@ async function observeOnOneProvider(args: {
   const header = available(await fetchEvmBlockHeader(config.chain, block, args.rpcOptions), "eth_getBlockByNumber");
   const options = { ...args.rpcOptions, stateBlockHash: header.hash };
   const pin = { blockHash: header.hash, requireCanonical: true };
-  const readCode = async (address: string) => available(await fetchEvmCodeAtBlock(config.chain, address, block, options), "eth_getCode");
   const readStorage = async (address: string, slot: string) => available(await fetchEvmStorageAtBlock(config.chain, address, slot, block, options), "eth_getStorageAt");
-  const code = await readCode(vault);
-  const multicallCode = await readCode(HOLDER);
-  if (sha256Hex(code) !== config.codeSha256 || sha256Hex(multicallCode) !== config.multicallCodeSha256) throw new Error("erc4626-code-identity-mismatch");
+  // Each identity is compared before the next read, so a provider that fails later cannot turn a seen change into an outage.
+  const checkCode = async (address: string, codeSha256: string, mismatch: string) => {
+    const read = await fetchEvmCodeStatusAtBlock(config.chain, address, block, options);
+    if (read.status === "unavailable") throw new Erc4626ProviderReadError("erc4626-read-unavailable:eth_getCode", "no-answer");
+    if (read.status === "absent" || sha256Hex(read.code) !== codeSha256) throw new Error(mismatch);
+    return read.code;
+  };
+  const code = await checkCode(vault, config.codeSha256, "erc4626-code-identity-mismatch");
+  await checkCode(HOLDER, config.multicallCodeSha256, "erc4626-code-identity-mismatch");
   const implementation = await readStorage(vault, config.implementation?.slot ?? IMPLEMENTATION_SLOT);
-  const beacon = await readStorage(vault, BEACON_SLOT);
-  if (uint(beacon) !== 0n) throw new Error("erc4626-proxy-identity-unavailable");
   if (config.implementation) {
-    const implementationCode = await readCode(config.implementation.address);
     const implementationAddress = config.implementation.slot
       ? `0x${implementation.slice(-40)}`
       : /^0x363d3d373d3d3d363d73[0-9a-fA-F]{40}5af43d82803e903d91602b57fd5bf3$/.test(code) ? `0x${code.slice(22, 62)}` : null;
-    if (implementationAddress?.toLowerCase() !== config.implementation.address.toLowerCase() ||
-        sha256Hex(implementationCode) !== config.implementation.codeSha256) throw new Error("erc4626-implementation-mismatch");
+    if (implementationAddress?.toLowerCase() !== config.implementation.address.toLowerCase()) throw new Error("erc4626-implementation-mismatch");
   } else if (implementation.toLowerCase() !== ZERO_SLOT) throw new Error("erc4626-implementation-unreviewed");
+  if (uint(await readStorage(vault, BEACON_SLOT)) !== 0n) throw new Error("erc4626-proxy-identity-unavailable");
+  if (config.implementation) await checkCode(config.implementation.address, config.implementation.codeSha256, "erc4626-implementation-mismatch");
   for (const dependency of config.dependencyCodeIdentities ?? []) {
-    const dependencyCode = await readCode(dependency.address);
-    if (sha256Hex(dependencyCode) !== dependency.codeSha256) throw new Error("erc4626-dependency-identity-mismatch");
+    await checkCode(dependency.address, dependency.codeSha256, "erc4626-dependency-identity-mismatch");
   }
   if (externalShares) {
     if (config.chain !== "ethereum" || config.maxFunctions !== "binding") throw new Error("erc4626-external-share-model-unsupported");
-    const shareCode = await readCode(shareToken);
+    await checkCode(shareToken, externalShares.codeSha256, "erc4626-share-token-identity-mismatch");
     const shareImplementation = await readStorage(shareToken, IMPLEMENTATION_SLOT);
-    const shareBeacon = await readStorage(shareToken, BEACON_SLOT);
-    if (sha256Hex(shareCode) !== externalShares.codeSha256 || uint(shareBeacon) !== 0n) throw new Error("erc4626-share-token-identity-mismatch");
     if (externalShares.implementation) {
-      const implementationCode = await readCode(externalShares.implementation.address);
-      if (`0x${shareImplementation.slice(-40)}`.toLowerCase() !== externalShares.implementation.address.toLowerCase() ||
-          sha256Hex(implementationCode) !== externalShares.implementation.codeSha256) throw new Error("erc4626-share-implementation-mismatch");
+      if (`0x${shareImplementation.slice(-40)}`.toLowerCase() !== externalShares.implementation.address.toLowerCase()) throw new Error("erc4626-share-implementation-mismatch");
     } else if (shareImplementation.toLowerCase() !== ZERO_SLOT) throw new Error("erc4626-share-implementation-unreviewed");
+    if (uint(await readStorage(shareToken, BEACON_SLOT)) !== 0n) throw new Error("erc4626-share-token-identity-mismatch");
+    if (externalShares.implementation) await checkCode(externalShares.implementation.address, externalShares.implementation.codeSha256, "erc4626-share-implementation-mismatch");
   }
   const balanceKey = keccak256(encodeAbiParameters(parseAbiParameters("bytes32,bytes32"), config.balanceStorage.keyOrder === "account-slot"
     ? [word(BigInt(HOLDER)) as `0x${string}`, config.balanceStorage.slot as `0x${string}`]
@@ -180,8 +180,10 @@ async function observeOnOneProvider(args: {
       ]] })
     : calldata("redeem", [amount, HOLDER, HOLDER]);
   let overrideVerified = false;
-  async function batch(calls: readonly { to: string; data: string }[], shares?: bigint) {
+  /** `inspect` judges the answers that arrived, a failed row being undefined, before a failed sibling can end the attempt. */
+  async function batch(calls: readonly { to: string; data: string }[], shares?: bigint, inspect?: (values: readonly (bigint | undefined)[]) => void) {
     const response = await fetchEvmRpcBatchDetailed(config.chain, calls.map((call) => ({ method: "eth_call", params: [{ ...call, from: HOLDER, gas: "0x989680" }, pin, ...(shares === undefined ? [] : [override(shares)])] })), options);
+    if (response) inspect?.(response.results.map((value) => typeof value === "string" ? uint(value) : undefined));
     const failedIndex = response?.errors.find(isRpcExecutionRevertError)?.index ?? response?.errors[0]?.index ?? 0;
     const selector = calls[failedIndex]?.data.slice(0, 10) ?? "batch";
     const unavailable = shares !== undefined && !overrideVerified ? "erc4626-state-override-unsupported" : `erc4626-read-unavailable:${selector}`;
@@ -192,24 +194,27 @@ async function observeOnOneProvider(args: {
   const chainResult = await fetchEvmRpcBatchDetailed(config.chain, [{ method: "eth_chainId", params: [] }], options);
   const chainId = available(chainResult && !chainResult.errors.length && typeof chainResult.results[0] === "string" ? chainResult.results[0] : null, "eth_chainId");
   if (BigInt(chainId) !== BigInt(config.chainId)) throw new Error("erc4626-chain-identity-mismatch");
+  const gates = config.unrestrictedGateSelectors;
   const identity = await batch([
     { to: vault, data: calldata("asset") }, { to: shareToken, data: calldata("decimals") },
     { to: underlying, data: calldata("decimals") }, { to: vault, data: calldata("totalSupply") },
-    ...config.unrestrictedGateSelectors.map((data) => ({ to: vault, data })),
+    ...gates.map((data) => ({ to: vault, data })),
     ...(config.pausedSelector ? [{ to: vault, data: config.pausedSelector }] : []),
-  ]);
-  if (uint(identity[0]!) !== BigInt(underlying) || uint(identity[1]!) !== BigInt(config.inputDecimals) || uint(identity[2]!) !== BigInt(config.outputDecimals)) throw new Error("erc4626-asset-identity-mismatch");
-  if (identity.slice(4, 4 + config.unrestrictedGateSelectors.length).some((value) => uint(value) !== 0n)) throw new Error("erc4626-holder-gate-active");
+  ], undefined, (values) => {
+    if ([BigInt(underlying), BigInt(config.inputDecimals), BigInt(config.outputDecimals)].some((expected, index) => (values[index] ?? expected) !== expected)) {
+      throw new Error("erc4626-asset-identity-mismatch");
+    }
+    if (gates.some((_, index) => values[4 + index])) throw new Error("erc4626-holder-gate-active");
+    if (values[4 + gates.length]) args.onAdverseAnswer?.();
+  });
   const totalSupply = uint(identity[3]!);
-  const paused = config.pausedSelector ? uint(identity[identity.length - 1]!) !== 0n : false;
-  if (paused) args.onAdverseAnswer?.();
+  const paused = config.pausedSelector ? uint(identity[4 + gates.length]!) !== 0n : false;
   let nativeReference: ExitExecutionCertificate["inputReference"] | undefined;
   if (externalShares) {
     const shareIdentity = await batch([{ to: vault, data: externalShares.identitySelector }]);
     if (uint(shareIdentity[0]!) !== BigInt(shareToken)) throw new Error("erc4626-external-share-identity-mismatch");
     const feed = externalShares.nativeUsdFeed;
-    const feedCode = await readCode(feed.address);
-    if (sha256Hex(feedCode) !== feed.codeSha256) throw new Error("erc4626-native-feed-identity-mismatch");
+    await checkCode(feed.address, feed.codeSha256, "erc4626-native-feed-identity-mismatch");
     const oracleAbi = parseAbi(["function decimals() view returns (uint8)", "function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)"]);
     const oracleReads = await batch((["decimals", "latestRoundData"] as const).map((functionName) => ({
       to: feed.address, data: encodeFunctionData({ abi: oracleAbi, functionName }),
@@ -355,11 +360,13 @@ async function observeOnOneProvider(args: {
     const bounds = await batch([
       { to: vault, data: calldata("maxRedeem", [HOLDER]) }, { to: vault, data: calldata("maxWithdraw", [HOLDER]) },
       { to: vault, data: calldata("convertToAssets", [simulated]) },
-    ], simulated);
+    ], simulated, ([redeemable = simulated, withdrawable]) => {
+      if (config.maxFunctions !== "binding") return;
+      if (redeemable > simulated) throw new Error("erc4626-max-redeem-inconsistent");
+      if (redeemable < simulated || withdrawable === 0n) args.onAdverseAnswer?.();
+    });
     const maxRedeem = uint(bounds[0]!); const maxWithdraw = uint(bounds[1]!); const grossRequest = uint(bounds[2]!);
     if (config.maxFunctions === "reviewed-non-binding-zero" && (maxRedeem !== 0n || maxWithdraw !== 0n)) throw new Error("erc4626-reviewed-max-behavior-changed");
-    if (config.maxFunctions === "binding" && maxRedeem > simulated) throw new Error("erc4626-max-redeem-inconsistent");
-    if (config.maxFunctions === "binding" && maxRedeem < simulated) args.onAdverseAnswer?.();
     if (paused) {
       points.push(empty("erc4626-paused", "exact-lower-bound")); continue;
     }

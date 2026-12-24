@@ -30,7 +30,7 @@ const VAULT = "0x0000000000000000000000000000000000000001";
 const TOKEN = "0x0000000000000000000000000000000000000002";
 const HASH = `0x${"1".repeat(64)}`;
 const MULTICALL = parseAbi(["function aggregate3((address target,bool allowFailure,bytes callData)[] calls) payable returns ((bool success,bytes returnData)[] returnData)"]);
-const state = vi.hoisted(() => ({ liquidity: 1_000_000_000_000_000n, idleLiquidity: null as bigint | null, rejectPartial: false, feeBps: 0n, grossPreview: false, grossReturn: false, escrowOnly: false, maxBps: 10_000n, paused: false, override: "supported", identity: false, code: false, realizedMismatch: false, redeemFails: false, nonBinding: false, reorg: false, unconfirmed: false, headers: 0,
+const state = vi.hoisted(() => ({ liquidity: 1_000_000_000_000_000n, idleLiquidity: null as bigint | null, rejectPartial: false, feeBps: 0n, grossPreview: false, grossReturn: false, escrowOnly: false, maxBps: 10_000n, paused: false, override: "supported", identity: false, code: false as boolean | "absent" | "then-lost", realizedMismatch: false, redeemFails: false, nonBinding: false, reorg: false, unconfirmed: false, headers: 0,
   feeShares: 0n, unexplainedSupplyDelta: 0n, feeRecipientDelta: null as bigint | null,
   deferIlliquid: false, escrow: false, optimisticMax: false, corruptOnlyFunded: false, zeroPreviewAt: 0n, preview: "ok",
   totalSupply: 1_000_000_000_000_000n, totalSupplyReadFails: false,
@@ -47,7 +47,8 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
   MULTICALL3_ADDRESS: "0xca11bde05977b3631167028862be2a173976ca11",
   fetchEvmBlockNumber: async (_chain: string, options?: EvmRpcModule.EvmRpcOptions) => { state.urls.push(options?.onlyRpcUrl); return 100; },
   fetchEvmBlockHeader: async () => state.unconfirmed && state.headers++ > 0 ? null : ({ number: 100, hash: state.reorg && state.headers++ > 0 ? `0x${"2".repeat(64)}` : HASH, timestamp: state.blockTimestamp ?? CLOCK }),
-  fetchEvmCodeAtBlock: async () => state.code ? "0x6001" : "0x6000",
+  fetchEvmCodeStatusAtBlock: async (_chain: string, address: string) => state.code === "absent" ? { status: "absent" }
+    : state.code === "then-lost" && address !== VAULT ? { status: "unavailable" } : { status: "available", code: state.code ? "0x6001" : "0x6000" },
   fetchEvmStorageAtBlock: async () => word(0n),
   fetchEvmRpcBatchDetailed: async (_chain: string, calls: { method: string; params: unknown[] }[], options?: EvmRpcModule.EvmRpcOptions) => {
     const results: unknown[] = []; const errors: { index: number }[] = [];
@@ -401,6 +402,8 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
       });
       it.each<[string, Partial<typeof state>, number?]>([
         ["a paused vault", { paused: true }], ["a revert", { redeemFails: true }], ["too little cash", { liquidity: 1_000_000n }], ["changed code", { code: true }],
+        ["removed code", { code: "absent" }], ["changed code seen before they failed", { code: "then-lost" }],
+        ["a pause read beside a failed row", { paused: true, totalSupplyReadFails: true }],
         ["a pause seen before the providers failed", { paused: true, override: "unsupported" }],
         ["too little cash seen before they failed", { liquidity: 1_000_000n, preview: "unavailable" }], ["a revert seen before they failed", { redeemFails: true, unconfirmed: true }],
         ["an unpaid redeem seen before they failed", { deferIlliquid: true, optimisticMax: true, liquidity: 5_000_000_000_000n, unconfirmed: true }],

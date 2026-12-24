@@ -34,7 +34,7 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
   MULTICALL3_ADDRESS: "0xca11bde05977b3631167028862be2a173976ca11",
   fetchEvmBlockNumber: async () => 100,
   fetchEvmBlockHeader: async () => ({ number: 100, hash: HASH, timestamp: CLOCK }),
-  fetchEvmCodeAtBlock: async (_chain: string, address: string) => address === SHARE && state.changedShareCode ? "0x6001" : "0x6000",
+  fetchEvmCodeStatusAtBlock: async (_chain: string, address: string) => ({ status: "available", code: address === SHARE && state.changedShareCode ? "0x6001" : "0x6000" }),
   fetchEvmStorageAtBlock: async (_chain: string, address: string, slot: string) => word(address === CUSTODIAN && slot === SLOT ? BigInt(IMPLEMENTATION) : 0n),
   fetchEvmRpcBatchDetailed: async (_chain: string, calls: { method: string; params: unknown[] }[]) => {
     const results: unknown[] = []; const errors: { index: number }[] = [];
