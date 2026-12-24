@@ -75,7 +75,23 @@
         "coinId": "usdc-circle",
         "depType": "collateral",
         "expectedAssetAddress": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
-      }
+      },
+      "additionalVaults": [
+        {
+          "chain": "ethereum",
+          "address": "0x0000000f2eb9f69274678c76222b35eec7588a65",
+          "assetAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "rpcUrl": "https://ethereum-rpc.publicnode.com",
+          "fallbackRpcUrl": "https://eth.drpc.org"
+        },
+        {
+          "chain": "arbitrum",
+          "address": "0x0000000f2eb9f69274678c76222b35eec7588a65",
+          "assetAddress": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "rpcUrl": "https://arbitrum-one-rpc.publicnode.com",
+          "fallbackRpcUrl": "https://arbitrum.drpc.org"
+        }
+      ]
     }
   },
   "notices": [

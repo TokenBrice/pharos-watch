@@ -1108,6 +1108,23 @@ const erc4626SingleAssetParamsSchema = z
     // Whole-token pooled claim, not an allocation to its accounting asset.
     // Underlying observations remain contextual and look-through stays unknown.
     pooledClaim: erc4626DeployedExposureSchema.optional(),
+    // Reviewed contract that takes the vault's idle assets and holds the backing
+    // as one ERC-4626 token. The role read binds the holder to this vault.
+    deployedHolding: z.object({
+      holder: EvmAddressSchema,
+      takerRole: z.string().regex(/^0x[0-9a-f]{64}$/),
+      token: EvmAddressSchema,
+      tokenAsset: EvmAddressSchema,
+      name: z.string(),
+      ...TrackedExposureFields,
+    }).strict().optional(),
+    // The same token's vaults on other chains, each with its own shares and assets.
+    additionalVaults: z.array(z.object({
+      chain: z.string().trim().min(1),
+      ...EvmAddressFields,
+      assetAddress: EvmAddressSchema,
+      ...OptionalEvmRpcFields,
+    }).strict()).min(1).max(4).optional(),
     redemptionRoute: z.enum(["async-request", "infinifi-unstake"]).optional(),
     redemptionLock: z.array(z.object({
       selector: z.union([EvmSelectorSchema, z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*\(\)$/)]),
@@ -1137,6 +1154,13 @@ const erc4626SingleAssetParamsSchema = z
         code: "custom",
         path: ["pooledClaim"],
         message: "Opaque pooled claims cannot carry token dependencies or a deployed-exposure allocation",
+      });
+    }
+    if ((params.deployedHolding || params.additionalVaults) && (params.pooledClaim || params.deployedExposure)) {
+      ctx.addIssue({
+        code: "custom",
+        path: [params.deployedHolding ? "deployedHolding" : "additionalVaults"],
+        message: "Measured holdings cannot be combined with a pooled claim or a reviewed deployed exposure",
       });
     }
     if (params.redemptionLock?.some((lock) => lock.target === "asset") && !params.slice.expectedAssetAddress) {

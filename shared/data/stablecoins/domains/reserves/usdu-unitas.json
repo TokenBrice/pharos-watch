@@ -2,9 +2,40 @@
   "id": "usdu-unitas",
   "reserves": [
     {
+      "sourceKey": "accountable:unitas:deployment:bitcoin",
+      "name": "Bitcoin",
+      "pct": 49.538848037688,
+      "risk": "medium",
+      "assetClass": "cryptoasset",
+      "issuerOrObligor": "Native Bitcoin held at Unitas reserve addresses listed by the Accountable dashboard",
+      "riskFactors": [
+        "market",
+        "liquidity",
+        "custody",
+        "concentration"
+      ],
+      "liquidityHorizon": "one-day"
+    },
+    {
+      "sourceKey": "accountable:unitas:deployment:solana:jlp",
+      "name": "JLP (Jupiter Perps LP token) on Solana",
+      "pct": 31.223778663587,
+      "risk": "high",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Jupiter Perpetuals protocol and liquidity providers",
+      "riskFactors": [
+        "market",
+        "liquidity",
+        "counterparty",
+        "smart-contract",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown"
+    },
+    {
       "sourceKey": "accountable:unitas:deployment:binance",
-      "name": "Binance",
-      "pct": 15.02,
+      "name": "Binance account (contents not itemized)",
+      "pct": 12.582084829711,
       "risk": "high",
       "assetClass": "hedged-crypto",
       "issuerOrObligor": "Binance off-exchange settlement venue (Copper/Ceffu-style custody route)",
@@ -19,62 +50,78 @@
       "liquidityHorizon": "unknown"
     },
     {
-      "sourceKey": "accountable:unitas:deployment:solana",
-      "name": "Solana",
-      "pct": 47.57,
-      "risk": "high",
-      "assetClass": "hedged-crypto",
-      "issuerOrObligor": "Solana on-chain collateral and hedge positions",
+      "sourceKey": "accountable:unitas:deployment:bnb-smartchain:busdt",
+      "name": "USDT (BSC-USD) on BNB Smart Chain",
+      "pct": 6.564561984184,
+      "risk": "low",
+      "assetClass": "stablecoin",
+      "coinId": "usdt-tether",
+      "depType": "collateral",
+      "issuerOrObligor": "Tether (USDT) represented on BNB Smart Chain by the BSC-USD token, held in Unitas reserve wallets",
       "riskFactors": [
-        "market",
-        "basis",
-        "smart-contract",
-        "custody",
+        "counterparty",
         "liquidity",
+        "custody",
+        "legal",
+        "smart-contract",
         "concentration"
       ],
-      "liquidityHorizon": "unknown"
+      "liquidityHorizon": "immediate"
     },
     {
-      "sourceKey": "accountable:unitas:deployment:bnb-smartchain",
-      "name": "Bnb_smartchain",
-      "pct": 2.24,
-      "risk": "high",
-      "assetClass": "hedged-crypto",
-      "issuerOrObligor": "BNB Smart Chain on-chain collateral and hedge positions",
+      "sourceKey": "accountable:unitas:deployment:solana:usdc",
+      "name": "USDC on Solana",
+      "pct": 0.09053456508,
+      "risk": "low",
+      "assetClass": "stablecoin",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "issuerOrObligor": "Circle (USDC) on Solana, held in Unitas reserve wallets",
       "riskFactors": [
-        "market",
-        "basis",
-        "smart-contract",
-        "custody",
+        "counterparty",
         "liquidity",
-        "concentration"
+        "custody",
+        "legal",
+        "smart-contract"
       ],
-      "liquidityHorizon": "unknown"
+      "liquidityHorizon": "immediate"
     },
     {
-      "sourceKey": "accountable:unitas:deployment:bitcoin",
-      "name": "Bitcoin",
-      "pct": 35.17,
-      "risk": "medium",
+      "sourceKey": "accountable:unitas:deployment:solana:sol",
+      "name": "SOL on Solana",
+      "pct": 0.000191713875,
+      "risk": "high",
       "assetClass": "cryptoasset",
-      "issuerOrObligor": "Native Bitcoin held at Unitas reserve addresses listed by the Accountable dashboard",
+      "issuerOrObligor": "SOL held in Unitas reserve wallets",
       "riskFactors": [
         "market",
         "liquidity",
-        "custody",
-        "concentration"
+        "custody"
       ],
-      "liquidityHorizon": "one-day"
+      "liquidityHorizon": "immediate"
+    },
+    {
+      "sourceKey": "accountable:unitas:deployment:bnb-smartchain:bnb",
+      "name": "BNB on BNB Smart Chain",
+      "pct": 2.05875e-7,
+      "risk": "high",
+      "assetClass": "cryptoasset",
+      "issuerOrObligor": "BNB held in Unitas reserve wallets",
+      "riskFactors": [
+        "market",
+        "liquidity",
+        "custody"
+      ],
+      "liquidityHorizon": "immediate"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-08-08",
-    "reviewer": "Pharos R04 reserve research",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos reserve re-read 2026-12-24",
     "confidence": "manual-review",
     "sources": [
       {
-        "label": "Accountable Unitas dashboard API (reserves_split snapshot 2026-08-08)",
+        "label": "Accountable Unitas dashboard API (nested holdings, source timestamp 1798104665598)",
         "url": "https://cache.accountable.capital/dashboard/unitas"
       },
       {
@@ -82,8 +129,12 @@
         "url": "https://accountable.unitas.so/"
       },
       {
-        "label": "Accountable Unitas dashboard API (reserves_split capture of 2026-07-19)",
-        "url": "https://cache.accountable.capital/dashboard/unitas"
+        "label": "BNB Smart Chain block 141202693, 2026-12-24T10:43:37Z",
+        "url": "https://bscscan.com/block/141202693"
+      },
+      {
+        "label": "Bitcoin reserve address listed by the feed",
+        "url": "https://mempool.space/address/bc1qjphcrj8ul0u2xe8efeq7szm9uqay3ge6a7lnyk"
       },
       {
         "label": "Unitas backing, custody, and security overview",
@@ -100,46 +151,49 @@
       {
         "label": "HT Digital collateral sighting letter, 25 September 2026 (Solana token identity; assurance engagement remains prospective)",
         "url": "https://raw.githubusercontent.com/UnipayFI/POR/main/docs/20260925_090008_HTD_PoR_for_Unitas.pdf"
-      },
-      {
-        "label": "Accountable Unitas API retrieved 2026-10-20: BNB Smart Chain category alias and nested instrument disclosure, source timestamp 1792534562980",
-        "url": "https://cache.accountable.capital/dashboard/unitas"
       }
     ],
-    "rationale": "Re-opened 2026-08-08: Unitas Accountable dashboard reserves_split snapshot (total reserves $55,511,787.70, supply $53,052,105.13, collateralization 104.64%) exposes four venue/instrument buckets. Curated slice names mirror the adapter reserves_split identities verbatim. Weights refreshed to the 2026-08-08 capture: Solana 47.57%, Bitcoin 35.17%, Binance 15.02%, BNB Smart Chain 2.24%. The Bitcoin bucket is new since the prior review and represents BTC/WBTC on-chain collateral per Unitas docs; the three venue buckets continue to aggregate undisclosed instrument-level composition. Source mapping review 2026-10-20: the current source uses BNB Smart Chain rather than Bnb_smartchain for the same BNB deployment category ($2,785,482.54 at source timestamp 1792534562980). The live config now maps that exact source alias to the existing sourceKey and reviewed name, retaining its conservative high-risk venue classification. The source also itemizes BNB/BUSDT and JLP/SOL/USDC leaves; the current reserves_split adapter does not flatten them. No instrument percentages, liquidity bound, current composition date or historical review start is renewed by this category-identity repair.",
-    "compositionBasis": "Accountable dashboard API reserves_split venue/instrument allocation captured 2026-08-08; per-venue instrument composition undisclosed",
-    "compositionAsOf": "2026-08-08",
+    "rationale": "Re-read on 2026-12-24. The Accountable dashboard API reported total reserves of $68,002,381.13 against a USDu supply of $60,894,678.85 (111.67%) at 2026-12-24T09:31:05Z and itemizes each group: Bitcoin $33,687,596.25 in BTC; Solana $21,232,912.97 in JLP, $61,565.66 in USDC and $130.37 in SOL; BNB Smart Chain $4,464,058.46 in USDT (BSC-USD) and $0.14 in BNB; and $8,556,117.28 in a Binance account. Weights are each value divided by total reserves. Two public Bitcoin explorers showed 700.002 BTC in the three addresses the feed lists, and two BNB Smart Chain RPC operators showed 4,495,912.59 BSC-USD in its three listed wallets at block 141202693 (2026-12-24T10:43:37Z). The Solana balances were not checked on chain. The earlier review of 2026-08-08 used the group totals only.",
+    "compositionBasis": "Accountable dashboard API nested holdings (reserves.nested_split) at source timestamp 1798104665598, 2026-12-24T09:31:05Z, divided by the reported total reserves",
+    "compositionAsOf": "2026-12-24",
     "scope": "full-composition",
-    "knownUnknownExposure": "The venue split identifies where reserves are attested but not what each venue holds: Binance, Solana and BNB Smart Chain aggregate collateral assets, long/short notionals, hedge counterparties, margin, custody-provider shares, and insurance-fund balances per venue. Native Bitcoin is identified as an asset class but its custody arrangement and hedge status are not itemized. HT Digital's 25 September 2026 letter names the Solana USDu mint and a 09:00:08 UTC checkpoint with 43.258m circulating tokens. Its USD-million asset values are BTC 36.241, JLP 11.263, USD1 3.352, BSC-USD 1.647, U 0.435, BNB 0.388 and Other assets -0.709. The signed schedule includes unrealised CEX margin PnL; it does not map instruments to the Accountable venue buckets or establish a complete cross-deployment liability census. Segregation is reported from management, no procedures were performed over security placed on assets, and ISAE 3000 assurance remains a future engagement. Provider legal shares and safeguards therefore remain unresolved; neither this historical sighting nor the live aggregate dashboard re-dates the preserved August venue composition.",
-    "knownUnknownExposurePct": 64.83,
+    "knownUnknownExposure": "The Binance account is reported as one value, so its assets, margin and open positions are unknown. The feed also does not publish hedge notionals, the custody provider behind each balance or an insurance fund balance. HT Digital's letter of 25 September 2026 is a sighting letter, not completed ISAE 3000 assurance, and does not map assets to the venue groups used here.",
+    "knownUnknownExposurePct": 12.582084829711,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "Binance",
-        "pct": 15.02,
-        "disposition": "basket-needs-split",
-        "rationale": "The Binance venue bucket aggregates off-exchange custodied collateral and hedge positions without disclosing current instrument-level composition."
+        "reserveName": "Bitcoin",
+        "pct": 49.538848037688,
+        "disposition": "untracked-exogenous-asset",
+        "rationale": "Native Bitcoin is an external cryptoasset held as collateral, not a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 1,
-        "reserveName": "Solana",
-        "pct": 47.57,
-        "disposition": "basket-needs-split",
-        "rationale": "The Solana venue bucket aggregates on-chain collateral and hedge positions without disclosing current instrument-level composition."
+        "reserveName": "JLP (Jupiter Perps LP token) on Solana",
+        "pct": 31.223778663587,
+        "disposition": "untracked-exogenous-asset",
+        "rationale": "JLP is a Jupiter Perpetuals liquidity token backed by a changing basket of crypto and stablecoins. The feed names it and gives its value but not the basket weights."
       },
       {
         "reserveIndex": 2,
-        "reserveName": "Bnb_smartchain",
-        "pct": 2.24,
+        "reserveName": "Binance account (contents not itemized)",
+        "pct": 12.582084829711,
         "disposition": "basket-needs-split",
-        "rationale": "The BNB Smart Chain venue bucket aggregates on-chain collateral and hedge positions without disclosing current instrument-level composition."
+        "rationale": "The feed reports the Binance account as one number. It does not say which assets, margin or positions the account holds."
       },
       {
-        "reserveIndex": 3,
-        "reserveName": "Bitcoin",
-        "pct": 35.17,
+        "reserveIndex": 5,
+        "reserveName": "SOL on Solana",
+        "pct": 0.000191713875,
         "disposition": "untracked-exogenous-asset",
-        "rationale": "Native Bitcoin is an external cryptoasset held as collateral, not a tracked stablecoin dependency."
+        "rationale": "SOL is an external cryptoasset, not a tracked stablecoin dependency."
+      },
+      {
+        "reserveIndex": 6,
+        "reserveName": "BNB on BNB Smart Chain",
+        "pct": 2.05875e-7,
+        "disposition": "untracked-exogenous-asset",
+        "rationale": "BNB is an external cryptoasset, not a tracked stablecoin dependency."
       }
     ]
   },

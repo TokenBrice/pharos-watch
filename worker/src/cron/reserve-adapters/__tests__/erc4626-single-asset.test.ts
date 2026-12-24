@@ -1265,6 +1265,51 @@ describe("ERC-4626 held versus deployed exposure", () => {
     expect(result.metadata?.unknownExposurePct).toBe(0);
   });
 
+  const vaultRpc = (total: bigint, idle: bigint) => ({
+    "totalAssets()": total, "totalSupply()": total, "convertToAssets(uint256)": total,
+    "balanceOf(address)": idle, "decimals()": 6n, "paused()": false,
+  });
+
+  it.each([
+    ["covers the outstanding amount", 90n, true, [["usdt-tether", 40], ["susds-sky", 60]], 0],
+    ["is smaller than the outstanding amount", 50n, true, [["usdt-tether", 40], ["susds-sky", 50], [undefined, 10]], 10],
+    ["no longer has the taker role", 90n, false, [["usdt-tether", 40], [undefined, 60]], 60],
+  ] as const)("attributes Spark USDT backing only when the reviewed sUSDS holding %s", async (_case, usds, taker, slices, unknown) => {
+    const { slice, deployedHolding } = parseLiveReserveAdapterParams(
+      "erc4626-single-asset", TRACKED_META_BY_ID.get("susdt-spark")!.liveReservesConfig!.params);
+    const { token, tokenAsset } = deployedHolding!;
+    const { result } = await runAdapter("erc4626-single-asset", "susdt-spark", { network: { rpc: {
+      ...vaultRpc(100_000_000n, 40_000_000n),
+      "asset()": BigInt(slice.expectedAssetAddress!),
+      "hasRole(bytes32,address)": taker,
+      [`${token}:asset()`]: BigInt(tokenAsset),
+      [`${token}:balanceOf(address)`]: usds * 10n ** 18n / 2n,
+      [`${token}:convertToAssets(uint256)`]: 2n * 10n ** 27n,
+      [`${tokenAsset}:decimals()`]: 18n,
+    } } });
+    expect(result.slices.map(({ coinId, pct }) => [coinId, pct])).toEqual(slices);
+    expect(result.metadata?.unknownExposurePct).toBe(unknown);
+    expect(result.warnings?.some(({ code }) => code === "erc4626-deployed-holding-unverified") ?? false).toBe(!taker);
+  });
+
+  it("sums yoUSD over its three vaults and rejects the book when one chain is unreadable", async () => {
+    const { slice, additionalVaults } = parseLiveReserveAdapterParams(
+      "erc4626-single-asset", TRACKED_META_BY_ID.get("yousd-yield-optimizer")!.liveReservesConfig!.params);
+    const rpc = {
+      ...vaultRpc(20_000_000n, 5_000_000n),
+      "asset()": BigInt(slice.expectedAssetAddress!),
+      ...Object.fromEntries(additionalVaults!.map(({ chain, assetAddress }) => [`${chain}:asset()`, BigInt(assetAddress)])),
+      "ethereum:totalAssets()": 70_000_000n, "ethereum:balanceOf(address)": 10_000_000n,
+      "arbitrum:totalAssets()": 10_000_000n, "arbitrum:balanceOf(address)": 0n,
+    };
+    const { result } = await runAdapter("erc4626-single-asset", "yousd-yield-optimizer", { network: { rpc } });
+    expect(result.slices.map(({ coinId, pct }) => [coinId, pct])).toEqual([["usdc-circle", 15], [undefined, 85]]);
+    expect(result.metadata).toMatchObject({ unknownExposurePct: 85, redemption: { capacityUsd: 5, capacityRatioOfSupply: 0.25 } });
+    await expect(runAdapter("erc4626-single-asset", "yousd-yield-optimizer", {
+      network: { rpc: { ...rpc, "arbitrum:totalAssets()": null } },
+    })).rejects.toThrow("vault on arbitrum could not be read");
+  });
+
 });
 
 describe("ERC4626 redemption locks", () => {
