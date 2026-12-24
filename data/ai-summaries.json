@@ -1269,11 +1269,11 @@
   },
   "frax-frax": {
     "title": "Legacy FRAX, partly backed by Frax paper",
-    "text": "FRAX abandoned its {{term:algorithmic}}fractional-algorithmic{{/term}} origins for a protocol balance sheet made mostly of Frax's own tokens. On the issuer's Legacy FRAX balance sheet, FRAX, sFRAX and LFRAX far outweigh the frxUSD and Ethena USDe sleeves, while the tokenized {{term:treasury}}T-bill{{/term}} funds WisdomTree WTGXX, Superstate USTB and BlackRock BUIDL are held as reserves of Frax's successor dollar, frxUSD. That self-issued block is the problem the report card keeps flagging: the issuer publishes self-reported USD values with no independent NAV reconciliation for legacy FRAX. The {{grade}} overall grade sits beside a peg history with a long tail of episodes across more than three years of tracking, a token still prone to drift below par, and stress monitoring that has not stayed at the calm end of the scale. Frax's successor dollar, frxUSD, now sits inside the reserve. The durable constraint is circularity: a legacy dollar backed largely by its own tokens and its own liquidity.",
+    "text": "FRAX abandoned its {{term:algorithmic}}fractional-algorithmic{{/term}} origins for a protocol balance sheet made mostly of Frax's own tokens. On the issuer's Legacy FRAX balance sheet, FRAX, sFRAX and LFRAX far outweigh the frxUSD and Ethena USDe sleeves, while the tokenized {{term:treasury}}T-bill{{/term}} funds WisdomTree WTGXX, Superstate USTB and BlackRock BUIDL are held as reserves of Frax's successor dollar, frxUSD. The report card rates the peg defense as weak: holders have no right to redeem, and on 24 December 2026 the assets from outside Frax covered only about 62% of what legacy FRAX owed outside Frax. The legacy pool also reads its price feeds without checking their age. The {{grade}} overall grade sits beside a peg history with a long tail of episodes across more than three years of tracking, a token still prone to drift below par, and stress monitoring that has not stayed at the calm end of the scale. Frax's successor dollar, frxUSD, now sits inside the reserve. The durable constraint is circularity: a legacy dollar backed largely by its own tokens and its own liquidity.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-24",
     "claimTokens": [
       {
         "token": "grade",

@@ -858,7 +858,7 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
   },
   "usdt-tether-vs-frax-frax": {
     updatedAt: "2026-12-24",
-    sourcesCheckedAt: "2026-12-07",
+    sourcesCheckedAt: "2026-12-24",
     intro: "Tether's USDT and Legacy Frax Dollar (FRAX) both target one US dollar under very different backing and exit architectures. USDT is an issuer-redeemable liability with quarterly reserve reports, while legacy FRAX relies on protocol-owned liquidity and AMO balance-sheet management.",
     answer: "Tether discloses U.S. Treasuries and repos alongside precious metals, Bitcoin and secured loans in quarterly BDO Italia attestations, with direct issuer blacklist controls. Legacy FRAX's balance sheet consists mostly of Frax's own tokens (FRAX, sFRAX and LFRAX), with smaller frxUSD and USDe holdings and no independent reserve attestations. Crucially, FRAX holders have no guaranteed right to redeem directly for reserve assets.",
     sections: [
@@ -868,7 +868,7 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
         sources: [
           { label: "Tether: reserve disclosures", href: "https://tether.to/en/transparency" },
           { label: "Tether: redemption minimum and fees", href: "https://tether.to/en/fees/" },
-          { label: "Frax: legacy FRAX documentation", href: "https://docs.frax.finance/frax-v1-original/frax" },
+          { label: "Frax: FRAX v3 overview", href: "https://docs.frax.finance/frax-v3-100-cr-and-more/overview" },
           { label: "Frax: Legacy FRAX balance sheet", href: "https://api.frax.finance/v2/lfrax/balance-sheet/latest" },
         ],
       },
@@ -876,7 +876,7 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
   },
   "usdc-circle-vs-frax-frax": {
     updatedAt: "2026-12-24",
-    sourcesCheckedAt: "2026-12-07",
+    sourcesCheckedAt: "2026-12-24",
     intro: "Circle's USDC and Legacy Frax Dollar (FRAX) both target one US dollar, pairing a regulated issuer-redeemable stablecoin against a protocol-managed balance sheet. Their reserve transparency, redemption rights and regulatory status differ across every operational layer.",
     answer: "Circle backs USDC with U.S. Treasuries, overnight repos and segregated bank cash through the BlackRock-managed Circle Reserve Fund at BNY Mellon, with monthly Deloitte examinations and EU MiCA EMT authorization. Legacy FRAX is backed mostly by Frax's own tokens (FRAX, sFRAX and LFRAX), with smaller frxUSD and USDe holdings and no third-party examinations or MiCA authorization. USDC carries direct freeze controls, while FRAX inherits freeze exposure.",
     sections: [
@@ -886,7 +886,7 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
         sources: [
           { label: "Circle: reserve disclosures", href: "https://www.circle.com/transparency" },
           { label: "Circle: USDC terms", href: "https://www.circle.com/legal/usdc-terms" },
-          { label: "Frax: legacy FRAX documentation", href: "https://docs.frax.finance/frax-v1-original/frax" },
+          { label: "Frax: FRAX v3 overview", href: "https://docs.frax.finance/frax-v3-100-cr-and-more/overview" },
           { label: "Frax: Legacy FRAX balance sheet", href: "https://api.frax.finance/v2/lfrax/balance-sheet/latest" },
         ],
       },
