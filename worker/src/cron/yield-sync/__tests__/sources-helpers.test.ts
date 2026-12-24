@@ -365,16 +365,23 @@ describe("pinned native yield", () => {
     }
   });
 
-  it("answers inside the 12 s source budget when every primary XPR host hangs", async () => {
+  it.each([
+    ["hangs", 60_000, 0],
+    ["refuses at once and its fallback needs 3.8 s", 0, 3_800],
+  ])("answers inside the 12 s source budget when every primary XPR host %s", async (_case, primaryMs, fallbackMs) => {
     vi.useFakeTimers();
-    const respond = serve().getMockImplementation()!;
-    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) =>
-      String(input).startsWith("https://proton.greymass.com") || String(input).startsWith(primary)
-        ? new Promise((_resolve, reject) => init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason)))
-        : respond(input, init));
+    const down = (url: string) => url.startsWith("https://proton.greymass.com") || url.startsWith(primary) ? 429 : undefined;
+    const respond = serve({}, down).getMockImplementation()!;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      await new Promise((resolve, reject) => {
+        init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason));
+        setTimeout(resolve, down(String(input)) ? primaryMs : fallbackMs);
+      });
+      return respond(input, init);
+    });
     const result = runTimedOptionalSource("Metal X", undefined, (budget) =>
       fetchMetalXSource(now, budget, prices("xmd-metal-dollar", 0.9747270015787918), 61), null);
-    await vi.advanceTimersByTimeAsync(5_500);
+    await vi.advanceTimersByTimeAsync(11_999);
     await expect(result).resolves.toMatchObject({ venueProtocol: "metal-x" });
   });
 

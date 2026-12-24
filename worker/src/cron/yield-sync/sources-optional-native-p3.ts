@@ -21,8 +21,9 @@ const XPR_HYPERION_HOSTS = [
   "https://api-xprnetwork-main.saltant.io",
   "https://proton.eosusa.io",
 ] as const;
-// Two steps (chain head, then three pinned reads together) of at most two hosts each: 11 s inside the 12 s source budget.
-const XPR_REQUEST_TIMEOUT_MS = 2_750;
+// Leaves each step (chain head, then three pinned reads together) time for its last host, which may use what remains of
+// the caller's 12 s source budget up to the default request limit: that host can need several seconds after idling.
+const XPR_FIRST_HOST_TIMEOUT_MS = 2_750;
 
 async function read<T extends z.ZodType>(
   url: string,
@@ -50,8 +51,9 @@ async function readFirstHost<T extends z.ZodType>(
 ): Promise<z.infer<T>> {
   let lastError: unknown = new Error("native-yield:invalid-response");
   for (const host of hosts) {
+    const timeoutMs = host === hosts.at(-1) ? undefined : XPR_FIRST_HOST_TIMEOUT_MS;
     try {
-      return await read(`${host}${path}`, schema, signal, undefined, XPR_REQUEST_TIMEOUT_MS);
+      return await read(`${host}${path}`, schema, signal, undefined, timeoutMs);
     } catch (error) {
       if (signal.aborted) throw error;
       lastError = error;
