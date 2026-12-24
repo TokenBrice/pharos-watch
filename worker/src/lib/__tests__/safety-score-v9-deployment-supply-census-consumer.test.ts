@@ -261,11 +261,19 @@ describe("deployment supply census admission", () => {
     });
   });
 
-  it("rejects a packet dated after the capture clock", () => {
-    const { review: result, censusDiagnostics } = review(packet({ observedAtSec: CLOCK_SEC + 1 }));
+  it.each([
+    ["rejects a packet dated after the capture clock", () => ({ observedAtSec: CLOCK_SEC + 1 }), "census-rejected:future-dated-pin"],
+    ["keeps the producer's unavailable denominator read as the only reason", () => ({
+      deployments: [],
+      conservation: { ...packet().conservation, rosterComplete: false, conserved: false },
+      rejected: [{ routeId: null, code: "census-rejected:read-unavailable" }],
+    }), "census-rejected:read-unavailable"],
+    ["keeps conservation-breach for a packet bounded against another denominator", () => ({ conservation: { ...packet().conservation, aggregateSupplyUsd: AGGREGATE_USD * 2 } }), "census-rejected:conservation-breach"],
+  ] as const)("%s", (_title, overrides, code) => {
+    const { review: result, censusDiagnostics } = review(packet(overrides()));
     expectNoUpperBoundRoute(result);
     expect(censusDiagnostics).toEqual([
-      { deploymentRouteKey: null, code: "census-rejected:future-dated-pin" },
+      { deploymentRouteKey: null, code },
     ]);
   });
 
@@ -401,28 +409,6 @@ describe("deployment supply census admission", () => {
     expectNoUpperBoundRoute(result);
     expect(censusDiagnostics).toEqual([
       { deploymentRouteKey: null, code: "census-rejected:read-unavailable" },
-    ]);
-  });
-
-  it("keeps the producer's unavailable denominator read as the only reason", () => {
-    const { review: result, censusDiagnostics } = review(packet({
-      deployments: [],
-      conservation: { ...packet().conservation, rosterComplete: false, conserved: false },
-      rejected: [{ routeId: null, code: "census-rejected:read-unavailable" }],
-    }));
-    expectNoUpperBoundRoute(result);
-    expect(censusDiagnostics).toEqual([
-      { deploymentRouteKey: null, code: "census-rejected:read-unavailable" },
-    ]);
-  });
-
-  it("keeps conservation-breach for a packet bounded against another denominator", () => {
-    const { review: result, censusDiagnostics } = review(packet({
-      conservation: { ...packet().conservation, aggregateSupplyUsd: AGGREGATE_USD * 2 },
-    }));
-    expectNoUpperBoundRoute(result);
-    expect(censusDiagnostics).toEqual([
-      { deploymentRouteKey: null, code: "census-rejected:conservation-breach" },
     ]);
   });
 

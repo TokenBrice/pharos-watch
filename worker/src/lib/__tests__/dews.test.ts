@@ -433,37 +433,17 @@ describe("DEWS scoring boundaries", () => {
     expect(result?.signals.black.spikeRatio).toBe(3); // falls back to raw 24h count
   });
 
-  it("allows supply contraction plus market divergence to produce elevated risk", () => {
+  it.each([
+    ["allows supply contraction plus market divergence to produce elevated risk", "market-price", { circulatingCurrent: 4e9, circulatingPrevDay: 5e9, circulatingPrevWeek: 5.5e9, price: 0.94, dexPriceUsd: 0.94 }],
+    ["allows severe issuer-control evidence to elevate even when market data is sparse", "issuer-control", { price: null, priceConfidence: null, hasBlacklistTracking: true, blacklistEvents24h: 20, blacklistEvents7d: 20 }],
+  ] as const)("%s", (_title, evidence, input) => {
     const result = computeDEWS(
-      makeDewsInput({
-        circulatingCurrent: 4e9,
-        circulatingPrevDay: 5e9,
-        circulatingPrevWeek: 5.5e9,
-        price: 0.94,
-        dexPriceUsd: 0.94,
-      }),
+      makeDewsInput(input),
     );
 
     expect(result).not.toBeNull();
     expect(result!.score).toBeGreaterThan(35);
-    expect(result!.evidenceKinds).toContain("market-price");
-    expect(result!.insufficientEvidenceReason).toBeNull();
-  });
-
-  it("allows severe issuer-control evidence to elevate even when market data is sparse", () => {
-    const result = computeDEWS(
-      makeDewsInput({
-        price: null,
-        priceConfidence: null,
-        hasBlacklistTracking: true,
-        blacklistEvents24h: 20,
-        blacklistEvents7d: 20,
-      }),
-    );
-
-    expect(result).not.toBeNull();
-    expect(result!.score).toBeGreaterThan(35);
-    expect(result!.evidenceKinds).toContain("issuer-control");
+    expect(result!.evidenceKinds).toContain(evidence);
     expect(result!.insufficientEvidenceReason).toBeNull();
   });
 

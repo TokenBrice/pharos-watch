@@ -235,10 +235,13 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
     expect(result.get("susds-sky")).not.toHaveProperty("activeDepegBps");
   });
 
-  it("does not propagate a sub-severe parent depeg to wrappers", async () => {
+  it.each([
+    ["does not propagate a sub-severe parent depeg to wrappers", -1200, "below" as const, Math.floor(Date.now() / 1000), 1200],
+    ["does not impair routes for severe upside depegs", 3100, "above" as const, 1_000_000, 3100],
+  ])("%s", async (_title, peak_deviation_bps, direction, started_at, bps) => {
     const result = await incidentAvailability([
-      { stablecoin_id: "usds-sky", peak_deviation_bps: -1200, direction: "below", started_at: Math.floor(Date.now() / 1000) },
-    ], [["usds-sky", -1200]]);
+      { stablecoin_id: "usds-sky", peak_deviation_bps, direction, started_at },
+    ], [["usds-sky", -bps]]);
     expect(result.has("usds-sky")).toBe(false);
     expect(result.has("susds-sky")).toBe(false);
   });
@@ -275,15 +278,6 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
       impaired: true, routeStatus: "degraded", capsApplied: ["market-implied-depeg-impairment"],
       notes: [expect.stringMatching(/-4200 bps.*Output asset uncertainty: parent USDS/)],
     });
-  });
-
-  it("does not impair routes for severe upside depegs", async () => {
-    const result = await incidentAvailability([
-      { stablecoin_id: "usds-sky", peak_deviation_bps: 3100, direction: "above", started_at: 1_000_000 },
-    ], [["usds-sky", -3100]]);
-
-    expect(result.has("usds-sky")).toBe(false);
-    expect(result.has("susds-sky")).toBe(false);
   });
 
   it("requires an explicit below direction on the open incident", async () => {

@@ -71,31 +71,15 @@ describe("parsePaginatedEventParams cursor validation", () => {
     expect((result as Response).status).toBe(400);
   });
 
-  it("rejects cursor with wrong version (v !== 1)", () => {
-    const cursor = encodeJsonCursor({ v: 2, values: [1_700_000_000, 42] });
-    const result = parsePaginatedEventParams(params(`cursor=${cursor}`), PAGINATION, UNKNOWN_TWO_COLUMN_CURSOR);
-    expect(result).toBeInstanceOf(Response);
-    expect((result as Response).status).toBe(400);
-  });
-
-  it("rejects cursor with mismatched column count", () => {
-    const cursor = encodeJsonCursor({ v: 1, values: [1_700_000_000] });
-    const result = parsePaginatedEventParams(params(`cursor=${cursor}`), PAGINATION, UNKNOWN_TWO_COLUMN_CURSOR);
-    expect(result).toBeInstanceOf(Response);
-    expect((result as Response).status).toBe(400);
-  });
-
-  it("rejects cursor with a non-finite number column value", () => {
+  it.each([
+    ["rejects cursor with wrong version (v !== 1)", UNKNOWN_TWO_COLUMN_CURSOR, 2, [1_700_000_000, 42]],
+    ["rejects cursor with mismatched column count", UNKNOWN_TWO_COLUMN_CURSOR, 1, [1_700_000_000]],
     // Number-typed column receiving null serialises to JSON null, which fails the number guard.
-    const cursor = encodeJsonCursor({ v: 1, values: [null, 42] });
-    const result = parsePaginatedEventParams(params(`cursor=${cursor}`), PAGINATION, UNKNOWN_TWO_COLUMN_CURSOR);
-    expect(result).toBeInstanceOf(Response);
-    expect((result as Response).status).toBe(400);
-  });
-
-  it("rejects cursor with wrong column type (string column receiving a number)", () => {
-    const cursor = encodeJsonCursor({ v: 1, values: [123] });
-    const result = parsePaginatedEventParams(params(`cursor=${cursor}`), PAGINATION, UNKNOWN_STRING_CURSOR);
+    ["rejects cursor with a non-finite number column value", UNKNOWN_TWO_COLUMN_CURSOR, 1, [null, 42]],
+    ["rejects cursor with wrong column type (string column receiving a number)", UNKNOWN_STRING_CURSOR, 1, [123]],
+  ] as const)("%s", (_title, columns, v, values) => {
+    const cursor = encodeJsonCursor({ v, values });
+    const result = parsePaginatedEventParams(params(`cursor=${cursor}`), PAGINATION, columns);
     expect(result).toBeInstanceOf(Response);
     expect((result as Response).status).toBe(400);
   });

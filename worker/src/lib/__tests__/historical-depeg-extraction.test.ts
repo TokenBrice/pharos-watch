@@ -143,66 +143,9 @@ describe("extractDepegEvents peak corroboration", () => {
     });
   });
 
-  it("absorbs a deeper sample when a neighbouring sample corroborates it", () => {
-    const events = extractDepegEvents(
-      points([0.96, 0.94, 0.9, 0.89, 0.995]),
-      () => 1,
-      "peggedUSD",
-      SUPPLY,
-    );
-
-    expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({
-      direction: "below",
-      startedAt: 1_000,
-      peakPrice: 0.89,
-      peakDeviationBps: -1_100,
-    });
-  });
-
-  it("does not publish a lone onset wick between par readings as the peak", () => {
-    const events = extractDepegEvents(
-      points([1, 0.85, 1]),
-      () => 1,
-      "peggedUSD",
-      SUPPLY,
-    );
-
-    expect(events).toEqual([]);
-  });
-
-  it("does not publish an above-peg lone onset print between par readings", () => {
-    const events = extractDepegEvents(
-      points([1, 1.05, 1]),
-      () => 1,
-      "peggedUSD",
-      SUPPLY,
-    );
-
-    expect(events).toEqual([]);
-  });
-
-  it("does not publish a large-cap onset wick confirmed only by a near-par reading", () => {
-    const events = extractDepegEvents(
-      points([1, 0.85, 0.985, 1]),
-      () => 1,
-      "peggedUSD",
-      [{ ts: 1_000, supply: 2_000_000_000 }],
-    );
-
-    expect(events).toEqual([]);
-  });
-
-  it("publishes the first corroborated sample when the onset print is not corroborated", () => {
-    const events = extractDepegEvents(
-      points([0.85, 0.97, 0.96, 1]),
-      () => 1,
-      "peggedUSD",
-      SUPPLY,
-    );
-
-    expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({
+  it.each([
+    ["absorbs a deeper sample when a neighbouring sample corroborates it", { direction: "below", startedAt: 1_000, peakPrice: 0.89, peakDeviationBps: -1_100 }, SUPPLY, [0.96, 0.94, 0.9, 0.89, 0.995]],
+    ["publishes the first corroborated sample when the onset print is not corroborated", {
       direction: "below",
       startedAt: 1_000 + 3_600,
       endedAt: 1_000 + 3 * 3_600,
@@ -210,18 +153,32 @@ describe("extractDepegEvents peak corroboration", () => {
       peakPrice: 0.96,
       peakDeviationBps: -400,
       recoveryPrice: 1,
-    });
-  });
-
-  it("does not absorb a wick that arrives while a large-cap event is pending confirmation", () => {
+    }, SUPPLY, [0.85, 0.97, 0.96, 1]],
+    ["does not absorb a wick that arrives while a large-cap event is pending confirmation", { direction: "above", peakDeviationBps: 210 }, [{ ts: 1_000, supply: 2_000_000_000 }], [1.02, 1.15, 1.021, 1.0]],
+  ])("%s", (_title, expected, supply, prices) => {
     const events = extractDepegEvents(
-      points([1.02, 1.15, 1.021, 1.0]),
+      points(prices),
       () => 1,
       "peggedUSD",
-      [{ ts: 1_000, supply: 2_000_000_000 }],
+      supply,
     );
 
     expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ direction: "above", peakDeviationBps: 210 });
+    expect(events[0]).toMatchObject(expected);
+  });
+
+  it.each([
+    ["does not publish a lone onset wick between par readings as the peak", SUPPLY, [1, 0.85, 1]],
+    ["does not publish an above-peg lone onset print between par readings", SUPPLY, [1, 1.05, 1]],
+    ["does not publish a large-cap onset wick confirmed only by a near-par reading", [{ ts: 1_000, supply: 2_000_000_000 }], [1, 0.85, 0.985, 1]],
+  ])("%s", (_title, supply, prices) => {
+    const events = extractDepegEvents(
+      points(prices),
+      () => 1,
+      "peggedUSD",
+      supply,
+    );
+
+    expect(events).toEqual([]);
   });
 });

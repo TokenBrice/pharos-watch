@@ -25,43 +25,27 @@ describe("parseOptionalRequestJsonObject", () => {
     await expect(parseOptionalRequestJsonObject()).resolves.toEqual({});
   });
 
-  it("returns an empty object for empty post bodies", async () => {
+  it.each([
+    ["returns an empty object for empty post bodies", {}, ""],
+    ["returns the parsed object for valid JSON objects", { dryRun: true, limit: 10 }, JSON.stringify({ dryRun: true, limit: 10 })],
+  ] as const)("%s", async (_title, expected, body) => {
     const request = new Request("https://api.pharos.watch/api/admin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: "",
+      body,
     });
 
-    await expect(parseOptionalRequestJsonObject(request)).resolves.toEqual({});
+    await expect(parseOptionalRequestJsonObject(request)).resolves.toEqual(expected);
   });
 
-  it("returns the parsed object for valid JSON objects", async () => {
+  it.each([
+    ["returns 400 for malformed json", "{"],
+    ["returns 400 for non-object json", JSON.stringify(["not-an-object"])],
+  ] as const)("%s", async (_title, body) => {
     const request = new Request("https://api.pharos.watch/api/admin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ dryRun: true, limit: 10 }),
-    });
-
-    await expect(parseOptionalRequestJsonObject(request)).resolves.toEqual({ dryRun: true, limit: 10 });
-  });
-
-  it("returns 400 for malformed json", async () => {
-    const request = new Request("https://api.pharos.watch/api/admin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{",
-    });
-
-    const response = await parseOptionalRequestJsonObject(request);
-    expect(response).toBeInstanceOf(Response);
-    await expect((response as Response).json()).resolves.toEqual({ error: "Invalid JSON body" });
-  });
-
-  it("returns 400 for non-object json", async () => {
-    const request = new Request("https://api.pharos.watch/api/admin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(["not-an-object"]),
+      body,
     });
 
     const response = await parseOptionalRequestJsonObject(request);
@@ -192,26 +176,20 @@ describe("readCachedJson", () => {
 });
 
 describe("parseStablecoinHistoryQuery", () => {
-  it("returns 400 with stable message when stablecoin is missing", async () => {
+  it.each([
+    ["returns 400 with stable message when stablecoin is missing", 400, "Missing ?stablecoin= parameter", { defaultDays: 365, minDays: 1, maxDays: 1825 }, "https://x/api/supply-history"],
+    ["returns 404 with stable message when stablecoin ID is unknown", 404, "Unknown stablecoin", { defaultDays: 365, minDays: 1, maxDays: 1825 }, "https://x/api/supply-history?stablecoin=DROP TABLE"],
+    ["rejects out-of-range days when a public endpoint opts into reject mode", 400, "Invalid days: must be between 1 and 365", { defaultDays: 90, minDays: 1, maxDays: 365, rangePolicy: "reject" }, "https://x/api/yield-history?stablecoin=usdt-tether&days=9999"],
+    ["returns 400 when days is malformed", 400, "Invalid days: must be a number", { defaultDays: 90, minDays: 1, maxDays: 365 }, "https://x/api/yield-history?stablecoin=usdt-tether&days=abc"],
+  ] as const)("%s", async (_title, status, error, options, url) => {
     const result = parseStablecoinHistoryQuery(
-      new URL("https://x/api/supply-history"),
-      { defaultDays: 365, minDays: 1, maxDays: 1825 },
+      new URL(url),
+      options,
     );
     expect(result).toBeInstanceOf(Response);
     const response = result as Response;
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Missing ?stablecoin= parameter" });
-  });
-
-  it("returns 404 with stable message when stablecoin ID is unknown", async () => {
-    const result = parseStablecoinHistoryQuery(
-      new URL("https://x/api/supply-history?stablecoin=DROP TABLE"),
-      { defaultDays: 365, minDays: 1, maxDays: 1825 },
-    );
-    expect(result).toBeInstanceOf(Response);
-    const response = result as Response;
-    expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({ error: "Unknown stablecoin" });
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual({ error });
   });
 
   it("applies endpoint-specific defaults and keeps legacy clamp behavior unless reject mode is requested", () => {
@@ -232,28 +210,6 @@ describe("parseStablecoinHistoryQuery", () => {
       throw new Error("expected parsed query");
     }
     expect(withDefault.days).toBe(90);
-  });
-
-  it("rejects out-of-range days when a public endpoint opts into reject mode", async () => {
-    const result = parseStablecoinHistoryQuery(
-      new URL("https://x/api/yield-history?stablecoin=usdt-tether&days=9999"),
-      { defaultDays: 90, minDays: 1, maxDays: 365, rangePolicy: "reject" },
-    );
-    expect(result).toBeInstanceOf(Response);
-    const response = result as Response;
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Invalid days: must be between 1 and 365" });
-  });
-
-  it("returns 400 when days is malformed", async () => {
-    const result = parseStablecoinHistoryQuery(
-      new URL("https://x/api/yield-history?stablecoin=usdt-tether&days=abc"),
-      { defaultDays: 90, minDays: 1, maxDays: 365 },
-    );
-    expect(result).toBeInstanceOf(Response);
-    const response = result as Response;
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "Invalid days: must be a number" });
   });
 });
 

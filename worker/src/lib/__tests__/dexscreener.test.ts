@@ -144,10 +144,13 @@ describe("dexscreener", () => {
     );
   });
 
-  it("returns final discovery 429 details and classifies the response as a hard refusal", async () => {
+  it.each([
+    ["returns final discovery 429 details and classifies the response as a hard refusal", "rate limited", 429, "HTTP 429 for https://api.dexscreener.com/token-pairs/v1/base/0xabc; body starts with: rate limited"],
+    ["classifies a WAF code 1015 body served under a 2xx status as a hard refusal", "<html>Access denied. error code: 1015</html>", 200, "DexScreener hard refusal in a 200 body for https://api.dexscreener.com/token-pairs/v1/base/0xabc"],
+  ] as const)("%s", async (_title, body, status, error) => {
     vi.mocked(fetchWithRetry).mockResolvedValueOnce(
-      new Response("rate limited", {
-        status: 429,
+      new Response(body, {
+        status,
         headers: { "content-type": "text/html" },
       }),
     );
@@ -155,9 +158,9 @@ describe("dexscreener", () => {
     await expect(fetchDsTokenPairsWithStatus("base", "0xabc")).resolves.toEqual({
       ok: false,
       pairs: [],
-      status: 429,
+      status,
       contentType: "text/html",
-      error: "HTTP 429 for https://api.dexscreener.com/token-pairs/v1/base/0xabc; body starts with: rate limited",
+      error,
       hardRefusal: true,
     });
   });
@@ -175,24 +178,6 @@ describe("dexscreener", () => {
       status: 403,
       hardRefusal: true,
       error: expect.stringContaining("error code: 1015"),
-    });
-  });
-
-  it("classifies a WAF code 1015 body served under a 2xx status as a hard refusal", async () => {
-    vi.mocked(fetchWithRetry).mockResolvedValueOnce(
-      new Response("<html>Access denied. error code: 1015</html>", {
-        status: 200,
-        headers: { "content-type": "text/html" },
-      }),
-    );
-
-    await expect(fetchDsTokenPairsWithStatus("base", "0xabc")).resolves.toEqual({
-      ok: false,
-      pairs: [],
-      status: 200,
-      contentType: "text/html",
-      error: "DexScreener hard refusal in a 200 body for https://api.dexscreener.com/token-pairs/v1/base/0xabc",
-      hardRefusal: true,
     });
   });
 
