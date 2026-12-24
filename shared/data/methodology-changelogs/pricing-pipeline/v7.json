@@ -1,5 +1,22 @@
 [
   {
+    "version": "7.71",
+    "title": "Coins that the issuers of msUSD and AUSD hold themselves no longer count as supply",
+    "date": "2026-12-25",
+    "effectiveAt": 1798173000,
+    "summary": "The supply of msUSD and AUSD leaves out tokens that their issuers hold themselves. M and GLDT are read on more chains. WEUSD shows no price until it has a market quote. For msUSD, AUSD and M, comparisons across this date are withheld, so the step does not look like growth or a loss.",
+    "impact": [
+      "msUSD (Metronome) goes from 45.0 million to 21.2 million tokens, or from about $37.4M to $17.6M. The other 23.8 million sit in contracts and wallets that Metronome controls. Most of them were minted into a vault that Metronome owns almost entirely.",
+      "AUSD goes from 108.2 million to 92.2 million tokens, or from about $108.0M to $92.0M. Agora holds the other 15.9 million itself. The wallets left out match the figure that Agora publishes for each chain. One wallet with 5.93 million AUSD has no known owner and stays counted. 161,758 AUSD on Sui and Injective cannot be read and are not counted.",
+      "M now has its own rows on Linea, Soneium, RISE, Fluent, BNB Chain and Base, and its Solana row no longer includes an old token. The total does not change.",
+      "GLDT goes from 494,000 to 494,300 tokens. Gold DAO also issues it directly on Ethereum and Base, 300 tokens so far. The total now equals the issuer's figure and the 4,943 grams of locked gold.",
+      "WEUSD has no price until a market quote exists. The $0.99 shown before came from the price of USDC and from what the issuer says it pays. It was not a price at which WEUSD traded.",
+      "The pages of alUSD and USDA now name tokens that are not counted: 170,527 alUSD on Fantom, because the bridge behind them is dead, and 275.1 million USDA on APChain, because the issuer's share is unknown."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.70",
     "title": "Supply is counted on every chain and without coins the issuer still holds",
     "date": "2026-12-24",
