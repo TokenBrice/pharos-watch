@@ -93,10 +93,16 @@
           "symbol": "XPYUSD",
           "name": "XPYUSD (bridge-wrapped PayPal USD) held by the xmd.treasury contract",
           "risk": "low"
+        },
+        {
+          "symbol": "MPD",
+          "code": "mpd.token",
+          "name": "MPD (Metallicus-issued mpd.token dollar token) held by the xmd.treasury contract",
+          "risk": "high"
         }
       ],
       "unknownSlice": {
-        "name": "Unmeasured xmd.treasury holdings (non-xtokens basket balances, e.g. MPD)",
+        "name": "Unmeasured xmd.treasury holdings",
         "risk": "high"
       }
     }

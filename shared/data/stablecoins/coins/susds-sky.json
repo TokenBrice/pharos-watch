@@ -92,7 +92,8 @@
         "coinId": "usds-sky",
         "depType": "wrapper",
         "expectedAssetAddress": "0xdc035d45d973e3ec169d2276ddab16f1e407384f"
-      }
+      },
+      "unheldSliceName": "Accrued savings interest not yet paid into the vault"
     }
   },
   "launchDate": "2024-09-17"

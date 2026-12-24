@@ -46,14 +46,16 @@ const ENGINES = [
   { address: "KT1FFE2LC5JpVakVjHm5mM36QVp2p3ZzH4hH", vaults: 7711, balance: "31859332915", minted: "2302624586144428" },
   { address: "KT1V9Rsc4ES3eeQTr4gEfJmNhVbeHrAZmMgC", vaults: 280575, balance: "161999584", minted: "34760119343917666" },
   { address: "KT1HxgqnVjGy7KsSUTEsQ6LgpD5iKSGu7QpA", vaults: 162771, balance: "1080190", minted: "78735584016815" },
-  { address: "KT1XH5rKSd6Ae3DAMYi26gEZP1gxAoQRYRfS", vaults: 361056, balance: "69433", minted: "372183829" },
+  // Values of the two later engines: level 16379183, 2026-12-24.
+  { address: "KT1TcCSR24TmDvwTfHkyWbwMB111gtNYxEcA", vaults: 395460, balance: "818575939568", minted: "56285952681488346" },
+  { address: "KT1H2514Wb6G38fmgU3vpAwkWEpFC9sq7HPH", vaults: 410375, balance: "31", minted: "723113493036" },
   { address: "KT1F1JMgh6SfqBCK6T6o7ggRTdeTLw91KKks", vaults: 303307, balance: "10486199", minted: "271188589690215833" },
   { address: "KT1FzcHaNhmpdYPNTgfb8frYXx7B5pvVyowu", vaults: 75205, balance: "624746", minted: "9336429618949925" },
   { address: "KT1JmfujyCYTw5krfu9bSn7YbLYuz2VbNaje", vaults: 251389, balance: "13408639257002", minted: "594949419807311242" },
 ];
 
 const SUPPLY_RAW = "1089426064492673845";
-const SIRS_ORACLE = "KT1GqQqgLji2T5QMfzoAXgDt9T7ur1LhqfpD";
+const SIRS_POOL = "KT1TxqZ8QtKvLu3V3JH7Gx58n7Co8pgtpQU5";
 
 const PRICES = {
   xtz: 0.26451934257566284,
@@ -70,6 +72,7 @@ function buildPayloadMap(): Map<string, unknown> {
   for (const engine of ENGINES) {
     map.set(`${TZKT_ORIGIN}/v1/contracts/${engine.address}/storage?level=${LEVEL}`, {
       token_contract: UUSD_TOKEN,
+      token_id: "0",
       total_supply: engine.minted,
       vault_contexts: engine.vaults,
     });
@@ -78,13 +81,9 @@ function buildPayloadMap(): Map<string, unknown> {
       [{ key: "tz1VwoDxLBarwvM7KZXJRem1DZmefdYKpstk", value: { balance: engine.balance, minted: engine.minted } }],
     );
   }
-  map.set(`${TZKT_ORIGIN}/v1/contracts/${SIRS_ORACLE}/storage?level=${LEVEL}`, {
-    lp_address: "KT1TxqZ8QtKvLu3V3JH7Gx58n7Co8pgtpQU5",
-    last_update: HEAD_TIME_ISO,
-    lp_token_address: "KT1AafHA1C1vk959wvHWBispY9Y2f3fxBUUo",
-    lpt_total_supply: "25773660",
-    value_token_address: "KT1PWx2mnDueood7fEmfbBDKx1D9BAnnXitn",
-    value_token_balance_of: "1313504496",
+  map.set(`${TZKT_ORIGIN}/v1/contracts/${SIRS_POOL}/storage?level=${LEVEL}`, {
+    xtzPool: "2014899740444", tokenPool: "779087808", lqtTotal: "14226393",
+    lqtAddress: "KT1AafHA1C1vk959wvHWBispY9Y2f3fxBUUo", tokenAddress: TZBTC_TOKEN,
   });
   return map;
 }
@@ -102,12 +101,12 @@ function makeState(overrides: Partial<YouvesTezosState> = {}): YouvesTezosState 
       mintedRaw: engine.minted,
     })),
     collateralTokens: {
-      xtz: Number(BigInt("630686217756") + BigInt("31859332915")) / 10 ** 6,
-      tzbtc: Number(BigInt("161999584") + BigInt("1080190") + BigInt("69433")) / 10 ** 8,
-      sirs: Number(BigInt("10486199") + BigInt("624746")),
+      xtz: 1_481_121.490239,
+      tzbtc: 1.63079774,
+      sirs: 11_110_976,
       usdt: Number(BigInt("13408639257002")) / 10 ** 6,
     },
-    sirsTzbtcRatio: 1313504496 / 25773660,
+    sirsPool: { xtz: 2_014_899.740444, tzbtc: 7.79087808, lpSupply: 14_226_393 },
     prices: { ...PRICES },
     ...overrides,
   };
@@ -143,10 +142,10 @@ function installYouvesNetwork(
 
 
 function expectedValues() {
-  const xtzUsd = (662545550671 / 1e6) * PRICES.xtz;
-  const tzbtcUsd = (163149207 / 1e8) * PRICES.tzbtc;
+  const xtzUsd = 1_481_121.490239 * PRICES.xtz;
+  const tzbtcUsd = 1.63079774 * PRICES.tzbtc;
   const usdtUsd = 13408639.257002 * PRICES.usdt;
-  const sirsUsd = 11110945 * (1313504496 / 25773660 / 1e8) * PRICES.tzbtc;
+  const sirsUsd = (11_110_976 / 14_226_393) * (2_014_899.740444 * PRICES.xtz + 7.79087808 * PRICES.tzbtc);
   const total = xtzUsd + tzbtcUsd + usdtUsd + sirsUsd;
   const supply = Number(BigInt(SUPPLY_RAW)) / 1e12;
   return { xtzUsd, tzbtcUsd, usdtUsd, sirsUsd, total, supply, liabilities: supply * PRICES.uusd };
@@ -207,14 +206,14 @@ describe("fetchYouvesTezosReserves", () => {
   const runYouves = (network: AdapterNetwork | AdapterNetworkSpec) =>
     runAdapter("youves-tezos", "uusd-youves", { network, nowSec: HEAD_TIME_SEC });
 
-  it("reads head, storages, bigmaps and the SIRS oracle through the shared network boundary", async () => {
+  it("reads head, storages, bigmaps and the SIRS pool through the shared network boundary", async () => {
     const network = installYouvesNetwork();
     const run = await runYouves(network);
     const { result } = run;
 
     expect(result.metadata).toMatchObject({ freshnessMode: "not-applicable" });
     expect(result.slices).toHaveLength(4);
-    expect(network.requests.filter(({ url }) => url.startsWith(TZKT_ORIGIN)).length).toBe(20);
+    expect(network.requests.filter(({ url }) => url.startsWith(TZKT_ORIGIN)).length).toBe(22);
     expect(network.requests.some(({ url }) => url.startsWith("https://coins.llama.fi/prices/current/"))).toBe(true);
     expect((result.warnings ?? []).filter((warning) => warning.effect === "degraded")).toEqual([]);
     expect(evaluateAdapterSnapshotAdmission(run, HEAD_TIME_SEC).eligible).toBe(true);
@@ -226,6 +225,8 @@ describe("fetchYouvesTezosReserves", () => {
     payloads.set(firstEngineUrl, { token_contract: "KT1other", total_supply: ENGINES[0]!.minted, vault_contexts: ENGINES[0]!.vaults });
 
     await expect(runYouves(installYouvesNetwork(payloads))).rejects.toThrow("token_contract is KT1other");
+    payloads.set(firstEngineUrl, { token_contract: UUSD_TOKEN, token_id: "2", total_supply: ENGINES[0]!.minted, vault_contexts: ENGINES[0]!.vaults });
+    await expect(runYouves(installYouvesNetwork(payloads))).rejects.toThrow("mints token 2, not uUSD");
   });
 
   describe.each(["xtz", "tzbtc", "usdt", "uusd"] as const)("%s valuation quality", (asset) => {
@@ -260,16 +261,13 @@ describe("fetchYouvesTezosReserves", () => {
     await expect(runYouves(installYouvesNetwork(payloads))).rejects.toThrow("below the sum of engine total_supply");
   });
 
-  it("fails closed when the SIRS LP oracle token pair does not match the reviewed pair", async () => {
+  it("fails closed when the SIRS pool token pair does not match the reviewed pair", async () => {
     const payloads = buildPayloadMap();
-    payloads.set(`${TZKT_ORIGIN}/v1/contracts/${SIRS_ORACLE}/storage?level=${LEVEL}`, {
-      lp_token_address: "KT1otherA",
-      value_token_address: "KT1otherB",
-      value_token_balance_of: "1",
-      lpt_total_supply: "1",
+    payloads.set(`${TZKT_ORIGIN}/v1/contracts/${SIRS_POOL}/storage?level=${LEVEL}`, {
+      lqtAddress: "KT1otherA", tokenAddress: "KT1otherB", xtzPool: "1", tokenPool: "1", lqtTotal: "1",
     });
 
-    await expect(runYouves(installYouvesNetwork(payloads))).rejects.toThrow("SIRS LP oracle token addresses do not match");
+    await expect(runYouves(installYouvesNetwork(payloads))).rejects.toThrow("SIRS pool token addresses do not match");
   });
 
   it("propagates a TzKT failure", async () => {
@@ -838,6 +836,7 @@ function xprNetwork(
   baseUrl: string,
   {
     supply = "3070109.941917 XMD",
+    mpd = "100000.000000 MPD",
     balances = ["0.000005 XPAX", "2966476.041224 XUSDC", "0.000000 XBUSD",
       "0.000000 XTUSD", "0.000000 XUSDT", "3635.920021 XPYUSD"],
     headBlockNum = 402_559_039,
@@ -865,7 +864,8 @@ function xprNetwork(
       [`${baseUrl}/v1/chain/get_currency_stats`]: {
         XMD: { supply, max_supply: "0.000000 XMD", issuer: "xmd.treasury" },
       },
-      [`${baseUrl}/v1/chain/get_currency_balance`]: balances,
+      [`${baseUrl}/v1/chain/get_currency_balance`]: async (request: Request) =>
+        (await request.clone().json() as { code: string }).code === "mpd.token" ? [mpd] : balances,
     },
   };
 }
@@ -876,12 +876,12 @@ const TWO_NODE_INPUTS = {
 };
 
 describe("fetchXprAccountBalancesReserves", () => {
-  it("keeps measured weights, keyed metadata and unknown remainder", async () => {
+  it("measures XUSDC, MPD and XPYUSD against supply with keyed metadata", async () => {
     const { result } = await runAdapter(ADAPTER, COIN, { network: xprNetwork(PRIMARY) });
 
     expect(result.slices).toMatchObject([
       { name: xmdReserves.reserves[0]!.name, sourceKey: `xpr:${CHAIN_ID}:xtokens:xusdc`, risk: "low", pct: expect.closeTo(96.62, 0.01) },
-      { name: expect.stringContaining("Unmeasured xmd.treasury holdings"), risk: "high", pct: expect.closeTo(3.26, 0.01) },
+      { name: xmdReserves.reserves[1]!.name, sourceKey: `xpr:${CHAIN_ID}:mpd.token:mpd`, risk: "high", pct: expect.closeTo(3.26, 0.01) },
       { name: xmdReserves.reserves[2]!.name, sourceKey: `xpr:${CHAIN_ID}:xtokens:xpyusd`, risk: "low", pct: expect.closeTo(0.12, 0.01) },
     ]);
     const live = result.slices[2]!;
@@ -898,27 +898,20 @@ describe("fetchXprAccountBalancesReserves", () => {
 
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable", supplyTokens: expect.closeTo(3_070_109.941917, 4),
-      totalReserveUsd: expect.closeTo(2_970_111.961245, 4),
-      collateralizationRatio: expect.closeTo(0.9674, 4), unknownExposurePct: expect.closeTo(3.26, 2),
+      totalReserveUsd: expect.closeTo(3_070_111.961245, 4),
+      collateralizationRatio: expect.closeTo(1, 4), unknownExposurePct: 0,
       details: { headBlockNum: 402_559_039, headBlockId: HEAD_ID,
         headBlockTime: "2026-09-09T15:59:18.500", treasuryAccount: "xmd.treasury" },
     });
-    expectWarnings(result, ["bridge-wrapper-unverified", "xpr-unmeasured-treasury"]);
+    expectWarnings(result, ["bridge-wrapper-unverified"]);
   });
 
-  it("omits unknowns when holdings cover supply", async () => {
-    const { result } = await runAdapter(ADAPTER, COIN, {
-      network: xprNetwork(PRIMARY, {
-        supply: "3000000.000000 XMD",
-        balances: ["2990000.000000 XUSDC", "20000.000000 XPYUSD", "0.000005 XPAX"],
-      }),
-    });
+  it("keeps supply that no measured balance covers as an unknown slice", async () => {
+    const { result } = await runAdapter(ADAPTER, COIN, { network: xprNetwork(PRIMARY, { mpd: "0.000000 MPD" }) });
 
-    expect(result.slices).toHaveLength(2);
-    expect(result.slices.every(slice => !slice.name.startsWith("Unmeasured"))).toBe(true);
-    expect(result.metadata?.unknownExposurePct).toBe(0);
-    expect(result.metadata?.collateralizationRatio).toBeCloseTo(1.0033, 4);
-    expectWarnings(result, ["bridge-wrapper-unverified"]);
+    expect(result.slices[1]).toMatchObject({ name: "Unmeasured xmd.treasury holdings", risk: "high", pct: expect.closeTo(3.26, 0.01) });
+    expect(result.metadata).toMatchObject({ collateralizationRatio: expect.closeTo(0.9674, 4), unknownExposurePct: expect.closeTo(3.26, 2) });
+    expectWarnings(result, ["bridge-wrapper-unverified", "xpr-unmeasured-treasury"]);
   });
 
   it("rejects missing head block identity", async () => {

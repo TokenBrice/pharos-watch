@@ -20,7 +20,7 @@
     },
     {
       "sourceKey": "erc4626-single-asset:ethereum:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd:deployed",
-      "name": "Sky Savings USDS deployed strategy positions",
+      "name": "Accrued savings interest not yet paid into the vault",
       "pct": 0.00003122173273489469,
       "risk": "high",
       "assetClass": "protocol-position",
@@ -79,7 +79,7 @@
     "nonLinkDispositions": [
       {
         "reserveIndex": 1,
-        "reserveName": "Sky Savings USDS deployed strategy positions",
+        "reserveName": "Accrued savings interest not yet paid into the vault",
         "pct": 0.00003122173273489469,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Projected SSR accrual is a Sky protocol accounting claim until drip mints the USDS funding. It is not a separate held stablecoin token and creates no additional tracked collateral link."

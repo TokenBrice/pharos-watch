@@ -187,7 +187,7 @@ const fiddViewer = (id: string, month: string) =>
   `https://fwc.widen.net/s/${id}/fidelity-digital-assets---fidd-reserve-attestation-report---${month}`;
 const fiddHtml = (month: string) => {
   const file = `Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---${month}.pdf`;
-  return `<html><head><title>${file}</title></head><body><a id="download" href="/content/oulzoztl4p/original/${file}?u=zfczv1&amp;download=true">Download</a></body></html>`;
+  return `<html><head><title>${file}</title></head><body><a id="download" href="/content/ugpzsop1fk/original/${file}?u=5lvvtn&amp;download=true">Download</a></body></html>`;
 };
 
 function indexCase<A extends string, P extends IndependentAssuranceProduct>(
@@ -200,10 +200,10 @@ function assuranceFenceCases() {
   const ausd = getManifest("AUSD");
   const agoraReviewed =
     `https://fdr-prod-docs-files-public.s3.us-east-1.amazonaws.com${new URL(ausd.reportUrl).pathname}?X-Amz-Signature=fixture`;
-  const october = fiddViewer("bk9ks59hxt", "october");
-  const november = fiddViewer("nextreport", "november");
-  const fiddIndex = `<h5 class="coh-accordion-title"><a href="#y2026">2026</a></h5><div id="y2026">${anchor(october, "October")}</div>`;
-  const fiddNewerIndex = fiddIndex.replace("</div>", anchor(november, "November") + "</div>");
+  const november = fiddViewer("gmbclftp8p", "november");
+  const december = fiddViewer("nextreport", "december");
+  const fiddIndex = `<h5 class="coh-accordion-title"><a href="#y2026">2026</a></h5><div id="y2026">${anchor(november, "November")}</div>`;
+  const fiddNewerIndex = fiddIndex.replace("</div>", anchor(december, "December") + "</div>");
   const auddIndex = indexFixture("audd-independent-assurance.html");
   const auddHost = "https://www.audd.digital";
   return [
@@ -238,7 +238,7 @@ function assuranceFenceCases() {
     {
       adapter: "fidd-independent-assurance", coinId: "fidd-fidelity", product: "FIDD",
       html: fiddIndex, newerHtml: fiddNewerIndex,
-      options: { extraHtml: { [october]: fiddHtml("October"), [november]: fiddHtml("November") } },
+      options: { extraHtml: { [november]: fiddHtml("November"), [december]: fiddHtml("December") } },
     },
   ] as const;
 }

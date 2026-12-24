@@ -173,10 +173,6 @@ const REVIEWED_WARNING_IDS = new Map<string, string>([
     "spUSDT's deployed row is the vault's downstream strategy exposure, not a holding of the USDT token itself, and the strategy framework lacks current constituent weights.",
   ],
   [
-    "susds-sky::Sky Savings USDS deployed strategy positions::USDS",
-    "sUSDS's deployed row is projected SSR accrual through Sky protocol accounting, not a separate held USDS token.",
-  ],
-  [
     "satusd-river::Smart Vault USDT-denominated strategy deposits (Ethereum; holdings unreconciled)::USDT",
     "D24: historical USDT deposit denomination is not current direct token backing; strategy holdings and internally minted liabilities remain unreconciled, so no weighted USDT edge is asserted.",
   ],

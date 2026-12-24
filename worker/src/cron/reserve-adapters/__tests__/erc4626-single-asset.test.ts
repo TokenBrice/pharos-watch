@@ -170,6 +170,16 @@ describe("fetchErc4626SingleAssetReserves", () => {
     },
   );
 
+  it("names sUSDS interest that drip() has not yet paid in", async () => {
+    installErc4626Network({
+      vault: "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd", asset: "0xdc035d45d973e3ec169d2276ddab16f1e407384f",
+      decimals: 18, idleBalance: 99_999_900n,
+    });
+    expect((await runTrackedVault("susds-sky")).slices).toMatchObject([
+      { name: "Sky Savings USDS idle underlying", coinId: "usds-sky" },
+      { name: "Accrued savings interest not yet paid into the vault", risk: "high" },
+    ]);
+  });
 
   it("separates held collateral from deployed strategy exposure without a reviewed attestation", async () => {
     const balanceOfCalls: Array<{ to?: string; data: string }> = [];

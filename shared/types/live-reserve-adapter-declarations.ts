@@ -1099,6 +1099,8 @@ const erc4626SingleAssetParamsSchema = z
   .object({
     slice: reserveSliceDescriptorSchema,
     deployedExposure: erc4626DeployedExposureSchema.optional(),
+    // Reviewed name for the part of totalAssets() the vault does not hold.
+    unheldSliceName: z.string().trim().min(1).optional(),
     // Reviewed token balances outside totalAssets()/withdrawal accounting are
     // observations only, never holder-owned idle backing or cash capacity.
     walletCashAccounting: erc4626DeployedExposureSchema.extend({
@@ -1608,6 +1610,8 @@ const liquityV2BranchesParamsSchema = evmBranchBalancesParamsSchema
     branches: z.array(evmBranchBalanceBranchSchema.extend({
       /** Only reviewed plain tokens bypass ERC4626 identity/conversion reads. */
       kind: z.enum(["plain-token", "erc4626"]).optional(),
+      /** Holds the collateral and debt of liquidated Troves until they are redistributed. */
+      defaultPoolAddress: EvmAddressSchema.optional(),
     }).strict()).min(1),
     shutdownSelector: EvmSelectorSchema.optional(),
     mechanismMetrics: liquityV2MechanismMetricsSchema.optional(),
@@ -2047,6 +2051,8 @@ const initiaWrapperVaultParamsSchema = z
 const xprAccountBalanceSliceSchema = z
   .object({
     symbol: z.string().trim().min(1),
+    /** Token contract holding this balance when it is not `balanceCode`. */
+    code: z.string().trim().min(1).max(12).optional(),
     name: z.string(),
     risk: LiveReserveRiskSchema,
   })
