@@ -575,7 +575,7 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://docs.onre.finance/technical-resources/token-configuration-and-reference.md",
     marketWide: false,
   },
-  // Owner ruling DEC-20261224-1 (#2813): stock held by the issuer or the protocol leaves four supplies.
+  // Owner ruling DEC-20261224-1 (#2813): stock held by the issuer or the protocol leaves five supplies.
   // The plan comments in onchain-supply-probe.ts give the evidence for every wallet.
   {
     stablecoinId: "usdon-ondo",
@@ -596,6 +596,13 @@ export const SUPPLY_PERIMETER_CHANGES = [
     changedAt: RELEASE_2026_12_24_CHANGED_AT,
     chainIds: ["bsc"],
     evidenceUrl: "https://docs.bsc.lista.org/for-developer/smart-contract",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "meusd-mezo",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["mezo", "ethereum", "base"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
     marketWide: false,
   },
   {

@@ -86,19 +86,20 @@ Nine coins take the full chain count under owner ruling DEC-20261224-1 ([#2813](
 | `thbill-theo` | $117.4M | $43.3M | 42,678,179.60 on Ethereum, which holds the tokens bridged to four chains. |
 | `onyc-onre` | $254.5M | $261.5M | 222,410,362.03 on Solana and Ethereum, two separate issues. |
 
-Seven coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint, DEC-20261224-4 for MYRC; read 2026-12-24, 14:21-17:31 UTC).
+Eight coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint, DEC-20261224-4 for MYRC; read 2026-12-24, 14:21-17:31 UTC).
 
 | Coin | Before | After | Left out, and what stays |
 | --- | ---: | ---: | --- |
 | `usdon-ondo` | $84.3M | $20.1M | Ondo's settlement Safes on Ethereum (27,697,300.75) and BNB Chain (29,026,447.86), and its Solana program vault (7,542,350.47). |
 | `money-defi-money` | $13.9M | $52,872 | 13,948,879.31 MONEY in 14 PegKeepers. |
 | `lisusd-lista` | $54.2M | $45.0M | 7,228,018.55 in the USDT PSM and 2,071,405.94 unlent in Lista Lending (BSC block 141236903). Lista's own vault supplies them. |
+| `meusd-mezo` | $18.7M | $4.74M | Mezo's bootstrap-loan contract deposited 14,172,031.98 in the Stability Pool, whose book gives its share (Mezo block 14119049). |
 | `apxusd-apyx` | $252.8M | $201.1M | Apyx's Safe on Ethereum (47,044,357.34), Base (4,121,988.65), BNB Chain (1,421,656.77) and Monad (100), and its Solana vault (329,118.72). Pool positions stay. |
 | `ggbr-goldfish-gold` | $75.1M | $66.0M | The treasury (4,497,292.89) and the loss reserve (2,500,000). 18,001,683.90 GGBR stay. |
 | `idrx-idrx` | $1.00M | $1.11M | The issuer's minter Safe on six chains (13.63 billion). 20,563,863,278 stay, 77,853,244.27 of them on the retired Solana mint that IDRX still redeems. |
 | `myrc-blox` | $1.52M | $0.54M | 4,098,013.95 in one wallet, by ruling. 2,267,284.24 stay. |
 
-USDQ follows [DefiLlama](#defillama-perimeter-reviews). Not changed: MUSD (its Stability Pool deposit needs another call).
+USDQ follows [DefiLlama](#defillama-perimeter-reviews).
 
 ### Fund and vault reviews
 
@@ -110,7 +111,7 @@ JLTXX (`jltxx-jpmorgan`) re-admitted on 2026-11-27 (Pricing v6.99) as an active 
 
 ### Flare reader
 
-**Flare:** CDP's explicit one-leg supply roster uses the [keyless Flare RPC](https://flare-api.flare.network/ext/C/rpc) for latest-state supply only. Read October 28, 2026 at 09:52:38–40 UTC: `eth_chainId` = 14; at block 73164779 (09:52:36 UTC), the catalog contract `0x6cd3a5ba46fa254d4d2e3c2b37350ae337e94a0f` returned 1,128-byte `eth_getCode`, `decimals()` = 18 and `totalSupply()` = 4,405,777.995151567406561838 CDP. The head−1,000 supply read returned `missing trie node`; this pruned route grants no archive or log capability and stays outside `PUBLIC_RPC_URLS`.
+**Flare:** CDP's one-leg supply roster uses the [keyless Flare RPC](https://flare-api.flare.network/ext/C/rpc) for latest-state supply only. On October 28, 2026, at block 73164779, the catalog contract `0x6cd3a5ba46fa254d4d2e3c2b37350ae337e94a0f` returned 18 decimals and 4,405,777.995151567406561838 CDP. A read 1,000 blocks back failed (`missing trie node`), so this route grants no archive or log capability and stays outside `PUBLIC_RPC_URLS`.
 
 ### OUSG
 
