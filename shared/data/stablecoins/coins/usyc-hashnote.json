@@ -2,7 +2,7 @@
   "id": "usyc-hashnote",
   "name": "Circle USYC",
   "symbol": "USYC",
-  "oneLiner": "Circle USYC is Circle's tokenized T-bill fund share backed by short-term U.S. Treasuries and reverse repos, redeemable at NAV.",
+  "oneLiner": "Circle USYC is Circle's tokenized T-bill fund share backed by U.S. Treasury bills of up to six months, redeemable at NAV.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized",
@@ -10,7 +10,7 @@
     "rwa": true,
     "navToken": true
   },
-  "collateral": "Short-term U.S. Treasury bills and reverse repo agreements held for Circle USYC / Hashnote fund shares in segregated brokerage and custody accounts.",
+  "collateral": "U.S. Treasury bills of up to six months held for Circle USYC / Hashnote fund shares in segregated brokerage and custody accounts. Circle publishes no maturity breakdown.",
   "pegMechanism": "Subscription and redemption via USDC at NAV-based token price; redemptions below instant redemption capacity settle in one block, while larger redemptions settle T+0 or T+1",
   "mechanismArchetype": "tbill",
   "llamaId": "237",
