@@ -1100,7 +1100,7 @@ describe("resolveDdrIncidents", () => {
 
   it.each([0, 1, 2])("omits stale context and incomparable supply (%s)", (perimeter) => {
     const now = perimeter ? 1794614400 - (perimeter - 1) * DAY + (perimeter === 2 ? 8 * 3600 : 0) : NOW_SEC;
-    const id = perimeter ? "gho-aave" : "usdc-circle";
+    const id = perimeter ? "usdf-falcon" : "usdc-circle";
     const map = <T>(row: T) => new Map([[id, row]]);
     const context = loadedContext({
       active: [activeInput({ stablecoinId: id, startedAt: now - DAY })],
