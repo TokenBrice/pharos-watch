@@ -97,21 +97,25 @@ vi.mock("../../lib/accepted-reserve-generation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/accepted-reserve-generation")>()),
   loadAcceptedReserveGeneration: loadAcceptedReserveGenerationMock,
 }));
-vi.mock("@shared/lib/redemption-backstops", async (importOriginal) => ({
-  ...(await importOriginal<typeof RedemptionConfigsModule>()),
-  getConfiguredRedemptionBackstopIds: () => configuredIdsMock,
-  getRedemptionBackstopConfig: (id: string) => configuredIdsMock.includes(id)
-    ? {
-        routeFamily: "basket-redeem", accessModel: "permissionless-onchain", settlementModel: "atomic",
-        executionModel: "deterministic-basket", outputAssetType: "stable-basket",
-        capacityModel: directObserverEnabledMock && id === "usdfr-forest-road"
-          ? { kind: "executable-observer", observerId: "usdfr-par-controller", requiredOutputAssetKeys: ["usdc-circle"] }
-          : { kind: "supply-full" },
-        outputAssets: outputAssetsByIdMock[id],
-        costModel: { kind: "dynamic-or-unclear" },
-      }
-    : null,
-}));
+vi.mock("@shared/lib/redemption-backstops", async (importOriginal) => {
+  const actual = await importOriginal<typeof RedemptionConfigsModule>();
+  return {
+    ...actual,
+    getConfiguredRedemptionBackstopIds: () => configuredIdsMock,
+    // Coins outside the mocked set keep their real config.
+    getRedemptionBackstopConfig: (id: string) => configuredIdsMock.includes(id)
+      ? {
+          routeFamily: "basket-redeem", accessModel: "permissionless-onchain", settlementModel: "atomic",
+          executionModel: "deterministic-basket", outputAssetType: "stable-basket",
+          capacityModel: directObserverEnabledMock && id === "usdfr-forest-road"
+            ? { kind: "executable-observer", observerId: "usdfr-par-controller", requiredOutputAssetKeys: ["usdc-circle"] }
+            : { kind: "supply-full" },
+          outputAssets: outputAssetsByIdMock[id],
+          costModel: { kind: "dynamic-or-unclear" },
+        }
+      : actual.getRedemptionBackstopConfig(id),
+  };
+});
 
 describe("syncRedemptionBackstops", () => {
   beforeEach(() => {
@@ -776,6 +780,9 @@ describe("syncRedemptionBackstops", () => {
     const provider = getProviderIdForCapacityModelKind(REDEMPTION_BACKSTOP_CONFIGS["sfrxusd-frax"]!.capacityModel.kind);
     expect(structuralMissingCapacityKind({ provider } as RedemptionBackstopEntry)).toBeNull();
     expect(structuralMissingCapacityKind({ provider, capacityRejectionReason: "settlement-bound-unproven" } as RedemptionBackstopEntry)).toBe("settlement-bound-unproven");
+    // A failed read is an outage when the coin's params configure one, and a structural gap when they do not.
+    expect(structuralMissingCapacityKind({ provider, stablecoinId: "usdon-ondo" } as RedemptionBackstopEntry)).toBeNull();
+    expect(structuralMissingCapacityKind({ provider, stablecoinId: "dllr-sovryn" } as RedemptionBackstopEntry)).toBe("adapter-without-capacity-telemetry");
   });
 
   it("materializes failed rows instead of leaving the coin absent from the new snapshot", async () => {
