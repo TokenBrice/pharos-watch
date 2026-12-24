@@ -207,7 +207,7 @@ export function compileCeilingCard(meta: V9ExtensionRegistryMeta, clockSec: numb
       ? reserveRows.reduce((sum, row) => sum + (row.score === null ? 0 : row.score * row.effectiveWeight), 0) / weight
       : Number.NaN;
   }
-  return { card, facts: result.compiledFacts.assets[0]!, components, reserves,
+  return { card, backing: result.evaluatedSet.assets[0]!.backing.score, facts: result.compiledFacts.assets[0]!, components, reserves,
     residual: components.find((row) => row.key.startsWith("reserve:unclassified-residual")) };
 }
 

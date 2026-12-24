@@ -54,9 +54,9 @@ it("never raises Backing when a separately dated mechanism review lapses (#2785)
     const lapseTimes = mechanismLapseTimes(meta.id);
     if (lapseTimes.size < 2) continue;
     for (const sec of lapseTimes) {
-      const [before, after] = [sec - 1, sec + 1].map((clock) => compile(meta, clock).card.pillars.backing.score);
+      const [before, after] = [sec - 1, sec + 1].map((clock) => compile(meta, clock).backing);
       if ((after ?? 0) > (before ?? 0)) rises.push([meta.id, sec, before, after]);
-      lapses++;
+      if (before !== null && after !== null) lapses++;
     }
   }
   expect(rises).toEqual([]);
