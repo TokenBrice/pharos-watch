@@ -92,39 +92,55 @@
   "custodyProfile": {
     "providers": [
       {
-        "name": "Undisclosed accredited banking institutions",
+        "name": "BitGo Bank & Trust (money market fund shares and a deposit at Western Alliance Bank)",
+        "role": "custodian"
+      },
+      {
+        "name": "Singapore Gulf Bank",
         "role": "bank"
       },
       {
-        "name": "Undisclosed licensed and qualified digital-asset custodians",
-        "role": "custodian"
+        "name": "Banking Circle",
+        "role": "bank"
+      },
+      {
+        "name": "DK Bank",
+        "role": "bank"
       },
       {
         "name": "Ceffu (digital-asset custodian; MirrorX off-exchange settlement)",
         "role": "custodian"
+      },
+      {
+        "name": "Binance (exchange accounts and RWUSD)",
+        "role": "other"
+      },
+      {
+        "name": "Franklin Templeton (administrator of the money market fund account)",
+        "role": "other"
       }
     ],
     "segregation": "unknown",
     "bankruptcyRemoteness": "none",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-07-14",
-    "reviewer": "OpenAI Codex backing review",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "United Stables reserve disclosure",
-        "url": "https://u.tech/"
+        "label": "United Stables Reserves Report as at November 30, 2026, note 2 and management letter to Moore CPA Limited dated December 8, 2026 (report list, retrieved 2026-12-24; file SHA-256 207695d15fe4cc91192291b44fb170585bf8cf66502d73e1197796df1319ed07)",
+        "url": "https://u.tech/transparency/audit-report/"
       },
       {
-        "label": "United Stables terms and conditions",
-        "url": "https://u.tech/terms/"
+        "label": "United Stables terms and conditions, last updated November 16, 2026",
+        "url": "https://u.tech/resources/legal-policy/terms/"
       },
       {
         "label": "Ceffu custody and MirrorX announcement, February 25, 2026",
         "url": "https://www.ceffu.com/support/announcements/article/Ceffu-Selected-by-United-Stables-to-Provide-Custody-and-Off-Exchange-Settlement"
       }
     ],
-    "uncertainty": "The website describes segregated custody accounts, while the governing terms state that United Stables need not segregate reserves and that holders have no preferential, secured, or proprietary insolvency claim. Ceffu's February 25, 2026 announcement confirms digital-asset custody and MirrorX settlement, but does not disclose its share, the contracting Ceffu entity, or holder protections. Other provider identities, allocations, account terms, and rehypothecation restrictions are not disclosed.",
+    "uncertainty": "The provider names come from the November 30, 2026 report and its management letter, which carry no accountant's conclusion. The report groups balances by type of holder: USD 882,452,578 on exchange, USD 376,649,142 with the money market fund manager, USD 101,952,967 of cash with a custodian, USD 14,001,089 of stablecoins with a digital-asset custodian and USD 1,057,386 in banks. It does not split the bank total. The USD 253,920,254 of TBILL fund tokens sit in a wallet that the company controls. The letter says the reserves are in segregated accounts and not pledged or lent, but the terms call that segregation internal policy, not a trust, and give holders no preferential, secured or proprietary claim in insolvency. Assets subscribed to RWUSD become the property of Binance. Account terms and rehypothecation limits are not published.",
     "knownUnknownExposurePct": 100
   }
 }
