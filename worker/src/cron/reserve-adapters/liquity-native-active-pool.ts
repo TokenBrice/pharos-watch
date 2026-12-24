@@ -92,9 +92,7 @@ export const fetchLiquityNativeActivePoolReserves: AdapterFn = async (_coin, con
         params, params.issuance, input.chain, { debt: debtRaw, collateralUsd }, priceUsd, signal, ctx,
       )
     : null;
-  const collateralizationRatio = backing
-    ? backing.totalReserveUsd / backing.liabilitiesUsd
-    : collateralUsd / totalDebtUsd;
+  const collateralizationRatio = backing?.collateralizationRatio ?? collateralUsd / totalDebtUsd;
   const tcr = ratio18(tcrRaw);
   const mcr = ratio18(mcrRaw);
   const routeOpen = tcrRaw != null && tcrRaw >= mcrRaw;

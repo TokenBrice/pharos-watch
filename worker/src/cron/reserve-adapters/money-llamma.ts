@@ -629,7 +629,9 @@ function adaptMoneyCensuses(
   // is still the protocol's own, so neither needs backing.
   const totalLiabilitiesTokens = totalDebtTokens + pegKeeperDebtTokens - pegKeeperMoneyTokens;
   const totalLiabilitiesUsd = totalLiabilitiesTokens * liabilityPrice;
-  const collateralizationRatio = totalLiabilitiesTokens > 0 && softLiquidatedMoneyTokens === 0
+  // One pooled ratio would let surplus behind borrower loans cover PegKeeper-minted MONEY.
+  const isComparable = softLiquidatedMoneyTokens === 0 && pegKeeperDebtTokens === 0;
+  const collateralizationRatio = totalLiabilitiesTokens > 0 && isComparable
     ? totalCollateralUsd / totalLiabilitiesUsd
     : undefined;
 
@@ -666,7 +668,7 @@ function adaptMoneyCensuses(
       unknownExposurePct: (unreviewedCollateralUsd / totalCollateralUsd) * 100,
       ...(collateralizationRatio !== undefined
         ? { collateralizationRatio }
-        : { ratioUnavailableReason: softLiquidatedMoneyTokens > 0 ? "not-comparable" : "zero-liability-denominator" }),
+        : { ratioUnavailableReason: isComparable ? "zero-liability-denominator" : "not-comparable" }),
     },
   };
 }
@@ -743,9 +745,9 @@ export const fetchMoneyReserves: AdapterFn = async (_coin, config, signal, ctx) 
     finalWarnings.push(
       reserveDegradedWarning(
         "reserve-undercollateralized",
-        `${ADAPTER_KEY}: collateral and PegKeeper pool coins cover ${(collateralizationRatio * 100).toFixed(2)}% of ${
+        `${ADAPTER_KEY}: LLAMMA collateral covers ${(collateralizationRatio * 100).toFixed(2)}% of ${
           liabilityValuation === "par" ? "par-valued" : "market-valued"
-        } MONEY held outside the protocol`,
+        } MONEY debt`,
       ),
     );
   }

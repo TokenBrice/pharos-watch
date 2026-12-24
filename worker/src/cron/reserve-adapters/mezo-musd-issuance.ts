@@ -116,6 +116,8 @@ export async function readMezoMusdBacking(
       slice("bootstrap-loan", "Bootstrap-loan MUSD with no collateral", uncovered, "very-high"),
     ].filter(({ pct }) => pct > 0),
     totalReserveUsd: trove.collateralUsd + enclaveCollateralUsd,
+    // Capped per loan like the slices; the gross BTC value above includes each loan's surplus.
+    collateralizationRatio: (troveCovered + enclaveCovered) / covered,
     // MUSD claims are counted at their $1 redemption value.
     liabilitiesUsd: heldByOthers,
     details: {

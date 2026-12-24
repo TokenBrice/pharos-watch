@@ -720,7 +720,7 @@ describe("money-llamma adapter", () => {
     expect(result.metadata).toMatchObject({
       totalReserveUsd: 380_297,
       totalLiabilitiesTokens: 1_500 + 1_000 - 200,
-      collateralizationRatio: 380_297 / 2_300,
+      ratioUnavailableReason: "not-comparable",
     });
   });
 
@@ -1443,7 +1443,8 @@ describe("fetchLiquityNativeActivePoolReserves", () => {
     expect(result.metadata).toMatchObject({
       totalLiabilitiesUsd: 8_500_000,
       totalReserveUsd: 12_350_000,
-      collateralizationRatio: 12_350_000 / 8_500_000,
+      // Surplus BTC behind one loan does not cover the bootstrap coins.
+      collateralizationRatio: 7_500_000 / 8_500_000,
       collateralPriceUsd: 65_000,
       totalCollateralRatio: 1.67,
       minimumCollateralRatio: 1.1,
