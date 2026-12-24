@@ -15,6 +15,8 @@ import type { ConsumedReserveInput } from "@shared/types/reserve-input";
 export interface CapacityResolution {
   consumedReserveCapacity?: boolean;
   consumedReserveRouteStatus?: boolean;
+  /** Set when an undated reserve amount, not the configured fallback, bounds this capacity. */
+  undatedCapacityCapUsd?: number;
   immediateCapacityUsd: number | null;
   immediateCapacityRatio: number | null;
   scoringCapacityUsd: number | null;

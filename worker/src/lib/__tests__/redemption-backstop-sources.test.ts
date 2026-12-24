@@ -864,7 +864,11 @@ describe("buildRedemptionBackstopEntry", () => {
       redemption: { capacityUsd: vaultUsd, capacityKind: "live-direct-bounded", freshnessKind: dated ? "verified-source-timestamp" : "unverified", ...clock,
         routeStatus: "open", routeStatusSource: "protocol-api", outputAssetKeys: [USDC] },
     }, { fetchedAt: now, source: "jupusd", ...(dated ? {} : { admission: { eligible: false, reasons: ["invalid-freshness"], freshness: null } }) });
-    expect(await runCfg("jupusd-jupiter", 1e8, { reserveSnapshotMetadata })).toMatchObject({ immediateCapacityUsd: capacityUsd, capacityConfidence: confidence });
+    const reserveInput = { generationId: "g1" } as NonNullable<Opts>["reserveInput"];
+    const entry = await runCfg("jupusd-jupiter", 1e8, { reserveSnapshotMetadata, reserveInput });
+    expect(entry).toMatchObject({ immediateCapacityUsd: capacityUsd, capacityConfidence: confidence });
+    // The binding names the undated amount only while that amount sets the capacity.
+    expect(entry.reserveInput).toEqual(dated ? reserveInput : capacityUsd === vaultUsd ? { ...reserveInput, undatedCapacityCapUsd: vaultUsd } : undefined);
   });
 
   it("uses fresh live redemption fee telemetry for fixed-fee routes", async () => {

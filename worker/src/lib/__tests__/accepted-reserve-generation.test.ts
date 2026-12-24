@@ -416,6 +416,26 @@ describe("producer-owned accepted reserve generations", () => {
       { ...metadata, consumedReserveInputs: { [ASSET]: oldInput } }, CLOCK, CLOCK).state).toBe("unavailable");
   });
 
+  it("admits an undated amount only as a cap on the configured fallback, until its fetch expires", async () => {
+    const h = await harness(CLOCK, CLOCK - 48 * 3600 + 60);
+    h.sqlite.prepare("UPDATE reserve_composition SET metadata = ?").run('{"freshnessMode":"unverified"}');
+    const accepted = (await h.seal("ok"))!;
+    const input = { ...consumedReserveInput(accepted, ASSET, acceptedReserveMetadataMap(accepted, CLOCK).get(ASSET)!), undatedCapacityCapUsd: 5 };
+    const { entries, metadata } = consumedBinding(accepted, input);
+    const assess = (clock: number, row = {}, id = "jupusd-jupiter") => {
+      const reserveInput = { ...input, stablecoinId: id, configFingerprint: computeLiveReserveConfigFingerprint(ACTIVE_META_BY_ID.get(id)!.liveReservesConfig!) };
+      return assessConsumedRedemptionReserves([{ ...entries[0]!, stablecoinId: id, reserveInput, provider: "reserve-sync-fallback", immediateCapacityUsd: 5, immediateCapacityRatio: 0.04, ...row }],
+        { ...metadata, consumedReserveInputs: { [id]: reserveInput } }, CLOCK, clock);
+    };
+    expect(assess(CLOCK + 60)).toEqual({ state: "fresh", quarantined: {} });
+    expect(assess(CLOCK + 61).carriedForward).toHaveProperty("jupusd-jupiter");
+    expect(assess(CLOCK + CONSUMED_RESERVE_CARRY_FORWARD_SEC + 1).quarantined).toEqual({ "jupusd-jupiter": "stale" });
+    // InfiniFi has no configured fallback to hold down.
+    for (const args of [[{ immediateCapacityUsd: 6 }], [{ immediateCapacityRatio: 0.05 }], [{ provider: "reserve-sync-metadata" }], [{}, ASSET]] as [object, string?][]) {
+      expect(Object.values(assess(CLOCK, ...args).quarantined)).toEqual(["freshness-unverified"]);
+    }
+  });
+
   it("rejects future Worker fetch clocks before and after consumed round-trip", async () => {
     const h = await harness(CLOCK, CLOCK + 1);
     const envelope = (await h.seal("ok"))!;

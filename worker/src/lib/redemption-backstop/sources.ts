@@ -498,7 +498,7 @@ export async function buildRedemptionBackstopEntry(
   const entry: RedemptionBackstopSnapshotEntry = {
     stablecoinId,
     ...(!observerModel && options.reserveInput && (
-      (!routeSuspension && capacity.consumedReserveCapacity)
+      (!routeSuspension && (capacity.consumedReserveCapacity || capacity.undatedCapacityCapUsd != null))
       || staticFields.selectedLiveFee
       || ((capacity.consumedReserveRouteStatus || config.capacityModel.kind === "unquantified") &&
         !routeSuspension && mergedRouteStatus.routeStatus === reserveRouteStatus.routeStatus && (
@@ -506,7 +506,10 @@ export async function buildRedemptionBackstopEntry(
           || (reserveRouteStatus.routeStatus === "unknown" && !reserveRouteStatus.routeStatusSource && mergedRouteStatus.routeStatusSource === "static-config")
         ))
       || (!routeSuspension && exitRouteObservation && (liveMetadata.v9SfrxusdCrosschainRouteState || liveMetadata.v9OutputValuation))
-    ) ? { reserveInput: options.reserveInput } : {}),
+    ) ? { reserveInput: {
+      ...options.reserveInput,
+      ...(!routeSuspension && capacity.undatedCapacityCapUsd != null ? { undatedCapacityCapUsd: capacity.undatedCapacityCapUsd } : {}),
+    } } : {}),
     score,
     dexLiquidityScore,
     accessScore: staticFields.accessScore,

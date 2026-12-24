@@ -273,14 +273,16 @@ export async function resolveReserveSyncCapacity(
   const undatedCapacityUsd = live.isFresh && telemetry?.freshnessKind === "unverified" ? telemetry.capacityUsd : null;
   const fallbackRatioUsd = model.fallbackRatio != null && supplyUsd != null && supplyUsd > 0
     ? supplyUsd * model.fallbackRatio : null;
+  const undatedCapUsd = canUseConfiguredFallback && undatedCapacityUsd != null && fallbackRatioUsd != null && undatedCapacityUsd < fallbackRatioUsd
+    ? undatedCapacityUsd : null;
   const fallback = !canUseConfiguredFallback
     ? null
     : fallbackRatioUsd != null
       ? {
-          rawCapacityUsd: Math.min(fallbackRatioUsd, undatedCapacityUsd ?? fallbackRatioUsd),
+          rawCapacityUsd: undatedCapUsd ?? fallbackRatioUsd,
           applyDailyLimit: true,
           includeScoreMode: false,
-          label: undatedCapacityUsd != null && undatedCapacityUsd < fallbackRatioUsd
+          label: undatedCapUsd != null
             ? "the undated live amount, which is below the configured fallback ratio"
             : "configured fallback ratio",
         }
@@ -303,6 +305,7 @@ export async function resolveReserveSyncCapacity(
     });
     return {
       consumedReserveCapacity: liveMetadata.dailyLimitUsd != null,
+      ...(undatedCapUsd != null ? { undatedCapacityCapUsd: undatedCapUsd } : {}),
       immediateCapacityUsd: capacityFields.immediateCapacityUsd,
       immediateCapacityRatio: capacityFields.immediateCapacityRatio,
       scoringCapacityUsd: capacityFields.scoringCapacityUsd,
