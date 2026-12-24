@@ -13,7 +13,7 @@
       ],
       "implementationAddresses": [
         "0xa7b7c59a1705e4a624ea8a4ad8a06f9de22dcc33",
-        "0x82948060c4b72684bededec342350ab344975145"
+        "0x279dea9abf796d59a8421b578112b6e77ec4e6f1"
       ],
       "adminAddresses": [
         "0x35918cde7233f2dd33fa41ae3cb6ae0e42e0e69f"
@@ -21,8 +21,8 @@
       "canChangeMintLogic": true,
       "delaySec": 172800,
       "controlRef": "OUSD Timelock (48h) + Origin Governance (AMO/strategy admin)",
-      "observedAt": "2026-07-14",
-      "observedBlock": 25530882,
+      "observedAt": "2026-12-24",
+      "observedBlock": 26701700,
       "sources": [
         {
           "label": "OUSD token proxy",
@@ -38,7 +38,7 @@
         },
         {
           "label": "OUSD Vault implementation",
-          "url": "https://etherscan.io/address/0x82948060c4b72684bededec342350ab344975145#code"
+          "url": "https://etherscan.io/address/0x279dea9abf796d59a8421b578112b6e77ec4e6f1#code"
         },
         {
           "label": "OUSD Timelock",
@@ -75,15 +75,23 @@
         "directMintAbility": "direct",
         "chain": "ethereum",
         "address": "0xE75D77B1865Ae93c7eaa3040B038D7aA7BC02F70",
-        "evidence": "At Ethereum block 26095831, the OUSD token vaultAddress() names 0xe75d77b1865ae93c7eaa3040b038d7aa7bc02f70. Vault governor() and admin() both name 0x35918cde7233f2dd33fa41ae3cb6ae0e42e0e69f; implementation() remains 0x82948060c4b72684bededec342350ab344975145. User minting and redemption semantics are documented by Origin.",
+        "evidence": "At Ethereum block 26095831, the OUSD token vaultAddress() names 0xe75d77b1865ae93c7eaa3040b038d7aa7bc02f70. Vault governor() and admin() both name 0x35918cde7233f2dd33fa41ae3cb6ae0e42e0e69f; implementation() was 0x82948060c4b72684bededec342350ab344975145. User minting and redemption semantics are documented by Origin. On 2026-12-23 at block 26692588 (transaction 0xe8651d6f3b042fd10e50866d030097e1f563cf8afc5a54a49d186518bbbe624a) the 48-hour timelock moved the Vault to 0x279dea9abf796d59a8421b578112b6e77ec4e6f1, scheduled at block 26677045 (transaction 0x4dd24d44686b6d0c454aab819600cfd13cb0f4444edb051b7c3045489f54ba91). Both sources are verified. User mints now revert while the Vault's total value is below OUSD supply; mintForStrategy has no such check. A new admin address, set only by the governor, joins the governor and the Strategist Safe in pausing capital and rebasing, and only the governor or that admin can unpause. Fees, withdrawals and burns are unchanged. At block 26701700 the admin was Safe 0xbe2ab3d3d8f6a32b96414ebbd865dbd276d3d899: 5 of 8, the same eight owners as the Strategist Safe, with one module (0x046750a8106461d9826a8ab32890b23753a5245e) that can only collect xOGN rewards. Governor and strategies were unchanged.",
         "sources": [
+          {
+            "label": "OUSD Vault implementation source since block 26692588",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x279dea9abf796d59a8421b578112b6e77ec4e6f1?fields=sources"
+          },
+          {
+            "label": "Admin Safe module source",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x046750a8106461d9826a8ab32890b23753a5245e?fields=sources"
+          },
           {
             "label": "OUSD Vault (Blockscout)",
             "url": "https://eth.blockscout.com/address/0xE75D77B1865Ae93c7eaa3040B038D7aA7BC02F70"
           }
         ],
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095831
+        "observedAt": "2026-12-24",
+        "observedBlock": 26701700
       },
       {
         "label": "OUSD Timelock (48h) + Origin Governance (AMO/strategy admin)",
@@ -114,7 +122,7 @@
         "threshold": 2,
         "modulesOrGuardsStatus": "present",
         "canRaiseCap": false,
-        "evidence": "At Ethereum block 26101011 (2026-10-02), Vault strategistAddr() remains this Safe, with eight owners, threshold 2, five enabled modules and zero guard. All five module runtimes exactly match their Blockscout verified deployed bytecode. AutoWithdrawalModule 0x90d588fc0ec3db9c4b417db4537fe08e063d2ae5 has immutable OUSD Vault/USDC/Safe targets and an external EOA operator 0x739212d5bafe6aac8be49a60b7d003bd41dbf38b. The operator can bypass the Safe's two-signature transaction flow for withdrawFromStrategy(address,address[],uint256[]) (0xae69f3cb), moving supported-strategy USDC back into the Vault to fund its withdrawal queue, bounded dynamically by min(queue shortfall, strategy balance). A pinned one-USDC eth_call as the Safe succeeds. This is verified reserve-transfer reach, not noninterference; it does not itself expose OUSD mint or upgrade selectors, arbitrary recipients, or delegatecall. Other modules automate mutable bribe targets, strategy rewards and OETH bridging; their complete transitive OUSD reach is not certified. No module-presence waiver, unbounded-loss claim or backing-horizon change is authored. Re-read 2026-10-27 at Ethereum block 26282972 (hash 0xdef03506e753852cf624d4103305513a8f7e0a6f48b38a35113755b329c84625, timestamp 2026-10-27T08:53:23Z, ethereum-rpc.publicnode.com): the Safe (version 1.4.1, singleton 0x41675c099f32341bf84bfc5382af534df5c7461a) still has the same eight owners, threshold 2, the same five enabled modules with empty terminal pagination, zero guard and fallback handler 0x2f55e8b20d0b9fefa187aa7d00b6cbe563605bf5; Vault 0xE75D77B1865Ae93c7eaa3040B038D7aA7BC02F70 strategistAddr() is still this Safe. The runtime-code text SHA-256 of the Safe proxy, all five modules and the fallback handler is identical to the recorded values. AutoWithdrawalModule safeContract() is this Safe, its OPERATOR_ROLE members are this Safe and EOA 0x739212d5bafe6aac8be49a60b7d003bd41dbf38b, and DEFAULT_ADMIN_ROLE has the single member this Safe. Module source re-verification and the transitive reach of the other modules were not repeated; the partial certificate and its closure flags are unchanged. Re-read 2026-11-22 at pinned Ethereum block 26471665 (hash 0x74c8c2a37821736862ce355c7c0995911a74bd9128d1ec2f9c0b53b817b81f68, 2026-11-22T15:50:47.000Z, https://eth-mainnet.g.alchemy.com/v2/): Safe v1.4.1 proxy/singleton, 8 owners, threshold 2, zero guards, fallback handler, and remaining 4 modules unchanged; module 0x630c1763d38abe76301f58909fa174e7b84a7ecd was disabled via DisabledModule at Ethereum block 26327980 (tx 0x94be2c86cc4488bceea702aa09bdc82d559324942f05b4ebb6c6cdaeb474c22f). Re-read 2026-12-22 at Ethereum block 26688604 (hash 0xc501137fa105e9c1cdeb22ea68b61d337552064404c47cc8e8b87abb6aac0016): the Safe keeps the same eight owners, threshold 2 and zero guard and now has five enabled modules. On 2026-12-18 (block 26655739, tx 0x28721e0f2fc766076d36ea5d9982201798e766e3ac3ce35cb181069d72d7d141) it enabled PauseSafeModule 0x143e9dcb5ae2f0a6b177075655acbb9ac194f97a. Its OPERATOR_ROLE is held by the Safe and by EOAs 0x739212d5bafe6aac8be49a60b7d003bd41dbf38b and 0xb8a87fdadf3e37bf476eb92b2e82b46189ba0992. Either EOA alone can pause OUSD Vault minting, withdrawal requests and claims, or rebasing, without Safe signatures. The module cannot unpause or mint.",
+        "evidence": "At Ethereum block 26101011 (2026-10-02), Vault strategistAddr() remains this Safe, with eight owners, threshold 2, five enabled modules and zero guard. All five module runtimes exactly match their Blockscout verified deployed bytecode. AutoWithdrawalModule 0x90d588fc0ec3db9c4b417db4537fe08e063d2ae5 has immutable OUSD Vault/USDC/Safe targets and an external EOA operator 0x739212d5bafe6aac8be49a60b7d003bd41dbf38b. The operator can bypass the Safe's two-signature transaction flow for withdrawFromStrategy(address,address[],uint256[]) (0xae69f3cb), moving supported-strategy USDC back into the Vault to fund its withdrawal queue, bounded dynamically by min(queue shortfall, strategy balance). A pinned one-USDC eth_call as the Safe succeeds. This is verified reserve-transfer reach, not noninterference; it does not itself expose OUSD mint or upgrade selectors, arbitrary recipients, or delegatecall. Other modules automate mutable bribe targets, strategy rewards and OETH bridging; their complete transitive OUSD reach is not certified. No module-presence waiver, unbounded-loss claim or backing-horizon change is authored. Re-read 2026-10-27 at Ethereum block 26282972 (hash 0xdef03506e753852cf624d4103305513a8f7e0a6f48b38a35113755b329c84625, timestamp 2026-10-27T08:53:23Z, ethereum-rpc.publicnode.com): the Safe (version 1.4.1, singleton 0x41675c099f32341bf84bfc5382af534df5c7461a) still has the same eight owners, threshold 2, the same five enabled modules with empty terminal pagination, zero guard and fallback handler 0x2f55e8b20d0b9fefa187aa7d00b6cbe563605bf5; Vault 0xE75D77B1865Ae93c7eaa3040B038D7aA7BC02F70 strategistAddr() is still this Safe. The runtime-code text SHA-256 of the Safe proxy, all five modules and the fallback handler is identical to the recorded values. AutoWithdrawalModule safeContract() is this Safe, its OPERATOR_ROLE members are this Safe and EOA 0x739212d5bafe6aac8be49a60b7d003bd41dbf38b, and DEFAULT_ADMIN_ROLE has the single member this Safe. Module source re-verification and the transitive reach of the other modules were not repeated; the partial certificate and its closure flags are unchanged. Re-read 2026-11-22 at pinned Ethereum block 26471665 (hash 0x74c8c2a37821736862ce355c7c0995911a74bd9128d1ec2f9c0b53b817b81f68, 2026-11-22T15:50:47.000Z, https://eth-mainnet.g.alchemy.com/v2/): Safe v1.4.1 proxy/singleton, 8 owners, threshold 2, zero guards, fallback handler, and remaining 4 modules unchanged; module 0x630c1763d38abe76301f58909fa174e7b84a7ecd was disabled via DisabledModule at Ethereum block 26327980 (tx 0x94be2c86cc4488bceea702aa09bdc82d559324942f05b4ebb6c6cdaeb474c22f). Re-read 2026-12-22 at Ethereum block 26688604 (hash 0xc501137fa105e9c1cdeb22ea68b61d337552064404c47cc8e8b87abb6aac0016): the Safe keeps the same eight owners, threshold 2 and zero guard and now has five enabled modules. On 2026-12-18 (block 26655739, tx 0x28721e0f2fc766076d36ea5d9982201798e766e3ac3ce35cb181069d72d7d141) it enabled PauseSafeModule 0x143e9dcb5ae2f0a6b177075655acbb9ac194f97a. Its OPERATOR_ROLE is held by the Safe and by EOAs 0x739212d5bafe6aac8be49a60b7d003bd41dbf38b and 0xb8a87fdadf3e37bf476eb92b2e82b46189ba0992. Either EOA alone can pause OUSD Vault minting, withdrawal requests and claims, or rebasing, without Safe signatures. The module cannot unpause or mint. Since the Vault upgrade of 2026-12-23 (block 26692588) this Safe can still pause the Vault but can no longer unpause it; at block 26701700 strategistAddr() was still this Safe.",
         "safe": {
           "owners": [
             "0x052c01a2a88fa6cba8fc2dbef39a442a140a35e3",
@@ -324,7 +332,7 @@
     "reconciliation": "continuous",
     "supervision": "none",
     "review": {
-      "evidence": "Historical review at Ethereum block 25530882 resolved token/Vault admin and governor to Timelock 0x35918cde7233f2dd33fa41ae3cb6ae0e42e0e69f and getMinDelay() to 172800; the token implementation was 0xa7b7c59a1705e4a624ea8a4ad8a06f9de22dcc33 and Vault implementation 0x82948060c4b72684bededec342350ab344975145. The 2026-08-15 reconciliation review established continuous on-chain reserve visibility and no supervisor/independent attestor. D14/D29 sweep 2026-10-03 at Ethereum block 26113561 (hash 0xf8669491a2d5c3e0dfe4c4233ed6861dcbe45f046fac9804a60c40ae5ee6846e): verified VaultAdmin.approveStrategy and addStrategyToMintWhitelist admit arbitrary strategies, and VaultCore.mintForStrategy mints to an admitted strategy without checking a collateral transfer or durable supply bound. A one-OUSD eth_call from current whitelisted strategy 0x26a02ec47acc2a3442b757f45e0a82b8e993ce11 succeeded; no transaction was submitted. The earlier inference that a timelock makes economic cap semantics raiseable is superseded: D14 is unbounded, not an upgrade-only trigger. Full timelock role-event replay and confirming reads show Origin DeFi Governance 0x1d3fbd4d129ddd2372ea85c5fa00b2682081c9ec as sole proposer and executor; verified GovernorVotes uses getPastVotes. Vault strategistAddr() remains Safe 0x4ff1b9d9ba8558f5eafcec096318ea0d8b541971, with threshold 2 and eight owners. D29 is not certified: the separately authored Safe can-authorize root is not token governance, and its existing partial executionScope leaves mutable module targets, delegate/fallback, permissions, upgrades, bypasses and liability inventory open. No complete scope exists for every authored control. Continuous reconciliation therefore yields unbounded-reconciled, not unbounded-governed.",
+      "evidence": "Historical review at Ethereum block 25530882 resolved token/Vault admin and governor to Timelock 0x35918cde7233f2dd33fa41ae3cb6ae0e42e0e69f and getMinDelay() to 172800; the token implementation was 0xa7b7c59a1705e4a624ea8a4ad8a06f9de22dcc33 and Vault implementation 0x82948060c4b72684bededec342350ab344975145. The 2026-08-15 reconciliation review established continuous on-chain reserve visibility and no supervisor/independent attestor. D14/D29 sweep 2026-10-03 at Ethereum block 26113561 (hash 0xf8669491a2d5c3e0dfe4c4233ed6861dcbe45f046fac9804a60c40ae5ee6846e): verified VaultAdmin.approveStrategy and addStrategyToMintWhitelist admit arbitrary strategies, and VaultCore.mintForStrategy mints to an admitted strategy without checking a collateral transfer or durable supply bound. A one-OUSD eth_call from current whitelisted strategy 0x26a02ec47acc2a3442b757f45e0a82b8e993ce11 succeeded; no transaction was submitted. The earlier inference that a timelock makes economic cap semantics raiseable is superseded: D14 is unbounded, not an upgrade-only trigger. Full timelock role-event replay and confirming reads show Origin DeFi Governance 0x1d3fbd4d129ddd2372ea85c5fa00b2682081c9ec as sole proposer and executor; verified GovernorVotes uses getPastVotes. Vault strategistAddr() remains Safe 0x4ff1b9d9ba8558f5eafcec096318ea0d8b541971, with threshold 2 and eight owners. D29 is not certified: the separately authored Safe can-authorize root is not token governance, and its existing partial executionScope leaves mutable module targets, delegate/fallback, permissions, upgrades, bypasses and liability inventory open. No complete scope exists for every authored control. Continuous reconciliation therefore yields unbounded-reconciled, not unbounded-governed. Update 2026-12-24: the Vault implementation is 0x279dea9abf796d59a8421b578112b6e77ec4e6f1 since block 26692588. Its verified source keeps approveStrategy, addStrategyToMintWhitelist and an ungated mintForStrategy, so this conclusion stands.",
       "reviewer": "Sol v10.02 D14/D29 sweep (U6GovAmbiguousB)",
       "reviewedAt": "2026-10-03",
       "sources": [
@@ -345,7 +353,11 @@
           "url": "https://blog.openzeppelin.com/origin-dollar-audit-2/"
         },
         {
-          "label": "Verified OUSD Vault implementation: strategy authorization and collateral-unchecked mintForStrategy",
+          "label": "Current verified OUSD Vault implementation: strategy authorization and collateral-unchecked mintForStrategy",
+          "url": "https://sourcify.dev/server/v2/contract/1/0x279dea9abf796d59a8421b578112b6e77ec4e6f1?fields=sources"
+        },
+        {
+          "label": "OUSD Vault implementation before block 26692588: strategy authorization and collateral-unchecked mintForStrategy",
           "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x82948060c4b72684bededec342350ab344975145"
         },
         {

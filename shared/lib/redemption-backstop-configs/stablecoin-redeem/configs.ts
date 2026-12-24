@@ -466,7 +466,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       sourceRefRouteCapacity("Origin Dollar (OUSD)", "https://docs.originprotocol.com/yield-bearing-tokens/origin-dollar-ousd"),
       sourceRef(
         "Verified OUSD Vault implementation",
-        "https://etherscan.io/address/0x82948060c4b72684bededec342350ab344975145#code",
+        "https://etherscan.io/address/0x279dea9abf796d59a8421b578112b6e77ec4e6f1#code",
         ["route", "fees", "settlement"],
       ),
       sourceRefRouteCapacity(

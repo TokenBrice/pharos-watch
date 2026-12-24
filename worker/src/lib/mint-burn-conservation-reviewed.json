@@ -5962,7 +5962,7 @@
               "kind": "eth_getStorageAt",
               "slot": "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc"
             },
-            "expect": "0x82948060c4b72684bededec342350ab344975145"
+            "expect": "0x279dea9abf796d59a8421b578112b6e77ec4e6f1"
           }
         ]
       },
@@ -5983,7 +5983,7 @@
           "proxyAddress": "0xe75d77b1865ae93c7eaa3040b038d7aa7bc02f70",
           "proxySourceVerified": true,
           "proxyName": "VaultProxy",
-          "implementation": "0x82948060c4b72684bededec342350ab344975145",
+          "implementation": "0x279dea9abf796d59a8421b578112b6e77ec4e6f1",
           "implementationSourceVerified": true,
           "implementationName": "OUSDVault (VaultCore)"
         },
@@ -5997,11 +5997,11 @@
           }
         ],
         "onChain": {
-          "block": 26035968,
-          "blockHash": "0xba6ce8f31811af6bcc673d9d768014392e6eae34c3be16de461590f4df918b98",
+          "block": 26701700,
+          "blockHash": "0xedfa31d314cc3b584c9daf9860caaeeaefde840b82d01c5c13b4d773c5709bdd",
           "decimals": 18,
           "symbol": "OUSD",
-          "totalSupplyRaw": "6144569966301286844472217",
+          "totalSupplyRaw": "5661638117065337060562110",
           "hasCode": true,
           "vaultAddress": "0xe75d77b1865ae93c7eaa3040b038d7aa7bc02f70",
           "vaultOToken": "0x2a8e1e676ec238d8a992307b495b45b3feaa5e86"
@@ -6028,7 +6028,7 @@
           "emitsZeroTransfer": false,
           "sameAmount": false,
           "accountedByInvariant": true,
-          "note": "OUSD.sol L597-628, only the vault; emits TotalSupplyUpdatedHighres and no zero-address Transfer. The vault's _rebase (VaultCore L431-467) is the only caller in the reviewed implementation: it emits YieldDistribution(trustee, yield, fee) first, mints the fee (counted as a Transfer), then calls changeSupply(supply+yield). The rebase's non-Transfer contribution is exactly yield − fee, summed from the vault's emitted already-rounded event words (yield slot 1 minus fee slot 2; reviewed guard yield > fee)."
+          "note": "OUSD.sol L597-628, only the vault; emits TotalSupplyUpdatedHighres and no zero-address Transfer. The vault's _rebase (VaultCore L437-473) is the only caller in the reviewed implementation: it emits YieldDistribution(trustee, yield, fee) first, mints the fee (counted as a Transfer), then calls changeSupply(supply+yield). The rebase's non-Transfer contribution is exactly yield − fee, summed from the vault's emitted already-rounded event words (yield slot 1 minus fee slot 2; reviewed guard yield > fee)."
         }
       ],
       "unpairedPaths": [],
@@ -6039,39 +6039,39 @@
       "zeroRecipientTransferReverts": true,
       "zeroRecipientTransferBurns": null,
       "identityIssue": null,
-      "notes": "Exact additive law: totalSupply(to) − totalSupply(from) = Σ zero-address Transfer mints − burns + Σ(YieldDistribution.yield − fee), events in (from,to]. Two 7200-block rehearsals with two rebases each have BigInt residual 0; deleting any of the four actual fee-mint Transfer logs produces the exact nonzero cross-contract residual the checkpoint-reset alternative masks (P6 report). Guards: mutual token↔vault identity pinned by vaultAddress()/oToken(), and both proxies' reviewed implementations pinned by their EIP-1967 implementation slots, at both boundaries — an upgrade permanently fails the pin at every later boundary rather than only the range containing the Upgraded event; every YieldDistribution must pair with a later TotalSupplyUpdatedHighres in the same transaction; newSupply == uint128.max fails closed as rebase-supply-saturation; legacy TotalSupplyUpdated and proxy Upgraded events fail closed. Fee Transfer is counted once (in Transfers), so only yield − fee is added. Evidence: agents/2026-09-22-mint-burn-conservation-expansion/admission/p6-ousd-origin-protocol/ (REPORT.md, invariant.json, rehearsal.json, rpc-journal.json) and p56-identity/probe-result.json.",
+      "notes": "Exact additive law: totalSupply(to) − totalSupply(from) = Σ zero-address Transfer mints − burns + Σ(YieldDistribution.yield − fee), events in (from,to]. Two 7200-block rehearsals with two rebases each have BigInt residual 0; deleting any of the four actual fee-mint Transfer logs produces the exact nonzero cross-contract residual the checkpoint-reset alternative masks (P6 report). Guards: mutual token↔vault identity pinned by vaultAddress()/oToken(), and both proxies' reviewed implementations pinned by their EIP-1967 implementation slots, at both boundaries — an upgrade permanently fails the pin at every later boundary rather than only the range containing the Upgraded event; every YieldDistribution must pair with a later TotalSupplyUpdatedHighres in the same transaction; newSupply == uint128.max fails closed as rebase-supply-saturation; legacy TotalSupplyUpdated and proxy Upgraded events fail closed. Fee Transfer is counted once (in Transfers), so only yield − fee is added. Evidence: agents/2026-09-22-mint-burn-conservation-expansion/admission/p6-ousd-origin-protocol/ (REPORT.md, invariant.json, rehearsal.json, rpc-journal.json) and p56-identity/probe-result.json. Re-reviewed 2026-12-24: the Vault moved from 0x82948060c4b72684bededec342350ab344975145 to 0x279dea9abf796d59a8421b578112b6e77ec4e6f1 at block 26692588 through its 48-hour timelock. In the new verified source mintForStrategy, burnForStrategy, withdrawals and _rebase are unchanged; user mints add a backing check and the pause roles change. Two disjoint windows after the upgrade (26692733-26697333 and 26697333-26701933) have residual 0. Neither contains a burn; the token implementation, which owns burn accounting, did not change.",
       "windows": [
         {
-          "fromBlock": 26028858,
-          "fromBlockHash": "0x232554cd538da3e671150e4f8e3038a3282236becc7ddb70cbe7120da6bf40ba",
-          "fromTimestamp": 1790029703,
-          "toBlock": 26036009,
-          "toBlockHash": "0xfa50a659824fc4442c4bafa142a42d4fb14fcb4ca73693d3cdf6df69902a1f14",
-          "toTimestamp": 1790116103,
-          "mintRaw": "1171681003948971154450",
-          "burnRaw": "25842170000000000000000",
-          "supplyDeltaRaw": "-24670488996051028845550",
+          "fromBlock": 26697333,
+          "fromBlockHash": "0x825de2eb0c5334a03f38873479b90407fd757e9bd9336f347df7715b1136dfa0",
+          "fromTimestamp": 1798080263,
+          "toBlock": 26701933,
+          "toBlockHash": "0x1b2a938af31b6ef95d15dd1ed199b59f8e29bec0664250fcf49f34edb93a7716",
+          "toTimestamp": 1798135859,
+          "mintRaw": "410415698721911587200",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "410415698721911587200",
           "residualRaw": "0",
-          "logCount": 8,
-          "journalSha256": "3bfc36b48ca33c29815148f0df558b1d10b02518824677172ebd2d3ed982e186"
+          "logCount": 2,
+          "journalSha256": "37690af03c4cf28ce2f92bcea968e85f135133d0e4bcb04228bb0e514a6985b9"
         },
         {
-          "fromBlock": 26021714,
-          "fromBlockHash": "0x9ede749535344f1a2e301896aefc6218cc107e51b8a162b31d19dda843744157",
-          "fromTimestamp": 1789943303,
-          "toBlock": 26028858,
-          "toBlockHash": "0x232554cd538da3e671150e4f8e3038a3282236becc7ddb70cbe7120da6bf40ba",
-          "toTimestamp": 1790029703,
-          "mintRaw": "1166886502321090290023",
+          "fromBlock": 26692733,
+          "fromBlockHash": "0x1e04aa91faa2045fa9b23ebc1cf43d2436d583c0270d92da9114fd8016c177de",
+          "fromTimestamp": 1798024583,
+          "toBlock": 26697333,
+          "toBlockHash": "0x825de2eb0c5334a03f38873479b90407fd757e9bd9336f347df7715b1136dfa0",
+          "toTimestamp": 1798080263,
+          "mintRaw": "839603998041358200276",
           "burnRaw": "0",
-          "supplyDeltaRaw": "1166886502321090290023",
+          "supplyDeltaRaw": "839603998041358200276",
           "residualRaw": "0",
           "logCount": 4,
-          "journalSha256": "3bfc36b48ca33c29815148f0df558b1d10b02518824677172ebd2d3ed982e186"
+          "journalSha256": "37690af03c4cf28ce2f92bcea968e85f135133d0e4bcb04228bb0e514a6985b9"
         }
       ],
-      "reviewedAt": "2026-09-23",
-      "reviewer": "P56Invariants"
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos implementation re-review 2026-12-24"
     },
     {
       "chainId": "ethereum",
