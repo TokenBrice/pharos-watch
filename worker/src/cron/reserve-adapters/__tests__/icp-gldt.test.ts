@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeCandidReply, icpLabelId, icpLebEncode, icpPrincipalBytes, icpPrincipalText, queryIcpCanister } from "../icp";
 import { jsonResponse, mockFetch } from "@shared/test-utils/mock-fetch";
+import { buildChainRpcs } from "../../../lib/chain-registry";
 import { decodeIcpQueryFixture, icpReplyFixtureResponse } from "./icp-gldt.test-support";
 import { expectedSlice, expectValidAdapterOutput, resolveAdapterCoin } from "./reserve-adapter.test-support";
 import {
@@ -51,6 +52,14 @@ const SWAP_CONFIGS = [
 ];
 
 const BALANCES = [85n, 26n, 6n, 5n];
+const CTX = { chainRpcs: buildChainRpcs() };
+/** Supply of the official EVM token: 300 GLDT on Ethereum, none on Base. */
+const word = (value: bigint) => `0x${value.toString(16).padStart(64, "0")}`;
+const evmSupplyRoute = (onEthereum: () => string | null = () => word(30_000_000_000n)) => ({
+  match: (request: Request) => ["ethereum", "base"].some((chain) =>
+    CTX.chainRpcs.get(chain)!.endpoints.some(({ url }) => request.url.startsWith(url))),
+  respond: (request: Request) => jsonResponse({ jsonrpc: "2.0", id: 1, result: request.url.includes("eth") ? onEthereum() : word(0n) }),
+});
 // Recorded census supply: 594,499.7 GLDT in 8-dp base units.
 const SUPPLY = 59_449_970_000_000n;
 
@@ -306,9 +315,10 @@ describe("fetchIcpGldtReserves query boundary", () => {
           request.url.includes(`/canister/${SWAP}/`) ? SWAP_CONFIG_REPLY.replyHex : "4449444c016d77010001ff",
           "hex",
         ))) },
+      evmSupplyRoute(),
     ], { requireMatch: true });
     const { coin, config } = resolveAdapterCoin("icp-gldt", "gldt-gold-dao");
-    await expect(fetchIcpGldtReserves(coin, config, new AbortController().signal)).rejects.toThrow(/is negative/);
+    await expect(fetchIcpGldtReserves(coin, config, new AbortController().signal, CTX)).rejects.toThrow(/is negative/);
   });
 
   it.each([
@@ -340,12 +350,14 @@ describe("fetchIcpGldtReserves query boundary", () => {
     const expectedExpiry = BigInt(nowMs + 300_000) * 1_000_000n;
     vi.spyOn(Date, "now").mockReturnValue(nowMs);
     const queries: Array<{ canisterId: string; methodName: string; expiry: bigint; integerHeaders: number[] }> = [];
+    let officialOnEthereum: string | null = word(30_000_000_000n);
     const failedHosts: string[] = [];
     const fetchSpy = mockFetch([
       {
         match: `https://icrc-api.internetcomputer.org/api/v1/ledgers/${LEDGER}`,
         respond: () => jsonResponse({ icrc1_metadata: { icrc1_total_supply: SUPPLY.toString() } }),
       },
+      evmSupplyRoute(() => officialOnEthereum),
       {
         match: (request) => new URL(request.url).pathname.endsWith("/query"),
         respond: async (request) => {
@@ -382,15 +394,17 @@ describe("fetchIcpGldtReserves query boundary", () => {
     ], { requireMatch: true });
     const { coin, config } = resolveAdapterCoin("icp-gldt", "gldt-gold-dao");
 
-    const result = await fetchIcpGldtReserves(coin, config, new AbortController().signal);
+    const result = await fetchIcpGldtReserves(coin, config, new AbortController().signal, CTX);
 
     expectValidAdapterOutput("icp-gldt", result, { now: Math.floor(nowMs / 1000) });
     expect(result.metadata?.totalReserveQuantity).toBeCloseTo(5945, 6);
-    expect(result.metadata?.supplyTokens).toBeCloseTo(594_499.7, 6);
+    expect(result.metadata?.supplyTokens).toBeCloseTo(594_799.7, 6);
     expect(queries).toHaveLength(5);
     expect(queries.map((query) => query.canisterId).sort()).toEqual([SWAP, ...SWAP_CONFIGS.map((config) => config.canisterId)].sort());
     expect(queries.every((query) => query.expiry === expectedExpiry && query.integerHeaders.length === 1)).toBe(true);
     expect(failedHosts.length > 0).toBe(boundaryHost === "ic0.app");
     fetchSpy.assertAllRoutesUsed();
+    officialOnEthereum = null;
+    await expect(fetchIcpGldtReserves(coin, config, new AbortController().signal, CTX)).rejects.toThrow(/official GLDT supply on ethereum/);
   });
 });
