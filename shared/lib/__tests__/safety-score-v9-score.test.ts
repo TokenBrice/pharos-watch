@@ -84,6 +84,8 @@ describe("scoreV9EvaluatedAsset", () => {
     expect(trace.deploymentAdjustments[0]?.exposedScore).toBe(exposedQuality);
     expect(trace.caps).toEqual([]);
     expect(scoreEval({ dependencyStructuralSignals: [{ ...signal, exposedScore: 40 }] }).deploymentAdjustedScore).toBe(67.5);
+    // Node and workerd disagree past the 13th decimal, so the published trace keeps four.
+    expect(scoreEval({ dependencyStructuralSignals: [{ ...signal, exposedScore: 64.04918005009827 }] }).deploymentAdjustments[0]?.exposedScore).toBe(64.0492);
     const unresolved = scoreEval({
       dependencyStructuralSignals: [{ ...signal, materialSharePct: undefined, responsibility: "integration-missing" }],
     });

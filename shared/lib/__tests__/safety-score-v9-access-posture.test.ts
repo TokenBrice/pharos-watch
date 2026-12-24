@@ -6,7 +6,7 @@ import {
   type V9AccessPostureAssetFacts,
 } from "../safety-score-v9/access-posture";
 import { V9_CANDIDATE_POLICY_V1, loadV9MethodologyPolicy } from "../safety-score-v9/policy";
-import { missing, notApplicable, requiredKnown, stale } from "./safety-score-v9-fixtures.test-support";
+import { boundedUnknown, missing, notApplicable, requiredKnown, stale } from "./safety-score-v9-fixtures.test-support";
 import { evaluateV9AccessLookthrough, resolveV9AccessClaimGraph } from "../safety-score-v9/access-lookthrough";
 import { makeAccessGraph } from "./safety-score-v9-access-lookthrough.test-support";
 
@@ -222,6 +222,17 @@ describe("Safety Score v9 access posture", () => {
     expect(upstream.freezeExposure).toBe("upstream");
     expect(possible.freezeExposure).toBe("possible");
     expect(unknown.freezeExposure).toBe("unknown");
+  });
+
+  it.each([
+    { name: "possible", review: { source: "blacklist", status: boundedUnknown("blacklist"), reach: "possible" }, expected: "possible" },
+    { name: "none", review: { source: "blacklist", status: requiredKnown("blacklist"), reach: "none" }, expected: "none-known" },
+    { name: "stale", review: { source: "blacklist", status: stale("blacklist"), reach: "possible" }, expected: "direct" },
+    { name: "absent", review: null, expected: "direct" },
+  ] as const)("lets a current freeze review outrank control capabilities (review $name)", ({ review, expected }) => {
+    const bridgePause = control("bridge:pause", "bridge", ["freeze"], { scope: "deployment" });
+    const result = evaluateV9AccessPosture(args({ facts: facts([bridgePause]), freezeReviews: review ? [review] : [] }));
+    expect(result.freezeExposure).toBe(expected);
   });
 
   it("treats reviewed immutable protocol machinery as immutable alongside peripheral bridges", () => {
