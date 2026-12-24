@@ -86,19 +86,19 @@ Nine coins take the full chain count under owner ruling DEC-20261224-1 ([#2813](
 | `thbill-theo` | $117.4M | $43.3M | 42,678,179.60 on Ethereum, which holds the tokens bridged to four chains. |
 | `onyc-onre` | $254.5M | $261.5M | 222,410,362.03 on Solana and Ethereum, two separate issues. |
 
-Seven coins leave out stock of the issuer or protocol (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint, DEC-20261224-4 for MYRC; read 2026-12-24, 14:21-17:31 UTC). See plan comments.
+Seven coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint, DEC-20261224-4 for MYRC; read 2026-12-24, 14:21-17:31 UTC).
 
-| Coin | Before | After | Left out, and what stays counted |
+| Coin | Before | After | Left out, and what stays |
 | --- | ---: | ---: | --- |
 | `usdon-ondo` | $84.3M | $20.1M | Ondo's settlement Safes on Ethereum (27,697,300.75) and BNB Chain (29,026,447.86), and its Solana program vault (7,542,350.47). |
-| `money-defi-money` | $13.9M | $52,872 | 13,948,879.31 MONEY in the 14 registered PegKeepers. |
+| `money-defi-money` | $13.9M | $52,872 | 13,948,879.31 MONEY in 14 PegKeepers. |
 | `lisusd-lista` | $54.2M | $45.0M | 7,228,018.55 in the USDT PSM and 2,071,405.94 unlent in Lista Lending (BSC block 141236903). Lista's own vault supplies them. |
 | `apxusd-apyx` | $252.8M | $201.1M | Apyx's Safe on Ethereum (47,044,357.34), Base (4,121,988.65), BNB Chain (1,421,656.77) and Monad (100), and its Solana vault (329,118.72). Pool positions stay. |
 | `ggbr-goldfish-gold` | $75.1M | $66.0M | The treasury (4,497,292.89) and the loss reserve (2,500,000). 18,001,683.90 GGBR stay. |
 | `idrx-idrx` | $1.00M | $1.11M | The issuer's minter Safe on six chains (13.63 billion). 20,563,863,278 stay, 77,853,244.27 of them on the retired Solana mint that IDRX still redeems. |
-| `myrc-blox` | $1.52M | $0.54M | 4,098,013.95 in one wallet on Ethereum, Arbitrum and Base that the owner counts as Blox's own. No Blox page names it. 2,267,284.24 MYRC stay; Blox's report has 2,245,854.67 in circulation on 2026-10-31. |
+| `myrc-blox` | $1.52M | $0.54M | 4,098,013.95 in one wallet, by ruling. 2,267,284.24 stay. |
 
-Not changed: USDQ (no public evidence names the wallet) and MUSD (its Stability Pool deposit needs another contract call).
+Not changed: USDQ (no evidence names the wallet) and MUSD (its Stability Pool deposit needs another call).
 
 ### Fund and vault reviews
 
@@ -153,6 +153,8 @@ The eligible USDSC/Ethereum pair had 227,897.55 USDSC at Ethereum block 26408200
 **XAUT perimeter (2026-11-19; Pricing v6.96 fail-closed update).** Until [PR #2157](https://github.com/TokenBrice/pharos-watch/pull/2157), the scoped XAUT read never reached Tether's disclosure (Workers rejected its `redirect: "error"` option), so XAUT published DefiLlama's protocol cap (about $2.97B) with no token count. From the 2026-11-19 21:45:15 UTC sync it publishes `onchain-circulating-supply`: canonical Ethereum total supply minus the Tether treasury balance at a finalized block, reconciled to the issuer disclosure (749,423.564532 XAUT, about $2.71B). The `SUPPLY_PERIMETER_CHANGES` entry takes effect at that publication; the block's 21:29:59 UTC time is earlier evidence. The entry withholds XAUT's earlier anchors and is not market-wide. The step is a redefinition, not a redemption.
 
 **GHO on Avalanche and BtcUSD on Base (2026-12-24).** DefiLlama [PR #1064](https://github.com/DefiLlama/peggedassets-server/pull/1064) leaves out the GHO held by Aave's Avalanche GhoReserve `0x15f22f39FD7b3612840cF0De49b6f9C4879Aa642`. Avalanche block 103966976 reads 65,076,764.46 GHO in total and 45,000,000 in the reserve, so 20,076,764.46 circulate. [PR #1061](https://github.com/DefiLlama/peggedassets-server/pull/1061) counts BtcUSD on Base by the 848,505.45 BtcUSD locked in the Bifrost vault `0xD85EB87caB9041ad00764b95796702b1104F42D7`. Base still reports 3,734,259.07 (block 74583477) because the vault paid out about 2.89M on December 14 without a matching burn there. The whole supply is the 2,351,056.03 BtcUSD issued on Bifrost. Neither change is a dropout. The guard accepts Avalanche GHO between $15M and $26M and Base BtcUSD between $0.7M and $1.0M from the `changedAt` of their entries, which is the first publication of the lower totals.
+
+**cUSD (2026-12-24, #2823).** Ethereum's 47,549,494.29 cUSD already hold the 55,157.43 locked for MegaETH and Tempo. DefiLlama adds those copies again, so a reviewed plan counts Ethereum once.
 
 `marketWide` marks a redefinition large enough to break whole-market comparisons (GHO, about $429M); an entry without it (Quantoz USDQ and EURQ, about $1M each; Falcon USDf, about $163.6M, Ripio wPEN, about $9.4K, and Apyx apxUSD, about $18.8M, whose v6.80 reviewed gap-fill refusals take effect at their `changedAt`, 2026-11-13 23:00 UTC) withholds only its own asset's comparisons. GHO adoption is 2026-11-13 10:30 UTC (1794565800), matching v6.77 activation; the 08:03 UTC on-chain reads are earlier evidence, not adoption.
 

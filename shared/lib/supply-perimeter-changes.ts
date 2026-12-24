@@ -619,6 +619,14 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://cdn.blox.my/attestations/2026/Blox%20Attestation%20Report-2026-10-October.pdf",
     marketWide: false,
   },
+  // cUSD (#2823): DefiLlama counted the LayerZero copies on MegaETH and Tempo twice, about 55,000 USD (-0.12%).
+  {
+    stablecoinId: "cusd-cap",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum", "megaeth", "tempo"],
+    evidenceUrl: "https://docs.cap.app/developers/addresses",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while
