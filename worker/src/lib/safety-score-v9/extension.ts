@@ -331,7 +331,8 @@ export function createSafetyScoreV9BaselineExtensionSource(
       } },
     });
     inDateSources.set(keptLapsed, source);
-    return inDateBackingInputs(source.assets([assetId]).next().value!, clockSec, kinds);
+    const [asset] = source.assets([assetId]);
+    return inDateBackingInputs(asset!, clockSec, kinds);
   };
   const preparedById = new Map<string, PreparedDependency>();
   const dependencyAdmissionErrors = new Map<string, unknown>();
