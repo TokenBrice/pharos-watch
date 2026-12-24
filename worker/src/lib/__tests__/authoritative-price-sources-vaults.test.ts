@@ -33,7 +33,10 @@ const ZERO_WORD_HEX = `0x${"0".repeat(64)}` as `0x${string}`;
 const gtusdc = () => asset("gtusdc-gauntlet", { circulating: { peggedUSD: 128_000_000 } });
 
 const currentTimeSec = () => Math.floor(Date.now() / 1000);
-const ONE_SHARE_USDC_HEX = `0x${1_010_000n.toString(16).padStart(64, "0")}`;
+const REDEEMED = { source: "protocol-redeem", confidence: "high" } as const;
+const expectVaultRead = (vault: string, calldata = /^0x07a2d13a/, chain = "ethereum") =>
+  expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledWith(chain, vault, expect.stringMatching(calldata), "latest", expect.any(Object));
+const ONE_SHARE_USDC_HEX = `0x${encodeUint256(1_010_000n)}`;
 const gtusdcPair = (nowSec: number) => [gtusdc(), freshParent("usdc-circle", 0.9999, "coingecko+pyth", { nowSec })];
 const corroboratedUsdc = (nowSec: number) =>
   freshParent("usdc-circle", 0.9999, "bitstamp+coingecko+coingecko-onchain-address+kraken+pyth+redstone", {
@@ -83,28 +86,14 @@ describe("authoritative-price-sources", () => {
     it("rejects null, zero, and out-of-bounds selector quotes", async () => {
       const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
-      fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(null);
-      await expect(
-        fetchVaultAssetsPerShareViaSelector(vaultConfig, "0x12345678", "previewRedeem", "latest"),
-      ).resolves.toBeNull();
-
-      fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(ZERO_WORD_HEX);
-      await expect(
-        fetchVaultAssetsPerShareViaSelector(vaultConfig, "0x12345678", "previewRedeem", "latest"),
-      ).resolves.toBeNull();
-
-      fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${encodeUint256(11_000_000)}`);
-      await expect(
-        fetchVaultAssetsPerShareViaSelector(vaultConfig, "0x12345678", "previewRedeem", "latest"),
-      ).resolves.toBeNull();
-
-      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("[authoritative-price-sources] test-vault: previewRedeem() returned null"));
-      expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining("[authoritative-price-sources] test-vault: previewRedeem() returned zero or invalid output"),
-      );
-      expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining("[authoritative-price-sources] test-vault: previewRedeem() ratio 11 outside trusted bounds"),
-      );
+      for (const [quote, problem] of [
+        [null, "returned null"], [ZERO_WORD_HEX, "returned zero or invalid output"],
+        [`0x${encodeUint256(11_000_000)}`, "ratio 11 outside trusted bounds"],
+      ] as const) {
+        fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(quote);
+        await expect(fetchVaultAssetsPerShareViaSelector(vaultConfig, "0x12345678", "previewRedeem", "latest")).resolves.toBeNull();
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining(`[authoritative-price-sources] test-vault: previewRedeem() ${problem}`));
+      }
     });
   });
   it("prices an ERC-4626 NAV vault from convertToAssets() x parent price", async () => {
@@ -115,18 +104,11 @@ describe("authoritative-price-sources", () => {
     const overrides = await fetchLiveOverrides(gtusdcPair(nowSec));
 
     expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(1);
-    expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledWith(
-      "ethereum",
-      "0xdd0f28e19c1780eb6396170735d45153d261490d",
-      expect.stringMatching(/^0x07a2d13a/),
-      "latest",
-      expect.any(Object),
-    );
+    expectVaultRead("0xdd0f28e19c1780eb6396170735d45153d261490d");
 
     const override = overrides.get("gtusdc-gauntlet");
     expect(override).toMatchObject({
-      source: "protocol-redeem",
-      confidence: "high",
+      ...REDEEMED,
       metadata: {
         inheritedFrom: "usdc-circle",
         parentSource: "coingecko+pyth",
@@ -138,7 +120,7 @@ describe("authoritative-price-sources", () => {
   });
 
   it.each([301, 900, 86400])("withholds a NAV vault when a composite parent is %ss old despite a recent sync", async (ageSec) => {
-    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${1_115_989n.toString(16).padStart(64, "0")}`);
+    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${encodeUint256(1_115_989n)}`);
     const nowSec = currentTimeSec();
 
     const overrides = await fetchLiveOverrides([
@@ -195,15 +177,15 @@ describe("authoritative-price-sources", () => {
     ];
 
     for (const [id, parentId, vault, vaultDecimals, outputRaw, expectedRatio] of cases) {
-      fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${outputRaw.toString(16).padStart(64, "0")}`);
+      fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${encodeUint256(outputRaw)}`);
       const overrides = await fetchLiveOverrides([
         asset(id, { circulating: { peggedUSD: 1_000_000 } }),
         freshParent(parentId, 1, parentId === "eurcv-societe-generale-forge" ? "coingecko+kraken" : "coingecko+pyth", { nowSec }),
       ]);
       expect(fetchEvmCallHexAtBlockMock).toHaveBeenLastCalledWith(
-        "ethereum", vault, `0x07a2d13a${(10n ** BigInt(vaultDecimals)).toString(16).padStart(64, "0")}`, "latest", expect.any(Object),
+        "ethereum", vault, `0x07a2d13a${encodeUint256(10n ** BigInt(vaultDecimals))}`, "latest", expect.any(Object),
       );
-      expect(overrides.get(id)).toMatchObject({ source: "protocol-redeem", confidence: "high", metadata: { inheritedFrom: parentId } });
+      expect(overrides.get(id)).toMatchObject({ ...REDEEMED, metadata: { inheritedFrom: parentId } });
       expect(overrides.get(id)?.price).toBeCloseTo(expectedRatio, 6);
     }
   });
@@ -250,17 +232,10 @@ describe("authoritative-price-sources", () => {
     ]);
 
     expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(1);
-    expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledWith(
-      "ethereum",
-      "0x50bd66d59911f5e086ec87ae43c811e0d059dd11",
-      expect.stringMatching(/^0x07a2d13a/),
-      "latest",
-      expect.any(Object),
-    );
+    expectVaultRead("0x50bd66d59911f5e086ec87ae43c811e0d059dd11");
     expect(overrides.has("gtusdc-gauntlet")).toBe(false);
     expect(overrides.get("sbold-k3-capital")).toMatchObject({
-      source: "protocol-redeem",
-      confidence: "high",
+      ...REDEEMED,
       metadata: {
         inheritedFrom: "bold-liquity",
         parentReplaySafe: false,
@@ -283,8 +258,7 @@ describe("authoritative-price-sources", () => {
 
     const override = overrides.get("gtusdc-gauntlet");
     expect(override).toMatchObject({
-      source: "protocol-redeem",
-      confidence: "high",
+      ...REDEEMED,
       metadata: {
         inheritedFrom: "usdc-circle",
         parentReplaySafe: true,
@@ -317,7 +291,7 @@ describe("authoritative-price-sources", () => {
 
   it("passes configured RPC routing through the authoritative stage to vault readers", async () => {
     const chainRpcs = new Map();
-    fetchEvmCallHexAtBlockMock.mockResolvedValue(`0x${(1_000_000n).toString(16).padStart(64, "0")}`);
+    fetchEvmCallHexAtBlockMock.mockResolvedValue(`0x${encodeUint256(1_000_000n)}`);
     await fetchLiveOverrides([
       asset("gtusdc-gauntlet"),
       freshParent("usdc-circle", 1, "coingecko+kraken", { nowSec: currentTimeSec() }),
@@ -384,8 +358,7 @@ describe("authoritative-price-sources", () => {
     ]);
 
     expect(overrides.get("oned-gennius")).toMatchObject({
-      source: "protocol-redeem",
-      confidence: "high",
+      ...REDEEMED,
       metadata: {
         inheritedFrom: "usdc-circle",
         parentReplaySafe: true,
@@ -576,20 +549,20 @@ describe("authoritative-price-sources", () => {
       child: "sgho-aave", parent: "gho-aave", parentPrice: 0.9997, supply: 4_000_000,
       parentSource: "coingecko+pyth", word: 1_000_000_000_000_000_000n,
       rpc: ["ethereum", "0xe1753f2e00940cc31213dd92013cf019dfe4ca1d", /^0x4cdad506/],
-      expected: { price: 0.9997, source: "protocol-redeem", confidence: "high", metadata: { navMethod: "previewRedeem" } },
+      expected: { price: 0.9997, ...REDEEMED, metadata: { navMethod: "previewRedeem" } },
     },
     {
       title: "prices GAIB sAID from its registry ERC-4626 vault x tracked AID price",
       child: "said-gaib", parent: "aid-gaib", parentPrice: 1, parentSource: "coingecko+defillama-list", word: aidVaultWord,
       rpc: ["ethereum", "0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8", /^0x07a2d13a/],
-      expected: { price: 1.0592, source: "protocol-redeem", confidence: "high" },
+      expected: { price: 1.0592, ...REDEEMED },
     },
     {
       title: "allows sAID to use a fresh high-confidence non-replay-safe AID parent in the same run",
       child: "said-gaib", parent: "aid-gaib", parentPrice: 0.9998, word: aidVaultWord,
       parentSource: "alchemy-address+coingecko+moralis-address", parentMode: "local_fetch", parentSyncAgeSec: 30,
       oneCall: true,
-      expected: { price: 1.05898816, source: "protocol-redeem", confidence: "high", metadata: { parentReplaySafe: false } },
+      expected: { price: 1.05898816, ...REDEEMED, metadata: { parentReplaySafe: false } },
     },
     {
       title: "allows sAID to use a fresh replay-safe single-source AID parent",
@@ -615,9 +588,7 @@ describe("authoritative-price-sources", () => {
 
     if (row.rpc) {
       const [chain, address, calldata] = row.rpc;
-      expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledWith(
-        chain, address, expect.stringMatching(calldata), "latest", expect.any(Object),
-      );
+      expectVaultRead(address, calldata, chain);
     }
     expect(overrides.get(row.child)).toMatchObject({
       ...row.expected,
@@ -648,34 +619,18 @@ describe("authoritative-price-sources", () => {
   it("still rejects cached, stale, or low-confidence non-replay-safe AID parents for sAID", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const nowSec = currentTimeSec();
-    const parentCases = [
-      {
-        priceSource: "cached+alchemy-address+moralis-address",
-        priceConfidence: "high" as const,
-        priceObservedAt: nowSec - 60,
-      },
-      {
-        priceSource: "alchemy-address+coingecko+moralis-address",
-        priceConfidence: "high" as const,
-        priceObservedAt: nowSec - 20 * 60,
-      },
-      {
-        priceSource: "alchemy-address+coingecko+moralis-address",
-        priceConfidence: "high" as const,
-        priceObservedAt: nowSec - 20 * 60,
-        priceSyncedAt: nowSec - 30,
-      },
-      {
-        priceSource: "alchemy-address+coingecko+moralis-address",
-        priceConfidence: "low" as const,
-        priceObservedAt: nowSec - 60,
-      },
-    ];
-
-    for (const parentCase of parentCases) {
+    const priceSource = "alchemy-address+coingecko+moralis-address", priceConfidence = "high" as const;
+    for (const parentCase of [
+      { priceSource: "cached+alchemy-address+moralis-address" },
+      { priceObservedAt: nowSec - 20 * 60 },
+      { priceObservedAt: nowSec - 20 * 60, priceSyncedAt: nowSec - 30 },
+      { priceConfidence: "low" as const },
+    ]) {
       const overrides = await fetchLiveOverrides([
         unpricedChild("said-gaib"),
-        asset("aid-gaib", { price: 0.9998, priceObservedAtMode: "local_fetch", ...parentCase }),
+        asset("aid-gaib", {
+          price: 0.9998, priceObservedAtMode: "local_fetch", priceSource, priceConfidence, priceObservedAt: nowSec - 60, ...parentCase,
+        }),
       ]);
 
       expect(overrides.has("said-gaib")).toBe(false);
@@ -729,18 +684,11 @@ describe("authoritative-price-sources", () => {
     ]);
 
     expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(1);
-    expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledWith(
-      "ethereum",
-      "0x433d5b175148da32ffe1e1a37a939e1b7e79be4d",
-      expect.stringMatching(new RegExp("^0x9290d427000000000000000000000000c26a6fa2c37b38e549a4a1807543801db684f99c$")),
-      "latest",
-      expect.any(Object),
-    );
+    expectVaultRead("0x433d5b175148da32ffe1e1a37a939e1b7e79be4d", new RegExp("^0x9290d427000000000000000000000000c26a6fa2c37b38e549a4a1807543801db684f99c$"));
 
     const override = overrides.get("aa-falconx-mev-capital");
     expect(override).toMatchObject({
-      source: "protocol-redeem",
-      confidence: "high",
+      ...REDEEMED,
       metadata: { inheritedFrom: "usdc-circle" },
     });
     expect(override?.price).toBeCloseTo(1.081076 * 0.9999, 4);
@@ -748,7 +696,7 @@ describe("authoritative-price-sources", () => {
 
   it.each([
     ["zero", ZERO_WORD_HEX],
-    ["out-of-bounds", `0x${(100_000_000n).toString(16).padStart(64, "0")}`],
+    ["out-of-bounds", `0x${encodeUint256(100_000_000n)}`],
   ])("rejects ERC-4626 NAV override when convertToAssets ratio is %s", async (_label, raw) => {
     fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(raw);
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});

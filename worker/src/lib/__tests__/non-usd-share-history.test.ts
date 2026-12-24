@@ -165,6 +165,17 @@ describe("non-USD share producer aggregation", () => {
     const before = unix("2026-08-05T00:00:00Z");
     const partial = unix("2026-08-06T00:00:00Z");
     const after = unix("2026-08-07T00:00:00Z");
+    const HOLE_COVERAGE = { ...COMPLETE_COVERAGE, total: 0.99 };
+    /** Complete rows for each date, minus the ids that are missing on the partial day; the clock is noon of clockDay. */
+    const seedDays = (clockDay: number, dates: number[], missing: string[]) => {
+      vi.spyOn(Date, "now").mockReturnValue((clockDay + 12 * 3600) * 1000);
+      const { db, sqlite } = fixtures.open();
+      const insert = sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, price) VALUES (?, ?, ?, 1)");
+      for (const date of dates) for (const [id, value] of Object.entries(completeDay)) {
+        if (date !== partial || !missing.includes(id)) insert.run(id, date, value);
+      }
+      return db;
+    };
 
     it("includes dated frozen coins before freeze and ends their coverage obligation at freeze", async () => {
       const { db, sqlite } = fixtures.open();
@@ -184,16 +195,7 @@ describe("non-USD share producer aggregation", () => {
     });
 
     it("omits the first window date when a dominant asset's predecessor is before cutoff", async () => {
-      vi.spyOn(Date, "now").mockReturnValue((before + 30 * 86400 + 12 * 3600) * 1000);
-      const { db, sqlite } = fixtures.open();
-      const insert = sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, price) VALUES (?, ?, ?, 1)");
-      for (const date of [before, partial, after]) {
-        for (const [id, value] of Object.entries(completeDay)) {
-          if (date === partial && id === largeUsdId) continue;
-          insert.run(id, date, value);
-        }
-      }
-      const body = await computeHistory(db, 30);
+      const body = await computeHistory(seedDays(before + 30 * 86400, [before, partial, after], [largeUsdId!]), 30);
       expect(body.map(point => point.date)).toEqual([after]);
       expect(body[0]!.total).toBe(1000);
     });
@@ -205,24 +207,10 @@ describe("non-USD share producer aggregation", () => {
       { name: "a whole commodity cohort", missing: [commodityId], published: false },
       { name: "a whole fiat non-USD cohort", missing: [fiatId], published: false },
     ])("publishes a day missing $name only while coverage floors hold", async ({ missing, published }) => {
-      vi.spyOn(Date, "now").mockReturnValue((after + 12 * 3600) * 1000);
-      const { db, sqlite } = fixtures.open();
-      const insert = sqlite.prepare(
-        "INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, price) VALUES (?, ?, ?, 1)",
-      );
-      for (const date of [before, partial, after]) {
-        for (const [stablecoinId, circulatingUsd] of Object.entries(completeDay)) {
-          if (date === partial && missing.includes(stablecoinId)) continue;
-          insert.run(stablecoinId, date, circulatingUsd);
-        }
-      }
-
-      const body = await computeHistory(db);
+      const body = await computeHistory(seedDays(after, [before, partial, after], missing));
 
       expect(body.map((point) => point.date)).toEqual(published ? [before, partial, after] : [before, after]);
-      if (published) expect(body.find((point) => point.date === partial)?.coverage).toEqual({
-        basis: "interior-gap-prior-value", total: 0.99, commodity: 1, fiatNonUsd: 1,
-      });
+      if (published) expect(body.find((point) => point.date === partial)?.coverage).toEqual(HOLE_COVERAGE);
       expect(body.find((point) => point.date === before)).toEqual({
         date: before,
         total: 1000,
@@ -238,24 +226,10 @@ describe("non-USD share producer aggregation", () => {
       { name: "a small asset", missing: smallUsdId!, published: true },
       { name: "the dominant asset", missing: largeUsdId!, published: false },
     ])("counts $name absent from the latest day with no later row", async ({ missing, published }) => {
-      vi.spyOn(Date, "now").mockReturnValue((partial + 12 * 3600) * 1000);
-      const { db, sqlite } = fixtures.open();
-      const insert = sqlite.prepare(
-        "INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, price) VALUES (?, ?, ?, 1)",
-      );
-      for (const date of [before, partial]) {
-        for (const [stablecoinId, circulatingUsd] of Object.entries(completeDay)) {
-          if (date === partial && stablecoinId === missing) continue;
-          insert.run(stablecoinId, date, circulatingUsd);
-        }
-      }
-
-      const body = await computeHistory(db);
+      const body = await computeHistory(seedDays(partial, [before, partial], [missing]));
 
       expect(body.map((point) => point.date)).toEqual(published ? [before, partial] : [before]);
-      if (published) expect(body.find((point) => point.date === partial)?.coverage).toEqual({
-        basis: "interior-gap-prior-value", total: 0.99, commodity: 1, fiatNonUsd: 1,
-      });
+      if (published) expect(body.find((point) => point.date === partial)?.coverage).toEqual(HOLE_COVERAGE);
     });
   });
 
