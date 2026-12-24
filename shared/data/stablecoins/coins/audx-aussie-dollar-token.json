@@ -83,6 +83,31 @@
       "chain": "ink",
       "address": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
       "decimals": 18
+    },
+    {
+      "chain": "bsc",
+      "address": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+      "decimals": 18
+    },
+    {
+      "chain": "arbitrum",
+      "address": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+      "decimals": 18
+    },
+    {
+      "chain": "morph-l2",
+      "address": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+      "decimals": 18
+    },
+    {
+      "chain": "hyperevm",
+      "address": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+      "decimals": 18
+    },
+    {
+      "chain": "solana",
+      "address": "AUDXrwm6dhhAw4aaXPemvS5ZJR7am2KUZ2axLL9TVff4",
+      "decimals": 6
     }
   ],
   "collateralQuality": "rwa",

@@ -4,24 +4,20 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "cUSD has native Ethereum collateralized-vault issuance and a separate Tempo TIP-20 issuer path. The Ethereum deposit caps do not bound the root: Tempo role administration can authorize an unrestricted issuer and change supplyCap without a token-level deposit check. D14 semantics are economically unbounded under the Safe-rooted one-day timelock; whole-supply reconciliation is unverified. MegaETH OFT controls remain exclusively in Bridge Risk.",
+    "summary": "cUSD is issued only through Cap's collateralized vault on Ethereum. The Ethereum deposit caps do not bound the root: the same Safe-rooted one-day timelock administers the Tempo copy, where it can name an unrestricted issuer and change supplyCap without a token-level deposit check. D14 semantics are economically unbounded; whole-supply reconciliation is unverified. The Tempo and MegaETH bridge controls remain exclusively in Bridge Risk.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
-        "ethereum:0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
-        "tempo:0x20c0000000000000000000000520792dcccccccc"
+        "ethereum:0xcccc62962d17b8914c62d74ffb843d73b2a3cccc"
       ],
       "proxyAddresses": [
-        "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
-        "0xbd12e50bfaa25735d074dbfdcf73208b9ccd2e43"
+        "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc"
       ],
       "implementationAddresses": [
-        "0xbdaa34082f1a1a3c32190a672bc9dd1b69791b97",
-        "0x2df83a34269bf665a3de9ccd7234867401526ae8"
+        "0xbdaa34082f1a1a3c32190a672bc9dd1b69791b97"
       ],
       "adminAddresses": [
-        "0xD8236031d8279d82E615aF2BFab5FC0127A329ab",
-        "0x0000000035A7744F94e6949431CE20EA77312a55"
+        "0xD8236031d8279d82E615aF2BFab5FC0127A329ab"
       ],
       "canChangeMintLogic": true,
       "delaySec": 86400,
@@ -116,81 +112,6 @@
           }
         ],
         "evidence": "At Ethereum block 25530492, the vault AccessControl's DEFAULT_ADMIN, grant/revoke, upgrade, addAsset, and setDepositCap roles resolved to TimelockController 0xD8236031.... Its minimum delay was 86400 seconds, and Safe 0xb8FC... held proposer, executor, and canceller roles. The Safe was 3/5 with no enabled modules and a zero guard. On 2026-10-05 (Ethereum block 26125618) the Ethereum TimelockController 0xd8236031d8279d82e615af2bfab5fc0127a329ab also granted CANCELLER_ROLE to a second Safe, 0xfbf18b80569b29c897c6a857456b5adea720b984 (version 1.5.0, 3-of-6, no modules, zero guard; owners 0x4e2ef0c45f624912a6979726d82b717d3ea4ad72, 0x59d07dc34b135b17b87840a86bff7302039e7edf, 0x607d0c7e3578802eb46d388cb86cfba8ff657306, 0x653d5c6cef72822e7c409ecb5c46c5c2858e5f2a, 0x700f1a984c962b447ccdb95c4c2d8074c65098a3 and the Cap governance Safe 0xb8fc49402df3ee4f8587268fb89fda4d621a8793). It can cancel queued operations but holds no proposer, executor or admin role. EOA 0xc1ab5a9593e6e1662a9a44f84df4f31fc8a76b52 has held EXECUTOR_ROLE since deployment (block 23783790) and can execute only operations already scheduled and past the delay. The 3-of-5 Cap Safe is the only address granted PROPOSER_ROLE."
-      },
-      {
-        "chain": "tempo",
-        "address": "0xbd12e50bfaa25735d074dbfdcf73208b9ccd2e43",
-        "label": "Cap cUSD Tempo TIP-20 issuer proxy",
-        "role": "direct-minter",
-        "authorityType": "contract",
-        "directMintAbility": "cap-limited",
-        "deploymentRefs": [
-          "tempo:0x20c0000000000000000000000520792dcccccccc"
-        ],
-        "capDescription": "The TIP-20 ISSUER_ROLE can mint up to supplyCap; the current cap is uint128 max and DEFAULT_ADMIN_ROLE can change it.",
-        "canRaiseCap": false,
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-07-14",
-        "observedBlock": 29925481,
-        "failureDomainKeys": [
-          "cap-cusd-tempo-issuer"
-        ],
-        "sources": [
-        {
-          "label": "Tempo TIP-20 specification",
-            "url": "https://docs.tempo.xyz/protocol/tip20/spec"
-          },
-          {
-            "label": "Tempo cUSD TIP-20 token",
-            "url": "https://explore.tempo.xyz/address/0x20C0000000000000000000000520792DcCccCccC"
-          }
-        ],
-        "evidence": "At Tempo block 29925481, hasRole(active issuer, ISSUER_ROLE) was true for proxy 0xbd12e50b... and false for the revoked prior issuer. Its EIP-1967 implementation was 0x2df83a34... and owner() returned the one-day TimelockController 0x0000000035A7.... TIP-20 supplyCap was uint128 max."
-      },
-      {
-        "chain": "tempo",
-        "address": "0xb8FC49402dF3ee4f8587268FB89fda4d621a8793",
-        "label": "Cap Tempo issuer-admin Safe through one-day timelock",
-        "role": "minter-admin",
-        "authorityType": "safe",
-        "directMintAbility": "can-authorize",
-        "deploymentRefs": [
-          "tempo:0x20c0000000000000000000000520792dcccccccc"
-        ],
-        "threshold": 3,
-        "signerCount": 5,
-        "timelockDelaySec": 86400,
-        "canRaiseCap": true,
-        "modulesOrGuardsStatus": "none-detected",
-        "safe": {
-          "threshold": 3,
-          "owners": [
-            "0xDD30a4712e6B34926d4f5aA99c1881573407538C",
-            "0xdf466Fa3ddd0042d990FA9A023e040884CBaD439",
-            "0x7c29F6A93df60Bcd3B20f03B57a2F9e698FD4128",
-            "0x62D0b3c0a77bE77EaB2060266a95FfaD9e6A3F51",
-            "0xA62f87A9D4B5EE1F83cb644Ea076832A396101b8"
-          ],
-          "enabledModules": [],
-          "observedBlock": 29925481,
-          "source": "onchain"
-        },
-        "observedAt": "2026-07-14",
-        "observedBlock": 29925481,
-        "failureDomainKeys": [
-          "cap-governance-safe"
-        ],
-        "sources": [
-          {
-            "label": "Tempo cUSD TIP-20 token",
-            "url": "https://explore.tempo.xyz/address/0x20C0000000000000000000000520792DcCccCccC"
-          },
-          {
-            "label": "Cap Tempo TimelockController",
-            "url": "https://explore.tempo.xyz/address/0x0000000035A7744F94e6949431CE20EA77312a55"
-          }
-        ],
-        "evidence": "Tempo role history transferred DEFAULT_ADMIN_ROLE from the Safe to TimelockController 0x0000000035A7... at block 18705862. At block 29925481 the timelock remained DEFAULT_ADMIN, its delay was 86400 seconds, and the active issuer proxy was owned by it. The same 3/5 Safe controls the timelock."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -215,7 +136,7 @@
           "url": "https://explore.tempo.xyz/address/0x20C0000000000000000000000520792DcCccCccC"
         }
       ],
-      "evidence": "At Ethereum block 25770497, the verified CapToken proxy implementation exposed collateralized mint(), burn(), redeem(), depositCap, setDepositCap(), and UUPS upgrade logic; the AccessControl/timelock path can add or remove reserve assets, raise deposit caps, and replace mint logic after its 86400-second delay. The 3-of-5 Safe 0xb8FC49402dF3ee4f8587268FB89fda4d621a8793 holds proposer, executor, and canceller roles on the Ethereum TimelockController, while the timelock remains DEFAULT_ADMIN_ROLE. At Tempo block 35102361, the separate TIP-20 deployment's ISSUER_ROLE is administered through the Cap issuer proxy, its issuer role admin is role 0x00, supplyCap is 2^128 - 1, and the issuer proxy owner is the same Cap timelock with an 86400-second delay. The current public TIP-20 surface does not enumerate active role membership, so the prior verified issuer-role read at block 29925481 remains the role evidence. MegaETH is a LayerZero OFT representation and its bridge mint/burn, peer, lockbox, and upgrade controls are intentionally excluded from Mint Authority and retained in bridgeRouteRisk. No whole-supply reconciliation or independent prudential supervision is evidenced. D14/D29 review on 2026-10-03 retains the Ethereum vault collateral checks but classifies the separate native Tempo issuer path as unbounded. Reused reviewed Tempo block 35102361 (hash 0xefaffca9cd804d00f5851f7ce34fa5e4c6a8e7085b4cab9ae220488b2b4a37e0) role-admin and uint128-max supply-cap evidence plus the TIP-20 specification: DEFAULT_ADMIN_ROLE can grant ISSUER_ROLE to an arbitrary address and change supplyCap; mint(address,uint256) requires issuer authorization, not a collateral deposit. The root can authorize an unrestricted issuer without changing implementation. A Safe behind an 86400-second timelock is not D29 on-chain token governance. The fallback is unbounded-adverse; reconciliation remains unknown and supervision none. On 2026-10-05 (Ethereum block 26125618) the Ethereum TimelockController 0xd8236031d8279d82e615af2bfab5fc0127a329ab also granted CANCELLER_ROLE to a second Safe, 0xfbf18b80569b29c897c6a857456b5adea720b984 (version 1.5.0, 3-of-6, no modules, zero guard; owners 0x4e2ef0c45f624912a6979726d82b717d3ea4ad72, 0x59d07dc34b135b17b87840a86bff7302039e7edf, 0x607d0c7e3578802eb46d388cb86cfba8ff657306, 0x653d5c6cef72822e7c409ecb5c46c5c2858e5f2a, 0x700f1a984c962b447ccdb95c4c2d8074c65098a3 and the Cap governance Safe 0xb8fc49402df3ee4f8587268fb89fda4d621a8793). It can cancel queued operations but holds no proposer, executor or admin role. EOA 0xc1ab5a9593e6e1662a9a44f84df4f31fc8a76b52 has held EXECUTOR_ROLE since deployment (block 23783790) and can execute only operations already scheduled and past the delay. The 3-of-5 Cap Safe is the only address granted PROPOSER_ROLE.",
+      "evidence": "At Ethereum block 25770497, the verified CapToken proxy implementation exposed collateralized mint(), burn(), redeem(), depositCap, setDepositCap(), and UUPS upgrade logic; the AccessControl/timelock path can add or remove reserve assets, raise deposit caps, and replace mint logic after its 86400-second delay. The 3-of-5 Safe 0xb8FC49402dF3ee4f8587268FB89fda4d621a8793 holds proposer, executor, and canceller roles on the Ethereum TimelockController, while the timelock remains DEFAULT_ADMIN_ROLE. At Tempo block 35102361, the separate TIP-20 deployment's ISSUER_ROLE is administered through the Cap issuer proxy, its issuer role admin is role 0x00, supplyCap is 2^128 - 1, and the issuer proxy owner is the same Cap timelock with an 86400-second delay. The current public TIP-20 surface does not enumerate active role membership, so the prior verified issuer-role read at block 29925481 remains the role evidence. MegaETH is a LayerZero OFT representation and its bridge mint/burn, peer, lockbox, and upgrade controls are intentionally excluded from Mint Authority and retained in bridgeRouteRisk. No whole-supply reconciliation or independent prudential supervision is evidenced. D14/D29 review on 2026-10-03 retains the Ethereum vault collateral checks but classifies the separate native Tempo issuer path as unbounded. Reused reviewed Tempo block 35102361 (hash 0xefaffca9cd804d00f5851f7ce34fa5e4c6a8e7085b4cab9ae220488b2b4a37e0) role-admin and uint128-max supply-cap evidence plus the TIP-20 specification: DEFAULT_ADMIN_ROLE can grant ISSUER_ROLE to an arbitrary address and change supplyCap; mint(address,uint256) requires issuer authorization, not a collateral deposit. The root can authorize an unrestricted issuer without changing implementation. A Safe behind an 86400-second timelock is not D29 on-chain token governance. The fallback is unbounded-adverse; reconciliation remains unknown and supervision none. On 2026-10-05 (Ethereum block 26125618) the Ethereum TimelockController 0xd8236031d8279d82e615af2bfab5fc0127a329ab also granted CANCELLER_ROLE to a second Safe, 0xfbf18b80569b29c897c6a857456b5adea720b984 (version 1.5.0, 3-of-6, no modules, zero guard; owners 0x4e2ef0c45f624912a6979726d82b717d3ea4ad72, 0x59d07dc34b135b17b87840a86bff7302039e7edf, 0x607d0c7e3578802eb46d388cb86cfba8ff657306, 0x653d5c6cef72822e7c409ecb5c46c5c2858e5f2a, 0x700f1a984c962b447ccdb95c4c2d8074c65098a3 and the Cap governance Safe 0xb8fc49402df3ee4f8587268fb89fda4d621a8793). It can cancel queued operations but holds no proposer, executor or admin role. EOA 0xc1ab5a9593e6e1662a9a44f84df4f31fc8a76b52 has held EXECUTOR_ROLE since deployment (block 23783790) and can execute only operations already scheduled and past the delay. The 3-of-5 Cap Safe is the only address granted PROPOSER_ROLE. Correction 2026-12-24 (Tempo block 55441665): the Cap issuer proxy on Tempo is a LayerZero adapter for cUSD locked on Ethereum and the only ISSUER_ROLE holder, so Tempo has no native issuance today; its controls moved to bridgeRouteRisk. The timelock's power to name another issuer is unchanged, and so is the classification.",
       "reviewer": "Sol v10.02 D14/D29 sweep (U7SafeRootedFloorA)",
       "reviewedAt": "2026-10-03",
       "disposition": "scoreable"

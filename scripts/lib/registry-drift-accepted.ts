@@ -19,6 +19,10 @@ const sameCoin = (llamaId: string, reason: string): RegistryDriftAcceptance => (
   check: "untracked-supply", key: `defillama-${llamaId}`, reason, reviewedAt: "2026-12-24", expiresAt: "2027-06-24",
 });
 
+/** The registry was checked at the issuer or on chain and stays as it is. */
+const registryRight = (check: "deployments" | "supply", expiresAt: string, rows: Readonly<Record<string, string>>): RegistryDriftAcceptance[] =>
+  Object.entries(rows).map(([key, reason]) => ({ check, key, reason, reviewedAt: "2026-12-24", expiresAt }));
+
 export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
   {
     check: "deployments", key: "cngn-compliant-naira:base", reviewedAt: "2026-12-24", expiresAt: "2027-06-24",
@@ -40,4 +44,62 @@ export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
   openListingQuestion("469", "MoneyGram USD", "DefiLlama and CoinGecko have no price."),
   openListingQuestion("468", "Decibel Dollar", "DefiLlama and CoinGecko have no price."),
   openListingQuestion("440", "Deel USD", "DefiLlama and CoinGecko have no price."),
+  ...registryRight("deployments", "2027-06-24", {
+    "brz-transfero:avalanche": "CoinGecko lists an old 4-decimal BRZ with 100M issued. The registry has the 18-decimal contract on Transfero's page (transfero.com/brz-stablecoin).",
+    "brz-transfero:binance-smart-chain": "CoinGecko lists an old 4-decimal BRZ with 100M issued. The registry has the 18-decimal contract on Transfero's page (transfero.com/brz-stablecoin).",
+    "brz-transfero:rootstock": "Not among the contracts on Transfero's page (transfero.com/brz-stablecoin). It holds 1M tokens for 19 holders.",
+    "cngn-compliant-naira:lisk": "Lisk was shut down on 2026-10-31 and is not on the issuer's page (docs.cngn.co).",
+    "eure-monerium:terra-2": "An IBC copy of Noble's EURe. Monerium does not name Terra.",
+    "frax-frax:evmos": "Evmos was shut down in May 2026 and no endpoint answers.",
+    "fusd-freedom-dollar:zano": "A Zano asset has no contract. The owner ruling of 2026-08-10 accepts such coins without one.",
+    "mai-qidao:syscoin": "Supply 0, and not in QiDao's contract list.",
+    "mai-qidao:boba": "Supply 0, and not in QiDao's contract list.",
+    "mai-qidao:klay-token": "Supply 0, and not in QiDao's contract list.",
+    "mai-qidao:aurora": "Not in QiDao's contract list. Of 1,500,000 tokens, 1,499,108.70 sit in one bridge operations wallet.",
+    "mai-qidao:harmony-shard-0": "Harmony's endpoints stop at a block of 2026-09-10, and QiDao's supply feed leaves the chain out.",
+    "mai-qidao:moonriver": "Moonriver ended on 2026-08-10. CoinGecko also lists a different token than QiDao did.",
+    "usdhl-felix:hyperliquid": "The HyperCore side of the listed HyperEVM token, already in its supply. A second row would switch off the on-chain read and fall back to CoinGecko's 8.9B.",
+    "usdo-openeden:solana": "The address is cUSDO, listed under cusdo-openeden. OpenEden lists no USDO on Solana.",
+    "usdq-quantoz:xrp": "The issuer rDk1XiAd... is a lookalike of Quantoz's rDk1xiAr..., the only one on its page. Never add it.",
+    "xaum-matrixdock:hashkey-chain": "Retired by Matrixdock on 2026-08-07 (docs.matrixdock.com). Supply 0.",
+    "xaum-matrixdock:polygon-pos": "Retired by Matrixdock on 2026-08-07 (docs.matrixdock.com). Supply 0.",
+    "xaum-matrixdock:tron": "Retired by Matrixdock on 2026-08-07 (docs.matrixdock.com). Supply 0.",
+    "xaum-matrixdock:hyperliquid": "The HyperCore side of the listed HyperEVM token, already in its supply.",
+    "xsgd-straitsx:zilliqa": "CoinGecko lists the logic contract. The registry has the token contract that holds the balances.",
+  }),
+  // Open questions, so they come back sooner.
+  ...registryRight("deployments", "2027-02-01", {
+    "eurcv-societe-generale-forge:canton-network": "The white paper confirms EURCV on Canton but gives only half of the issuer's party ID. Not listed until the whole ID is public.",
+    "usdcv-societe-generale-forge:canton-network": "The white paper confirms USDCV on Canton but gives only half of the issuer's party ID, and CoinGecko's differs. The missing supply is tracked in #2813.",
+    "usdp-parallel:tac": "Parallel's 0.58 USDp on TAC cannot be read: the chain has produced no block since its bridge exploit of 2026-12-21.",
+    "xmd-metal-dollar:ethereum": "Genuine, with 328 XMD. Added alone it would be published as the whole supply, so it waits for the supply plan in #2813.",
+  }),
+  ...registryRight("supply", "2027-06-24", {
+    "cadc-cad-coin": "CoinGecko counts only the reissued tokens. Paytrie still redeems the 2,066,370 legacy ones (owner ruling D10, #2393).",
+    "cetes-etherfuse": "CoinGecko leaves out the 35.0M on Stellar. Etherfuse's own feed agrees with ours.",
+    "gldt-gold-dao": "The ICP ledger holds 494,000. CoinGecko's 593,999 has not changed since 2026-12-03.",
+    "hbd-hive": "CoinGecko shows the old gross total. Ours leaves out the 23.2M in the Hive treasury.",
+    "idrt-rupiah-token": "Ethereum, BNB Chain and Polygon hold 85.8B. CoinGecko's 173.9B has not changed since September and matches no chain.",
+    "jtrsy-anemoy": "CoinGecko's figure is the Ethereum supply alone. Ours counts eleven chains.",
+    "krwq-iq": "CoinGecko adds Base's 447.2M, which is backed by KRWQ locked on Ethereum.",
+    "mxne-real-mxn": "Five Brale deployments hold 10.3M. CoinGecko's figure matches none of them.",
+    "oned-gennius": "Base holds 10.7M, as in Coinbase's proof of reserves. CoinGecko shows 556.",
+    "strusd-tori": "CoinGecko adds Monad, whose strUSD is locked on Ethereum.",
+    "susdc-spark-v1": "CoinGecko's figure is about the Ethereum vault alone. Ours adds four separate vaults.",
+    "susdc-spark": "CoinGecko still shows the Ethereum supply of 2026-06-08.",
+    "susdt-spark": "CoinGecko shows an old Ethereum supply. The chain holds 621M there now.",
+    "tbill-openeden": "CoinGecko's figure is the Ethereum supply alone.",
+    "thbill-theo": "CoinGecko still shows the Ethereum supply of 2026-06-30.",
+    "thusd-theo": "CoinGecko shows a round trillion, which is on no chain.",
+    "usdhl-felix": "CoinGecko counts 8.9B created in advance on HyperCore. The 289,136 on HyperEVM are the whole issue.",
+    "usg-tangent": "Ours leaves out the 3.0M in two Peg Keepers, which no debt backs. CoinGecko leaves out about half of it.",
+    "yousd-yield-optimizer": "CoinGecko's figure is the Base supply alone. Ours adds Ethereum and Arbitrum.",
+  }),
+  ...registryRight("supply", "2027-02-01", {
+    "myrc-blox": "CoinGecko leaves out Ethereum's 1,054,500. Whether Blox's own holdings count is an owner question in #2823.",
+  }),
+  {
+    check: "links", key: "https://www.silvertimes.io/terms", reviewedAt: "2026-12-24", expiresAt: "2027-06-24",
+    reason: "The site answers every page but the first with 404, yet a browser shows the Terms & Conditions. There is no other address for them.",
+  },
 ];

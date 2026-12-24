@@ -75,12 +75,14 @@ runs:
           exit 0
         fi
         if [[ -z "$numbers" ]]; then
-          gh issue create "${create_labels[@]}" --title "$TITLE" --body-file "$rendered_body_file"
-          # A concurrent retry may have created a duplicate. Keep the oldest.
+          created=$(gh issue create "${create_labels[@]}" --title "$TITLE" --body-file "$rendered_body_file")
+          echo "$created"
+          # The list can lag behind the new issue, and a concurrent retry may have created a duplicate. Keep the oldest.
           numbers=$(lookup)
+          numbers=$(printf '%s\n' "${created##*/}" $numbers | sort -nu)
         fi
         primary=${numbers%%$'\n'*}
-        [[ -n "$primary" ]]
+        [[ "$primary" =~ ^[0-9]+$ ]]
         gh issue edit "$primary" "${edit_labels[@]}" --body-file "$rendered_body_file"
         for n in $numbers; do
           if [[ "$n" != "$primary" ]]; then gh issue close "$n" --comment "Duplicate of #$primary"; fi

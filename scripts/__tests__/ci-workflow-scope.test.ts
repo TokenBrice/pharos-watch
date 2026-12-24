@@ -1115,6 +1115,21 @@ describe("external scheduler delivery monitor", () => {
     expect(actionStep(readWorkflow("production-canaries.yml").jobs.incident.steps, action)).toBeDefined();
     const source = readRepoFile(action.slice(2) + "/action.yml");
     for (const expected of ["github-actions[bot]", "gh issue close", "pharos-incident:", "lookup", "Runbook"]) expect(source).toContain(expected);
+    // The issue list can lag behind a new issue; a duplicate of a concurrent retry is still closed.
+    const root = mkdtempSync(join(tmpdir(), "pharos-incident-"));
+    try {
+      const gh = `gh() { case "$1 $2" in "issue create") touch "$RUNNER_TEMP/new"; echo https://github.com/o/r/issues/12;; api*) [[ -f "$RUNNER_TEMP/new" ]] && echo "$LISTED" || echo '[[]]';; *) echo "$2 $3";; esac; }\n`;
+      for (const [listed, calls] of [["", "edit 12"], [7, "edit 7\nclose 12"], [15, "edit 12\nclose 15"]] as const) {
+        rmSync(join(root, "new"), { force: true });
+        const issues = listed ? [{ number: listed, title: "t", user: { login: "github-actions[bot]" } }] : [];
+        const run = spawnSync("bash", ["-c", gh + parseYaml(source).runs.steps[0].run], { encoding: "utf8", env: { ...process.env,
+          RUNNER_TEMP: root, LISTED: JSON.stringify([issues]), KEY: "k", TITLE: "t", OUTCOME: "failure", RUNBOOK: "r", LABEL: "", BODY_FILE: "",
+          RECOVERY_FILE: "", GH_REPO: "o/r", GITHUB_SERVER_URL: "https://github.com", GITHUB_RUN_ID: "1" } });
+        expect([run.status, run.stdout.trim()], run.stderr).toEqual([0, `https://github.com/o/r/issues/12\n${calls}`]);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 
