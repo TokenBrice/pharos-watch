@@ -1,10 +1,11 @@
 import { throwIfAborted } from "./abort";
-import { d1RetryDisposition, runWithOverloadRetry } from "./d1-overload-retry";
+import { d1RetryDisposition, runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
 
 interface BoundedPruneOptions {
   batchLimit: number;
   runLimit: number;
   signal?: AbortSignal;
+  retry?: OverloadRetryOptions;
   deleteBatch: (limit: number) => Promise<number | undefined>;
 }
 
@@ -40,6 +41,7 @@ export async function runBoundedPruneGroup(
   entries: readonly { batchLimit: number; runLimit: number }[],
   deleteBatches: (batches: readonly { index: number; limit: number }[]) => Promise<readonly (number | undefined)[]>,
   signal?: AbortSignal,
+  retry?: OverloadRetryOptions,
 ): Promise<BoundedPruneResult[]> {
   const results = entries.map(({ runLimit }) => ({ deleted: 0, truncated: runLimit <= 0 }));
   let active = entries.map((_, index) => index).filter((index) => entries[index].runLimit > 0);
@@ -58,7 +60,7 @@ export async function runBoundedPruneGroup(
         if (d1RetryDisposition(cause) === "ambiguous") throw new UnknownPruneOutcomeError(cause);
         throw cause;
       }
-    }, 3, signal);
+    }, 3, signal, retry);
     if (round.length !== batches.length) throw new Error("Retention batch result count mismatch");
     const next: number[] = [];
     for (let offset = 0; offset < batches.length; offset += 1) {
@@ -81,12 +83,14 @@ export async function runBoundedPrune({
   batchLimit,
   runLimit,
   signal,
+  retry,
   deleteBatch,
 }: BoundedPruneOptions): Promise<{ deleted: number; truncated: boolean }> {
   const [result] = await runBoundedPruneGroup(
     [{ batchLimit, runLimit }],
     async ([batch]) => [await deleteBatch(batch.limit)],
     signal,
+    retry,
   );
   return result;
 }

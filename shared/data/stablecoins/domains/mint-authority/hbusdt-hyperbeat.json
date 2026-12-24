@@ -238,10 +238,6 @@
           "url": "https://rpc.hyperliquid.xyz/evm"
         },
         {
-          "label": "Hyperbeat Accountable proof of solvency",
-          "url": "https://accountable.hyperbeat.org/"
-        },
-        {
           "label": "Hyperbeat proof-of-solvency documentation",
           "url": "https://docs.hyperbeat.org/resources/proof-of-solvency"
         },

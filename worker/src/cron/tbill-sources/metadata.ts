@@ -1,13 +1,12 @@
 import type { YieldBenchmarkKey } from "@shared/types/yield";
 import { YIELD_BENCHMARK_RECORD_MAX_AGE_SEC, YIELD_BENCHMARK_RETAINED_RETRY_SEC, benchmarkRecordAgeSeconds } from "@shared/lib/yield-benchmark-freshness";
-import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 import type { ParsedYieldBenchmarkMeta, ParsedYieldBenchmarkRegistry } from "../yield-sync/benchmarks";
-import type { BenchmarkProviderKey } from "./shared";
+import { isBenchmarkRecordNearingBound, type BenchmarkProviderKey } from "./shared";
 import { BENCHMARK_METADATA_DESCRIPTORS, BENCHMARK_DEGRADATION_DESCRIPTORS } from "./providers";
 import type { ResolvedBenchmarkProvider } from "./resolve";
-// Series whose next print lands after the following business day's 08:00 UTC fetch.
-const REFRESH_AHEAD_BENCHMARK_KEYS: readonly YieldBenchmarkKey[] = ["USD", "USD_EFFR", "GBP"];
+// Series whose next print lands after the 08:00 UTC fetch of the day it is due.
+const REFRESH_AHEAD_BENCHMARK_KEYS: readonly YieldBenchmarkKey[] = ["USD", "USD_EFFR", "EUR", "GBP"];
 
 export function getBenchmarkRetryKeys(registry: ParsedYieldBenchmarkRegistry): YieldBenchmarkKey[] {
   return BENCHMARK_DEGRADATION_DESCRIPTORS.filter(({ key }) => registry[key] == null
@@ -46,16 +45,23 @@ function buildFallbackBenchmarkMetadata(benchmarks: ParsedYieldBenchmarkRegistry
  *
  * FRED DGS3MO, NY Fed EFFR, and FRED's SONIA index publish a business day's
  * print after the next business day's 08:00 UTC fetch, so an ordinary Friday
- * print is still the newest one into Wednesday. Those series refresh hourly
- * once their observation is within a day of its record bound, picking up the
- * next print as soon as it is published instead of first crossing the bound.
+ * print is still the newest one into Wednesday. The ECB publishes the 3-month
+ * €STR rate minutes after the 08:00 fetch. Those series refresh in every yield
+ * slot once their observation is within a day of its record bound, picking up
+ * the next print as soon as it is published instead of first crossing the bound.
+ *
+ * `urgent` separates a refresh that protects published scores (every full
+ * refresh, and the retry of any missing or retained benchmark that is in the
+ * last day of its record bound or of the 48h fetch TTL, or past either) from a
+ * retained-descriptor retry whose evidence is still comfortably current. Only
+ * the latter may wait behind the catch-up.
  */
 export function resolveBenchmarkRefreshNeed(params: {
   registry: ParsedYieldBenchmarkRegistry;
   nowSec: number;
   minRegistryAgeSec: number;
   lastAttemptAtSec?: number | null;
-}): { refresh: boolean; retainedRetryKeys: YieldBenchmarkKey[]; newestMarketAgeSec: number | null; usdMarketAgeSec: number | null } {
+}): { refresh: boolean; urgent: boolean; retainedRetryKeys: YieldBenchmarkKey[]; newestMarketAgeSec: number | null; usdMarketAgeSec: number | null } {
   const { registry, nowSec, minRegistryAgeSec } = params;
   const marketFetchedAt: number[] = [];
   let usdMarketFetchedAt: number | null = null;
@@ -69,8 +75,7 @@ export function resolveBenchmarkRefreshNeed(params: {
     }
     if (
       REFRESH_AHEAD_BENCHMARK_KEYS.includes(key)
-      && observationAge != null
-      && observationAge > YIELD_BENCHMARK_RECORD_MAX_AGE_SEC[key] - DAY_SECONDS
+      && isBenchmarkRecordNearingBound(key, benchmark.lastMarketRecordDate, nowSec)
     ) {
       nearingRecordBound = true;
     }
@@ -91,8 +96,15 @@ export function resolveBenchmarkRefreshNeed(params: {
   const retainedRetryKeys = !refreshAll && params.lastAttemptAtSec != null
     && nowSec - params.lastAttemptAtSec >= YIELD_BENCHMARK_RETAINED_RETRY_SEC
     ? getBenchmarkRetryKeys(registry) : [];
+  // Each benchmark expires on its own clocks: a fresh USD fetch says nothing about a retained CAD one.
+  const isExpiring = (key: YieldBenchmarkKey) => {
+    const fetchAgeSec = assessFreshnessTimestamp(nowSec, registry[key]?.lastMarketFetchedAt ?? null).ageSeconds;
+    return fetchAgeSec == null || fetchAgeSec > minRegistryAgeSec
+      || isBenchmarkRecordNearingBound(key, registry[key]?.lastMarketRecordDate, nowSec);
+  };
   return {
     refresh: refreshAll || retainedRetryKeys.length > 0,
+    urgent: refreshAll || retainedRetryKeys.some(isExpiring),
     retainedRetryKeys,
     newestMarketAgeSec,
     usdMarketAgeSec,

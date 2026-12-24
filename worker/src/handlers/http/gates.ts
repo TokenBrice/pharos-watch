@@ -244,12 +244,12 @@ async function limitAnonymousPublicationRead(
   }
 }
 
-let ogImageRateLimitOutageLogged = false;
+const OG_IMAGE_RATE_LIMIT_OUTAGE_LOGGED = new Set<string>();
 
 /**
  * OG images and safety badges are fetched by social crawlers / READMEs with no
  * retry budget, so neither lane fails closed: a missing binding or limiter
- * error serves normally and logs once per isolate.
+ * error serves normally and logs once per route and isolate.
  */
 async function limitAnonymousOgOrBadge(
   env: Env,
@@ -262,8 +262,8 @@ async function limitAnonymousOgOrBadge(
     if (!env.OG_IMAGE_RATE_LIMIT) throw new Error("OG image rate-limit binding missing");
     return (await env.OG_IMAGE_RATE_LIMIT.limit({ key })).success ? null : onLimited();
   } catch (error) {
-    if (!ogImageRateLimitOutageLogged) {
-      ogImageRateLimitOutageLogged = true;
+    if (!OG_IMAGE_RATE_LIMIT_OUTAGE_LOGGED.has(route)) {
+      OG_IMAGE_RATE_LIMIT_OUTAGE_LOGGED.add(route);
       logWorkerEvent({
         scope: "http",
         level: "warn",

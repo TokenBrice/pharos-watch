@@ -1593,8 +1593,8 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     capacityModel: { kind: "fixed-usd", amountUsd: 4232, confidence: "documented-bound" },
     costModel: fixedFee(100, "PicWe docs describe a 1% WEUSD redemption fee"),
     docs: [
-      sourceRefFull("PicWe WEUSD", "https://docs.picwe.org/what-is-weusd"),
-      sourceRef("PicWe mint and redeem", "https://docs.picwe.org/mint-and-redeem", ["route", "fees"]),
+      sourceRefFull("PicWe WEUSD", "https://web.archive.org/web/20260721102945/https://docs.picwe.org/what-is-weusd"),
+      sourceRef("PicWe mint and redeem", "https://web.archive.org/web/20260809051416/https://docs.picwe.org/mint-and-redeem", ["route", "fees"]),
     ],
     notes: [
       "On-chain redeemable USDC reserves totalled 4,232 on 2026-12-22, under 1% of supply; BSC held 0.62 USDC against 21,393 WEUSD and the legacy Movement package, which carries about 95% of supply, held 58 USDT and 13 MOVE.",

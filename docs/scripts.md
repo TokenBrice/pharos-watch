@@ -122,7 +122,7 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [web vitals analysis](#web-vitals-analysis) | read-only | none | check | `analyze:gsc-coverage`, `analyze:gsc-performance` |
 | [web vitals analysis](#web-vitals-analysis) | local-write | remote | write | `analyze:web-vitals`, `fetch:gsc-search-analytics` |
 | [curation audits](#curation-audits) | read-only | none | check | `audit:bridge-route-coverage`, `audit:live-reserve-config-changes`, `audit:mint-bridge-ownership`, `audit:redemption-registry-parity` |
-| [curation audits](#curation-audits) | local-write | remote | check | `audit:coverage`, `audit:dependency-reconcile`, `audit:price-source-depth`, `calibrate:ddrr`, `research:dwellir-rpc`, `verify:detail-snapshot-sources`, `verify:failure-scenarios` |
+| [curation audits](#curation-audits) | local-write | remote | check | `audit:coverage`, `audit:dependency-reconcile`, `audit:price-source-depth`, `calibrate:ddrr`, `check:registry-drift`, `research:dwellir-rpc`, `verify:detail-snapshot-sources`, `verify:failure-scenarios` |
 | [validation command index](#validation-command-index) | read-only | remote | check | `audit:deps`, `check:dependency-audit`, `check:remote-d1-baseline-ledger`, `ci:failures`, `verify:coingecko-ids` |
 | [curation audits](#curation-audits) | local-write | none | check | `audit:dex-pricing-source-gaps`, `audit:mint-authority-review`, `audit:source-independence`, `backtest:stress-signals`, `check:addition`, `curation:impact`, `digest:curation` |
 | [curation audits](#curation-audits) | local-write | remote | write | `audit:mint-burn-conservation-admission`, `candidates:ai-summaries`, `candidates:annotations`, `candidates:l2beat-bridge-routes`, `ci:census`, `measure:protocol-api-mechanism-metrics`, `pulse:fetch` |
@@ -225,6 +225,8 @@ Night Watch checkpoints bind database, environment, normalized origins, lanes, s
 Reports, drafts and candidate queues supply evidence for review only. Retain input identity, source clocks, completeness, replay registry and nullable supply. Coverage proposals do not establish independent trust. Separate unrated cards from technical gaps. Count unknown data separately. Admission, approved scenario changes and publication require their respective owners. Use explicit live modes only when current evidence is required. Review mint/burn conservation evidence before any explicit sidecar merge.
 
 `research:dwellir-rpc` ([dwellir-rpc.mjs](../scripts/maintenance/dwellir-rpc.mjs)) supports pinned `debug_traceTransaction` (`callTracer`, optional `onlyTopCall: true`) on debug-enabled Dwellir archives (receipt + closing-header checks) and splits logs only on explicit range/result caps. `ops:dwellir-audit` ([check-dwellir-catalog-drift.ts](../scripts/maintenance/check-dwellir-catalog-drift.ts)) audits public v3 catalog drift (`--catalog-file`, `--fail-on-drift`) and `--mode reconcile-usage` queries the [Platform API](https://www.dwellir.com/docs/cli/platform-api) (`DWELLIR_TOKEN` / `--use-cli-token`) for cycle totals, 7-day usage and error facets without retaining secrets or bodies.
+
+`verify:coin-live` allows price and supply twice the stablecoins sync interval and accepts one warned response: the `detail-history-fallback` detail body that a coin without provider ids always gets.
 
 ### One-Time And Operator Tools
 

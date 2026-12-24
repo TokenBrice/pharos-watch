@@ -207,6 +207,7 @@
     "build:og-evergreen": "node --import tsx scripts/maintenance/build-og-evergreen.ts",
     "publish:social-previews": "node --import tsx scripts/maintenance/publish-social-previews.ts",
     "prepare": "node --import tsx scripts/maintenance/prepare-workspace.ts",
+    "check:registry-drift": "node --import tsx scripts/maintenance/check-registry-drift.ts",
     "check:runtime-reachability": "node --import tsx scripts/ci/check-runtime-reachability.ts",
     "agent:doctor": "node --import tsx scripts/maintenance/agent-doctor.ts",
     "agent:scripts": "node --import tsx scripts/maintenance/agent-scripts.ts",
@@ -243,6 +244,7 @@
     "verify:mechanism-refresh-diff": "node --import tsx scripts/ci/verify-mechanism-refresh-diff.ts"
   },
   "dependencies": {
+    "@babel/parser": "7.29.9",
     "@pharos/contracts": "*",
     "@radix-ui/react-dialog": "^1.3.4",
     "@radix-ui/react-dropdown-menu": "^2.2.4",
@@ -269,6 +271,7 @@
     "rehype-slug": "6.0.0",
     "remark-gfm": "4.0.1",
     "tailwind-merge": "^3.7.1",
+    "tsx": "^4.23.15",
     "viem": "2.58.11",
     "zod": "4.6.7"
   },
@@ -297,7 +300,6 @@
     "sharp": "0.35.6",
     "tailwindcss": "4.3.5",
     "topojson-client": "3.1.0",
-    "tsx": "^4.23.15",
     "tw-animate-css": "^1.4.0",
     "typescript": "~5.9.0",
     "typescript-7": "npm:typescript@7.0.2",

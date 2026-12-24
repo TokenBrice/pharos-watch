@@ -14,6 +14,7 @@
  */
 
 import type { YieldType } from "../types/yield-vocabulary";
+import { OPTIONAL_YIELD_SOURCES } from "./yield-source-cadence";
 import type {
   YieldOpportunityClass,
   YieldOpportunityCriticalEvidence,
@@ -76,6 +77,26 @@ const OPPORTUNITY_CLASS_BY_YIELD_TYPE: Partial<Record<YieldType, YieldOpportunit
 export const EXTERNAL_OPPORTUNITY_YIELD_TYPES = new Set<YieldType>(
   Object.keys(OPPORTUNITY_CLASS_BY_YIELD_TYPE) as YieldType[],
 );
+
+/** The rate is paid on a separate deposit of the coin; the coin held alone earns nothing. */
+const DEPOSIT_ONLY_SOURCE_KEYS: ReadonlySet<string | undefined> = new Set([
+  OPTIONAL_YIELD_SOURCES.ybold.sourceKey,
+  OPTIONAL_YIELD_SOURCES.hbd.sourceKey,
+]);
+
+/**
+ * Whether the coin itself earns the yield, so its TVL is its whole published supply (`sourceTvlBasis: "coin-supply"`).
+ * The rankings summary does not carry the basis, so its readers ask here too.
+ */
+export function isCoinSupplyTvlSource(
+  coin: { flags: { yieldBearing?: boolean } } | undefined,
+  source: { yieldType: YieldType; dataSource?: string; sourceKey?: string },
+): boolean {
+  return coin?.flags.yieldBearing === true
+    && !EXTERNAL_OPPORTUNITY_YIELD_TYPES.has(source.yieldType)
+    && source.dataSource !== "price-derived"
+    && !DEPOSIT_ONLY_SOURCE_KEYS.has(source.sourceKey);
+}
 
 /** External-opportunity class for a yield type; null for holder/native yield types. */
 export function deriveYieldOpportunityClass(yieldType: YieldType): YieldOpportunityClass | null {

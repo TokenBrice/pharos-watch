@@ -47,7 +47,7 @@ export const content: ArchetypeContent = {
   representativeCoins: [
     {
       coinId: "usde-ethena",
-      note: "The dominant synthetic-delta-neutral dollar. Most backing now sits in liquid stablecoins (mostly USDtb plus USDC/USDT/PYUSD in lending vaults), with a minority in BTC and ETH/LST hedged on Binance, Bybit, and OKX through off-exchange custody at Copper, Ceffu, and Coinbase. The Live Reserve panel shows the current mix.",
+      note: "The dominant synthetic-delta-neutral dollar. Most backing now sits in a basket Ethena calls Liquid Cash (stablecoins, DeFi lending, tokenized funds, and institutional loans), with a small minority in BTC, ETH, and equity positions hedged on centralized exchanges. Ethena names Copper, Ceffu, and Fireblocks as off-exchange settlement providers. The Live Reserve panel shows the current mix.",
     },
     {
       coinId: "susde-ethena",
@@ -75,7 +75,7 @@ export const content: ArchetypeContent = {
     {
       id: "liquid-stable-heavy-basis-trade",
       title: "Liquid-stable-heavy basis trade",
-      body: "Modern Ethena. The non-hedged portion of backing is held in liquid stablecoins rather than volatile spot, and only a minority of the book carries a delta-neutral structure. Reduces negative-funding sensitivity at the cost of importing the underlying stablecoins' risk through the lending vaults that hold them.",
+      body: "Modern Ethena. The non-hedged portion of backing is held in stablecoins, lending positions, tokenized funds, and institutional loans rather than volatile spot, and only a minority of the book carries a delta-neutral structure. Reduces negative-funding sensitivity at the cost of importing the underlying stablecoins' risk through the lending vaults that hold them.",
     },
     {
       id: "pure-delta-neutral",
@@ -90,7 +90,7 @@ export const content: ArchetypeContent = {
   ],
   whatToWatch: [
     "DEWS on the Depeg Tracker. DEWS covers the peg-tracking members of this archetype and skips NAV-accruing wrappers such as sUSDe, which show N/A · NAV; Pool Balance Drift, Liquidity Erosion, and Mint/Burn Flow signals fire early when an unwind begins.",
-    "Live Reserve panel on the USDe coin page and equivalents. It shows the live mix of stablecoins, BTC, ETH/LST, and the CEX venue distribution of the short legs.",
+    "Live Reserve panel on the USDe coin page and equivalents. It shows the live split between the Liquid Cash basket and the BTC, ETH, and equity collateral behind the hedges.",
     "Custody and venue posture on the report card. CEX-based strategies and fully on-chain lending strategies have different control, oracle, and failure domains.",
     "Redemption Backstop cooldown and holder eligibility. Most synthetic dollars enforce a multi-day cooldown; the backstop card surfaces the settlement delay and the verified-customer holder eligibility tier.",
     "Mint/Burn Bank Run Gauge on the Flows page. A sustained burn surge against zero mints during a market-down move is the on-chain footprint of an active redemption queue against the delta-neutral book.",

@@ -1,15 +1,16 @@
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { makeDexLiquidityHistoryRow } from "../../test-helpers/__shared/fixtures";
 import { registerStablecoinParameterContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { handleDexLiquidityHistory, handleDexLiquidityChartHistory } from "../dex-liquidity-history";
+import { DEX_TVL_NULL_EFFECTIVE_SEC } from "../../lib/dex-liquidity-response";
 import { summarizeDexVolumeWindow } from "@shared/lib/dex-volume-availability";
 import { DexLiquidityHistoryResponseSchema } from "@shared/types/dex-liquidity";
 
-function usdtHistory(rows: Record<string, unknown>[]) {
+function usdtHistory(rows: Record<string, unknown>[], clock?: () => number) {
   const db = mockD1([{ match: "dex_liquidity_history", rows }]);
-  return handleDexLiquidityHistory(db, new URL("https://x/api/dex-liquidity-history?stablecoin=usdt-tether"));
+  return handleDexLiquidityHistory(db, new URL("https://x/api/dex-liquidity-history?stablecoin=usdt-tether"), clock);
 }
 
 describe("handleDexLiquidityHistory", () => {
@@ -30,13 +31,14 @@ describe("handleDexLiquidityHistory", () => {
     // Without a confirmed producer lookup the history is undated: never edge-cached as fresh.
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(response.headers.get("X-Data-Freshness")).toBe("unknown");
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = DEX_TVL_NULL_EFFECTIVE_SEC - 600;
+    using _clock = vi.spyOn(Date, "now").mockReturnValue(nowSec * 1000);
     const dated = await handleDexLiquidityHistory(mockD1([
       { match: "as started_at FROM cron_runs", rows: [], first: { started_at: nowSec } },
       { match: "dex_liquidity_history", rows: [row] },
     ]), new URL("https://x/api/dex-liquidity-history?stablecoin=usdt-tether"));
     expect(dated.headers.get("X-Data-Updated-At")).toBe(String(nowSec));
-    expect(dated.headers.get("Cache-Control")).toBe("public, s-maxage=3600, max-age=300");
+    expect(dated.headers.get("Cache-Control")).toBe("public, s-maxage=600, max-age=300");
   });
   it.each([
     { coverage_class: "primary", coverage_confidence: null },
@@ -44,11 +46,12 @@ describe("handleDexLiquidityHistory", () => {
     { coverage_class: "primary", coverage_confidence: 2 },
   ])("isolates a malformed historical coverage point %j", async (coverage) => {
     const badDate = row.snapshot_date + 86_400;
-    const res = await usdtHistory([
-      row, makeDexLiquidityHistoryRow({ snapshot_date: badDate, ...coverage }),
-    ]);
-    const body = DexLiquidityHistoryResponseSchema.parse(await readJsonResponse(res, 200));
-    expect(body).toHaveLength(2);
+    const read = async (at: number) => DexLiquidityHistoryResponseSchema.parse(await readJsonResponse(await usdtHistory([
+      { ...row, total_tvl_usd: 0 }, makeDexLiquidityHistoryRow({ snapshot_date: badDate, ...coverage }),
+    ], () => at), 200));
+    const body = await read(DEX_TVL_NULL_EFFECTIVE_SEC);
+    expect(body.map((point) => point.tvl)).toEqual([0, null]);
+    expect((await read(DEX_TVL_NULL_EFFECTIVE_SEC - 1))[1].tvl).toBe(row.total_tvl_usd);
     expect(body[0].score).toBe(row.liquidity_score);
     expect(body[1]).toMatchObject({
       date: badDate, score: null, unavailableReason: "invalid-coverage-evidence",
@@ -57,7 +60,6 @@ describe("handleDexLiquidityHistory", () => {
     });
     expect(body[1].exitRouteObservations).toBeUndefined();
   });
-
   it("returns 200 with history array", async () => {
     const res = await usdtHistory([row]);
     const body = (await readJsonResponse(res, 200)) as Array<{

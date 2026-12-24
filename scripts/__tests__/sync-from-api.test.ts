@@ -270,6 +270,7 @@ function makeCurrent(overrides: Partial<Current> = {}): Current {
     dewsScore: null,
     depegCount: null,
     weakestPillar: null,
+    bindingCapSource: null,
     ...overrides,
   };
 }
@@ -343,12 +344,19 @@ describe("AI summary V9 current-value projection", () => {
     const cards = [{
       id: "audit-missing", grade: "F", score: 0,
       pillars: { backing: { score: 0 }, exit: { score: 0 }, control: { score: 0 } },
+      caps: [{ source: "parent" }, { source: "track-record" }], bindingCap: { source: "parent" },
+      breakdowns: { backing: { components: [
+        { source: "reserve-exposure", label: "USDC", wholeAssetWeight: 0.25 },
+        { source: "reserve-exposure", label: "Unweighted", wholeAssetWeight: null },
+        { source: "mechanism", label: "Backstop", wholeAssetWeight: 0.5 },
+      ] } },
     }] as unknown as ReportCardsV9CurrentResponse["cards"];
     expect(buildCurrentMap(cards, {}, []).get("audit-missing")).toEqual(makeCurrent({
       name: "audit-missing", symbol: "", overallGrade: "F", overallScore: 0,
       backingGrade: "F", backingScore: 0, exitGrade: "F", exitScore: 0,
       controlGrade: "F", controlScore: 0,
       circulatingUsd: null,
+      bindingCapSource: "parent", capSources: ["parent", "track-record"], reserveShares: [{ label: "USDC", pct: 25 }],
     }));
   });
   it("keeps unavailable circulation out of numeric drift but preserves observed-zero drift", () => {
@@ -428,5 +436,35 @@ describe("AI summary weakest-pillar claims", () => {
 
   it("never compares a claim against an absent weakest pillar", () => {
     expect(extractFindings("Economic control is the weakest pillar.", makeCurrent())).toEqual([]);
+  });
+
+  const card = makeCurrent({
+    backingScore: 60, exitScore: 90, controlScore: 60, weakestPillar: "backing",
+    bindingCapSource: null, capSources: ["track-record"],
+    reserveShares: [{ label: "Smart Allocator (DeFi)", pct: 51 }, { label: "TRX", pct: 43 }, { label: "USDC", pct: 6 }],
+  });
+
+  it.each([
+    ["Backing is the strongest pillar.", "strongest-pillar"],
+    ["Economic control leads the card.", "strongest-pillar"],
+    ["The grade is held down by exit.", "weakest-pillar"],
+    ["Exit is the lowest of the three.", "weakest-pillar"],
+    ["The grade is held at a structural cap.", "retired-cap"],
+    ["The rating reflects a wrapper limit.", "score-cap"],
+    ["The track-record cap binds the grade.", "score-cap"],
+    ["The Smart Allocator sleeve, more than a third of the book, is opaque.", "reserve-share"],
+    ["About 20% is held in TRX.", "reserve-share"],
+    ["The basket is led by USDC.", "reserve-leader"],
+  ])("flags a contradicted pillar, cap or reserve claim: %s", (text, kind) => {
+    expect(extractFindings(text, card).map((finding) => finding.kind)).toEqual([kind]);
+  });
+
+  it("clears matching claims, tied pillars, single-slice reserves and years before holders", () => {
+    for (const text of [
+      "Exit is the strongest pillar.", "The grade is held down by economic control.",
+      "The card carries a track-record cap.", "The basket is led by Smart Allocator.", "TRX is 40% of it.",
+      "In 2026 holders redeemed at par.",
+    ]) expect(extractFindings(text, card)).toEqual([]);
+    expect(extractFindings("About 20% is held in TRX.", { ...card, reserveShares: [{ label: "TRX", pct: 100 }] })).toEqual([]);
   });
 });

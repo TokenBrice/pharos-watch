@@ -7,6 +7,7 @@ import {
 } from "@shared/lib/yield-scoring";
 import { numberValue as finiteNumber } from "@shared/lib/type-guards";
 import { YIELD_SOURCE_CONFIDENCE_TIER_VALUES } from "@shared/types/yield-vocabulary";
+import type { YieldRanking } from "@shared/types/yield";
 import type {
   YieldSourceRisk,
 } from "@shared/types/yield-evidence-schemas";
@@ -95,15 +96,15 @@ export const YIELD_SOURCE_CONFIDENCE_DEFINITIONS: Record<
 export const YIELD_SOURCE_DEPTH_DEFINITIONS: Record<YieldSourceDepthLens, { label: string; description: string }> = {
   deep: {
     label: "Deep",
-    description: "Venue TVL is at least 1% of the tracked stablecoin supply.",
+    description: "Source TVL is at least 1% of the tracked stablecoin supply. A coin that earns the yield itself counts in full.",
   },
   moderate: {
     label: "Moderate",
-    description: "Venue TVL is 0.1% to 1% of the tracked stablecoin supply.",
+    description: "Source TVL is 0.1% to 1% of the tracked stablecoin supply.",
   },
   thin: {
     label: "Thin",
-    description: "Venue TVL is below 0.1% of the tracked stablecoin supply.",
+    description: "Source TVL is below 0.1% of the tracked stablecoin supply.",
   },
   unknown: {
     label: "Unknown",
@@ -148,7 +149,7 @@ const NATIVE_UNMEASURED_DEPTH = {
   label: "Native",
   phrase: "Native · depth n/a",
   description:
-    "Yield accrues on the asset itself, so there is no venue TVL to compare against supply. Depth is not applicable here rather than missing.",
+    "No TVL is published for this row, so its depth is not classified. The yield comes from the coin or its issuer, not from an outside venue.",
 } as const;
 
 const NATIVE_SOURCE_ROLES: Partial<Record<YieldSourceRole, true>> = {
@@ -162,11 +163,15 @@ const NATIVE_SOURCE_ROLES: Partial<Record<YieldSourceRole, true>> = {
  * venue. `sourceRole` is authoritative wherever the row carries it — the
  * leaderboard's summary projection included — so the holder-versus-
  * opportunity yield-type split is only a fallback for rows that omit it.
+ * A coin sized by its own supply is measurable, so its missing TVL is a gap,
+ * never "Native".
  */
 export function isNativeYieldSource(
   sourceRole: YieldSourceRole | null | undefined,
   yieldType: YieldType,
+  sourceTvlBasis?: YieldRanking["sourceTvlBasis"],
 ): boolean {
+  if (sourceTvlBasis === "coin-supply") return false;
   if (sourceRole === "external-opportunity") return false;
   if (sourceRole && NATIVE_SOURCE_ROLES[sourceRole]) return true;
   return !EXTERNAL_OPPORTUNITY_YIELD_TYPES.has(yieldType);
@@ -174,20 +179,22 @@ export function isNativeYieldSource(
 
 /**
  * Depth for display. `classifyYieldSourceDepth` reports "unknown" whenever
- * venue TVL is missing, which reads as a measurement we failed to make. On a
- * native row nothing was missed — there is no venue to measure — so those rows
- * say that instead. External rows keep "Unknown depth": there the gap is real.
+ * TVL is missing, which reads as an outside venue we failed to measure. A
+ * native row has no outside venue: a coin that earns the yield publishes its
+ * supply, and only a proxy or deposit-only row lands here. External rows and
+ * coins without a published supply keep "Unknown depth": there the gap is real.
  */
 export function getYieldSourceDepthDisplay(params: {
   depthLens: YieldSourceDepthLens;
   yieldType: YieldType;
   sourceRole?: YieldSourceRole | null;
   sourceTvlUsd?: number | null;
+  sourceTvlBasis?: YieldRanking["sourceTvlBasis"];
 }): YieldSourceDepthDisplay {
   if (
     params.depthLens === "unknown" &&
     finiteNumber(params.sourceTvlUsd) === null &&
-    isNativeYieldSource(params.sourceRole, params.yieldType)
+    isNativeYieldSource(params.sourceRole, params.yieldType, params.sourceTvlBasis)
   ) {
     return { lens: "native-unmeasured", ...NATIVE_UNMEASURED_DEPTH, isNativeUnmeasured: true };
   }
@@ -278,7 +285,7 @@ export function getYieldSourceRiskDrivers(params: {
     drivers.push({
       key: "thin-source-depth",
       label: "thin source depth",
-      description: "Venue TVL is small relative to the stablecoin supply or row context.",
+      description: "Source TVL is small relative to the stablecoin supply or row context.",
     });
   }
 
@@ -286,7 +293,7 @@ export function getYieldSourceRiskDrivers(params: {
     drivers.push({
       key: "thin-source-depth",
       label: "thin source depth",
-      description: "Venue TVL is small relative to the stablecoin supply or row context.",
+      description: "Source TVL is small relative to the stablecoin supply or row context.",
     });
   }
 

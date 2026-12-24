@@ -25,11 +25,11 @@
     "sources": [
       {
         "label": "Falcon Finance savings documentation",
-        "url": "https://docs.falcon.finance/earn/susdf-yield-bearing-token.md"
+        "url": "https://docs.falcon.finance/earn/susdf-yield-bearing-token/"
       },
       {
         "label": "Falcon Finance official deployment roster",
-        "url": "https://docs.falcon.finance/resources/smart-contracts.md"
+        "url": "https://docs.falcon.finance/resources/smart-contracts/"
       },
       {
         "label": "Verified current sUSDf implementation",
@@ -55,15 +55,15 @@
     },
     {
       "label": "Savings documentation",
-      "url": "https://docs.falcon.finance/earn/susdf-yield-bearing-token.md"
+      "url": "https://docs.falcon.finance/earn/susdf-yield-bearing-token/"
     },
     {
       "label": "Deployment roster",
-      "url": "https://docs.falcon.finance/resources/smart-contracts.md"
+      "url": "https://docs.falcon.finance/resources/smart-contracts/"
     },
     {
       "label": "Falcon platform terms",
-      "url": "https://docs.falcon.finance/resources/terms-of-use.md"
+      "url": "https://docs.falcon.finance/resources/terms-of-use/"
     },
     {
       "label": "Exact sUSDf proxy creation, block 21818186 (2025-02-10)",
@@ -75,7 +75,7 @@
     },
     {
       "label": "Smart contract audits",
-      "url": "https://docs.falcon.finance/resources/audits.md"
+      "url": "https://docs.falcon.finance/resources/audits/"
     },
     {
       "label": "X",
@@ -110,7 +110,7 @@
     "semantics": "single-asset",
     "breakerScope": "susdf-falcon",
     "display": {
-      "url": "https://docs.falcon.finance/earn/susdf-yield-bearing-token.md",
+      "url": "https://docs.falcon.finance/earn/susdf-yield-bearing-token/",
       "label": "Falcon Staked USDf"
     },
     "inputs": {

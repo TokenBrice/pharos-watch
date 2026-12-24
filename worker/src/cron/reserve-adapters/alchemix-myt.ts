@@ -67,7 +67,6 @@ interface StrategyObservation {
 interface DeploymentObservation {
   deployment: AlchemixMytDeployment;
   observedBlock: NonNullable<AdapterContext["observedBlock"]>;
-  decimals: number;
   idleRaw: bigint;
   strategies: StrategyObservation[];
   realAssetsRaw: bigint;
@@ -223,7 +222,6 @@ async function readDeployment(
   return {
     deployment,
     observedBlock: plan.observedBlock,
-    decimals: deployment.assetDecimals,
     idleRaw,
     strategies,
     realAssetsRaw,
@@ -281,7 +279,7 @@ export const fetchAlchemixMytReserves: AdapterFn = async (_coin, config, signal,
       ));
     }
     // Values are vault-asset units at 1 USD; no price is read.
-    const usd = (raw: bigint) => decimalNumberFromBigInt(raw, observation.decimals);
+    const usd = (raw: bigint) => decimalNumberFromBigInt(raw, observation.deployment.assetDecimals);
     for (const strategy of observation.strategies) {
       const value = usd(strategy.realAssetsRaw);
       const reviewed = strategy.reviewed;
@@ -340,7 +338,7 @@ export const fetchAlchemixMytReserves: AdapterFn = async (_coin, config, signal,
         vaultAddress: observation.deployment.vaultAddress.toLowerCase(),
         transmuterAddress: observation.deployment.transmuterAddress.toLowerCase(),
         assetAddress: observation.deployment.assetAddress.toLowerCase(),
-        assetDecimals: observation.decimals,
+        assetDecimals: observation.deployment.assetDecimals,
         observedBlock: observation.observedBlock,
         adapterCount: observation.strategies.length,
         realAssetsRaw: observation.realAssetsRaw.toString(),

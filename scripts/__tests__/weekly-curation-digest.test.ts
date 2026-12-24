@@ -16,8 +16,11 @@ describe("weekly curation coverage", () => {
     ] }, "2026-01-01", "2026-01-08")).toMatchObject({ standingTrackers: 2, actionableOpen: 0 });
   });
 
-  it("reports stale and missing active summaries at the 180-day boundary", () => {
+  it("reports stale summaries at the 180-day boundary, unverified or stale degraded queues and the quarterly ledger", async () => {
     const report = renderDigest({
+      queue: "## 2026-06-15\n- a | depeg | x\n",
+      snapshot: { generatedAt: "2026-06-01T00:00:00Z", collection: { status: "degraded", unresolvedGaps: [{}] } },
+      ledgers: { annotations: { schemaVersion: 1, domain: "annotations", lastQuarterlyReviewAt: "2026-03-01", entries: {} } },
       coins: ["fresh", "stale", "undated", "invalid", "missing"].map((id) => coin(id)).concat([
         coin("prelaunch", { status: "pre-launch" }),
       ]),
@@ -35,6 +38,12 @@ describe("weekly curation coverage", () => {
     expect(summary).toMatch(/- undated .*\(n\/a\)/);
     expect(summary).toMatch(/- invalid .*\(n\/a\)/);
     expect(summary).not.toMatch(/fresh|prelaunch/);
+    expect(report).toContain("overdue by 32 days");
+    expect(report).toContain("**STALE + DEGRADED** — generation 2026-06-01T00:00:00Z is 30d old");
+    expect(report).toContain("Rows pending review: 1\nOldest dated row: 2026-06-15");
+    expect(report).toContain("- yield: unavailable");
+    const { analyzeAnnotationQueue, renderQueueHealth } = await loadDigestModule();
+    expect(renderQueueHealth(analyzeAnnotationQueue("x", [], { generatedAt: null, reason: "r" }, 0))).toContain("**UNKNOWN** — generation unverifiable (r)");
   });
 
 
@@ -45,18 +54,6 @@ describe("weekly curation coverage", () => {
     expect(report).toContain("attestorTier: 0/0 (0.0%)");
     expect(report).not.toMatch(/NaN|Infinity|WARN:/);
     expect(report).toContain("**UNAVAILABLE** — queue file");
-  });
-
-  it("flags unverified or stale degraded queues and reads the quarterly ledger", async () => {
-    const { analyzeAnnotationQueue, renderQueueHealth } = await loadDigestModule();
-    expect(renderQueueHealth(analyzeAnnotationQueue("x", [], { generatedAt: null, reason: "r" }, 0))).toContain("**UNKNOWN** — generation unverifiable (r)");
-    const report = renderDigest({ queue: "## 2026-06-15\n- a | depeg | x\n",
-      snapshot: { generatedAt: "2026-06-01T00:00:00Z", collection: { status: "degraded", unresolvedGaps: [{}] } },
-      ledgers: { annotations: { schemaVersion: 1, domain: "annotations", lastQuarterlyReviewAt: "2026-03-01", entries: {} } } });
-    expect(report).toContain("overdue by 32 days");
-    expect(report).toContain("**STALE + DEGRADED** — generation 2026-06-01T00:00:00Z is 30d old");
-    expect(report).toContain("Rows pending review: 1\nOldest dated row: 2026-06-15");
-    expect(report).toContain("- yield: unavailable");
   });
 
   it("rolls up active notice health on UTC days and prints it right after the header", async () => {
@@ -175,6 +172,10 @@ describe("weekly curation coverage", () => {
     const venueGroup = venueAtBoundary.groups.find((group) => group.registry.includes("YIELD_RISK_CONFIG"));
     expect(venueGroup?.items.some((item) => item.id === sampleVenueId)).toBe(true);
 
+    const routeTerms = collectDatedReviewExpiries(Date.parse("2027-11-15T00:00:00Z")).groups
+      .find((group) => group.registry.includes("v9RouteReviewTerms"));
+    expect(routeTerms?.items).toContainEqual(expect.objectContaining({ id: "busd0-usual", expiryDate: "2027-11-23", expired: false }));
+
     const farFutureMs = Date.parse("2099-01-01T00:00:00Z");
     const wiredRegistries = buildDatedReviewRegistries(farFutureMs);
     for (const row of wiredRegistries) {
@@ -191,6 +192,7 @@ describe("weekly curation coverage", () => {
       "DEPEG_NO_PARITY_QUOTE_REVIEWS",
       "DEPEG_BLIND_EVENT_REVIEWS",
       "physicalToUsd.reviewExpiresAt",
+      "REGISTRY_DRIFT_ACCEPTED",
       "liveReservesConfig.suspended.reviewBy",
       "YIELD_RISK_CONFIG",
       "YIELD_DEPENDENCY_CONCENTRATION",

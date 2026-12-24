@@ -35,7 +35,7 @@ USDFC is included in the reviewed CoinGecko low-volume fallback cohort. Its exac
 
 ## Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-pricing-pipeline -->`v7.68`<!-- GENERATED-END: methodology-version-pricing-pipeline -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-pricing-pipeline -->`v7.69`<!-- GENERATED-END: methodology-version-pricing-pipeline -->
 - **Canonical version module:** `shared/lib/methodology-versions/registry.ts`
 - **Public changelog route:** `/methodology/pricing-pipeline-changelog/`
 - **Longform methodology section:** `/methodology/#pricing-pipeline-methodology`
@@ -236,7 +236,7 @@ The hourly DEX writer separately retains original quote clocks in `dex_prices.pr
 
 Public FX evidence ships off by default. The scheduled stablecoins writer omits the observations field on both normal and fallback publications. Readers keep the existing peg comparison on those generations. A publication with the field, including an empty map, activates reference admission. See [deployment and rollback](./deployment-process.md#reference-and-supply-rollout).
 
-A Mento Broker sell quote describes executable USDm-valued proceeds. Solayer sUSD's accrued USD per raw token is a valuation multiplier. Current peg counts need comparable parity evidence. Reserve NAV admission uses the reviewed asset-specific freshness budget and retains its oracle round time. XAGm reserve coverage records the measured entitlement. The list keeps XAGm's USD quote and uses an incomparable peg label on the wire so a rollback Worker withholds its static-ounce comparison. The current Worker uses the quote-matched entitlement for silver peg comparisons. Historical comparisons also require dated entitlement.
+A Mento Broker sell quote describes executable USDm-valued proceeds. Solayer sUSD's fixed payout per raw token is a valuation. Current peg counts need comparable parity evidence. Reserve NAV admission uses the reviewed asset-specific freshness budget and retains its oracle round time. XAGm reserve coverage records the measured entitlement. The list keeps XAGm's USD quote and uses an incomparable peg label on the wire so a rollback Worker withholds its static-ounce comparison. The current Worker uses the quote-matched entitlement for silver peg comparisons. Historical comparisons also require dated entitlement.
 
 Solayer sUSD needs a dated market quote with `parityQuoteUnit: "accrued-token"` for primary $1 parity admission. Legacy quotes with an omitted unit and protocol valuations can still publish a USD price. They leave the current deviation and current-peg DEX comparison unavailable.
 

@@ -55,6 +55,7 @@ import {
   pricingOperatorUnknownSections,
 } from "./operator-watch-pricing";
 import { loadBlacklistConfigWatchConditions } from "./operator-watch-blacklist";
+import { loadApiKeyExpiryWatchConditions } from "./operator-watch-api-keys";
 import { loadMintBurnStuckConfigWatchConditions } from "./operator-watch-mintburn";
 import { loadDexYieldWatchConditions } from "./operator-watch-dex-yield";
 import { loadPsiDailyCoverage } from "./operator-watch-psi-daily";
@@ -430,6 +431,7 @@ const OPERATOR_SECTION_TITLES: Record<OperatorWatchSection, { raised: string; re
   "psi-daily-coverage": { raised: "Daily PSI sample coverage low", recovered: "Daily PSI sample coverage restored" },
   "blacklist-config": { raised: "Stale blacklist configs", recovered: "Blacklist configs recovered" },
   "mint-burn-config": { raised: "Stuck mint/burn configs", recovered: "Mint/burn configs recovered" },
+  "api-key-expiry": { raised: "Partner API keys expiring within 14 days", recovered: "Partner API keys extended, revoked or expired" },
 };
 
 function conditionKey(condition: Pick<OperatorWatchCondition, "section" | "id">): string {
@@ -1008,9 +1010,10 @@ export async function runCronStalenessWatchdog(
   const psiDailyCoverage = await loadPsiDailyCoverage(db, nowSec, signal);
   const psiDailyCoverageEvaluated =
     psiDailyCoverage.status === "ok" || psiDailyCoverage.status === "shortfall";
-  const [blacklistConfigWatch, mintBurnStuckWatch] = await Promise.all([
+  const [blacklistConfigWatch, mintBurnStuckWatch, apiKeyExpiryWatch] = await Promise.all([
     loadBlacklistConfigWatchConditions(db, nowSec, signal),
     loadMintBurnStuckConfigWatchConditions(db, signal),
+    loadApiKeyExpiryWatchConditions(db, nowSec),
   ]);
   const unknownSections: OperatorWatchSection[] = [
     ...(safetyPublication.ok ? [] : ["safety-publication" as const]),
@@ -1021,6 +1024,7 @@ export async function runCronStalenessWatchdog(
     ...(psiDailyCoverageEvaluated ? [] : ["psi-daily-coverage" as const]),
     ...(blacklistConfigWatch.readFailed ? ["blacklist-config" as const] : []),
     ...(mintBurnStuckWatch.readFailed ? ["mint-burn-config" as const] : []),
+    ...(apiKeyExpiryWatch.readFailed ? ["api-key-expiry" as const] : []),
   ];
   const pricingConditions = await buildPricingOperatorConditions(
     db,
@@ -1098,6 +1102,7 @@ export async function runCronStalenessWatchdog(
       })),
       ...blacklistConfigWatch.conditions,
       ...mintBurnStuckWatch.conditions,
+      ...apiKeyExpiryWatch.conditions,
       ...producerQualityConditions,
     ],
     unknownSections: [...unknownSections, ...pricingUnknownSections],
@@ -1116,6 +1121,7 @@ export async function runCronStalenessWatchdog(
     ...(mintBurnConfigStuck ? ["mint-burn-config-stuck"] : []),
     ...(blacklistConfigWatch.readFailed ? ["blacklist-config-watch-unavailable"] : []),
     ...(mintBurnStuckWatch.readFailed ? ["mint-burn-config-watch-unavailable"] : []),
+    ...(apiKeyExpiryWatch.readFailed ? ["api-key-expiry-watch-unavailable"] : []),
     ...(pricingUnknownSections.length > 0 ? ["fx-evidence-watch-unavailable"] : []),
     ...(producerQualityActive.length > 0 ? ["producer-quality-regression"] : []),
     ...(psiDailyCoverage.status === "shortfall" ? ["psi-daily-sample-coverage"] : []),

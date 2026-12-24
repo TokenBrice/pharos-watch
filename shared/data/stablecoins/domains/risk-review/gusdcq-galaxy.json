@@ -132,7 +132,7 @@
         "sources": [
           {
             "label": "Galaxy USDC Quality curation page (Base vault)",
-            "url": "https://curation.galaxy.com/vaults/0x1e9e47583f15d45a10df48c0b1846e0492c795d7"
+            "url": "https://curation.galaxy.com/vaults/usdc-quality-base"
           },
           {
             "label": "gUSDCq Base token metadata",

@@ -32,6 +32,8 @@ export interface ResolvedYield {
   sourceTvlUsd: number | null;
   /** The vault's own TVL read failed, so `sourceTvlUsd` is the pinned pool's and supports no change against the vault's earlier size. */
   sourceTvlFromPool?: true;
+  /** Set when `sourceTvlUsd` is the coin's published supply on all chains, not a venue's size. */
+  sourceTvlBasis?: "coin-supply";
   /** 30-day return the provider measured itself; wins over any figure derived from this row's history. */
   providerApy30d?: number;
   dataSource: "onchain" | "defillama" | "defillama-auto" | "price-derived" | "rate-derived" | "protocol-api";

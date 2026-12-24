@@ -17,7 +17,7 @@
   "geckoId": "matrixdock-gold",
   "proofOfReserves": {
     "type": "independent-audit",
-    "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/physical-gold-vault-audit",
+    "url": "https://docs.matrixdock.com/#/english/gold-token-xaum/physical-gold-vault-audit",
     "provider": "Bureau Veritas (Singapore) Pte Ltd (semi-annual physical inventory inspection; July 17, 2026 certificate covers the Parcel Ownership List dated June 30, 2026, without token-liability reconciliation)",
     "attestorTier": "niche",
     "cadence": "semi-annual",
@@ -50,7 +50,7 @@
     },
     {
       "label": "Docs",
-      "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum"
+      "url": "https://docs.matrixdock.com/#/english/gold-token-xaum/what-is-xaum"
     },
     {
       "label": "Twitter",
@@ -58,7 +58,7 @@
     },
     {
       "label": "Retired networks notice (August 7, 2026)",
-      "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/announcements/discontinuation-of-xaum-support-on-polygon-hashkey-chain-and-tron"
+      "url": "https://docs.matrixdock.com/#/english/announcements/discontinuation-of-xaum-support-on-polygon-hashkey-chain-and-tron"
     }
   ],
   "jurisdiction": {

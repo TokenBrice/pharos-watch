@@ -17,12 +17,12 @@
     "rationale": "Hubble's official documentation identifies the January 2022 launch and describes USDH issuance through collateralized borrowing positions, the USDH liquidation vault, and peg-stability operations, supporting the CDP classification and launch month.",
     "sources": [
       {
-        "label": "Hubble official documentation - Why Use Hubble?",
-        "url": "https://docs.hubbleprotocol.io/why-use-hubble"
+        "label": "Hubble official documentation - Why Use Hubble? (archived 2026-07-18)",
+        "url": "https://web.archive.org/web/20260718165033/https://docs.hubbleprotocol.io/why-use-hubble"
       },
       {
-        "label": "Hubble technical resources",
-        "url": "https://docs.hubbleprotocol.io/resources/technical-resources"
+        "label": "Hubble technical resources (archived 2026-08-10)",
+        "url": "https://web.archive.org/web/20260810142514/https://docs.hubbleprotocol.io/resources/technical-resources"
       }
     ]
   },
@@ -40,8 +40,8 @@
       "url": "https://x.com/HubbleProtocol"
     },
     {
-      "label": "Docs",
-      "url": "https://docs.hubbleprotocol.io"
+      "label": "Docs (archived 2026-07-18)",
+      "url": "https://web.archive.org/web/20260718165033/https://docs.hubbleprotocol.io"
     }
   ],
   "contracts": [

@@ -57,19 +57,15 @@ describe("height-pinned Cosmos bank reads", () => {
     vi.mocked(fetch).mockResolvedValueOnce(response(header("103"), null)).mockResolvedValueOnce(response(header("100", time)));
     expect(await pinEconomicCosmosBank({ source, chainId: "kava", clockSec: CLOCK })).toBeNull();
   });
-  it.each(["Z", ".0Z", ".123456789Z"])("accepts RFC3339 UTC block time suffix %s", async suffix => {
+  it.each([
+    ...["Z", ".0Z", ".123456789Z"].map(suffix => ["accepts", suffix, pin] as const),
+    ...[".Z", ".1234567890Z", ".1xZ", "+00:00", "ZZ"].map(suffix => ["rejects", suffix, null] as const),
+  ])("%s RFC3339 UTC block time suffix %s", async (_verdict, suffix, expected) => {
     network();
     const block = header();
     block.block.header.time = new Date((CLOCK - 60) * 1000).toISOString().slice(0, 19) + suffix;
     vi.mocked(fetch).mockResolvedValueOnce(response(header("103"), null)).mockResolvedValueOnce(response(block));
-    expect(await pinEconomicCosmosBank({ source, chainId: "kava", clockSec: CLOCK })).toEqual(pin);
-  });
-  it.each([".Z", ".1234567890Z", ".1xZ", "+00:00", "ZZ"])("rejects malformed block time suffix %s", async suffix => {
-    network();
-    const block = header();
-    block.block.header.time = new Date((CLOCK - 60) * 1000).toISOString().slice(0, 19) + suffix;
-    vi.mocked(fetch).mockResolvedValueOnce(response(header("103"), null)).mockResolvedValueOnce(response(block));
-    expect(await pinEconomicCosmosBank({ source, chainId: "kava", clockSec: CLOCK })).toBeNull();
+    expect(await pinEconomicCosmosBank({ source, chainId: "kava", clockSec: CLOCK })).toEqual(expected);
   });
   it("accepts canonical Tendermint base64 block hashes, not arbitrary strings", async () => {
     network();

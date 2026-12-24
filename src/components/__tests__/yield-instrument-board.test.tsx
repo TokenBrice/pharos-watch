@@ -266,7 +266,7 @@ describe("YieldInstrumentBoard", () => {
 
     const desktop = renderBoard(row);
     expectText("Native");
-    expectText("Venue TVL not applicable: yield accrues on the asset itself");
+    expectText("No TVL published: the yield comes from the coin or its issuer");
     expectText("Native · depth n/a");
     expectNoText("Unknown depth");
     desktop.unmount();
@@ -277,10 +277,12 @@ describe("YieldInstrumentBoard", () => {
     expectNoText("Depth: Unknown");
   });
 
-  it("keeps the em dash and unknown depth for an external opportunity with no venue TVL", () => {
+  it.each([
+    { yieldType: "lending-opportunity" }, { yieldType: "rebase", sourceTvlBasis: "coin-supply" },
+  ])("keeps the em dash and unknown depth for a missing size %j", (overrides) => {
     const row = {
       ...baseRow,
-      yieldType: "lending-opportunity",
+      ...overrides,
       sourceTvlUsd: null,
       sourceDepthLens: "unknown",
     } as YieldViewModelRow;

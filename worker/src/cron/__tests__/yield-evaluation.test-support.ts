@@ -33,6 +33,8 @@ export function baseEvaluationInput(overrides: Partial<EvaluateYieldSourcesInput
     prevBestSourceKeyByCoin: new Map(),
     sourceSwitchCount30dByCoin: new Map(),
     stablecoinSupplyById: new Map([["coin-a", 10_000_000]]),
+    stablecoinPrevWeekSupplyById: new Map(),
+    stablecoinSupplyMapState: "ok",
     ...overrides,
   };
 }

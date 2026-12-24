@@ -273,6 +273,7 @@ export async function resolveMetalReferenceRates(
     resolvedByPeg.peggedGOLD = resolveMetal("peggedGOLD", goldValidation.ok ? goldValidation.data : undefined) ?? undefined;
     resolvedByPeg.peggedSILVER = resolveMetal("peggedSILVER", silverValidation.ok ? silverValidation.data : undefined) ?? undefined;
   } catch (err) {
+    signal?.throwIfAborted();
     logWorkerEventArgs("lib", "warn", "[sync-fx-rates] Gold/silver API failed, falling back to peer median or cached values:", err);
     resolvedByPeg.peggedGOLD = resolvePeerMedian("peggedGOLD") ?? resolveCached("peggedGOLD") ?? undefined;
     resolvedByPeg.peggedSILVER = resolvePeerMedian("peggedSILVER") ?? resolveCached("peggedSILVER") ?? undefined;

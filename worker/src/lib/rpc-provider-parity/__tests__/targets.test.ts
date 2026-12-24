@@ -98,7 +98,7 @@ describe("rpc parity targets", () => {
     ["elysium", "https://elysium-rpc.publicnode.com"],
     ["celo", "https://forno.celo.org"],
     ["xdc", "https://erpc.xinfin.network"],
-    ["robinhood", "https://rpc.mainnet.chain.robinhood.com"],
+    ["robinhood", "https://robinhood-rpc.publicnode.com"],
     ["arc", "https://arc-rpc.publicnode.com"],
     ["chiliz", "https://rpc.ankr.com/chiliz"],
     ["viction", "https://rpc.viction.xyz"],

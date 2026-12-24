@@ -409,6 +409,11 @@ describe("Yield benchmarks", () => {
 });
 
 describe("yield CSV projections", () => {
+  const csvRow = (overrides: Parameters<typeof makeYieldRanking>[0]): YieldViewModelRow => ({
+    ...makeYieldRanking(overrides),
+    peg: "USD", viewRank: 1, rankLabel: "#1", opportunity: "lending-opportunity",
+    sourceDepthLens: "moderate", sourcePosture: "clean", cohortPercentile: null,
+  });
   const leaderboardHeaders = ["ID", "Symbol", "Name", "APY 30d (%)", "PYS", "PYS qualification", "PYS null reason", "Safety grade", "Safety score", "Safety provenance", "Yield source", "Yield type", "Source posture", "Source confidence", "Source risk penalty", "Source risk score", "Source age seconds", "Venue risk tier", "Evidence completeness (%)", "Benchmark", "TVL USD", "Stability (%)", "Warnings", "Provider URL"];
   const compareHeaders = ["ID", "Symbol", "Name", "APY 30d (%)", "PYS", "PYS qualification", "PYS null reason", "Safety grade", "Safety score", "Safety provenance", "Source", "Source posture", "Source risk score", "Venue risk tier", "Depth", "Stability (%)", "Benchmark", "TVL USD", "Warnings", "Provider URL"];
 
@@ -416,17 +421,13 @@ describe("yield CSV projections", () => {
     ["leaderboard", YIELD_LEADERBOARD_CSV_COLUMNS],
     ["compare", YIELD_COMPARE_CSV_COLUMNS],
   ] as const)("exports an unavailable safety card as unknown, never NR in the %s CSV", (_name, columns) => {
-    const row: YieldViewModelRow = {
-      ...makeYieldRanking({
-        pharosYieldScore: null,
-        pysNullReason: "safety-unrated",
-        safetyScore: null,
-        safetyGrade: null,
-        provenance: makeYieldProvenance({ safetyProvenance: "safety-snapshot-unavailable" }),
-      }),
-      peg: "USD", viewRank: 1, rankLabel: "#1", opportunity: "lending-opportunity",
-      sourceDepthLens: "moderate", sourcePosture: "clean", cohortPercentile: null,
-    };
+    const row = csvRow({
+      pharosYieldScore: null,
+      pysNullReason: "safety-unrated",
+      safetyScore: null,
+      safetyGrade: null,
+      provenance: makeYieldProvenance({ safetyProvenance: "safety-snapshot-unavailable" }),
+    });
     const cells = Object.fromEntries(columns.map((column) => [column.header, column.accessor(row, 0)]));
     expect(cells["Safety grade"]).toBe("unknown");
     expect(cells["Safety score"]).toBe("unknown");
@@ -434,11 +435,7 @@ describe("yield CSV projections", () => {
   });
 
   it("keeps NR for a row published as not rated", () => {
-    const row: YieldViewModelRow = {
-      ...makeYieldRanking({ safetyScore: null, safetyGrade: "NR" }),
-      peg: "USD", viewRank: 1, rankLabel: "#1", opportunity: "lending-opportunity",
-      sourceDepthLens: "moderate", sourcePosture: "clean", cohortPercentile: null,
-    };
+    const row = csvRow({ safetyScore: null, safetyGrade: "NR" });
     const cells = Object.fromEntries(YIELD_LEADERBOARD_CSV_COLUMNS.map((column) => [column.header, column.accessor(row, 0)]));
     expect(cells["Safety grade"]).toBe("NR");
     expect(cells["Safety score"]).toBe("NR");
@@ -450,14 +447,10 @@ describe("yield CSV projections", () => {
     ["null TVL", 50, "live-report-card", null],
     ["unknown provenance", 50, undefined, 5_000_000],
   ] as const)("preserves both CSV byte projections for %s", (_name, pys, safetyProvenance, tvl) => {
-    const row: YieldViewModelRow = {
-      ...makeYieldRanking({
-        pharosYieldScore: pys, sourceTvlUsd: tvl, pysNullReason: pys == null ? "missing-inputs" : null,
-        provenance: makeYieldProvenance({ safetyProvenance }),
-      }),
-      peg: "USD", viewRank: 1, rankLabel: "#1", opportunity: "lending-opportunity",
-      sourceDepthLens: "moderate", sourcePosture: "clean", cohortPercentile: null,
-    };
+    const row = csvRow({
+      pharosYieldScore: pys, sourceTvlUsd: tvl, pysNullReason: pys == null ? "missing-inputs" : null,
+      provenance: makeYieldProvenance({ safetyProvenance }),
+    });
     const common = ["usdc-circle", "USDC", "USD Coin", 5, pys ?? "NR", pys == null ? "NR" : "rated",
       pys == null ? "missing-inputs" : "", "A", 80, safetyProvenance ?? "unknown"];
     const leaderboardCells = [...common, "Compound V3 USDC", "lending-opportunity", "clean", "curated",

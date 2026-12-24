@@ -3,7 +3,7 @@
   "genius": {
     "applicability": "non-payment-token",
     "applicabilityBasis": {
-      "summary": "Etherfuse CETES is a NAV-accruing tokenized claim backed by Mexican federal CETES Treasury bonds, priced in MXN at an appreciating net asset value rather than maintained or redeemable at a fixed monetary value of national currency. Because it is not designed to maintain a stable fixed value for payment or settlement under GENIUS Act section 2(22)(A), it falls outside the GENIUS payment-stablecoin authorization regime. Etherfuse also restricts primary onboarding to KYC-verified non-U.S. persons.",
+      "summary": "Etherfuse CETES is a NAV-accruing tokenized claim backed by Mexican federal CETES Treasury bonds, priced in MXN at an appreciating net asset value rather than maintained or redeemable at a fixed monetary value of national currency. Because it is not designed to maintain a stable fixed value for payment or settlement under GENIUS Act section 2(22)(A), it falls outside the GENIUS payment-stablecoin authorization regime. Etherfuse also requires KYC for primary onboarding and does not serve individuals resident in the United States.",
       "references": [
         {
           "label": "GENIUS Act, Public Law 119-27, Section 2(22): payment stablecoin definition",
@@ -13,10 +13,16 @@
           "accessedAt": "2026-11-27"
         },
         {
-          "label": "Etherfuse CETES Stablebond overview and NAV mechanism",
-          "url": "https://docs.etherfuse.com/stablebonds/cetes-or-mexico",
+          "label": "Etherfuse CETES product page with token price and custody",
+          "url": "https://etherfuse.com/products/stablebonds/cetes",
           "sourceKind": "issuer-disclosure",
-          "accessedAt": "2026-11-27"
+          "accessedAt": "2026-12-24"
+        },
+        {
+          "label": "Etherfuse legal Q&A with restricted countries",
+          "url": "https://etherfuse.com/legal/legal-qa",
+          "sourceKind": "issuer-disclosure",
+          "accessedAt": "2026-12-24"
         },
         {
           "label": "BHR México reasonable-assurance report - November 25, 2026",
@@ -48,9 +54,9 @@
       },
       {
         "label": "Etherfuse CETES Stablebond overview",
-        "url": "https://docs.etherfuse.com/stablebonds/cetes-or-mexico",
+        "url": "https://etherfuse.com/products/stablebonds/cetes",
         "sourceKind": "issuer-disclosure",
-        "accessedAt": "2026-11-27"
+        "accessedAt": "2026-12-24"
       },
       {
         "label": "Etherfuse Proof of Reserves portal",

@@ -165,6 +165,18 @@ describe("cron liveness kick", () => {
       .toEqual(Array(2).fill([LIVENESS_URL, '{"ref":"main"}']));
   });
 
+  it("holds every fourth hour for heavy until :20, then lets public cover", async () => {
+    const { db } = fixtures.open();
+    const fetchLog = stubFetch({ manifest: accepted, dispatch: accepted });
+    const actions: Array<string | undefined> = [];
+    for (const [worker, time] of [["public", "03:00"], ["heavy", "03:08"], ["public", "03:20"],
+      ["public", "04:00"], ["public", "07:15"], ["public", "07:20"], ["heavy", "07:23"]] as const) {
+      actions.push((await kick(db, worker, time, "t"))?.action);
+    }
+    expect(actions).toEqual(["claimed", "dispatched", "claimed", "dispatched", "claimed", "dispatched", "claimed"]);
+    expect(fetchLog.dispatches()).toHaveLength(3);
+  });
+
   it("reports a rejected dispatch and never fails its slot", async () => {
     const { db } = fixtures.open();
     stubFetch({ manifest: accepted, dispatch: () => new Response("nope", { status: 500 }) });

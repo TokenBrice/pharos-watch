@@ -1,4 +1,4 @@
-import { EXTERNAL_OPPORTUNITY_YIELD_TYPES } from "@shared/lib/yield-opportunity-risk";
+import { EXTERNAL_OPPORTUNITY_YIELD_TYPES, isCoinSupplyTvlSource } from "@shared/lib/yield-opportunity-risk";
 import { getYieldRankingBenchmarkKey } from "@/lib/yield-benchmark";
 import {
   YIELD_FILTER_AXIS_REGISTRY,
@@ -625,6 +625,11 @@ export function rankYieldRows(
       viewRank: index + 1,
       rankLabel: `#${index + 1} in ${comparisonLabel}`,
       opportunity: facet.opportunity,
+      sourceTvlBasis: isCoinSupplyTvlSource(TRACKED_META_BY_ID.get(facet.row.id), {
+        yieldType: facet.row.yieldType,
+        dataSource: facet.row.dataSource,
+        sourceKey: facet.row.provenance?.sourceKey,
+      }) ? "coin-supply" : undefined,
       sourceDepthLens: facet.sourceDepthLens,
       sourcePosture: facet.sourcePosture,
       cohortPercentile: computeRowCohortPercentile(facet.row, cohortIndex),

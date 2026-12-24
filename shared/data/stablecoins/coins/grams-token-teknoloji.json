@@ -18,8 +18,8 @@
   "cmcSlug": "silver-grams",
   "proofOfReserves": {
     "type": "self-reported",
-    "url": "https://www.token.com.tr/en/reserve-tokens/gram-silver-grams/",
-    "provider": "Token Teknoloji reserve proof page (no reserve figure renders - empty supply widget; page reuses GRAMG's contract address and contains leftover platinum copy; custody described as company vaults, contradicting the shared PoR page's named banks)",
+    "url": "https://web.archive.org/web/20260518040210/https://www.token.com.tr/en/reserve-tokens/gram-silver-grams/",
+    "provider": "Token Teknoloji reserve proof page (withdrawn: returned 404 on 2026-12-24, archived copy from 2026-05-18 linked; no reserve figure renders - empty supply widget; page reuses GRAMG's contract address and contains leftover platinum copy; custody described as company vaults, contradicting the shared PoR page's named banks)",
     "attestorTier": "self",
     "cadence": "ad-hoc",
     "attestorJurisdiction": "Turkey"
@@ -27,15 +27,11 @@
   "links": [
     {
       "label": "Website",
-      "url": "https://www.token.com.tr/en/reserve-tokens/gram-silver-grams/"
+      "url": "https://www.token.com.tr/"
     },
     {
       "label": "Twitter",
       "url": "https://x.com/tokencomtr"
-    },
-    {
-      "label": "Proof of Reserve",
-      "url": "https://www.token.com.tr/en/proof-of-reserves/"
     }
   ],
   "jurisdiction": {
@@ -62,7 +58,7 @@
     "semantics": "single-asset",
     "breakerScope": "grams-token-teknoloji",
     "display": {
-      "url": "https://www.token.com.tr/en/reserve-tokens/gram-silver-grams/",
+      "url": "https://www.token.com.tr/",
       "label": "Token Teknoloji"
     },
     "inputs": {
@@ -95,12 +91,12 @@
     "rationale": "GRAMS is a one-gram silver claim: Token Teknoloji's proof pages list physical silver held at Kuveyt Türk, VakıfBank, Ziraat Participation, and Akbank against issued tokens. Migrated to commodity-claim under methodology v9.14; the owner ruling scopes the archetype to all direct commodity claims, silver included. The coin carries no curated mechanism overlay, so its commodity components stay on the conservative compiler fallback.",
     "sources": [
       {
-        "label": "Token Teknoloji Gram Silver (GRAMS) product page",
-        "url": "https://www.token.com.tr/en/reserve-tokens/gram-silver-grams/"
+        "label": "Token Teknoloji Gram Silver (GRAMS) product page (archived 2026-05-18)",
+        "url": "https://web.archive.org/web/20260518040210/https://www.token.com.tr/en/reserve-tokens/gram-silver-grams/"
       },
       {
-        "label": "Token Teknoloji proof of reserves",
-        "url": "https://www.token.com.tr/en/proof-of-reserves/"
+        "label": "Token Teknoloji proof of reserves (archived 2026-07-22)",
+        "url": "https://web.archive.org/web/20260722194924/https://www.token.com.tr/en/proof-of-reserves/"
       }
     ]
   }

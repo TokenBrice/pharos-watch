@@ -100,6 +100,7 @@ function YieldSourceSheetBody({ ranking, logo, riskFreeRate, medianApy, benchmar
     yieldType: selectedSource.yieldType,
     sourceRole: selectedSource.sourceRole,
     sourceTvlUsd: selectedSource.sourceTvlUsd,
+    sourceTvlBasis: selectedSource.sourceTvlBasis,
   });
   const deepDive = getYieldWorkbenchLink(ranking.id, activeSource.isChosen ? null : effectiveSourceKey);
 
@@ -242,6 +243,7 @@ function YieldSourceSheetBody({ ranking, logo, riskFreeRate, medianApy, benchmar
             sourceLabel={activeSource.displayLabel}
             sourceRisk={activeSource.sourceRisk}
             sourceTvlUsd={activeSource.sourceTvlUsd}
+            sourceTvlBasis={activeSource.sourceTvlBasis}
             sourceDepthLens={activeSource.depthLens}
             yieldType={activeSource.yieldType}
             sourceRole={activeSource.sourceRole}
@@ -273,6 +275,7 @@ function YieldSourceSheetBody({ ranking, logo, riskFreeRate, medianApy, benchmar
                       yieldType: source.yieldType,
                       sourceRole: source.sourceRole,
                       sourceTvlUsd: source.sourceTvlUsd,
+                      sourceTvlBasis: source.sourceTvlBasis,
                     });
 
                     return (

@@ -2,13 +2,13 @@
 // shared/data/editorial-policy.json. Do not edit by hand.
 import type { EditorialPolicy } from "./editorial-style";
 
-export const EDITORIAL_STYLE_VERSION = "1.4";
+export const EDITORIAL_STYLE_VERSION = "1.5";
 
 /** Deterministic hash of the policy. Bumps whenever enforcement changes. */
-export const EDITORIAL_STYLE_HASH = "1be76bf3bef58c75";
+export const EDITORIAL_STYLE_HASH = "1e4155424a92d820";
 
 export const EDITORIAL_POLICY: EditorialPolicy = {
-  "version": "1.4",
+  "version": "1.5",
   "oneLineDirective": "Write like an FT markets reporter with the tape in front of you: strongest verified fact first, distinguish observation from inference, explain the consequence plainly, no clause dashes, no corrective \"this is not X, it is Y\", no personified metrics, no nickname titles, no slogan closers. Wit only if deleting the names and figures kills the line; the default is none.",
   "registers": [
     {
@@ -816,6 +816,87 @@ export const EDITORIAL_POLICY: EditorialPolicy = {
         ],
         "clean": [
           "Pharos V9 rates the route high-risk under the exit methodology."
+        ]
+      }
+    },
+    {
+      "id": "no-pillar-ranking",
+      "promptLabel": "Never rank the backing, exit and control pillars or name the cap that sets the grade; the next score change can make it false. Say what each pillar rests on.",
+      "patterns": [
+        {
+          "source": "\\b(?:weakest|strongest|weaker|stronger|lowest|highest|softest|least weak|weak|strong)\\s+(?:(?:scored|two|other|of (?:the|its) (?:three|two)|backing|exit|economic-control|control|and)\\s+){0,3}pillars?\\b",
+          "flags": "giu"
+        },
+        {
+          "source": "\\b(?:weakest|strongest|lowest|highest|softest)\\s+of\\s+(?:the\\s+(?:three|pillars)|its\\s+three|them)\\b",
+          "flags": "giu"
+        },
+        {
+          "source": "\\b(?:pillars?|backing|exit|control)\\b[^.;:]{0,60}?\\b(?:is|are|as|remains?|stays?|makes?|keeps?|with|scores?|grades?)\\s+(?:(?:the|its|slightly|narrowly|exit|economic|control|backing)\\s+){0,4}(?:weakest|strongest|lowest|highest|softest)\\b",
+          "flags": "giu"
+        },
+        {
+          "source": "\\b(?:pillars?|backing|exit|control)\\s+(?:\\w+\\s+){0,2}?(?:scores?|scoring|grades?|ranks?)\\s+(?:\\w+\\s+)?(?:highest|lowest|best|worst|strongest|weakest|higher|lower)\\b",
+          "flags": "giu"
+        },
+        {
+          "source": "\\b(?:weakest|strongest|softest|lowest|highest)\\s+(?:(?:line|part|point)\\s+(?:on|of)\\s+the\\s+(?:\\{\\{grade\\}\\}\\s+)?(?:report\\s+)?(?:card|page)|on\\s+(?:backing|exit|economic control))\\b",
+          "flags": "giu"
+        },
+        {
+          "source": "\\b(?:pillars?|backing|exit|control)\\s+(?:\\w+\\s+){0,3}?(?:leads?|trails?|lags?)\\b",
+          "flags": "giu"
+        },
+        {
+          "source": "\\b(?:pillars?|backing|exit|control)\\b[^.;]{0,40}\\b(?:top|bottom|middle|half)\\s+of\\s+the\\s+(?:scale|card|range)\\b",
+          "flags": "giu"
+        },
+        {
+          "source": "\\b(?:grade|score|card)\\b[^.;]{0,40}\\b(?:held (?:down|back)|dragged down|pulled down|set|led|driven)\\s+(?:(?:most|mostly|mainly|only|less)\\s+)?by\\s+(?:the\\s+)?(?:backing|exit|control|economic[ -]control)\\b",
+          "flags": "giu"
+        },
+        {
+          "source": "\\b(?:binding|structural|parent|(?:shared-|critical-)?dependency|track-record|score|grade)\\s+(?:score\\s+)?caps?\\b",
+          "flags": "giu"
+        },
+        {
+          "source": "\\bcaps?\\s+(?:binds?|binding|(?:the|its|this)\\s+(?:\\{\\{(?:grade|score)\\}\\}|overall|composite|grade|score|rating|report card|card))(?!\\w)",
+          "flags": "giu"
+        },
+        {
+          "source": "\\b(?:grade|score|rating|card)\\s+(?:is|sits|stays|held)\\s+(?:\\w+\\s+)?(?:capped|at\\s+an?\\s+(?:\\w+\\s+)?cap)\\b",
+          "flags": "giu"
+        },
+        {
+          "source": "\\b(?:wrapper|vault|rating|parent|score|grade)(?:-specific)?\\s+(?:limits?|ceilings?)\\b",
+          "flags": "giu"
+        },
+        {
+          "source": "\\bceilings?\\s+(?:on|for)\\s+[^.;]{0,40}\\b(?:score|grade|rating)\\b",
+          "flags": "giu"
+        }
+      ],
+      "severity": {
+        "default": "off",
+        "byRegister": {
+          "coin-summary": "hard"
+        }
+      },
+      "replacementAdvice": "State the evidence, route or control the pillar rests on. Leave ranks, positions on the card and caps to the live report card.",
+      "introducedIn": "1.5",
+      "examples": {
+        "violating": [
+          "Exit is the weakest pillar on the card.",
+          "The grade is held down by economic control.",
+          "The exit pillar is the strongest line on the card.",
+          "Backing scores highest.",
+          "A structural cap binds the score.",
+          "The grade reflects a wrapper limit tied to the parent."
+        ],
+        "clean": [
+          "The exit pillar rests on issuer redemption, open to verified customers.",
+          "By rule the share cannot rate above the coin it wraps.",
+          "The Safe can mint without a supply cap."
         ]
       }
     },

@@ -273,11 +273,11 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
   },
   {
     sourcePath: "worker/src/handlers/http/gates.ts",
-    stateNames: ["ogImageRateLimitOutageLogged"],
-    owner: "OG image anonymous rate limiter",
+    stateNames: ["OG_IMAGE_RATE_LIMIT_OUTAGE_LOGGED"],
+    owner: "OG image and badge rate limiter",
     kind: "coordination",
-    resetOrTtl: "One warn log per isolate for a missing or failing OG_IMAGE_RATE_LIMIT binding; resets on isolate recycle.",
-    durableTruth: "The OG lane never fails closed: crawlers are served regardless, and the flag only bounds logging, never admission.",
+    resetOrTtl: "One warn log per route and isolate for a missing or failing OG_IMAGE_RATE_LIMIT binding; resets on isolate recycle.",
+    durableTruth: "The OG and badge lanes never fail closed: readers are served regardless, and the set only bounds logging, never admission.",
   },
   {
     sourcePath: "worker/src/handlers/http/gates.ts",

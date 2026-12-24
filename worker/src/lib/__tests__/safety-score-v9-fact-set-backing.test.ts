@@ -308,6 +308,10 @@ describe("v10.48 age-only expired composition attribution", () => {
     expect([gap(carried)?.reasonCode, gap(carried)]).toEqual(["missing-reserve-composition", gap(bare)]);
     expect(carried!.reserves).toBeCloseTo(Math.min(bare!.reserves, exp!.facts.expiredReviewedAdmittedReserveScore!), 6);
     expect(compCeil(withdrawn(true), FRESH_SEC).facts.expiredReviewedAdmittedReserveScore).toBeUndefined();
+    const broken = withdrawn(true);
+    broken.reserveReview!.withdrawnComposition!.reserveReview = { ...book.reserveReview!, sources: undefined as never };
+    const kept = compCeil(broken, AGE_CLK);
+    expect([gap(kept), kept.reserves, kept.facts.expiredReviewedAdmittedReserveScore]).toEqual([gap(bare), bare!.reserves, undefined]);
   });
 
   it("keeps origin treatment when the admitted rows cannot compile", () => {

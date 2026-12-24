@@ -35,6 +35,8 @@ import { adaptMakinaStrategyReserves } from "../reserve-adapters/makina-strategy
 import { YUZU_REVIEW, installYuzuReview } from "../../lib/__tests__/live-reserves-store.test-support";
 import type { ReserveSyncStateRecord } from "../../lib/live-reserves/store";
 
+import { sealAcceptedReserveGeneration } from "../../lib/accepted-reserve-generation";
+
 vi.mock("../../lib/accepted-reserve-generation", () => ({ sealAcceptedReserveGeneration: vi.fn(async () => null) }));
 
 const MULTICHAIN_ADAPTERS = new Set(["usd1-bundle-oracle", "chronicle-nav", "chainlink-por", "sodax-sonic"]);
@@ -166,7 +168,9 @@ describe("syncLiveReserves", () => {
   });
 
   it("reuses identical shared HTTP reserve sources within a run", async () => {
+    vi.mocked(sealAcceptedReserveGeneration).mockResolvedValueOnce({ generationId: "reserve-generation", contentSha256: "a1" } as never);
     const fetch = mockHealthy(), { db, sqlite } = fixtures.open(), res = await runSync(db);
+    expect(JSON.parse(res.metadata!)).toMatchObject({ acceptedReserveGenerationId: "reserve-generation", acceptedReserveContentSha256: "a1" });
     expect(fetch).toHaveBeenCalledTimes(sharedSourceCount); expect(sharedSourceCount).toBeLessThan(configuredCount); expect(res.itemCount).toBe(configuredCount);
     const snaps = sqlite.prepare("SELECT stablecoin_id, slices FROM reserve_composition ORDER BY stablecoin_id").all();
     expect(snaps.map((r) => r.stablecoin_id)).toEqual(cfgCoins.map((c) => c.id).sort());
@@ -544,6 +548,14 @@ describe("syncLiveReserves", () => {
     expect(st).toMatchObject({ ...origSucc, last_status: "error", last_error: review.errorPrefix, last_attempted_at: now });
     expect(JSON.parse(String(st.metadata)).failureCategory).toBe(review.failureCategory);
     expect(sqlite.prepare("SELECT * FROM reserve_composition WHERE stablecoin_id = ?").get(review.stablecoinId)).toEqual(snap);
+  });
+
+  it("records an adapter this build does not know as a failed attempt", async () => {
+    getReserveAdapterMock.mockReturnValue(undefined as never);
+    const { db, sqlite } = fixtures.open(); await runScopedSlice(syncLiveReserves, db, "yzusd-yuzu", { maxCoinsPerSlice: 1 });
+    const st = sqlite.prepare("SELECT last_status, last_error, metadata FROM reserve_sync_state WHERE stablecoin_id = 'yzusd-yuzu'").get()!;
+    expect(st).toMatchObject({ last_status: "error", last_error: expect.stringMatching(/^Unknown adapter: /) });
+    expect(JSON.parse(String(st.metadata))).toMatchObject({ reason: "unknown-adapter" });
   });
 
   it.each([0, 1])("exposes only a confirmed persisted failure for review (changed rows: %s)", async (changes) => {

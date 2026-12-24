@@ -391,12 +391,17 @@ describe("pinned EVM chain reads", () => {
     expect(resolveBlock).toHaveBeenCalledTimes(1);
   });
 
-  it("pins on the chain's finalized header when the bracket search cannot resolve", async () => {
+  it.each([
+    ["the bracket search cannot resolve", null, ["finalized"]],
+    ["the bracketed block header is unavailable", 98, [98, "finalized"]],
+  ])("pins on the chain's finalized header when %s", async (_label, closest, headerReads) => {
     const header = vi.fn(async (_c: unknown, b: unknown) => b === "finalized" ? { number: 99, hash: `0x${"cd".repeat(32)}` as `0x${string}`, timestamp: CLOCK - 300 } : null);
-    const pins = await resolvePins([ETHEREUM], { resolveClosestBlockAtOrBeforeTimestamp: async () => null, fetchEvmBlockHeader: header });
+    const pins = await resolvePins([ETHEREUM], { resolveClosestBlockAtOrBeforeTimestamp: async () => closest, fetchEvmBlockHeader: header });
     expect(pins.get(ETHEREUM)).toEqual({ kind: "pinned", anchor: { blockNumber: 99, blockHash: `0x${"cd".repeat(32)}`, blockTimeSec: CLOCK - 300 } });
-    expect(header.mock.calls.map(([, block]) => block)).toEqual(["finalized"]);
+    expect(header.mock.calls.map(([, block]) => block)).toEqual(headerReads);
+  });
 
+  it("rejects a finalized header dated after the clock", async () => {
     const future = await resolvePins([ETHEREUM], {
       resolveClosestBlockAtOrBeforeTimestamp: async () => null,
       fetchEvmBlockHeader: async () => ({ number: 100, hash: `0x${"ef".repeat(32)}` as `0x${string}`, timestamp: CLOCK + 1 }),
@@ -419,13 +424,6 @@ describe("pinned EVM chain reads", () => {
     );
     expect(chainRead.kind).toBe("measured");
     expect(requests).toEqual([80]);
-  });
-
-  it("falls back to the finalized header when the bracketed block header is unavailable", async () => {
-    const header = vi.fn(async (_c: unknown, b: unknown) => b === "finalized" ? { number: 99, hash: `0x${"cd".repeat(32)}` as `0x${string}`, timestamp: CLOCK - 300 } : null);
-    const pins = await resolvePins([ETHEREUM], { resolveClosestBlockAtOrBeforeTimestamp: async () => 98, fetchEvmBlockHeader: header });
-    expect(pins.get(ETHEREUM)).toEqual({ kind: "pinned", anchor: { blockNumber: 99, blockHash: `0x${"cd".repeat(32)}`, blockTimeSec: CLOCK - 300 } });
-    expect(header.mock.calls.map(([, block]) => block)).toEqual([98, "finalized"]);
   });
 
   it("keeps an unpinned chain when the bracketing search fails without an abort", async () => {

@@ -2,11 +2,13 @@ import { handleStablecoinHistoryRequest } from "../lib/api-history";
 import { buildCronFreshnessHeaders, getLatestSuccessfulCronTimestampResult } from "../lib/api-freshness";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
+import { dexTvlCacheValidUntil } from "../lib/dex-liquidity-response";
 import { normalizeDexLiquidityEvidence, type DexLiquidityRow, type NormalizedDexLiquidityEvidence } from "../lib/dex-liquidity";
 import { parseDexHistoryRouteSummary } from "../lib/dex-history-routes";
 import { STABLECOIN_HISTORY_QUERY_CONTRACTS } from "@shared/lib/api-query-history";
 import { parseDexVolumeAvailabilityRecord, readStoredDexVolumeWindow } from "@shared/lib/dex-volume-availability";
 import { logWorkerEventArgs } from "../lib/structured-log";
+import { unixNowSec } from "@shared/lib/time-constants";
 
 type LiquidityHistoryRow = Pick<
   DexLiquidityRow,
@@ -23,7 +25,9 @@ type LiquidityHistoryRow = Pick<
   volume_availability_json?: string | null;
 };
 
-async function handleLiquidityHistory(db: D1Database, url: URL, includeRouteSummary: boolean): Promise<Response> {
+async function handleLiquidityHistory(db: D1Database, url: URL, includeRouteSummary: boolean, clock = unixNowSec): Promise<Response> {
+    const cacheValidUntil = dexTvlCacheValidUntil(clock());
+    const withholdInvalidTvl = cacheValidUntil === undefined;
     return handleStablecoinHistoryRequest(db, url, {
       query: STABLECOIN_HISTORY_QUERY_CONTRACTS.dexLiquidity,
       cacheControl: CACHE_PROFILES.slow,
@@ -57,7 +61,7 @@ async function handleLiquidityHistory(db: D1Database, url: URL, includeRouteSumm
           "24h",
         );
         return {
-          tvl: row.total_tvl_usd,
+          tvl: evidence == null && withholdInvalidTvl ? null : row.total_tvl_usd,
           volume24h: volume24h.measuredUsd,
           ...(volume24h.availability ? { volume24hAvailability: volume24h.availability } : {}),
           score: evidence == null ? null : row.liquidity_score,
@@ -78,13 +82,14 @@ async function handleLiquidityHistory(db: D1Database, url: URL, includeRouteSumm
         await getLatestSuccessfulCronTimestampResult(database, "sync-dex-liquidity"),
         API_FRESHNESS_MAX_AGE_SEC.dexLiquidity,
         CACHE_PROFILES.slow,
+        { cacheValidUntil },
       ),
     });
 }
 
-export const handleDexLiquidityHistory = (db: D1Database, url: URL): Promise<Response> =>
-  handleLiquidityHistory(db, url, true);
+export const handleDexLiquidityHistory = (db: D1Database, url: URL, clock?: () => number): Promise<Response> =>
+  handleLiquidityHistory(db, url, true, clock);
 
 /** The detail TVL chart does not consume multi-megabyte executable-route evidence. */
-export const handleDexLiquidityChartHistory = (db: D1Database, url: URL): Promise<Response> =>
-  handleLiquidityHistory(db, url, false);
+export const handleDexLiquidityChartHistory = (db: D1Database, url: URL, clock?: () => number): Promise<Response> =>
+  handleLiquidityHistory(db, url, false, clock);

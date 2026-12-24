@@ -328,34 +328,15 @@ describe("resolveYieldCandidateStablecoinId", () => {
 });
 
 describe("canUseSymbolOnlyYieldMatch", () => {
-  it("is false when another coin shares the symbol globally", () => {
-    const coinA = makeCoin("usdx-a", "USDX", [{ chain: "ethereum", address: "0xAAA" }]);
-    const coinB = makeCoin("usdx-b", "USDX", [{ chain: "arbitrum", address: "0xBBB" }]);
-    const lookups = buildYieldIdentityLookups([coinA, coinB]);
+  it.each([
+    ["another coin shares the symbol globally", "arbitrum", null, false],
+    ["the coin is the unique holder of the symbol on the given chain", "arbitrum", "ethereum", true],
+    ["another same-symbol coin also lives on the given chain", "ethereum", "ethereum", false],
+    ["the symbol is globally unique and no chain is given", null, null, true],
+  ])("when %s", (_label, siblingChain, chain, expected) => {
+    const coin = makeCoin("usdx-a", "USDX", [{ chain: "ethereum", address: "0xAAA" }]);
+    const siblings = siblingChain ? [makeCoin("usdx-b", "USDX", [{ chain: siblingChain, address: "0xBBB" }])] : [];
 
-    expect(canUseSymbolOnlyYieldMatch(coinA, lookups, null)).toBe(false);
-  });
-
-  it("is true for a globally unique symbol with no chain", () => {
-    const coin = makeCoin("solo-usd", "SOLO", [{ chain: "ethereum", address: "0xCCC" }]);
-    const lookups = buildYieldIdentityLookups([coin]);
-
-    expect(canUseSymbolOnlyYieldMatch(coin, lookups, null)).toBe(true);
-  });
-
-  it("is true when the coin is the unique holder of the symbol on the given chain", () => {
-    const coinA = makeCoin("usdx-a", "USDX", [{ chain: "ethereum", address: "0xAAA" }]);
-    const coinB = makeCoin("usdx-b", "USDX", [{ chain: "arbitrum", address: "0xBBB" }]);
-    const lookups = buildYieldIdentityLookups([coinA, coinB]);
-
-    expect(canUseSymbolOnlyYieldMatch(coinA, lookups, "ethereum")).toBe(true);
-  });
-
-  it("is false on a chain where another same-symbol coin also lives", () => {
-    const coinA = makeCoin("usdx-a", "USDX", [{ chain: "ethereum", address: "0xAAA" }]);
-    const coinB = makeCoin("usdx-b", "USDX", [{ chain: "ethereum", address: "0xBBB" }]);
-    const lookups = buildYieldIdentityLookups([coinA, coinB]);
-
-    expect(canUseSymbolOnlyYieldMatch(coinA, lookups, "ethereum")).toBe(false);
+    expect(canUseSymbolOnlyYieldMatch(coin, buildYieldIdentityLookups([coin, ...siblings]), chain)).toBe(expected);
   });
 });

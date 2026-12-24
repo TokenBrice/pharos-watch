@@ -23,7 +23,7 @@ export const content: ArchetypeContent = {
     {
       id: "token-units",
       title: "Token units",
-      body: "How the yield reaches the holder depends on the wrapper, and this archetype carries two families. NAV-accreting share classes let per-unit price drift up: USYC and USTB appreciate at the published NAV. Par-stable tokens hold the unit at $1 and move the yield elsewhere: WTGXX accrues dividends daily and distributes additional shares, BUIDL mints new units, and the reserve-backed $1 tokens built on the same T-Bill collateral (USDtb, USD0, frxUSD) pass yield through a separate staked wrapper or retain it at the issuer. Roughly half the coins Pharos tracks under this archetype are par-stable rather than NAV-accreting; the detail page reads the coin’s NAV flag. Redemption is bank-wire or stablecoin-out, settled at NAV for fund shares and at par for the rest.",
+      body: "How the yield reaches the holder depends on the wrapper, and this archetype carries two families. NAV-accreting share classes let per-unit price drift up: USYC and USTB appreciate at the published NAV. Par-stable tokens hold the unit at $1 and move the yield elsewhere: WTGXX accrues dividends daily and distributes additional shares, BUIDL mints new units, and the reserve-backed $1 tokens built on the same T-Bill collateral (USDtb, USD0, frxUSD) pass yield through a separate staked wrapper or retain it at the issuer. Most of the coins Pharos tracks under this archetype are par-stable rather than NAV-accreting; the detail page reads the coin’s NAV flag. Redemption is bank-wire or stablecoin-out, settled at NAV for fund shares and at par for the rest.",
     },
   ],
   riskProfile: [
@@ -119,7 +119,7 @@ export const content: ArchetypeContent = {
       name: "Mountain Protocol USDM",
       date: "2025-08",
       obituary:
-        "Regulated, yield-bearing T-bill stablecoin licensed in Bermuda, S&P-assessed, deployed across eight chains. Peaked at $157M before the yield-bearing market commoditized. When Anchorage Digital came shopping in May 2025, the team took the exit: minting off, yield zeroed, residual tokens dumped into a Uniswap pool for whoever was left.",
+        "Regulated, yield-bearing T-bill stablecoin licensed in Bermuda, S&P-assessed, deployed across eight chains. Peaked at $156M before the yield-bearing market commoditized. When Anchorage Digital came shopping in May 2025, the team took the exit: minting off, yield zeroed, residual tokens dumped into a Uniswap pool for whoever was left.",
       coinId: "usdm-mountain-protocol-usdm-2025-08",
     },
     {

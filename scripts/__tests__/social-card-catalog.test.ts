@@ -140,7 +140,7 @@ describe("social card catalog", () => {
     ["/compare/usdt-tether-vs-usdc-circle/", { template: "versus", left: { symbol: "USDT" }, right: { symbol: "USDC" }, hook: "Same peg. Different promises.", copy: { title: "USDT vs USDC" } }],
     ["/learn/mechanisms/fiat-cash/", { template: "record", title: ARCHETYPE_CONTENT["fiat-cash"].headline }],
     ["/learn/case-studies/usdc-svb-2023/", { template: "record", identity: { symbol: "USDC" }, dateline: "March 2023", pill: { text: "Survived", tone: "positive" }, facts: ["Low $0.87"] }],
-    ["/learn/case-studies/apxusd-dat-collateral/", { template: "record", dateline: "June 2026", pill: { text: "Ongoing" }, facts: [] }],
+    ["/learn/case-studies/apxusd-dat-collateral/", { template: "record", dateline: "June-September 2026", pill: { text: "Wounded" }, facts: ["Low $0.684"] }],
     ["/depeg/usdc-2023-03-11/", {
       template: "record", dateline: "11 Mar 2023", title: "USDC: 12.1% below peg", facts: ["Low $0.8789", "Recovered after 1.9 days"],
       ruler: { peg: 1, floor: 0.8, low: 0.8789, currencySymbol: "$" }, copy: { title: "USDC Depeg, March 11, 2023: 12.1% Below Peg" },

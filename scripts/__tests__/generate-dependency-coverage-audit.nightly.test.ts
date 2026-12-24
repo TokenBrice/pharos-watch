@@ -404,13 +404,16 @@ describe("generate-dependency-coverage-audit", () => {
 
   it.each([
     { identityVerified: true, upstreamAssetId: "upstream", reason: "outside-active-set:upstream", referenced: true },
+    { identityVerified: true, upstreamAssetId: "upstream", reason: "missing-reserve-composition", referenced: true, lifecycle: "active" as const },
+    { identityVerified: true, upstreamAssetId: "upstream", reason: "outside-active-set:upstream", referenced: false, lifecycle: "active" as const },
+    { identityVerified: false, upstreamAssetId: null, reason: "missing-reserve-composition", referenced: false },
     { identityVerified: false, upstreamAssetId: null, reason: "outside-active-set:upstream", referenced: false },
     { identityVerified: true, upstreamAssetId: null, reason: "outside-active-set:upstream", referenced: false },
     { identityVerified: true, upstreamAssetId: "upstream", reason: "unresolved", referenced: false },
-  ])("requires verified withheld references for target dispositions: $identityVerified/$upstreamAssetId/$reason", ({ referenced, ...coverage }) => {
-    const upstream = coin({ id: "upstream", status: "quarantined" }), dependent = coin({ id: "dependent" });
+  ])("requires verified withheld references for target dispositions: $identityVerified/$upstreamAssetId/$reason", ({ referenced, lifecycle = "quarantined" as const, ...coverage }) => {
+    const upstream = coin({ id: "upstream", ...(lifecycle === "active" ? {} : { status: lifecycle }) }), dependent = coin({ id: "dependent" });
     const audit = runAudit({
-      activeCoins: [dependent], trackedCoins: [upstream, dependent], targetDispositions: [targetDisposition("upstream", "quarantined")],
+      activeCoins: [dependent], trackedCoins: [upstream, dependent], targetDispositions: [targetDisposition("upstream", lifecycle)],
       reportCards: reportCardFixture([{ id: "dependent", score: 70, dependencyCoverage: [{ upstreamLabel: "Upstream", share: 0.12, sourceAsOf: null, ...coverage }] }]),
     });
     expect(audit.targetDispositionValidationIssues.map((i) => i.reason)).toEqual(referenced ? [] : ["no-current-edge"]);

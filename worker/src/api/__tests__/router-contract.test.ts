@@ -50,38 +50,15 @@ describe("router contract: strict frontend paths are routable", () => {
     expect(response!.headers.get("Allow")).toBe("POST");
   });
 
-
-  it("exposes the free dependency graph as a strict GET contract and rejects writes", () => {
-    const path = "/api/dependency-graph/v1";
+  it.each([
+    ["/api/dependency-graph/v1", { key: "dependency-graph-v1" }],
+    ["/api/dependency-scenarios/v1", { key: "dependency-scenarios", cacheBypass: true }],
+  ])("exposes %s as a free strict GET contract and rejects writes", (path, endpoint) => {
     expect(STRICT_CONTRACT_PATHS_LIST).toContain(path);
-    const resolved = resolveRoute(new URL(`https://api.pharos.watch${path}`), "GET");
-    expect(resolved?.routeMatch.endpoint).toMatchObject({
-      key: "dependency-graph-v1",
-      publicApiAccess: "exempt",
-      siteDataAccess: "allowed",
-      methods: ["GET"],
-    });
-    expect(resolveRoute(new URL(`https://api.pharos.watch${path}`), "POST")?.methodValidation).toEqual({
-      message: "Method not allowed",
-      allowedMethods: ["GET"],
-    });
-  });
-
-  it("exposes generation-bound scenarios as a free uncached GET contract and rejects writes", () => {
-    const path = "/api/dependency-scenarios/v1";
-    expect(STRICT_CONTRACT_PATHS_LIST).toContain(path);
-    const resolved = resolveRoute(new URL(`https://api.pharos.watch${path}`), "GET");
-    expect(resolved?.routeMatch.endpoint).toMatchObject({
-      key: "dependency-scenarios",
-      publicApiAccess: "exempt",
-      siteDataAccess: "allowed",
-      cacheBypass: true,
-      methods: ["GET"],
-    });
-    expect(resolveRoute(new URL(`https://api.pharos.watch${path}`), "POST")?.methodValidation).toEqual({
-      message: "Method not allowed",
-      allowedMethods: ["GET"],
-    });
+    const url = new URL(`https://api.pharos.watch${path}`);
+    expect(resolveRoute(url, "GET")?.routeMatch.endpoint)
+      .toMatchObject({ publicApiAccess: "exempt", siteDataAccess: "allowed", methods: ["GET"], ...endpoint });
+    expect(resolveRoute(url, "POST")?.methodValidation).toEqual({ message: "Method not allowed", allowedMethods: ["GET"] });
   });
 
   it("returns null for unknown paths", () => {

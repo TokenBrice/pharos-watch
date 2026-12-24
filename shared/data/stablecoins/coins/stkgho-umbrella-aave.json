@@ -104,8 +104,8 @@
           "url": "https://governance.aave.com/t/arfc-umbrella-parameter-update-target-liquidity-and-emission-optimization/25154"
         },
         {
-          "label": "Kvorum: AIP-507 execution",
-          "url": "https://app.kvorum.watch/daos/aave/proposals/aave_governance_v3/507"
+          "label": "Aave governance: AIP-507 execution",
+          "url": "https://app.aave.com/governance/v3/proposal/?proposalId=507"
         }
       ]
     }

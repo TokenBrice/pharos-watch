@@ -78,15 +78,15 @@ export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueReba
   },
   {
     stablecoinId: "eusd-own",
-    baselineUsd: 18_134.13,
-    reviewedAt: Date.UTC(2026, 11, 18, 7, 10) / 1000,
-    expiresAt: Date.UTC(2027, 0, 1, 7, 10) / 1000,
+    baselineUsd: 9_793.95,
+    reviewedAt: Date.UTC(2026, 11, 24, 10, 35) / 1000,
+    expiresAt: Date.UTC(2027, 0, 7, 10, 35) / 1000,
     evidenceUrls: [
       "https://stablecoins.llama.fi/stablecoin/484",
       "https://api.coingecko.com/api/v3/coins/own-eusd",
       "https://github.com/own-protocol/own-v2/blob/main/docs/contracts-robinhood.md",
     ],
-    reason: "Reviewed 2026-12-18 07:10 UTC (#2705). Providers converged after additional Robinhood Chain burns from 52,787.23 (2026-12-17) and 134,211.74 (2026-12-16). Finalized Robinhood Chain block 140937275 (2026-12-18T06:52:41Z, hash 0x10000596e99abd98a91e88eb3bc947b4f24cd442c114057c4acbcef47cbb9a2a) reads totalSupply() = 18,134.12786723075 eUSD on 0x8b84d644cecaee6d21373f37e1ba00f85ed7cdb7. Matches DefiLlama 484 ($18,134.13) and CoinGecko own-eusd ($18,124.08 at $0.999446).",
+    reason: "Re-reviewed 2026-12-24 10:35 UTC (#2705). Supply kept falling after the 18,134.13 review: DefiLlama 484 shows 15,794 on 2026-12-20, 11,901 on 2026-12-22 and 9,794 on 2026-12-23. Robinhood Chain block 145575808 (2026-12-24T10:35:31Z, hash 0x1eb6b5a326285ba92c1783509fe9d4c319f31e5e9a1d11bdd8784d46d21cedb6) reads totalSupply() = 9,793.945467230751 eUSD on 0x8b84d644cecaee6d21373f37e1ba00f85ed7cdb7, the same on the Robinhood and PublicNode endpoints. CoinGecko own-eusd shows a $9,793.48 market cap at $0.999952.",
   },
 ];
 

@@ -625,16 +625,17 @@ describe("adaptAccountableDashboard", () => {
     },
   );
 
-  it("maps the new Yuzu [Re]_reUSD_LP and [Morpho]_USDC buckets with reviewed classifications", async () => {
+  it("maps the Yuzu [Re]_reUSD, [Re]_reUSD_LP and [Morpho]_USDC buckets with reviewed classifications", async () => {
     const result = await runReserves(config, 1.101272, "1781945117382", {
         ...datedSplit(100, 1_781_945_000),
-        exposure_split: { "[Re]_reUSD_LP": { value: 30 }, "[Morpho]_USDC": { value: 70 } },
+        exposure_split: { "[Re]_reUSD": { value: 20 }, "[Re]_reUSD_LP": { value: 30 }, "[Morpho]_USDC": { value: 50 } },
       });
 
-    expectMapped(result, "exposure_split", 2);
+    expectMapped(result, "exposure_split", 3);
     for (const [key, name, pct, risk, coinId] of [
+      ["re-reusd", "Re reUSD", 20, "high", "reusd-re-protocol"],
       ["re-reusd-lp", "Re reUSD LP", 30, "high", "reusd-re-protocol"],
-      ["morpho-usdc", "Morpho USDC", 70, "medium", "usdc-circle"],
+      ["morpho-usdc", "Morpho USDC", 50, "medium", "usdc-circle"],
     ] as const) {
       hasSlice(result, { sourceKey: yuzuKey(key), name, pct, risk, coinId, depType: "collateral" });
     }

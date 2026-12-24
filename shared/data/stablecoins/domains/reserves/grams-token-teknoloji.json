@@ -23,12 +23,12 @@
     "confidence": "probable",
     "sources": [
       {
-        "label": "Token Teknoloji GRAMS product page",
-        "url": "https://www.token.com.tr/en/reserve-tokens/gram-silver-grams/"
+        "label": "Token Teknoloji GRAMS product page (archived 2026-05-18)",
+        "url": "https://web.archive.org/web/20260518040210/https://www.token.com.tr/en/reserve-tokens/gram-silver-grams/"
       },
       {
-        "label": "Token Teknoloji proof of reserves",
-        "url": "https://www.token.com.tr/en/proof-of-reserves/"
+        "label": "Token Teknoloji proof of reserves (archived 2026-07-22)",
+        "url": "https://web.archive.org/web/20260722194924/https://www.token.com.tr/en/proof-of-reserves/"
       }
     ],
     "rationale": "Token Teknoloji states that each GRAMS is backed 1:1 by physical silver and identifies Kuveyt Türk Bank, VakıfBank, Ziraat Participation Bank, and Akbank as reserve institutions. It does not publish current quantities, bank-level weights, or an independent dated reserve report.",
@@ -77,8 +77,8 @@
     "confidence": "probable",
     "sources": [
       {
-        "label": "Token Teknoloji proof of reserves",
-        "url": "https://www.token.com.tr/en/proof-of-reserves/"
+        "label": "Token Teknoloji proof of reserves (archived 2026-07-22)",
+        "url": "https://web.archive.org/web/20260722194924/https://www.token.com.tr/en/proof-of-reserves/"
       }
     ],
     "uncertainty": "The issuer names four Turkish bank custodians but does not disclose current shares, account segregation, bankruptcy treatment, or rehypothecation terms."

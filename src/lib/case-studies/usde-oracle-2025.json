@@ -49,7 +49,7 @@
     {
       "dateISO": "2025-10-11",
       "headline": "Primary redemption absorbs the run; print recovers",
-      "body": "Ethena's mint-and-redeem channel cleared at one dollar as supply fell sharply: the protocol reported roughly $2 billion redeemed within about 24 hours, and supply moved from roughly $9 billion toward $6 billion almost immediately, without basis positions needing to be unwound. Independent attestors reported USDe remained overcollateralized by roughly $66 million across the event.",
+      "body": "Ethena's mint-and-redeem channel cleared at one dollar as supply fell sharply: the protocol reported roughly $2 billion redeemed within about 24 hours, and supply moved from $14.7 billion on October 10 to $12.7 billion on October 12, without basis positions needing to be unwound. Independent attestors reported USDe remained overcollateralized by roughly $66 million across the event.",
       "severity": "med"
     },
     {

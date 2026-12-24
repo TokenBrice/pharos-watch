@@ -1331,11 +1331,14 @@ export function buildDependencyCoverageAudit(input: DependencyCoverageAuditInput
   }
   const trackedById = new Map(trackedCoins.map((coin) => [coin.id, coin]));
   for (const card of cardsById.values()) {
-    // Withheld outside-active-set claims retain a reference without publishing a graph edge.
+    // Withheld claims retain a reference without publishing a graph edge: the target is outside
+    // the active set, or the dependent's whole reserve composition is withheld.
     for (const row of card.dependencyCoverage ?? []) {
-      if (!row.identityVerified || !row.upstreamAssetId || row.reason !== `outside-active-set:${row.upstreamAssetId}`) continue;
+      const compositionWithheld = row.reason === "missing-reserve-composition" || row.reason === "expired-reviewed-reserve-composition";
+      if (!row.identityVerified || !row.upstreamAssetId ||
+          (!compositionWithheld && row.reason !== `outside-active-set:${row.upstreamAssetId}`)) continue;
       const lifecycle = lifecycleForMeta(trackedById.get(row.upstreamAssetId));
-      if (lifecycle === "active" || lifecycle === "unknown") continue;
+      if (lifecycle === "unknown" || (lifecycle === "active" && !compositionWithheld)) continue;
       const scores = targetScoreabilities.get(row.upstreamAssetId) ?? [];
       scores.push(classifyTargetScoreability({
         availability: undefined,

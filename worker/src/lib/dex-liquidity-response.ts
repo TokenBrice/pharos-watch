@@ -49,6 +49,15 @@ const TREND_BASELINE_CONFIDENCE_MIN = 0.5;
 const TREND_24H_TOLERANCE_SEC = 12 * 3600;
 const TREND_7D_TOLERANCE_SEC = 36 * 3600;
 
+/**
+ * 2027-01-03T00:00:00Z. From this second a row whose coverage evidence fails
+ * validation publishes null TVL (notice of 2026-12-04 in docs/api-reference.md).
+ */
+export const DEX_TVL_NULL_EFFECTIVE_SEC = 1_798_934_400;
+
+/** Cache limit of a response built before that second, so no cache serves its numbers afterwards. */
+export const dexTvlCacheValidUntil = (nowSec: number): number | undefined =>
+  nowSec < DEX_TVL_NULL_EFFECTIVE_SEC ? DEX_TVL_NULL_EFFECTIVE_SEC : undefined;
 
 export interface DexHistoryRow {
   stablecoin_id: string;

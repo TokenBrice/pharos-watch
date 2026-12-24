@@ -199,16 +199,12 @@ const COVERAGE_BREAKDOWN_TONES: Partial<
   },
 };
 
-function resolveBreakdownVisual(spec: CoverageBreakdownToneKey): CoverageBreakdownVisual {
-  return COVERAGE_BREAKDOWN_TONE_CLASSES[spec];
-}
-
 export const COVERAGE_BREAKDOWN_VISUAL_CLASSES: Partial<
   Record<CoverageFeatureKey, Record<string, CoverageBreakdownVisual>>
 > = Object.fromEntries(
   Object.entries(COVERAGE_BREAKDOWN_TONES).map(([feature, kinds]) => [
     feature,
-    Object.fromEntries(Object.entries(kinds).map(([kind, spec]) => [kind, resolveBreakdownVisual(spec)])),
+    Object.fromEntries(Object.entries(kinds).map(([kind, spec]) => [kind, COVERAGE_BREAKDOWN_TONE_CLASSES[spec]])),
   ]),
 );
 export const AUTHORITATIVE_ACCENT = COVERAGE_AUTHORITATIVE_ACCENT_CLASSES;
@@ -236,12 +232,6 @@ export const FILTER_OPTIONS: ReadonlyArray<{
   { key: "missing-flows", group: "gap", label: "No Flows" },
   { key: "missing-dependency", group: "gap", label: "No Dependency" },
 ] as const;
-
-const FILTER_GROUPS: readonly CoverageFilterGroup[] = ["tier", "feature", "gap"] as const;
-
-export function getFilterGroups(): ReadonlyArray<ReadonlyArray<(typeof FILTER_OPTIONS)[number]>> {
-  return FILTER_GROUPS.map((group) => FILTER_OPTIONS.filter((option) => option.group === group));
-}
 
 export const SORT_OPTIONS: ReadonlyArray<{
   group: string;
@@ -285,11 +275,8 @@ export const MOBILE_PREVIEW_FEATURES: readonly CoverageFeatureKey[] = [
   "flows",
 ] as const;
 
-export type LegendCategory = "general" | CoverageFeatureKey;
-
 interface LegendItem {
   term: string;
-  category: LegendCategory;
   description: string;
 }
 
@@ -298,49 +285,25 @@ interface LegendItem {
 const GENERAL_LEGEND_ITEMS: readonly LegendItem[] = [
   {
     term: "NR",
-    category: "general",
     description: "No current rating or observed row is available for that surface.",
   },
   {
     term: "Data n/a",
-    category: "general",
     description:
       "The backing feed failed or has not returned usable data, so the state is not counted as a coverage gap.",
   },
   {
     term: "—",
-    category: "general",
     description: "Pharos does not currently expose that feature for the asset.",
   },
-];
-
-const LEGEND_CATEGORY_ORDER: readonly LegendCategory[] = [
-  "general",
-  ...COVERAGE_FEATURES.map((feature) => feature.key),
-] as const;
-
-const LEGEND_ITEMS: readonly LegendItem[] = [
-  ...GENERAL_LEGEND_ITEMS,
-  ...LEGEND_CATEGORY_ORDER.filter((category): category is CoverageFeatureKey => category !== "general").flatMap(
-    (category) =>
-      COVERAGE_FEATURES.find((feature) => feature.key === category)!.legendItems.map((item) => ({
-        term: item.term,
-        category,
-        description: item.description,
-      })),
-  ),
 ];
 
 export function getLegendGroups(): ReadonlyArray<{
   label: string;
   items: ReadonlyArray<LegendItem>;
 }> {
-  return LEGEND_CATEGORY_ORDER.map((category) => ({
-    label:
-      category === "general"
-        ? "General"
-        : COVERAGE_FEATURES.find((feature) => feature.key === category)!.legendLabel ??
-          COVERAGE_FEATURES.find((feature) => feature.key === category)!.label,
-    items: LEGEND_ITEMS.filter((item) => item.category === category),
-  })).filter((group) => group.items.length > 0);
+  return [
+    { label: "General", items: GENERAL_LEGEND_ITEMS },
+    ...COVERAGE_FEATURES.map((feature) => ({ label: feature.legendLabel ?? feature.label, items: feature.legendItems })),
+  ].filter((group) => group.items.length > 0);
 }

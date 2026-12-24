@@ -1335,6 +1335,14 @@ describe("daily digest generation", () => {
       expectOnce(enqTg);
     });
 
+    it.each([[0, 1], [3_600, 2]])("verifies a movement claim only against the same incident in the previous edition (start shifted %ss)", async (shift, calls) => {
+      await invoke(); const prev = storedInput(scen.db), [d] = prev.topDepegs;
+      prev.dataQuality.generatedAt -= 1_800; Object.assign(d, { bps: -100, currentBps: -100, currentPriceUsd: 0.99, priceObservedAt: d.priceObservedAt - 1_800, startedAt: d.startedAt - shift });
+      const db = scenDb([{ match: "CASE WHEN rn <= 7", rows: [{ digest_title: "Prior", digest_text: "P", digest_extended: null, digest_meta: null, input_data: js(prev) }] }]);
+      vm(fetchR).mockClear(); mockStream(js({ ...jp(OK_TXT), text: "USDT widened from 100 bps to 150 bps overnight." }));
+      expect((await invoke(db)).status === "degraded").toBe(calls === 2); expectModelCalls(calls);
+    });
+
     it.each([false, true])("binds an invented but self-consistent numeric pair to the observation; corrected=%s", async (ok) => {
       const bad = depegCopy("$0.90", "1,000");
       queueReplies(bad, ok ? depegCopy("$0.99") : bad);

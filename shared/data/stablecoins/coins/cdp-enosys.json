@@ -23,8 +23,8 @@
       "url": "https://x.com/enosys_global"
     },
     {
-      "label": "Docs",
-      "url": "https://help.enosys.global/enosys/enosys-ecosystem/enosys-loans"
+      "label": "Enosys Loans",
+      "url": "https://www.enosys.global/products/loans"
     }
   ],
   "contracts": [
@@ -42,7 +42,7 @@
     "semantics": "collateral-mix",
     "breakerScope": "cdp-enosys",
     "display": {
-      "url": "https://help.enosys.global/enosys/enosys-ecosystem/enosys-loans",
+      "url": "https://www.enosys.global/products/loans",
       "label": "Enosys Loans"
     },
     "inputs": {
@@ -55,7 +55,7 @@
     "params": {
       "rpcUrl": "https://flare-api.flare.network/ext/C/rpc",
       "sourceUrls": [
-        "https://help.enosys.global/enosys/enosys-ecosystem/enosys-loans",
+        "https://www.enosys.global/products/loans",
         "https://flare.network/news/enosys-loans-xrp-backed-stablecoin-flare"
       ],
       "redemptionRateProbe": {

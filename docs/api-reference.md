@@ -470,7 +470,7 @@ Use the published `grade` for band-based decisions. A rated asset changes letter
 
 On `/api/dex-liquidity`, `totalTvlUsd` includes retained pools with paused swaps. For nonempty inventories published under v7.57, `effectiveDepth` reports the admitted `amountUsd`, `coverage`, `pausedPoolCount` and `unknownPoolCount`. Complete coverage can include a confirmed zero. Partial coverage gives a lower bound. Unavailable swap coverage has a null amount and the reason `swap-availability-unverified`. The existing nullable NR reason field keeps its legacy vocabulary. Concentration is null with no usable swaps, and durability is null when swap availability cannot be established. The legacy numeric `effectiveTvlUsd` remains the sum of admitted contributions. Older rows omit the coverage record.
 
-**Upcoming wire change (notice 2026-12-04, effective no earlier than 2027-01-03):** `totalTvlUsd`, `effectiveTvlUsd` and `/api/dex-liquidity-history` point `tvl` are typed `number | null`. Producers still publish numbers today; from the effective date an asset or point whose TVL evidence fails validation publishes null with `unavailableReason: "invalid-coverage-evidence"` instead of a fabricated zero. Null means unavailable, never zero liquidity; clients that sum or compare TVL must skip null values.
+**Wire change (notice 2026-12-04, effective 2027-01-03 00:00 UTC):** `totalTvlUsd`, `effectiveTvlUsd` and `/api/dex-liquidity-history` point `tvl` are typed `number | null`. Until then they are always numbers. From that time an asset or point whose TVL evidence fails validation publishes null with `unavailableReason: "invalid-coverage-evidence"`. A measured zero stays 0. Null means unavailable, never zero liquidity; clients that sum or compare TVL must skip null values.
 
 In current and historical DEWS signals, optional `signals.liq.liquidityScore`, `liquidityScore7dAgo` and `tvlDelta7dUnavailableReason` explain which weekly comparison contributed. The retained method and timestamps determine comparability.
 
@@ -502,7 +502,7 @@ Since Mint/Burn v6.41, an atomic roundtrip requires exactly equal raw token-unit
 
 `GET /api/mint-burn-flows` publishes exact signed 24h/7d/30d/90d windows only with continuous current-fingerprint finalized scan proof on every required config and chain. Window boundaries use closed UTC hours. Each coin's `coverage.windows` records independent `window24h`, `window7d`, `window30d` and `window90d` admission as `{ complete, unavailableReason }`; incomplete evidence has reason `scan-coverage-incomplete`, with direction and pressure withheld. Since Mint/Burn v6.35, when an established admitted or grandfathered leg leaves publication while other legs remain, the coin retains admitted-leg signed net and gross subtotals with every window incomplete, `coverage.isPartial: true` and `status: "partial-history"`. Since v6.49 the per-coin response withholds that coin's total `netFlowUsd` (`null`) alongside its incomplete total `scanCoverage`; admitted chain rows keep their scan-gated nets. Never-admitted additions do not make an incumbent partial. Missing scan proof on the admitted legs and partial USD valuation retain their null-net gates; valuation remains an independent qualifier. For deployed-reader compatibility, `has24hActivity` is null for every incomplete 24h scan, true for proved activity, and false only for proved quiet. Additive `observed24hActivity` preserves whether events were observed even without complete scan proof; false is not a quiet-window claim.
 
-Counts and gross volumes are observed subtotals (`totalsSemantics: "observed-subtotals"`), not proof of full history. Per-coin requested totals, chains and hourly signed nets carry their own `scanCoverage`. Partial coins leave the gauge score, which re-weights over scored coins; otherwise eligible withheld admitted-chain weights are disclosed through `partialValuationInputs` / `partialValuationMcapUsd`, with `scoredMcapUsd` naming the scored denominator. A score/band is unavailable when no weighted inputs score. Partial classified coins stay unbounded in their FTQ cohort, so only a provably inactive verdict survives; otherwise the reason is `flow-window-unavailable`. Versioned v7 aggregate/per-coin caches reject pre-cutover exact-zero claims; old sparse events and cursors never synthesize historical proof. See [scan and valuation admission](./mint-burn-flows.md#valuation-completeness). The shared schema owns coverage reasons and producer DTOs. Incomplete scans keep the legacy null `has24hActivity` gate rather than enabling subtotal-derived bounds.
+Counts and gross volumes are observed subtotals (`totalsSemantics: "observed-subtotals"`), not proof of full history. Per-coin requested totals, chains and hourly signed nets carry their own `scanCoverage`. Partial coins leave the gauge score, which re-weights over scored coins; otherwise eligible withheld admitted-chain weights are disclosed through `partialValuationInputs` / `partialValuationMcapUsd`, with `scoredMcapUsd` naming the scored denominator. A score/band is unavailable when no weighted inputs score. Partial classified coins stay unbounded in their FTQ cohort, so only a provably inactive verdict survives; otherwise the reason is `flow-window-unavailable`. Versioned v8 aggregate/per-coin caches reject pre-cutover exact-zero claims; old sparse events and cursors never synthesize historical proof. See [scan and valuation admission](./mint-burn-flows.md#valuation-completeness). The shared schema owns coverage reasons and producer DTOs. Incomplete scans keep the legacy null `has24hActivity` gate rather than enabling subtotal-derived bounds.
 
 Since Mint/Burn v6.38, classification completeness is a separate axis. Coin `classification` contains full `window24h`, `baseline`, `netFlow7d`, `netFlow30d` and `netFlow90d` verdicts; hourly, chain and per-coin totals carry a matching `classification` verdict. Each has `completeness`, `mintCompleteness`, `burnCompleteness` (`complete`, `partial`, `unknown`), observed `unresolvedMintEventCount` / `unresolvedBurnEventCount`, and nullable `unavailableReason` (`classification-unresolved` or `classification-unknown`). Unresolved events withhold exact signed nets, direction, bounds, baseline and pressure; gross sides stay observed subtotals and the affected side is incomplete. Legacy unrecorded hours are unknown when the current configuration can emit unresolved classifications, and structurally complete otherwise. Whole-coin long-window bounds are withheld for partial scope; unknown baseline valuation does not score or display as an exact average. Existing `partialValuationInputs` / `partialValuationMcapUsd` also disclose classification-withheld weight. `largestEvent24h.scope: "valued-counted-admitted-scope"` limits ranking to valued counted events; scan or classification uncertainty withholds the ranking. Pending-leg baseline classification also requires completeness, with admission reason `classification-incomplete`. Withheld FTQ verdicts name `classification-unresolved` or `classification-unknown` when classification evidence can change the result. See [classification completeness](./mint-burn-flows.md#classification-completeness).
 
@@ -1173,7 +1173,7 @@ Yield-bearing stablecoin rankings with safety, benchmark-aware context, and opti
 
 ```json
 {
-  "currentVersion": "8.73",
+  "currentVersion": "8.74",
   "methodologyVersion": "10.70"
 }
 ```
@@ -1192,7 +1192,7 @@ Machine-readable source-list manifest for every yield-bearing asset, including a
 
 ```json
 {
-  "methodologyVersion": "8.73"
+  "methodologyVersion": "8.74"
 }
 ```
 
@@ -1210,8 +1210,8 @@ Historical yield observations for a stablecoin, with optional publication/source
 
 ```json
 {
-  "currentVersion": "8.73",
-  "methodologyVersion": "8.73"
+  "currentVersion": "8.74",
+  "methodologyVersion": "8.74"
 }
 ```
 

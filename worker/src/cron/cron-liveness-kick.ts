@@ -19,17 +19,27 @@ import {
  * D1 `cache` claim grants one dispatch per hour across both roles; it is taken
  * before the request is sent, so a lost response costs at most that hour. A
  * full Cloudflare outage silences both kicks and leaves only GitHub's schedule.
+ *
+ * Public polls every five minutes and would claim every hour before heavy's
+ * first poll at :08, so a broken heavy kick would stay hidden until public also
+ * stalled. Every fourth hour is therefore heavy's until :20.
  */
 
 const CRON_LIVENESS_KICK_JOB = "cron-liveness-kick";
 const HOUR_SEC = 3_600;
 const CLAIM_KEY = "cron-liveness:kick-claim:v1";
+const HEAVY_FIRST_UNTIL_SEC = 20 * 60;
+
+/** 03, 07, 11, 15, 19 and 23 UTC, before :20. */
+function isReservedForHeavy(nowSec: number): boolean {
+  return Math.floor(nowSec / HOUR_SEC) % 4 === 3 && nowSec % HOUR_SEC < HEAVY_FIRST_UNTIL_SEC;
+}
 
 type CronLivenessKickAction = "claimed" | "token-missing" | "dispatched" | "dispatch-failed";
 
 interface CronLivenessKickResult {
   action: CronLivenessKickAction;
-  /** Null when another poll already owns this hour: nothing to report. */
+  /** Null when another poll already owns this hour or it is reserved for heavy: nothing to report. */
   outcome: BudgetSurfaceOutcome | null;
   worker: ScheduledWorkerRole;
   hourStart: number;
@@ -52,6 +62,7 @@ async function runCronLivenessKick({
   const hourStart = nowSec - (nowSec % HOUR_SEC);
   const base = { worker, hourStart, error: null };
   const claimed = { ...base, action: "claimed", outcome: null } as const;
+  if (worker === "public" && isReservedForHeavy(nowSec)) return claimed;
   if (((await getCache(db, CLAIM_KEY, signal))?.updatedAt ?? -1) >= hourStart) return claimed;
   // Unclaimed hour only: a token-less role reports itself without consuming
   // the claim, so a configured role can still dispatch this hour.

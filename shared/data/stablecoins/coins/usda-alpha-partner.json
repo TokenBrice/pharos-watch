@@ -7,16 +7,12 @@
     "backing": "rwa-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "AlphaPartners' USDA article dated 2025-10-22 claims 1:1 off-chain fiat reserves regularly audited by independent third parties. It identifies no reserve assets, weights, custodians, auditor, report period or reconciliation cadence. The current AP U-Card website and GitBook do not supply those USDA-specific disclosures. Historical FDIC-protection marketing remains unsubstantiated; FDIC insurance does not cover stablecoins.",
+  "collateral": "AlphaPartners' USDA article dated 2025-10-22 claims 1:1 off-chain fiat reserves regularly audited by independent third parties. It identifies no reserve assets, weights, custodians, auditor, report period or reconciliation cadence. Neither the AP U-Card website, which was offline on 2026-12-24, nor its GitBook supplied those USDA-specific disclosures. Historical FDIC-protection marketing remains unsubstantiated; FDIC insurance does not cover stablecoins.",
   "pegMechanism": "Not set out in the issuer's documentation. USDA is a role-mintable ERC-20 on BNB Smart Chain and APChain with an address blacklist and adjustable trade taxes. The issuer's app advertises 1:1 cross-chain conversion of USDT into USDA, and an APChain contract swaps USDA and APChain-issued USDT 1:1 from its own inventory; its administrators can pause it or withdraw that inventory. Reaching USDT on BNB Smart Chain depends on an operator-run bridge.",
   "detailProvider": "defillama",
   "geckoId": "usda-3",
   "llamaId": "405",
   "links": [
-    {
-      "label": "Website",
-      "url": "https://alphapartner.vip/"
-    },
     {
       "label": "Twitter",
       "url": "https://x.com/APalphalabs"

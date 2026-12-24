@@ -687,6 +687,24 @@ describe("mint/burn retention", () => {
     expect(result.error).toContain(`${failed}: retention unavailable`);
   });
 
+  it.each([[540_000, 1], [5_000, 0]])("waits out a ten-second D1 window once within %i ms", async (deadlineMs, deletedRows) => {
+    insertEvent("eligible", NOW_SEC - MINT_BURN_EVENT_RETENTION_SEC - 1);
+    vi.useFakeTimers({ now: NOW_SEC * 1000 });
+    try {
+      const overloadedDb = { ...db, prepare(sql: string) {
+        if (Date.now() < NOW_SEC * 1000 + 10_000) throw new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window.");
+        return db.prepare(sql);
+      } } as D1Database;
+      const pass = pruneMintBurnRetention(overloadedDb, NOW_SEC, undefined, { deadlineMs: Date.now() + deadlineMs });
+      await vi.runAllTimersAsync();
+      const result = await pass;
+      expect([result.eventRows.deletedRows, result.error === null]).toEqual([deletedRows, !!deletedRows]);
+      expect(result.durationMs).toBeLessThanOrEqual(Math.min(deadlineMs, 11_000));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("throws before D1 work when already aborted", async () => {
     const controller = new AbortController();
     controller.abort(new Error("mint/burn retention aborted"));

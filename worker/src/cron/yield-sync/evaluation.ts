@@ -23,6 +23,7 @@ import {
 import { type YieldSourceFreshness } from "../../lib/yield-ranking-helpers";
 import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";
 import type { ResolvedYield, ResolvedYieldEntry } from "./types";
+import type { StablecoinSupplyMapState } from "./state";
 import { type YieldHistorySnapshotRow } from "./history-repository";
 import { detectWarningSignals } from "../yield-helpers";
 import { throwIfAborted, yieldToEventLoop as defaultYieldToEventLoop } from "../../lib/abort";
@@ -47,6 +48,7 @@ export interface EvaluatedYieldSource {
   sourceTvlUsd: number | null;
   /** `sourceTvlUsd` is the pinned pool's after a failed vault read; history stores no TVL for it. */
   sourceTvlFromPool?: true;
+  sourceTvlBasis?: ResolvedYield["sourceTvlBasis"];
   venueProtocol?: string | null;
   venueChain?: string | null;
   sourceRisk: YieldSourceRisk | null;
@@ -153,6 +155,9 @@ export interface EvaluateYieldSourcesInput {
    */
   bestRowsByCoin?: Map<string, YieldHistorySnapshotRow[]>;
   stablecoinSupplyById?: Map<string, number>;
+  /** Published supply seven days earlier; a coin is absent when the supply pipeline cannot compare the two dates. */
+  stablecoinPrevWeekSupplyById: Map<string, number>;
+  stablecoinSupplyMapState: StablecoinSupplyMapState;
   dlPoolsMeta?: YieldSourceInputMeta;
   /** Pool delivery can occur after the run starts. */
   dlPoolsAssessedAt?: number;
@@ -291,8 +296,12 @@ function evaluateYieldSourceGroup(
 
 const MIN_STRESS_COHORT_SIZE = 3;
 
-function finalizeYieldEvaluation(accumulator: YieldEvaluationAccumulator): EvaluateYieldSourcesResult {
-  const bestRows = accumulator.evaluatedSources.filter((source) =>
+function finalizeYieldEvaluation(
+  accumulator: YieldEvaluationAccumulator,
+  supplyMapState: StablecoinSupplyMapState,
+): EvaluateYieldSourcesResult {
+  // Without published supply only a few deposit rows keep a TVL; their median would not describe the tracked market.
+  const bestRows = supplyMapState !== "ok" ? [] : accumulator.evaluatedSources.filter((source) =>
     accumulator.bestSourceKeyByCoin.get(source.id) === source.sourceKey && !source.rejected,
   );
   const medianInputs = bestRows.map((row) => ({ apy_30d: row.apy30d, source_tvl_usd: row.sourceTvlUsd }));
@@ -397,7 +406,7 @@ export async function evaluateYieldSourcesCooperative(
   }
 
   throwIfAborted(options.signal);
-  const result = finalizeYieldEvaluation(accumulator);
+  const result = finalizeYieldEvaluation(accumulator, input.stablecoinSupplyMapState);
   await reportProgress("warning-finalization", groups.length);
   await yieldToEventLoop(options.signal);
   return result;

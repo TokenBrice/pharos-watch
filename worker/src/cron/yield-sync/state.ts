@@ -41,6 +41,7 @@ import {
 } from "./cache";
 import {
   getCirculatingRawOrNull,
+  getPrevWeekRawOrNull,
 } from "@shared/lib/supply";
 import {
   logWorkerEventArgs,
@@ -229,9 +230,10 @@ export type StablecoinSupplyMapState = "ok" | "missing" | "malformed" | "stale" 
 export interface StablecoinSupplyMapLoadResult {
   state: StablecoinSupplyMapState;
   supplyById: Map<string, number>;
+  prevWeekSupplyById: Map<string, number>;
 }
 
-function buildStablecoinSupplyMapFromCacheValue(value: string): Map<string, number> {
+function buildStablecoinSupplyMapsFromCacheValue(value: string) {
   const parsed = JSON.parse(value) as unknown;
   const rawAssets = Array.isArray(parsed)
     ? parsed
@@ -242,6 +244,7 @@ function buildStablecoinSupplyMapFromCacheValue(value: string): Map<string, numb
     throw new Error("Stablecoins cache payload must be an array or contain peggedAssets");
   }
   const supplyById = new Map<string, number>();
+  const prevWeekSupplyById = new Map<string, number>();
 
   for (const asset of rawAssets) {
     if (!asset || typeof asset !== "object") continue;
@@ -251,21 +254,25 @@ function buildStablecoinSupplyMapFromCacheValue(value: string): Map<string, numb
     if (supplyUsd !== null) {
       supplyById.set(id, supplyUsd);
     }
+    const prevWeekSupplyUsd = getPrevWeekRawOrNull(asset as Parameters<typeof getPrevWeekRawOrNull>[0]);
+    if (prevWeekSupplyUsd !== null) prevWeekSupplyById.set(id, prevWeekSupplyUsd);
   }
+  // A measured zero is an observation; a list without any admitted supply is no supply evidence.
+  if (supplyById.size === 0) throw new Error("Stablecoins cache carries no admitted supply");
 
-  return supplyById;
+  return { supplyById, prevWeekSupplyById };
 }
 
 export function loadStablecoinSupplyMapFromCacheValue(
   value: string | null | undefined,
 ): StablecoinSupplyMapLoadResult {
   if (value == null) {
-    return { state: "missing", supplyById: new Map() };
+    return { state: "missing", supplyById: new Map(), prevWeekSupplyById: new Map() };
   }
   try {
-    return { state: "ok", supplyById: buildStablecoinSupplyMapFromCacheValue(value) };
+    return { state: "ok", ...buildStablecoinSupplyMapsFromCacheValue(value) };
   } catch {
-    return { state: "malformed", supplyById: new Map() };
+    return { state: "malformed", supplyById: new Map(), prevWeekSupplyById: new Map() };
   }
 }
 
@@ -317,6 +324,7 @@ export interface YieldSyncLoadedState {
   riskFreeRateRegistryCacheState: RiskFreeRateRegistryCacheState;
   riskFreeRateMeta: YieldBenchmarkMeta;
   stablecoinSupplyById: Map<string, number>;
+  stablecoinPrevWeekSupplyById: Map<string, number>;
   stablecoinSupplyMapState: StablecoinSupplyMapState;
   safetySnapshot: PublishedSafetyScoresResultMap;
   safetyScores: PublishedSafetyScoresResultMap["scores"];
@@ -560,9 +568,9 @@ async function loadStablecoinInputs(
   // Discovery, final TVL admission and depth ratios all consume this same map.
   if (cacheRow) {
     const clock = assessFreshnessTimestamp(startSec, cacheRow.updatedAt, 0);
-    if (clock.reason != null) return { state: clock.reason, supplyById: new Map(), prices };
+    if (clock.reason != null) return { state: clock.reason, supplyById: new Map(), prevWeekSupplyById: new Map(), prices };
     if (clock.ageSeconds > STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC) {
-      return { state: "stale", supplyById: new Map(), prices };
+      return { state: "stale", supplyById: new Map(), prevWeekSupplyById: new Map(), prices };
     }
   }
   const result = loadStablecoinSupplyMapFromCacheValue(cacheRow?.value);
@@ -588,7 +596,10 @@ export async function loadYieldSyncState(params: {
     supplementalResult,
     onChainHealthCache,
     riskFreeRateRegistry,
-    { prices, state: stablecoinSupplyMapState, supplyById: stablecoinSupplyById },
+    {
+      prices, state: stablecoinSupplyMapState, supplyById: stablecoinSupplyById,
+      prevWeekSupplyById: stablecoinPrevWeekSupplyById,
+    },
   ] = await Promise.all([
     loadDlStablecoinPools(params.db, params.signal),
     loadYieldSupplementalCandidates(params.db, params.startSec),
@@ -684,6 +695,7 @@ export async function loadYieldSyncState(params: {
     riskFreeRateRegistryCacheState,
     riskFreeRateMeta,
     stablecoinSupplyById,
+    stablecoinPrevWeekSupplyById,
     stablecoinSupplyMapState,
     safetySnapshot,
     safetyScores,

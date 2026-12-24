@@ -243,11 +243,19 @@ const LEGACY_EDITORIAL = [
   "ec2491be10e1ba80fee20bea",
 ];
 
+// Shrink only, from the adoption of `no-pillar-ranking` (policy 1.5): summaries
+// that may not be rewritten, such as those of frozen coins.
+const LEGACY_PILLAR_RANKING = [
+  "119e43ecf57da72a49215fbd", "4d2688545784a250d6dc7961", "554fcba8b44128c1b5af18d2", "631c0a248683f9e41ac7470c",
+  "6b34a2cc94f2776b236ea86e", "85733039e2b2bad1a972e525", "89ba6cf1f19411581eed5cfe", "a163e44c5c9f58e32ce4f6fe",
+  "bbbe1b04ad9e1932f5d8f38d", "bf3c3b9003d811e34831a3e3",
+];
+
 const summaries = z.record(z.string(), z.object({ title: z.string(), text: z.string() }));
 const annotations = z.array(z.object({ label: z.string(), note: z.string().optional(), quoted: z.boolean().optional() }));
 
 function proseGuard(issues: string[]) {
-  const remaining = new Set<string>(LEGACY_EDITORIAL);
+  const remaining = new Set<string>([...LEGACY_EDITORIAL, ...LEGACY_PILLAR_RANKING]);
   function reject(path: string, field: string, rule: string, value: string, message: string) {
     const fingerprint = createHash("sha256").update(JSON.stringify([path, field, rule, value])).digest("hex").slice(0, 24);
     if (!remaining.delete(fingerprint)) issues.push(`${path}:${field} [${rule}] ${message}`);
@@ -344,8 +352,9 @@ function proseGuard(issues: string[]) {
       const prior = execFileSync("git", ["show", "--end-of-options", `${base}:scripts/ci/check-editorial-content.ts`], { encoding: "utf8" });
       // The first adoption has no baseline. Once present, replacements as
       // well as net growth must fail even when old debt is removed together.
-      if (prior.includes("const LEGACY_EDITORIAL = [")) {
-        for (const fingerprint of LEGACY_EDITORIAL) {
+      for (const [name, fingerprints] of Object.entries({ LEGACY_EDITORIAL, LEGACY_PILLAR_RANKING })) {
+        if (!prior.includes(`const ${name} = [`)) continue;
+        for (const fingerprint of fingerprints) {
           if (!prior.includes(`"${fingerprint}"`)) issues.push(`[new-editorial-allowance] Remove ${fingerprint}`);
         }
       }
