@@ -93,6 +93,11 @@ describe("DEWS publication pointer reader", () => {
       registerSourceFailure: () => {}, registerMalformedPersistedInput: () => {} });
     expect(previous.prevSignals.get(stablecoinId)?.signals.diverg?.available).toBe(false);
     expect(previous.referenceDivergenceById?.get(stablecoinId)).toEqual(referenceDivergence);
+    const failed: string[] = [];
+    sqlite.exec("DROP TABLE stress_signal_publication_rows");
+    const unread = await hydratePreviousStressSignals({ db, nowSec: nowSec + 900,
+      registerSourceFailure: (source) => { failed.push(source); }, registerMalformedPersistedInput: () => {} });
+    expect([failed, unread.prevSignals.size]).toEqual([["stress-signals-published"], 0]);
   });
 
   it("returns ok for a valid published generation pointer", async () => {

@@ -398,6 +398,12 @@ describe("Solayer sUSD sunset payout", () => {
     expect(context.lastRejectionReason).toBe(`susd-nav:${reason}`);
   });
 
+  it("withholds the price when no RPC endpoint answers", async () => {
+    const context: LivePriceContext = { assetsById: new Map() };
+    await expect(fetchSusdSolayerNavPrice(context)).resolves.toBeNull();
+    expect(context.lastRejectionReason).toBe("susd-nav:sunset-state");
+  });
+
   it("is wired into the provider registry and passes the fixed-peg publication policy", async () => {
     installResponses();
     const overrides = await fetchAuthoritativeLivePriceOverrides([

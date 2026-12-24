@@ -164,10 +164,10 @@ describe("adaptCapVaultState", () => {
     expect(result.warnings?.some((warning) => warning.code === "cap-asset-paused")).toBe(true);
   });
 
-  const split = (overrides: Partial<NonNullable<CapState["assets"][number]["deployment"]>>) =>
+  const split = (overrides: Partial<NonNullable<CapState["assets"][number]["deployment"]>>, available = 60) =>
     adaptCap({
       assets: [makeCapAsset({
-        coinId: "usdc-circle", depType: "collateral", totalBorrowed: 40, available: 60,
+        coinId: "usdc-circle", depType: "collateral", totalBorrowed: 40, available,
         deployment: {
           loans: { name: "Loans", risk: "high" }, invested: 58, uninvested: 0,
           strategies: [
@@ -184,6 +184,7 @@ describe("adaptCapVaultState", () => {
     expect(unmapped.metadata).toMatchObject({ unknownExposurePct: expect.closeTo(58) });
     expectAdapterWarning(unmapped, "cap-vault-unmapped-strategy");
     expect(() => split({ invested: 50 })).toThrow("exceed the balance the vault invested");
+    expect(() => split({}, 50)).toThrow("do not add up to totalSupplies()");
     const short = { address: WTGXX, holding: USDC, name: "Aave", risk: "medium" as const, debt: 58, held: 50 };
     expect(() => split({ strategies: [short] })).toThrow("holds less than its recorded debt");
   });

@@ -111,6 +111,15 @@ describe("DDR publication payload storage", () => {
     }
   }));
 
+  it.each([
+    [[], "must be a JSON object"],
+    [{ _meta: { publicPredictionIds: [0] }, rows: [] }, "must be positive integers"],
+    [{ _meta: { publicPredictionRowHashes: { 1: 5 } }, rows: [] }, "must be hashes"],
+    [{ _meta: { publicPredictionIds: [1], publicPredictionRowHashes: { 1: "a".repeat(64), 2: "b".repeat(64) } }, rows: [] }, "must match"],
+  ])("refuses a malformed base payload %#", async (payload, error) => withSqliteD1(async (db) => {
+    await expect(publishFixture(db, 1, payload as never)).rejects.toThrow(error);
+  }));
+
   it("references the prior payload when only the publication clock advanced", async () => withSqliteD1(async (db) => {
     const first = await publishFixture(db, 1);
     const second = await publishFixture(db, 2);

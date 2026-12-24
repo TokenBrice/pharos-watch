@@ -733,6 +733,7 @@ const limit = (parentScore: number, form: V9WrapperForm) => resolveV9WrapperPare
 describe("wrapper form parent limits", () => {
   it.each(["pure", "senior-tranche", "native-staked", "strategy-vault", "bond-maturity", "risk-absorption"] as const)("deducts only the %s form cost", (form) => {
     expect(limit(84, form)).toMatchObject({ form, appliedDiscount: DISCOUNTS[form], limit: 84 - DISCOUNTS[form] });
+    expect(() => resolveV9WrapperParentLimit({ parentScore: 84, localFacts: { form }, formDiscounts: {} as never })).toThrow(`requires a discount for ${form}`);
   });
 
   it("floors fractional parent ceilings and never exceeds the parent", () => {

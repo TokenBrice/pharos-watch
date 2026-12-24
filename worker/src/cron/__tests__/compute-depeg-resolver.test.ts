@@ -681,6 +681,10 @@ describe("computeDepegResolver", () => {
         if (run === 0) db.sqlite.exec("DROP TRIGGER fail_publication_accounting");
         if (run === 0 && closed) db.sqlite.exec("UPDATE depeg_events SET ended_at = 200000, recovery_price = 1");
       }
+      stores.recordLockDeferral.mockClear();
+      expect(await writePublicationBeforeCache({ ...input, nowSec: publicationAt + 3, ddrRunId: "ddr:accounting:3",
+        incidentsByEventId: new Map([...input.incidentsByEventId].map(([id, row]) => [id, { ...row, lockState: null }])) })).toMatchObject({ ok: true });
+      expect(stores.recordLockDeferral).not.toHaveBeenCalled();
       expect(await stores.loadSealedPublicPredictions(db, { incidentKeys: [incident.incidentKey] })).toEqual([sealed]);
       if (!legacy) await expect(stores.recordLockDeferral(db, { ...sealed, runAt: publicationAt + 3, runId: "ddr:accounting:repeat",
         action: "published", reason: null, healthStatus: "healthy" })).rejects.toThrow(/sealed lock-state/);

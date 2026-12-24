@@ -164,6 +164,7 @@ describe("DDRR scoring", () => {
   });
 
   it("scores terminal outcomes for verdict but leaves duration unscored", () => {
+    expect(review({}, { endedAt: null, recoveryPrice: null, stablecoinStatus: "frozen" })).toMatchObject({ verdictReview: "false_recoverable" });
     expect(review({ resolutionTier: "recovery_unlikely" }, { endedAt: null, recoveryPrice: null, stablecoinStatus: "frozen" }))
       .toMatchObject({ actual: { kind: "terminal" }, verdictReview: "correct_terminal", durationReview: "duration_unscored" });
   });

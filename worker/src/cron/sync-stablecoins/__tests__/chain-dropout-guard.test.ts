@@ -1500,7 +1500,9 @@ describe("chain dropout guard", () => {
     expect(new Set(reads.flat()).size).toBe(held.length);
   });
 
-  it.each([true, false])("accepts a coin only when all of its flagged chains confirm (all: %s)", async (all) => {
+  // null: the read deadline has already passed.
+  it.each([true, false, null])("accepts a coin only when all of its flagged chains confirm (all: %s)", async (all) => {
+    if (all === null) vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(AbortSignal.abort());
     // $3M moved from Avalanche to Base: carrying Avalanche next to an accepted Base row would count it twice.
     const asset = usdAsset(25e6, { Ethereum: leg(20e6), Base: leg(4e6), Avalanche: leg(1e6) }, "gho-aave");
     mocks.onchain.mockImplementation(async ({ chain }: { chain: string }) => (chain === "base" ? 4n * 10n ** 24n : all ? 10n ** 24n : null));

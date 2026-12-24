@@ -1085,6 +1085,8 @@ describe("v10.05 published mint process evidence", () => {
     const fact = mkCtrl("mint:process", "mint", { authority: { authorityKey: ref, model: "governance", threshold: null }, capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded", issuanceFactsRef: iss.ref, scopeDiagnostics: ["runtime-unmatched:keeper-redo"] });
     const i = fx("process-fixture", { score: 91, grade: "A+" });
     i.control = { ...i.control!, controlFacts: [fact], issuanceFacts: iss, components: [{ ...i.control!.components[0]!, controlKeys: [fact.controlKey] }], processDiagnostics: isGovQual(fact, POL.policy.semantic, iss).diagnostics };
+    expect(isGovQual(fact, POL.policy.semantic, { ...iss, governance: { ...iss.governance, decisionRule: "minority-veto" } }).diagnostics)
+      .toContainEqual(expect.objectContaining({ code: "operational-decision-rule-inadmissible", gate: "H0" }));
     const ctrl = resolveW(CardSchema.parse(pc(i))).breakdowns!.control, det = resCtrl(ctrl, ctrl.components[0]!)[0]!;
     expect(det.controlRef).toBe(ref); expect(det.diagnostics).toEqual(["runtime-unmatched:keeper-redo"]);
     expect(ctrl.issuanceSummary?.governance?.votingControl.largestSingleControllerShareBps).toBe(6000);

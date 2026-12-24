@@ -1087,7 +1087,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     const asset = makeAsset();
 
     mockCoinGeckoResponse([
-      null, {}, [nowMs - 30 * DAY_MS], ...historyPoints(nowMs, 75, 110, 95), [nowMs, "not-a-number"],
+      null, {}, [nowMs - 30 * DAY_MS], ["never", 110], ...historyPoints(nowMs, 75, 110, 95), [nowMs, "not-a-number"],
     ], 130, Math.floor(nowMs / 1000));
 
     await reconcileExpecting(asset, 1);
