@@ -1,10 +1,12 @@
 import { describe, expect, it, afterEach, vi } from "vitest";
 import { V1005ExecutionCertificatesSchema } from "@shared/types/safety-score-v9-control-scope";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import { nativeBridgesWithoutReach } from "@shared/lib/safety-score-v9/bridge-outsider-reach";
 import { TRACKED_META_BY_ID, TRACKED_STABLECOINS, FROZEN_IDS } from "@shared/lib/stablecoins/registry";
 import listingDecisionsAsset from "@shared/data/stablecoins/listing-decisions.json";
 import {
   getAboutSourceIssues,
+  getBridgeIssuerSignatureIssues,
   getEditorialCoverageIssues,
   extractAdapterMappedCoinIds,
   getCollidingSymbolContractIssues,
@@ -265,6 +267,21 @@ describe("commodity-allocated peg-match guard", () => {
     expect(issues).toHaveLength(1);
     expect(issues[0]).toContain("commodity-allocated");
     expect(issues[0]).toContain("USD");
+  });
+});
+
+describe("bridge outsider reach guards", () => {
+  const usdg = TRACKED_META_BY_ID.get("usdg-paxos")!;
+
+  it("accepts an issuer signature only for a coin its signer issues", () => {
+    expect(getBridgeIssuerSignatureIssues([usdg])).toEqual([]);
+    expect(getBridgeIssuerSignatureIssues([{ ...usdg, id: "ausd-agora" }])[0]).toContain("names paxos as issuer signer");
+  });
+
+  it("lists native bridges whose record is missing or expired", () => {
+    const at = Date.parse("2026-12-25") / 1000;
+    expect(nativeBridgesWithoutReach(usdg.id, usdg.bridgeRouteRisk, at)).toEqual([]);
+    expect(nativeBridgesWithoutReach(usdg.id, usdg.bridgeRouteRisk, at + 91 * 86_400).length).toBeGreaterThan(0);
   });
 });
 

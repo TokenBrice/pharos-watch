@@ -38,6 +38,7 @@ import reserveBoundFactRegistry from "@shared/data/safety-score-v9/reserve-bound
 import supplyAttributionRegistry from "@shared/data/safety-score-v9/supply-attribution-reviews-v1.json";
 import transferReviewRegistry from "@shared/data/safety-score-v9/transfer-review-overlays-v1.json";
 import wrapperReviewRegistry from "@shared/data/safety-score-v9/wrapper-allocation-reviews-v1.json";
+import { BRIDGE_OUTSIDER_REACH_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/bridge-outsider-reach";
 import { V9_ACCESS_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/access-posture";
 import {
   compileReviewedControlScope,
@@ -532,7 +533,7 @@ interface Projection {
 }
 
 interface ControlRecord {
-  kind: "execution-scope" | "weighted-quorum" | "process-review" | "scoped-question";
+  kind: "execution-scope" | "weighted-quorum" | "process-review" | "scoped-question" | "outsider-reach";
   pointer: string;
   value: Record<string, unknown>;
 }
@@ -561,10 +562,11 @@ function collectControlRecords(value: unknown, pointer: string, out: ControlReco
     out.push({ kind: "process-review", pointer, value: record });
   }
   for (const [key, child] of Object.entries(record)) {
-    if (key === "scopedQuestions" && Array.isArray(child)) {
-      child.forEach((question, index) => {
-        if (question !== null && typeof question === "object") {
-          out.push({ kind: "scoped-question", pointer: `${pointer}/${key}/${index}`, value: question as Record<string, unknown> });
+    if ((key === "scopedQuestions" || key === "outsiderReach") && Array.isArray(child)) {
+      const kind = key === "scopedQuestions" ? "scoped-question" : "outsider-reach";
+      child.forEach((entry, index) => {
+        if (entry !== null && typeof entry === "object") {
+          out.push({ kind, pointer: `${pointer}/${key}/${index}`, value: entry as Record<string, unknown> });
         }
       });
       continue;
@@ -634,6 +636,17 @@ function controlProjection(
       admission: () => v1005ReviewIsCurrent(review, clockSec, V9_REVIEW_EVIDENCE_MAX_AGE_SEC)
         ? { state: "admitted", reason: null }
         : { state: "rejected", reason: "process-review-not-current" },
+    };
+  }
+  if (record.kind === "outsider-reach") {
+    if (!isDateString(value.observedAt)) throw new Error("malformed outsider reach clock");
+    const observed = dateStartSec(value.observedAt);
+    return {
+      family, assetId, scope: `outsider-reach ${String(value.routeRef)} ${pointer}`, source,
+      clocks: { observedAt: value.observedAt },
+      startSec: observed,
+      terms: [{ label: `observedAt + BRIDGE_OUTSIDER_REACH_MAX_AGE_SEC (${BRIDGE_OUTSIDER_REACH_MAX_AGE_SEC}s)`, atSec: observed + BRIDGE_OUTSIDER_REACH_MAX_AGE_SEC, inclusive: true }],
+      admission: () => ({ state: "admitted", reason: "fresh; after the boundary the whole chain supply counts" }),
     };
   }
   const reviewedAt = value.reviewedAt, controlRef = value.controlRef;
