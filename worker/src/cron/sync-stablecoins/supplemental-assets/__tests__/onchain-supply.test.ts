@@ -1154,6 +1154,24 @@ describe("discovery native supply aggregates", () => {
         .flatMap(({ chain, excludedHolders }) => excludedHolders!.map((holder) => `${chain} ${holder}`)).sort());
   });
 
+  it.each([[700n, 297], [null, undefined], [997n, undefined]])("subtracts a protocol's own wallets and its pool deposit of %s", async (deposit, total) => {
+    const unit = 10n ** 18n;
+    const arg = "391ecc7ffefc48cff41d0f2bb36e38b82180b993".padStart(64, "0");
+    const held: Record<string, bigint | null> = {
+      [`0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186 0x70a08231${arg}`]: 1n,
+      [`0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186 0x70a08231${"03d9eb3be969ec3c2d5b1a3beee918619fba2499".padStart(64, "0")}`]: 2n,
+      [`0x73245eff485ab3aac1158b3c4d8f4b23797b0e32 0x8c4726eb${arg}`]: deposit,
+    };
+    vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (chain, contract, data, _block, options) => {
+      expect(options?.stateBlockHash).toBe(BLOCK_HASH);
+      const value = data === TOTAL_SUPPLY_SELECTOR ? chain === "mezo" ? 1000n : 100n : held[`${contract} ${data}`]!;
+      return value && value * unit;
+    });
+    const result = await fetchCuratedAggregateOnChainMcap(TRACKED_META_BY_ID.get("meusd-mezo")!, 1, buildChainRpcs());
+    expect(result?.chainCirculating?.Mezo?.current).toBe(total && total - 200);
+    expect(result?.supplySource).toBe(total && "onchain-circulating-supply");
+  });
+
   it("takes stock held on a bridged chain out of that chain and out of the canonical total", async () => {
     const meta = TRACKED_META_BY_ID.get("apxusd-apyx")!;
     const legs = onchainSupplyProbe.selectCuratedAggregateOnchainSupplyProbeContracts(meta)!

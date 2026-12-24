@@ -29,6 +29,8 @@ export interface CuratedOnchainSupplyContractConfig {
   excludedTokenAccounts?: readonly string[];
   /** Issuer or protocol wallets identified by public evidence, subtracted from this EVM leg at its own pinned block, or from an XPR leg right after its supply. */
   excludedHolders?: readonly string[];
+  /** Their deposits in an EVM contract that keeps its own books, read as `selector(holder)` in token units at the same block. */
+  excludedDeposits?: readonly { contract: string; selector: string; holder: string }[];
   /** Mints to and burns from this leg's `excludedHolders` also leave Mint/Burn flows. Needs its own owner ruling. */
   excludesHolderFlows?: true;
   /**
@@ -235,7 +237,7 @@ export function hasValidOriginalSupplyObservedAt(
 /** A plan that leaves out reviewed issuer or protocol stock never publishes or restores a gross total. */
 export function leavesOutReviewedStock(stablecoinId: string): boolean {
   return REVIEWED_ONCHAIN_SUPPLY_PLANS[stablecoinId]?.aggregateContracts
-    ?.some((leg) => leg.excludedHolders != null || leg.excludedTokenAccounts != null) ?? false;
+    ?.some((leg) => leg.excludedHolders != null || leg.excludedDeposits != null || leg.excludedTokenAccounts != null) ?? false;
 }
 
 export function isAdmittedCanonicalNativeSupplySource(
@@ -743,6 +745,36 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "bsc", excludedHolders: ["0xaa57f36dd5ef2ac471863ec46277f976f272ec0c", "0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c"] },
     ],
   },
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): 14,211,413.21 of 18,967,740.33 MUSD belong to Mezo itself.
+  // Its bootstrap-loan contract 0x391ecc7ffefc48cff41d0f2bb36e38b82180b993, which TroveManager and
+  // BorrowerOperations both name as pcv(), deposited 14,172,031.98 in the Stability Pool. The pool holds the
+  // tokens, so its own book gives the share. The verified MUSDProtocolFees contract holds 39,381.00 of collected
+  // fees: Mezo's deployer created it and the bootstrap-loan contract sent all of them (2025-12-15). Mezo locks
+  // what Ethereum and Base mint (2,499,513 against 2,491,699), so its supply is the total. Two RPC operators
+  // agreed at Mezo block 14119554.
+  // Still counted: 3-of-4 Safe 0xf36593cd2e5eb2cc8ccbe5ad3b5bb2353cf98bc4 has 59,204.81 MUSD and 1,689,188.76
+  // sMUSD on Mezo, 1,223,606.47 on Ethereum (block 26702373) and 9,210.56 on Base (block 74754495). It shares
+  // one signer with Mezo's owner Safe, which does not say whose it is.
+  // https://github.com/mezo-org/musd/blob/main/solidity/contracts/StabilityPool.sol
+  "meusd-mezo": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      supplyProbeChain("mezo", {
+        excludedHolders: [
+          "0x391ecc7ffefc48cff41d0f2bb36e38b82180b993",
+          "0x03d9eb3be969ec3c2d5b1a3beee918619fba2499", // MUSDProtocolFees
+        ],
+        excludedDeposits: [{
+          contract: "0x73245eff485ab3aac1158b3c4d8f4b23797b0e32",
+          selector: "0x8c4726eb", // getCompoundedMUSDDeposit(address)
+          holder: "0x391ecc7ffefc48cff41d0f2bb36e38b82180b993",
+        }],
+      }),
+      ...plainDeployments("ethereum", "base"),
+    ],
+    canonicalSupplyChain: "mezo",
+  },
   // Reviewed 2026-12-24 (DEC-20261224-1, #2813): Ethereum locks every remote token in CCIP pool
   // 0x0e9ca42bc60be25f9a67f52173067cc0bb405bb5. The excluded wallet is Apyx's 4-of-7 Safe. It has
   // role 2 on Apyx's AccessManager 0xe167330e2eac88666de253e9607c6d9ae0ca2824: it requests and
@@ -876,6 +908,16 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("ink", { allowZeroSupply: true }),
       { chain: "solana", allowZeroSupply: true },
       supplyProbeChain("xlayer", { allowZeroSupply: true }),
+    ],
+    canonicalSupplyChain: "ethereum",
+  },
+  // siUSD on Base and Monad mirrors Ethereum stock. Reviewed 2026-12-24 (#2813): at Ethereum block 26702206 the two
+  // OutlandVaults held 617,393.72 and 2,305,271.44 of 43,959,628.21 siUSD, exactly the supply of each copy.
+  "siusd-infinifi": {
+    aggregateContracts: [
+      { chain: "ethereum" },
+      { chain: "base", allowZeroSupply: true },
+      supplyProbeChain("monad", { allowZeroSupply: true }),
     ],
     canonicalSupplyChain: "ethereum",
   },
@@ -1440,11 +1482,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     ],
     canonicalSupplyChain: "ethereum",
   },
-  // cUSD on MegaETH and Tempo is a LayerZero copy of cUSD locked in Ethereum lockbox
-  // 0xa62571ebdffabc3051a2e5b9e1f57b23d830c8fd. DefiLlama adds both copies to the Ethereum total that
+  // cUSD on MegaETH, Tempo and Katana is a LayerZero copy of cUSD locked in Ethereum lockbox
+  // 0xa62571ebdffabc3051a2e5b9e1f57b23d830c8fd. DefiLlama adds the first two to the Ethereum total that
   // already holds the lock. Read 2026-12-24 on two operators per chain: Ethereum 47,549,494.285279 with
   // 55,157.433217 locked (block 26701748), MegaETH 4,243.404214 (block 35336793), Tempo 50,909.592840
-  // (block 55451081). The other 4.44 stay in the Ethereum row (#2823).
+  // (block 55451081), Katana 2.414163 (block 51395775). The other 2.02 stay in the Ethereum row (#2823).
   // https://docs.cap.app/developers/addresses
   "cusd-cap": {
     preferMcap: true,
@@ -1453,6 +1495,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "ethereum" },
       supplyProbeChain("megaeth"),
       supplyProbeChain("tempo"),
+      supplyProbeChain("katana"),
     ],
     canonicalSupplyChain: "ethereum",
   },
@@ -2275,6 +2318,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // frxUSD: burn-and-mint. The Fraxtal and Ethereum adapters hold 0 frxUSD. 3,207,965.63 (499716080);
   // 99.99% is in USDso's custodian (0xEBc8...66D9). USDso is a wrapper outside the market total, so it is counted once.
   "frxusd-frax": { missingLegs: [supplyProbeChain("somnia", { fallbackRpcUrl: "https://somnia.publicnode.com" })] },
+  // UUSD: issued separately on each chain, no bridge. Robinhood Chain 100,000,000 less 99,574,251.12 in the issuer's inventory
+  // Safe (145851574), the address DefiLlama leaves out on BNB Chain: 425,748.88. Ethereum and Base hold no supply.
+  "uusd-anything-labs": {
+    missingLegs: [supplyProbeChain("robinhood", { excludedHolders: ["0xd73ad673103c44649f40e0328b81391d34738804"] })],
+  },
   // USDm: burn-and-mint (the NTT manager holds 0 USDm on Celo) plus a local reserve minter. 142,269.25 (99615362).
   "cusd-celo": { missingLegs: [{ chain: "polygon" }] },
 };

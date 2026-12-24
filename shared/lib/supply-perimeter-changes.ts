@@ -440,6 +440,16 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://github.com/DefiLlama/peggedassets-server/pull/1061",
     marketWide: false,
   },
+  // PR #1072 (merged 01:48 UTC) leaves out Quantoz's Ethereum treasury and the contract owner. The treasury sent the owner
+  // 5,000,000 USDQ on 2026-10-30, burned on 2026-11-03. Block 26702134: 2,000,000 less 1,546,006.18. Held since 15:15:36 UTC.
+  {
+    stablecoinId: "usdq-quantoz",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["ethereum"],
+    reviewedChainUsdRange: [350_000, 600_000],
+    evidenceUrl: "https://github.com/DefiLlama/peggedassets-server/pull/1072",
+    marketWide: false,
+  },
   // === 2026-12-24 settled supply plans (#2807, #2813) ===
   // GLDY leaves a frozen CoinGecko cap for the Base total (about +24% in units) and shows its Solana part.
   // svZCHF adds three native vaults (about +38% in units). spUSDC and spUSDT value each chain by its own
@@ -565,7 +575,7 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://docs.onre.finance/technical-resources/token-configuration-and-reference.md",
     marketWide: false,
   },
-  // Owner ruling DEC-20261224-1 (#2813): stock held by the issuer or the protocol leaves four supplies.
+  // Owner ruling DEC-20261224-1 (#2813): stock held by the issuer or the protocol leaves five supplies.
   // The plan comments in onchain-supply-probe.ts give the evidence for every wallet.
   {
     stablecoinId: "usdon-ondo",
@@ -586,6 +596,13 @@ export const SUPPLY_PERIMETER_CHANGES = [
     changedAt: RELEASE_2026_12_24_CHANGED_AT,
     chainIds: ["bsc"],
     evidenceUrl: "https://docs.bsc.lista.org/for-developer/smart-contract",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "meusd-mezo",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["mezo", "ethereum", "base"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
     marketWide: false,
   },
   {
@@ -623,7 +640,7 @@ export const SUPPLY_PERIMETER_CHANGES = [
   {
     stablecoinId: "cusd-cap",
     changedAt: RELEASE_2026_12_24_CHANGED_AT,
-    chainIds: ["ethereum", "megaeth", "tempo"],
+    chainIds: ["ethereum", "megaeth", "tempo", "katana"],
     evidenceUrl: "https://docs.cap.app/developers/addresses",
     marketWide: false,
   },
@@ -656,7 +673,7 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://www.matrixdock.com/xaum",
     marketWide: false,
   },
-  // ADR-8(e) (#2813): a chain the provider leaves out joins three totals. A leg starts only on this clock's UTC day.
+  // ADR-8(e) (#2813): a chain the provider leaves out joins four totals. A leg starts only on this clock's UTC day.
   {
     stablecoinId: "wars-argentine-peso",
     changedAt: RELEASE_2026_12_24_CHANGED_AT,
@@ -676,6 +693,13 @@ export const SUPPLY_PERIMETER_CHANGES = [
     changedAt: RELEASE_2026_12_24_CHANGED_AT,
     chainIds: ["polygon"],
     evidenceUrl: "https://polygonscan.com/token/0xbc69212b8e4d445b2307c9d32dd68e2a4df00115",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "uusd-anything-labs",
+    changedAt: RELEASE_2026_12_24_CHANGED_AT,
+    chainIds: ["robinhood"],
+    evidenceUrl: "https://uusd.ai/developers",
     marketWide: false,
   },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude

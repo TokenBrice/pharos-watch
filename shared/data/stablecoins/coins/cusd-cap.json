@@ -136,6 +136,11 @@
       "chain": "tempo",
       "address": "0x20c0000000000000000000000520792dcccccccc",
       "decimals": 6
+    },
+    {
+      "chain": "katana",
+      "address": "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
+      "decimals": 18
     }
   ],
   "custodyModel": "onchain",

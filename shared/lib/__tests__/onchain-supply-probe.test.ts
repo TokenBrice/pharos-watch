@@ -146,6 +146,7 @@ describe("curated on-chain supply paths", () => {
     { id: "asusdf-astherus", chains: ["bsc"], zero: [] },
     { id: "susd-solayer", chains: ["solana"], zero: [] },
     { id: "mxnb-juno", chains: ["ethereum", "polygon", "arbitrum", "avalanche", "base", "solana", "arc"], zero: [] },
+    { id: "siusd-infinifi", chains: ["ethereum", "base", "monad"], zero: ["base", "monad"], canonical: "ethereum" },
     { id: "usd3-3jane", chains: ["ethereum", "base"], zero: ["base"], canonical: "ethereum" },
     { id: "witry-brix", chains: ["ethereum", "megaeth", "robinhood"], zero: ["robinhood"], canonical: "ethereum" },
     { id: "paxg-paxos", chains: ["ethereum", "solana", "base", "robinhood"], zero: [] },
@@ -157,7 +158,7 @@ describe("curated on-chain supply paths", () => {
     { id: "dusd-dialectic", chains: ["ethereum", "ink"], zero: [], canonical: "ethereum" },
     { id: "ggbr-goldfish-gold", chains: ["ethereum", "base"], zero: ["base"], canonical: "ethereum" },
     { id: "myrc-blox", chains: ["ethereum", "arbitrum", "base", "solana"], zero: [] },
-    { id: "cusd-cap", chains: ["ethereum", "megaeth", "tempo"], zero: [], canonical: "ethereum" },
+    { id: "cusd-cap", chains: ["ethereum", "megaeth", "tempo", "katana"], zero: [], canonical: "ethereum" },
     { id: "xmd-metal-dollar", chains: ["xpr", "ethereum"], zero: ["ethereum"] },
     { id: "kgst-kyrgyz-som", chains: ["bsc", "tron"], zero: ["tron"] },
     { id: "usdrf-realfi", chains: ["cardano", "ethereum"], zero: [] },
@@ -199,11 +200,11 @@ describe("curated on-chain supply paths", () => {
       "cadd-cad-digital", "krwq-iq", "xofm-mento", "zarm-mento", "tgbp-tokenised", "cadc-cad-coin", "jpym-mento", "strusd-tori", "asusdf-astherus",
       "usat-tether", "yousd-yield-optimizer", "usdat-saturn", "usdsc-startale", "usdx-hex-trust",
       "apyusd-apyx", "chfm-mento", "brz-transfero", "eurau-allunity", "zaru-blocktower", "audx-aussie-dollar-token",
-      "usdon-ondo", "money-defi-money", "lisusd-lista", "apxusd-apyx", "idrx-idrx", "myrc-blox", "cusd-cap", "xmd-metal-dollar", "kgst-kyrgyz-som", "usdrf-realfi"]) {
+      "usdon-ondo", "money-defi-money", "lisusd-lista", "meusd-mezo", "apxusd-apyx", "idrx-idrx", "myrc-blox", "cusd-cap", "xmd-metal-dollar", "kgst-kyrgyz-som", "usdrf-realfi"]) {
       expect([prefersReviewedNativeFiatSupply(TRACKED_META_BY_ID.get(id)!), requiresOnchainSupplyStateClock(id)]).toEqual([true, true]);
     }
     // A gross packet cannot be admitted or restored for a coin that leaves out reviewed stock.
-    expect(["lisusd-lista", "eurc-circle", "chfm-mento"].map((id) => isAdmittedCanonicalNativeSupplySource({ id }, "onchain-total-supply"))).toEqual([false, false, true]);
+    expect(["lisusd-lista", "meusd-mezo", "eurc-circle", "chfm-mento"].map((id) => isAdmittedCanonicalNativeSupplySource({ id }, "onchain-total-supply"))).toEqual([false, false, false, true]);
     expect(["buidl-blackrock", "kau-kinesis", "kag-kinesis", "susds-sky", "paxg-paxos", "wm-m0", "wtgxx-wisdomtree", "tbill-openeden",
       "cetes-etherfuse", "usyc-hashnote"].map(requiresOnchainSupplyStateClock)).toEqual([...Array(9).fill(true), false]);
     const krwq = CURATED_AGGREGATE_ESCROW_RESIDUALS["krwq-iq"]!;

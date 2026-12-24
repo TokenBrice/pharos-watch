@@ -692,7 +692,7 @@ describe("fetchChainlinkPorReserves with TUSD's reviewed liability scope", () =>
       },
     });
     const scope = result.metadata?.liabilityScope as { excludedChains: Array<{ chain: string }> };
-    expect(scope.excludedChains.map((entry) => entry.chain)).toEqual(["polygon", "arbitrum", "optimism", "fantom", "near", "bsc"]);
+    expect(scope.excludedChains.map((entry) => entry.chain)).toEqual(["polygon", "arbitrum", "optimism", "fantom", "near", "bsc", "cronos"]);
     expect(result.metadata?.ratioUnavailableReason).toBeUndefined();
     expect(result.warnings).toBeUndefined();
     const supplyReads = network.rpcCalls.filter((call) => call.selector === "0x18160ddd").map((call) => call.contract).sort();

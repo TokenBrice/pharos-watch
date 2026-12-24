@@ -98,5 +98,23 @@
       ]
     }
   },
+  "notices": [
+    {
+      "type": "warning",
+      "title": "One unnamed multisig holds most of the counted MUSD",
+      "message": "On December 24, 2026, one 3-of-4 multisig held about 2.98 million MUSD on Mezo, Ethereum and Base, 1.69 million of it in the savings vault. That is about 63% of the supply shown here. No public source says who controls it, so Pharos still counts these tokens.",
+      "asOf": "2026-12-24",
+      "sources": [
+        {
+          "label": "Mezo Explorer: the multisig",
+          "url": "https://explorer.mezo.org/address/0xf36593Cd2E5EB2cC8Ccbe5aD3b5bb2353cF98BC4"
+        },
+        {
+          "label": "Etherscan: the same multisig on Ethereum",
+          "url": "https://etherscan.io/address/0xf36593Cd2E5EB2cC8Ccbe5aD3b5bb2353cF98BC4"
+        }
+      ]
+    }
+  ],
   "launchDate": "2025-05-28"
 }

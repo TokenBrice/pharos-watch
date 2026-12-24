@@ -113,6 +113,16 @@
       "chain": "assetchain",
       "address": "0x7923c0f6fa3d1ba6eafcaedaad93e737fd22fc4f",
       "decimals": 6
+    },
+    {
+      "chain": "monad",
+      "address": "0x567bb1ca4748cd316f25fa502e77362a632771ee",
+      "decimals": 6
+    },
+    {
+      "chain": "arc",
+      "address": "0x5d1c90779f9de46b65cf368caa1f36b39e5f2614",
+      "decimals": 6
     }
   ],
   "collateralQuality": "rwa",

@@ -69,7 +69,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
-    "summary": "The canonical siUSD issuance is the native Ethereum StakedToken ERC-4626 deployment (0xdbdc1ef57537e34680b898e1febd3d68c7389bcb, 50.94M shares at finalized block 26506658). infiniFi's Outland portal also issues siUSD on Base (0xa7845e48995a974bd1d130f4ca8c61fa47fb4107) and Monad (0x5855e6b9b3cd6960fa3e751a87353c3e40401b9b); on 2026-12-22 the per-chain OutlandVaults on Ethereum held exactly the siUSD supply of each chain, and portal messages, not holder deposits, keep those balances matched. Both tokens can be upgraded by the 4-of-7 infiniFi Safe with no timelock. infiniFi documentation also lists peripheral BNB OFT (observed zero supply on 2026-11-27) and Tempo TIP-20 (observed 4.04 shares dust on 2026-11-27) representations plus a Plasma deployment with a distinct 7-character symbol; none of those three are authored here, and parent iUSD cross-chain bridge exposure remains reviewed on iusd-infinifi.",
+    "summary": "The canonical siUSD issuance is the native Ethereum StakedToken ERC-4626 deployment (0xdbdc1ef57537e34680b898e1febd3d68c7389bcb, 50.94M shares at finalized block 26506658). infiniFi's Outland portal also issues siUSD on Base (0xa7845e48995a974bd1d130f4ca8c61fa47fb4107) and Monad (0x5855e6b9b3cd6960fa3e751a87353c3e40401b9b); on 2026-12-24 the per-chain OutlandVaults on Ethereum held exactly the siUSD supply of each chain, and portal messages, not holder deposits, keep those balances matched. Both tokens can be upgraded by the 4-of-7 infiniFi Safe with no timelock. infiniFi documentation also lists peripheral BNB OFT (observed zero supply on 2026-11-27) and Tempo TIP-20 (observed 4.04 shares dust on 2026-11-27) representations plus a Plasma deployment with a distinct 7-character symbol; none of those three are authored here, and parent iUSD cross-chain bridge exposure remains reviewed on iusd-infinifi.",
     "reviewedAt": "2026-11-27",
     "reviewer": "Pharos Listing Policy v2 Batch 2 review",
     "confidence": "verified",
@@ -85,6 +85,204 @@
       {
         "label": "Ethereum PublicNode RPC: pinned reads at finalized block 26506658 (2026-11-27T12:51:35Z)",
         "url": "https://ethereum-rpc.publicnode.com"
+      }
+    ],
+    "routes": [
+      {
+        "id": "ethereum:0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+        "destinationChain": "ethereum",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+        "protocol": "infiniFi",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26702206,
+        "sources": [
+          {
+            "label": "Verified StakedToken (siUSD) Ethereum source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xdbdc1ef57537e34680b898e1febd3d68c7389bcb"
+          }
+        ]
+      },
+      {
+        "id": "base:0xa7845e48995a974bd1d130f4ca8c61fa47fb4107",
+        "sourceChain": "ethereum",
+        "destinationChain": "base",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0xa7845e48995a974bd1d130f4ca8c61fa47fb4107",
+        "protocol": "infiniFi Outland portal (Chainlink CCIP connectors)",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "Two RPC operators read symbol() siUSD, 18 decimals and a supply of 617,393.722544 here on 2026-12-24. At Ethereum block 26702206 OutlandVault 0x4197f2adfce9fdeb36b02e96737ddf646c841e45 held exactly that many siUSD, so these units are already inside the Ethereum total. As with iUSD, messages through PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61, not holder deposits, keep the two balances matched, and the 4-of-7 infiniFi Safe can upgrade the token with no timelock.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 74745153,
+        "sources": [
+          {
+            "label": "Outland PortalHub (per-chain vault and asset mapping)",
+            "url": "https://eth.blockscout.com/address/0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61"
+          },
+          {
+            "label": "infiniFi contract addresses documentation",
+            "url": "https://docs.infinifi.xyz/dev-docs/contracts.md"
+          }
+        ]
+      },
+      {
+        "id": "monad:0x5855e6b9b3cd6960fa3e751a87353c3e40401b9b",
+        "sourceChain": "ethereum",
+        "destinationChain": "monad",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x5855e6b9b3cd6960fa3e751a87353c3e40401b9b",
+        "protocol": "infiniFi Outland portal (Chainlink CCIP connectors)",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "Two RPC operators read symbol() siUSD, 18 decimals and a supply of 2,305,271.437540 here on 2026-12-24. At Ethereum block 26702206 OutlandVault 0x77776f422b7eb0a95ccd35fbd088a5957d4408ea held exactly that many siUSD, so these units are already inside the Ethereum total. As with iUSD, messages through PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61, not holder deposits, keep the two balances matched, and the 4-of-7 infiniFi Safe can upgrade the token with no timelock.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-24",
+        "observedBlock": 133666831,
+        "sources": [
+          {
+            "label": "Outland PortalHub (per-chain vault and asset mapping)",
+            "url": "https://eth.blockscout.com/address/0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61"
+          },
+          {
+            "label": "infiniFi contract addresses documentation",
+            "url": "https://docs.infinifi.xyz/dev-docs/contracts.md"
+          }
+        ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "siusd-base-token-upgrade-safe",
+        "label": "infiniFi Safe (Base siUSD proxy admin)",
+        "routeRefs": [
+          "base:0xa7845e48995a974bd1d130f4ca8c61fa47fb4107"
+        ],
+        "capabilities": [
+          "admin",
+          "upgrade"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0x80608f852d152024c0a2087b16939235fec2400c",
+        "failureDomainKeys": [
+          "safe:base:0x80608f852d152024c0a2087b16939235fec2400c",
+          "protocol:outland-portal"
+        ],
+        "authorityType": "safe",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x383965940c950008a4b67bfaa477fdf6ac91a7f7",
+            "0x6dfa1a32604088eb969242aaffb92420f78373f6",
+            "0x7a823623b18335a9c1284ac45315fe89972fd421",
+            "0x7d9d48d577e64a8cc8ff8b8c3328c27d8ab697f3",
+            "0xcc30e7d9dfbc29613e2a1e272cd624afc3abe1e9",
+            "0xdadb38219425c761dd0f3a4d684fc36f533af7bd",
+            "0xfd4691dfa327adb0d6f3c7b4224b3cc881d4f6fa"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 74754495,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "onchainAmountBounds": "An upgrade can change every rule of the Base token, its supply included. No on-chain cap bounds that.",
+          "pausersAdminsUpgraders": "The Safe owns ProxyAdmin 0xaa8079692e6a36ad0558745f915b2b7a76df6ce3 of the Base siUSD proxy directly, with no timelock."
+        },
+        "capDescription": "Can replace the code of the Base siUSD token with no timelock and no on-chain cap.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74754495,
+        "sources": [
+          {
+            "label": "Base siUSD proxy",
+            "url": "https://basescan.org/address/0xa7845e48995a974bd1d130f4ca8c61fa47fb4107"
+          },
+          {
+            "label": "Base siUSD ProxyAdmin",
+            "url": "https://basescan.org/address/0xaa8079692e6a36ad0558745f915b2b7a76df6ce3"
+          }
+        ],
+        "evidence": "At Base block 74754495, two RPC operators agreed: siUSD 0xa7845e48995a974bd1d130f4ca8c61fa47fb4107 is an EIP-1967 proxy with implementation 0xd8e9ce4e36b09d09596e8ec1b8aeed94d8b84ae5 and ProxyAdmin 0xaa8079692e6a36ad0558745f915b2b7a76df6ce3, whose owner() is Safe 0x80608f852d152024c0a2087b16939235fec2400c, 4-of-7 with no modules or guard."
+      },
+      {
+        "id": "siusd-monad-token-upgrade-safe",
+        "label": "infiniFi Safe (Monad siUSD proxy admin)",
+        "routeRefs": [
+          "monad:0x5855e6b9b3cd6960fa3e751a87353c3e40401b9b"
+        ],
+        "capabilities": [
+          "admin",
+          "upgrade"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0x80608f852d152024c0a2087b16939235fec2400c",
+        "failureDomainKeys": [
+          "safe:monad:0x80608f852d152024c0a2087b16939235fec2400c",
+          "protocol:outland-portal"
+        ],
+        "authorityType": "safe",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x383965940c950008a4b67bfaa477fdf6ac91a7f7",
+            "0x6dfa1a32604088eb969242aaffb92420f78373f6",
+            "0x7a823623b18335a9c1284ac45315fe89972fd421",
+            "0x7d9d48d577e64a8cc8ff8b8c3328c27d8ab697f3",
+            "0xcc30e7d9dfbc29613e2a1e272cd624afc3abe1e9",
+            "0xdadb38219425c761dd0f3a4d684fc36f533af7bd",
+            "0xfd4691dfa327adb0d6f3c7b4224b3cc881d4f6fa"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 133673025,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "onchainAmountBounds": "An upgrade can change every rule of the Monad token, its supply included. No on-chain cap bounds that.",
+          "pausersAdminsUpgraders": "The Safe owns ProxyAdmin 0xb4448ba6c518e50bbbb9ca1a7bee8d3b09d99672 of the Monad siUSD proxy directly, with no timelock."
+        },
+        "capDescription": "Can replace the code of the Monad siUSD token with no timelock and no on-chain cap.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 133673025,
+        "sources": [
+          {
+            "label": "Monad siUSD proxy",
+            "url": "https://monadscan.com/address/0x5855e6b9b3cd6960fa3e751a87353c3e40401b9b"
+          },
+          {
+            "label": "Monad siUSD ProxyAdmin",
+            "url": "https://monadscan.com/address/0xb4448ba6c518e50bbbb9ca1a7bee8d3b09d99672"
+          }
+        ],
+        "evidence": "At Monad block 133673025, two RPC operators agreed: siUSD 0x5855e6b9b3cd6960fa3e751a87353c3e40401b9b is an EIP-1967 proxy with implementation 0x1b6a0bc313f349e0f115e8f74396b4f579917d26 and ProxyAdmin 0xb4448ba6c518e50bbbb9ca1a7bee8d3b09d99672, whose owner() is Safe 0x80608f852d152024c0a2087b16939235fec2400c, 4-of-7 with no modules or guard."
       }
     ]
   }

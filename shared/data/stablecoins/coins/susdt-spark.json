@@ -124,7 +124,23 @@
         "risk": "low",
         "coinId": "susds-sky",
         "depType": "collateral"
-      }
+      },
+      "additionalVaults": [
+        {
+          "chain": "arbitrum",
+          "address": "0x45d91340b3b7b96985a72b5c678f7d9e8d664b62",
+          "assetAddress": "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+          "rpcUrl": "https://arbitrum-one-rpc.publicnode.com",
+          "fallbackRpcUrl": "https://arbitrum.drpc.org"
+        },
+        {
+          "chain": "xlayer",
+          "address": "0xc358c90d32375721cb3924320fdc2f8b694347ca",
+          "assetAddress": "0x779ded0c9e1022225f8e0630b35a9b54be713736",
+          "rpcUrl": "https://rpc.xlayer.tech",
+          "fallbackRpcUrl": "https://xlayer.drpc.org"
+        }
+      ]
     }
   },
   "launchDate": "2025-11-12"

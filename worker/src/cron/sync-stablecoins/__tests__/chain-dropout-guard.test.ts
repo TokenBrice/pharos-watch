@@ -1139,6 +1139,7 @@ describe("chain dropout guard", () => {
     ["eusd-electronic-usd", "base", 5_525_339.55, 2_334_726.49, "2026-12-24T10:45:00Z"],
     ["gho-aave", "avalanche", 65_017_059.88, 20_058_853.7, null],
     ["btcusd-btcfi", "base", 3_717_861.9, 844_794.47, null],
+    ["usdq-quantoz", "ethereum", 2_001_208, 453_137.31, null],
   ] as const)("accepts only dated reviewed %s / %s reductions, not omitted or later incidents", async (assetId, chainId, baselineUsd, current, reviewDate) => {
     const chainLabel = CHAIN_META[chainId].name;
     const pegKey = pegTypeFromCurrency(ACTIVE_META_BY_ID.get(assetId)!.flags.pegCurrency)!;

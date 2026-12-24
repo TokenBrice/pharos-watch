@@ -1179,16 +1179,20 @@ describe("ERC-4626 held versus deployed exposure", () => {
   });
 
   it.each([
-    ["covers the outstanding amount", 90n, true, [["usdt-tether", 40], ["susds-sky", 60]], 0],
-    ["is smaller than the outstanding amount", 50n, true, [["usdt-tether", 40], ["susds-sky", 50], [undefined, 10]], 10],
-    ["no longer has the taker role", 90n, false, [["usdt-tether", 40], [undefined, 60]], 60],
+    // What the X Layer vault placed (40 of 200) stays unattributed, however large the holding is.
+    ["covers the outstanding amount", 100n, true, [["usdt-tether", 50], ["susds-sky", 30], [undefined, 20]], 20],
+    ["is smaller than the outstanding amount", 50n, true, [["usdt-tether", 50], ["susds-sky", 25], [undefined, 25]], 25],
+    ["no longer has the taker role", 90n, false, [["usdt-tether", 50], [undefined, 50]], 50],
   ] as const)("attributes Spark USDT backing only when the reviewed sUSDS holding %s", async (_case, usds, taker, slices, unknown) => {
-    const { slice, deployedHolding } = parseLiveReserveAdapterParams(
+    const { slice, deployedHolding, additionalVaults } = parseLiveReserveAdapterParams(
       "erc4626-single-asset", TRACKED_META_BY_ID.get("susdt-spark")!.liveReservesConfig!.params);
     const { token, tokenAsset } = deployedHolding!;
     const { result } = await runAdapter("erc4626-single-asset", "susdt-spark", { network: { rpc: {
       ...vaultRpc(100_000_000n, 40_000_000n),
       "asset()": BigInt(slice.expectedAssetAddress!),
+      ...Object.fromEntries(additionalVaults!.map(({ chain, assetAddress }) => [`${chain}:asset()`, BigInt(assetAddress)])),
+      "arbitrum:totalAssets()": 50_000_000n, "arbitrum:balanceOf(address)": 50_000_000n,
+      "xlayer:totalAssets()": 50_000_000n, "xlayer:balanceOf(address)": 10_000_000n,
       "hasRole(bytes32,address)": taker,
       [`${token}:asset()`]: BigInt(tokenAsset),
       [`${token}:balanceOf(address)`]: usds * 10n ** 18n / 2n,

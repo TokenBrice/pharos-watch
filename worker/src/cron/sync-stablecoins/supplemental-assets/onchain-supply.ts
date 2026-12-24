@@ -46,6 +46,7 @@ import {
   selectCuratedAggregateOnchainSupplyProbeContracts,
   selectSupplementalOnchainSupplyProbeContract,
   shareRateQuoteChain,
+  type CuratedOnchainSupplyContractConfig,
   type OnchainSupplyProbeFamily,
   type SupplementalOnChainSupplySource,
 } from "@shared/lib/onchain-supply-probe";
@@ -58,7 +59,7 @@ import {
 } from "../../../lib/chain-registry";
 import { throwIfAborted } from "../../../lib/abort";
 import type { DwellirNativeCapability } from "../../../lib/dwellir-native";
-import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeBalanceOfCallData, encodeUint256 } from "../../../lib/evm-selectors";
+import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeAddressCallData, encodeBalanceOfCallData, encodeUint256 } from "../../../lib/evm-selectors";
 import { logWorkerEvent } from "../../../lib/structured-log";
 import {
   computeExcludedBalanceAdjustedSupplyRaw,
@@ -419,6 +420,7 @@ async function adjustOnChainSupplyForExcludedBalances(input: {
   supplyContract: NonNullable<WorkerStablecoinMetaView["contracts"]>[number];
   /** This leg's own reviewed holders; `excludedBalances` plans name theirs once for the coin. */
   excludedHolders?: readonly string[];
+  excludedDeposits?: CuratedOnchainSupplyContractConfig["excludedDeposits"];
   totalSupplyRaw: bigint;
   signal: AbortSignal;
   observedBlock?: EvmBlockHeader;
@@ -426,7 +428,7 @@ async function adjustOnChainSupplyForExcludedBalances(input: {
 }): Promise<{ raw: bigint; supplySource: SupplementalOnChainSupplySource } | null> {
   const exclusionConfig = CURATED_ONCHAIN_SUPPLY_EXCLUSIONS[input.meta.id];
   const holderAddresses = input.excludedHolders ?? exclusionConfig?.holderAddresses;
-  if (!holderAddresses) return null;
+  if (!holderAddresses && !input.excludedDeposits) return null;
 
   const exclusionChain = exclusionConfig?.chain ?? input.supplyContract.chain;
   if (
@@ -438,13 +440,16 @@ async function adjustOnChainSupplyForExcludedBalances(input: {
     );
   }
 
+  const reads = [
+    ...(holderAddresses ?? []).map((holder) => ({ contract: input.supplyContract.address, data: encodeBalanceOfCallData(holder) })),
+    ...(input.excludedDeposits ?? []).map(({ contract, selector, holder }) => ({ contract, data: encodeAddressCallData(selector, holder) })),
+  ];
   const balances = await mapWithConcurrency(
-    holderAddresses,
+    reads,
     EXCLUDED_BALANCE_READ_CONCURRENCY,
-    (holderAddress) => {
+    ({ contract, data }) => {
       if (!input.observedBlock) throw new Error("excluded balances require a canonical supply block");
-      return fetchEvmUint256AtBlock(input.supplyContract.chain, input.supplyContract.address,
-        encodeBalanceOfCallData(holderAddress), input.observedBlock.number,
+      return fetchEvmUint256AtBlock(input.supplyContract.chain, contract, data, input.observedBlock.number,
         { ...input.rpcOptions, signal: input.signal, stateBlockHash: input.observedBlock.hash });
     },
     { signal: input.signal },
@@ -556,6 +561,7 @@ export async function fetchOnChainSupplyForContract(input: {
     stellarAssetCode?: string;
     excludedTokenAccounts?: readonly string[];
     excludedHolders?: readonly string[];
+    excludedDeposits?: CuratedOnchainSupplyContractConfig["excludedDeposits"];
   };
   observedBlocks?: Map<string, EvmBlockHeader>;
   onFailure?: (reason: PartitionReadFailure) => void;
@@ -601,7 +607,7 @@ export async function fetchOnChainSupplyForContract(input: {
     const needsShareRate = shareRateQuoteChain(input.meta.id) != null;
     const needsJoinedBlock = family === "evm" && (
       stateClockRequired || needsShareRate || !!CURATED_ONCHAIN_SUPPLY_EXCLUSIONS[input.meta.id] ||
-      !!input.curated?.excludedHolders ||
+      !!input.curated?.excludedHolders || !!input.curated?.excludedDeposits ||
       (!!CURATED_AGGREGATE_ESCROW_RESIDUALS[input.meta.id] &&
         CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS[input.meta.id] === supplyContract.chain)
     );
@@ -714,6 +720,7 @@ export async function fetchOnChainSupplyForContract(input: {
         supplyContract: input.supplyContract,
         // The XPR reader has already left its own out.
         excludedHolders: family === "xpr" ? undefined : input.curated?.excludedHolders,
+        excludedDeposits: input.curated?.excludedDeposits,
         totalSupplyRaw: raw,
         signal: supplySignal,
         observedBlock,
