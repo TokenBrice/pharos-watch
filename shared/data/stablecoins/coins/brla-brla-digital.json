@@ -80,6 +80,36 @@
       "chain": "moonbeam",
       "address": "0xfeb25f3fddad13f82c4d6dbc1481516f62236429",
       "decimals": 18
+    },
+    {
+      "chain": "base",
+      "address": "0xfcb34c47f850f452c15ea1b84d51231c38a61783",
+      "decimals": 18
+    },
+    {
+      "chain": "ethereum",
+      "address": "0xfcb34c47f850f452c15ea1b84d51231c38a61783",
+      "decimals": 18
+    },
+    {
+      "chain": "bsc",
+      "address": "0x75700e137c05b2beb2b3a436ccb551652e3d8b11",
+      "decimals": 18
+    },
+    {
+      "chain": "avalanche",
+      "address": "0xfcb34c47f850f452c15ea1b84d51231c38a61783",
+      "decimals": 18
+    },
+    {
+      "chain": "arc",
+      "address": "0x75700e137c05b2beb2b3a436ccb551652e3d8b11",
+      "decimals": 18
+    },
+    {
+      "chain": "tempo",
+      "address": "0x20c000000000000000000000f047dd7018e50367",
+      "decimals": 6
     }
   ],
   "collateralQuality": "rwa",

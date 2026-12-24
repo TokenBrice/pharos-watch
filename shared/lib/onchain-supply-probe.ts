@@ -401,6 +401,7 @@ interface ReviewedOnchainSupplyPlan {
   preferMcap?: boolean;
   canonicalSupplyChain?: string;
   excludedRepresentations?: readonly { chain: string; address: string; canonicalChain: string }[];
+  /** Registered deployments left out of the count: unreadable, or not shown to be circulating. Never an observed zero. */
   unreadableDeployments?: readonly { chain: string; address: string }[];
   escrowResidual?: CuratedAggregateEscrowResidualConfig;
   excludedBalances?: OnChainSupplyExclusionConfig;
@@ -849,7 +850,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // BNB, Monad (reciprocally peer-verified at blocks 26471570/124473582) and
   // Solana BurnMint representations; conserve canonical shares and keep
   // escrowResidual for the remaining ~1.138 apyUSD unmatched pool custody.
+  // Preferred since 2026-12-24 (DEC-20261224-1, #2813): CoinGecko's cap is about 4.7M apyUSD
+  // above the Ethereum total, which already holds the remote tokens in escrow.
   "apyusd-apyx": {
+    preferMcap: true,
+    requireStateClock: true,
     aggregateContracts: [
       ...plainDeployments("ethereum", "base", "bsc"),
       supplyProbeChain("monad"),
@@ -932,6 +937,18 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // 0 wei residual. DefiLlama 363 still sums both legs (+36.79%), so prefer the
   // conserved Celo stock; both legs answered EIP-1898 hash-pinned reads.
   "jpym-mento": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "celo" },
+      supplyProbeChain("monad"),
+    ],
+    canonicalSupplyChain: "celo",
+  },
+  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): the same Wormhole NTT lock as JPYm. The Celo
+  // manager 0xbBFbE2791722E93F27C5ce80e3725c8dD8D09697 holds exactly Monad's supply, and
+  // DefiLlama 370 adds both. Mento's own pool stock stays counted (#2363).
+  "chfm-mento": {
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
@@ -1652,12 +1669,82 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Moonbeam halted at final block 16796699 (2026-08-10T11:36:12Z); its frozen 4,294.09 BRLA
   // (0.0013% of 324.46M supply; DefiLlama reported 0) stays outside the live clocked perimeter in
   // unreadableDeployments so Polygon, Gnosis and Celo enforce fresh EIP-1898 block clocks.
+  // 2026-12-24 (DEC-20261224-1, #2813): six more native Avenia contracts join. The same Avenia
+  // keys hold their mint and upgrade roles. Avenia also supports BRLA on Solana but names no mint,
+  // so Solana stock is not counted.
   "brla-brla-digital": {
     preferMcap: true,
     requireStateClock: true,
     unreadableDeployments: [{ chain: "moonbeam", address: "0xfeb25f3fddad13f82c4d6dbc1481516f62236429" }],
     aggregateContracts: [
-      ...plainDeployments("polygon", "gnosis", "celo"),
+      ...plainDeployments("polygon", "gnosis", "celo", "base", "ethereum", "bsc"),
+      { chain: "avalanche", allowZeroSupply: true },
+      supplyProbeChain("arc", { allowZeroSupply: true }),
+      supplyProbeChain("tempo"),
+    ],
+  },
+  // BRZ, reviewed 2026-12-24 (DEC-20261224-1, #2813): sum the ten contracts Transfero lists at
+  // https://transfero.com/brz-stablecoin, each an independent native register. CoinGecko still
+  // counts the retired 4-decimal BNB Chain and Avalanche tokens. Not counted: Stellar and Algorand
+  // (issued in advance in round amounts, and the unissued part is not published), Moonbeam (halted
+  // since 2026-08-10), and Gnosis and Optimism, which Transfero no longer lists (1,250,000 and 0 BRZ).
+  // Chiliz has no shared supply route, so its two public endpoints sit here.
+  "brz-transfero": {
+    preferMcap: true,
+    requireStateClock: true,
+    unreadableDeployments: [
+      { chain: "gnosis", address: "0x0a06c8354a6cc1a07549a38701eac205942e3ac6" },
+      { chain: "optimism", address: "0xe9185ee218cae427af7b9764a011bb89fea761b4" },
+      { chain: "moonbeam", address: "0x3225edCe8aD30Ae282e62fa32e7418E4b9cf197b" },
+      { chain: "algorand", address: "112866019" },
+      { chain: "stellar", address: "BRZ-GABMA6FPH3OJXNTGWO7PROF7I5WPQUZOB4BLTBTP4FK6QV7HWISLIEO2" },
+    ],
+    aggregateContracts: [
+      ...plainDeployments("ethereum", "polygon", "bsc", "base", "arbitrum", "avalanche", "solana"),
+      { chain: "celo", allowZeroSupply: true },
+      { chain: "chiliz", rpcUrl: "https://rpc.chiliz.com", fallbackRpcUrl: "https://rpc.ankr.com/chiliz" },
+      supplyProbeChain("tempo", { allowZeroSupply: true }),
+    ],
+  },
+  // EURAU, reviewed 2026-12-24 (DEC-20261224-1, #2813): AllUnity's ten native registers. DefiLlama 319
+  // leaves out Stellar, Arbitrum and Solana. Small registers may be redeemed to zero.
+  "eurau-allunity": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      ...plainDeployments("ethereum", "base", "stellar"),
+      { chain: "arbitrum", allowZeroSupply: true },
+      { chain: "optimism", allowZeroSupply: true },
+      { chain: "polygon", allowZeroSupply: true },
+      { chain: "bsc", allowZeroSupply: true },
+      { chain: "solana", allowZeroSupply: true },
+      supplyProbeChain("arc", { allowZeroSupply: true }),
+      supplyProbeChain("tempo", { allowZeroSupply: true }),
+    ],
+  },
+  // ZARU, reviewed 2026-12-24 (DEC-20261224-1, #2813): four native registers. CoinGecko counts
+  // Solana only. The issuer's November 30 report counts the Arc tokens as circulating.
+  "zaru-blocktower": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      ...plainDeployments("solana", "ethereum"),
+      { chain: "base", allowZeroSupply: true },
+      supplyProbeChain("arc"),
+    ],
+  },
+  // AUDX, reviewed 2026-12-24 (DEC-20261224-1, #2813): seven native registers. CoinGecko leaves out
+  // Ink. XDC and Redbelly have no shared supply route. Redbelly has one public operator, so an
+  // outage there keeps the last count.
+  "audx-aussie-dollar-token": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      ...plainDeployments("ethereum", "polygon", "base"),
+      supplyProbeChain("ink"),
+      supplyProbeChain("conflux", { allowZeroSupply: true }),
+      { chain: "xdc", rpcUrl: "https://xdc.drpc.org", fallbackRpcUrl: "https://rpc.ankr.com/xdc" },
+      { chain: "redbelly", rpcUrl: "https://governors.mainnet.redbelly.network" },
     ],
   },
   // ZCHF: Frankencoin native Ethereum + seven Chainlink CCIP BurnMintTokenPool 1.5.1 L2 spokes.

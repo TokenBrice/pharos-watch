@@ -134,6 +134,10 @@ describe("curated on-chain supply paths", () => {
     { id: "cadc-cad-coin", chains: ["ethereum", "polygon", "arbitrum", "base", "linea", "solana", "ethereum", "base", "polygon", "solana"], zero: ["ethereum", "polygon", "arbitrum", "base", "linea", "solana"] },
     { id: "dgld-gold-token-sa", chains: ["ethereum", "base", "solana"], zero: [] },
     { id: "jpym-mento", chains: ["celo", "monad"], zero: [], canonical: "celo" },
+    { id: "chfm-mento", chains: ["celo", "monad"], zero: [], canonical: "celo" },
+    { id: "eurau-allunity", chains: ["ethereum", "base", "stellar", "arbitrum", "optimism", "polygon", "bsc", "solana", "arc", "tempo"], zero: ["arbitrum", "optimism", "polygon", "bsc", "solana", "arc", "tempo"] },
+    { id: "zaru-blocktower", chains: ["solana", "ethereum", "base", "arc"], zero: ["base"] },
+    { id: "audx-aussie-dollar-token", chains: ["ethereum", "polygon", "base", "ink", "conflux", "xdc", "redbelly"], zero: ["conflux"] },
     { id: "asusdf-astherus", chains: ["bsc"], zero: [] },
     { id: "mxnb-juno", chains: ["ethereum", "polygon", "arbitrum", "avalanche", "base", "arc"], zero: [] },
     { id: "witry-brix", chains: ["ethereum", "megaeth", "robinhood"], zero: ["robinhood"], canonical: "ethereum" },
@@ -187,7 +191,8 @@ describe("curated on-chain supply paths", () => {
     expect(selectSingleOnchainSupplyProbeContract(meta)?.chain).toBe("ethereum");
     for (const id of ["eurc-circle", "eurcv-societe-generale-forge", "brla-brla-digital", "zchf-frankencoin", "euri-banking-circle",
       "cadd-cad-digital", "krwq-iq", "xofm-mento", "zarm-mento", "tgbp-tokenised", "cadc-cad-coin", "jpym-mento", "strusd-tori", "asusdf-astherus",
-      "usat-tether", "yousd-yield-optimizer", "usdat-saturn", "usdsc-startale", "usdx-hex-trust"]) {
+      "usat-tether", "yousd-yield-optimizer", "usdat-saturn", "usdsc-startale", "usdx-hex-trust",
+      "apyusd-apyx", "chfm-mento", "brz-transfero", "eurau-allunity", "zaru-blocktower", "audx-aussie-dollar-token"]) {
       expect([prefersReviewedNativeFiatSupply(TRACKED_META_BY_ID.get(id)!), requiresOnchainSupplyStateClock(id)]).toEqual([true, true]);
     }
     expect(["buidl-blackrock", "kau-kinesis", "kag-kinesis", "susds-sky", "paxg-paxos", "wm-m0", "wtgxx-wisdomtree", "tbill-openeden",
@@ -243,7 +248,7 @@ describe("curated on-chain supply paths", () => {
   it("keeps BRLA's halted Moonbeam deployment outside its live clocked EVM perimeter", () => {
     const meta = TRACKED_META_BY_ID.get("brla-brla-digital")!;
     const selected = selectCuratedAggregateOnchainSupplyProbeContracts(meta)!;
-    expect(selected.map(({ contract }) => contract.chain)).toEqual(["polygon", "gnosis", "celo"]);
+    expect(selected.map(({ contract }) => contract.chain)).toEqual(["polygon", "gnosis", "celo", "base", "ethereum", "bsc", "avalanche", "arc", "tempo"]);
     expect(REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.unreadableDeployments).toEqual([
       { chain: "moonbeam", address: "0xfeb25f3fddad13f82c4d6dbc1481516f62236429" },
     ]);

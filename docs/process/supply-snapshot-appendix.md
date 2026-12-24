@@ -49,11 +49,11 @@ Pricing v7.2 #2169 Wave 2 cohort
 - `tgbp-tokenised` (eight StableTokenV1OFT EVM deployments including Arc plus the Solana mint, LayerZero burn-and-mint with no lockbox, matching DefiLlama 317 to the unit).
 - `cadc-cad-coin` (owner ruling D10 on [#2393](https://github.com/TokenBrice/pharos-watch/issues/2393): six legacy registers plus the four six-decimal successor contracts on Ethereum, Base, Polygon and Solana; the 2026-11-26 migration burned legacy tokens and minted successors to holders, and legacy CADC stays redeemable for CAD through Paytrie, so the registers add and legacy legs may read zero as they redeem).
 
-Pricing v7.63 restatements
+Pricing v7.63 restatements (plan comments hold the pins)
 
-- `jpym-mento` (owner ruling D3 on [#2363](https://github.com/TokenBrice/pharos-watch/issues/2363): conserved Celo canonical stock with enforced state clocks). DefiLlama 363 still summed Celo and Monad on 2026-12-16 (15,824,669.19 JPYm, +36.79%). At Celo block 85537055 (`0x8dea44f09bad15535f88acfc941969920d77bb05c32e259fb470af29edbf8534`), `totalSupply()` read 11,568,684.268688482261453909 JPYm and the locking-mode NTT Manager `0x7431419fe761e7da37587245c55a35e5a356c91b` held 4,255,984.92206028. Monad block 131343543 (`0x6c9aa26b8fcdd8b64aad491dea43d5decdeba36c60329c51df62573b3c87d99e`) read the same burning-mode supply, a 0 wei residual. Published supply falls about 26.9% in units ($97.8K to about $70.9K at the 2026-12-16 Mento quote).
-- `strusd-tori` (owner ruling D9 on [#2625](https://github.com/TokenBrice/pharos-watch/issues/2625): the existing conserved three-chain roster with enforced state clocks). CoinGecko's 65,597,224.44 strUSD equals Ethereum plus Monad stock to under 1e-8 units. Hash-pinned reads on 2026-12-16 at 17:06 UTC: Ethereum block 26644270 (`0xf25801e126e407bde77063edca9fbd964cf5cce756b07ade72ca670740223337`) stock 48,005,482.745779488088505939 and lockbox `0xc1a9e4bbb58573b8971c9b3c24e17f9851268f86` custody 25,249,436.778785903437698209; Monad block 131353359 (`0xfcd32ef3f82d8e88b611a2a72e9537e2990d786e4517c0222f60b83099449cda`) 17,591,741.689879411628884193; Pharos block 25777655 (`0x9d2c77c0cd5dba4674a2a6617c6af322f18e1e73f96532bd4048af18a9687916`) 7,632,518.700929451943124743. That leaves 25,176.387977039865689273 unattributed custody. Both Monad routes and both Pharos routes answered `{blockHash, requireCanonical}` reads with matching closing headers. Published supply falls about 26.8% ($67.9M to about $49.7M).
-- `asusdf-astherus` (owner ruling D9a: new single-BSC plan with an enforced state clock). [Aster's contract list](https://docs.asterdexcorp.com/overview/smart-contracts) names one asUSDF token, `0x917af46b3c3c6e1bb7286b9f59637fb7c65851fb`. The catalog and CoinGecko platforms list only BNB Chain, and that address has no code on Ethereum, Arbitrum, Base, Optimism, Polygon, Avalanche, Sonic, Monad, Plasma or HyperEVM. BSC block 139718359 (`0x8134c4037b281f53486392e09891b42545173597983fafab6f8ef208a9cbef2c`) read 11,540,244.082831371184280110 asUSDF (18 decimals, `Astherus asUSDF`), against CoinGecko's 5,414,725.24769266, unchanged since 2026-09-30. Published supply rises about 113% ($5.80M to about $12.36M).
+- `jpym-mento` (owner ruling D3 on [#2363](https://github.com/TokenBrice/pharos-watch/issues/2363): conserved Celo canonical stock with enforced state clocks). DefiLlama 363 still summed Celo and Monad on 2026-12-16 (+36.79%), while the Celo NTT Manager held exactly Monad's supply. Published supply falls about 26.9% in units ($97.8K to about $70.9K).
+- `strusd-tori` (owner ruling D9 on [#2625](https://github.com/TokenBrice/pharos-watch/issues/2625): the existing conserved roster with enforced state clocks). CoinGecko's 65,597,224.44 strUSD equals Ethereum plus Monad stock, though Ethereum's lockbox already holds the Monad and Pharos tokens. Published supply falls about 26.8% ($67.9M to about $49.7M).
+- `asusdf-astherus` (owner ruling D9a: new single-BSC plan with an enforced state clock). [Aster's contract list](https://docs.asterdexcorp.com/overview/smart-contracts) names one asUSDF token, on BNB Chain, holding 11,540,244.08 asUSDF against CoinGecko's 5,414,725.25, unchanged since 2026-09-30. Published supply rises about 113% ($5.80M to about $12.36M).
 
 Pricing v7.67 completes 16 rosters; plan comments hold the pins and the changelog the totals.
 
@@ -69,6 +69,18 @@ GLDY, savUSD, spUSDC, spUSDT and svZCHF, reviewed 2026-12-24 ([#2807](https://gi
 - `savusd-avant`. The CCIP pool held 30,594,940.318644007572367105 savUSD, equal to the wei to the sum of its eleven remote supplies once Base (3,777,633.84) and Arbitrum (0.902) are read. The Movement lock `0x3524609C4D8111d45aFC912bf1e1270Cd5A1bd85` (540.46) and Stellar's escrow are separate and stay inside the Avalanche row.
 - `susdc-spark`, `susdt-spark`. Shares were valued at the Ethereum price on every chain. One spUSDC was worth 1.045305 USDC on Ethereum, 1.034412 on Avalanche and 1.009416 on X Layer. One spUSDT was worth 1.041414 USDT on Ethereum, 1.015763 on Arbitrum and 1.015296 on X Layer. Each published total was about 0.2% to 0.7% too high.
 - `svzchf-frankencoin`. [Frankencoin's address list](https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts) names vaults on Ethereum, Gnosis, Base and Optimism; only Ethereum was counted. Shares and rates were 825,625.0915 at 1.032666, 301,503.6140 at 1.042767, 9,741.2492 at 1.016230 and 870.6473 at 1.011283, or 1,177,772.55 ZCHF. Each remote runtime equals the verified Ethereum bytecode apart from the ZCHF and Savings addresses. Sourcify verifies the Gnosis vault; it does not list the Base and Optimism vaults.
+
+Seven coins take the full chain count under owner ruling DEC-20261224-1 ([#2813](https://github.com/TokenBrice/pharos-watch/issues/2813)). Read 2026-12-24 between 13:27 and 13:44 UTC, on two RPC operators except Redbelly, Conflux, Solana and Stellar, which had one. Every leg answered a pinned read.
+
+| Coin | Before | After | Chain count and basis |
+| --- | ---: | ---: | --- |
+| `chfm-mento` | $84,463 | $60,463 | 52,307.21 on Celo. Monad's 20,790.458817 equals the Celo lock `0xbbfbe2791722e93f27c5ce80e3725c8dd8d09697`. |
+| `apyusd-apyx` | $123.8M | $117.0M | 82,058,717.88 on Ethereum. The CCIP pool holds the four remote supplies plus 1.18. |
+| `brz-transfero` | $48.3M | $13.4M | 76,462,854.77 on the ten contracts [Transfero lists](https://transfero.com/brz-stablecoin). Outside: Gnosis 1,250,000 and Optimism 0 (no longer listed), Moonbeam (halted), Stellar and Algorand (2 billion and 100 billion issued in advance). |
+| `eurau-allunity` | $445,268 | $463,630 | 434,513.65 on ten chains, with 17,201 on Stellar. |
+| `brla-brla-digital` | $69.9M | $73.7M | 420,854,825.81 on nine chains; the six new ones hold 613,559. [Avenia](https://integration-guide.avenia.io/docs/Operations/combinations.md) also names Solana, without a mint address. |
+| `zaru-blocktower` | $2.97M | $3.08M | 54,946,825.28 on four chains, 1,300,000 of it on Arc. |
+| `audx-aussie-dollar-token` | $1.45M | $1.48M | 2,276,087.24 on seven chains, 50,000 of it on Ink. |
 
 ### Fund and vault reviews
 
@@ -185,12 +197,10 @@ DEWS withholds both supply-velocity legs for a non-USD stock without a stock clo
 | `tbrl-tenbin` (tBRL) | BRL | 468,891 | 486 | 1 | — |
 | `eurw-newrails` (EURW) | EUR | 361,945 | 392 | 1 | — |
 | `cjpy-yamato` (CJPY) | JPY | 346,012 | 179 | 1 | — |
-| `eurau-allunity` (EURAU) | EUR | 311,179 | 319 | 9 | — |
 | `brlm-mento` (BRLm) | BRL | 202,587 | 199 | 1 | — |
 | `gbpm-mento` (GBPm) | GBP | 201,781 | 358 | 2 | — |
 | `vgbp-vnx` (VGBP) | GBP | 169,178 | 292 | 3 | — |
 | `wclp-ripio` (WCLP) | CLP | 118,964 | 381 | 10 | Ripio Tempo liability and unreleased inventory |
-| `chfm-mento` (CHFm) | CHF | 87,446 | 370 | 2 | — |
 | `kesm-mento` (KESm) | KES | 67,082 | 367 | 1 | — |
 | `wpen-ripio` (WPEN) | PEN | 55,287 | 384 | 8 | unpublished Ripio unreleased inventory |
 | `hchf-hedera-swiss-franc` (HCHF) | CHF | 46,290 | 200 | 1 | Hedera has no probe family |
@@ -201,11 +211,10 @@ DEWS withholds both supply-velocity legs for a non-USD stock without a stock clo
 
 ### Reviewed Dwellir roster exclusions
 
-The [2026-11-04 review](https://github.com/TokenBrice/pharos-watch/issues/1725) retained upstream supply and restoration for four multichain assets. Multiple deployments preclude single-contract fallback. No aggregate, hold or permanent partition exclusion was added. Under [ADR-8](../architecture.md#adr-8), partial sums and cap agreement cannot prove circulation. These diagnostics compare native units only. WUSD's CoinGecko detail clock was stale.
+The [2026-11-04 review](https://github.com/TokenBrice/pharos-watch/issues/1725) retained upstream supply and restoration for these multichain assets. Multiple deployments preclude single-contract fallback. No aggregate, hold or permanent partition exclusion was added. Under [ADR-8](../architecture.md#adr-8), partial sums and cap agreement cannot prove circulation. These diagnostics compare native units only. WUSD's CoinGecko detail clock was stale.
 
 | Asset | Evidence and outstanding requirements |
 | --- | --- |
-| BRZ (`brz-transfero`) | [Transfero](https://transfero.com/brz-stablecoin) and `bridgeRouteRisk` identify native registers including Chiliz. Moonbeam failed. Algorand lacks a reader and its fixed ASA issuance includes inventory. Stellar authorized balances cannot prove circulation either. Reconcile all registers and inventory exclusions against upstream. |
 | IDRX (`idrx-idrx`) | The [issuer](https://docs.idrx.co/introduction/supported-chain-and-contract-address.md) lists Polygon, BNB Chain, Base, Celo, Monad, Kaia, Solana and a redeemable deprecated Solana mint. [Bridging](https://docs.idrx.co/integration/processing-bridge-idrx-request) burns before issuer minting. The catalog retains paused, unlisted Gnosis/Etherlink/World Chain. Reconcile current and legacy inventory and claims before summing. |
 | cNGN (`cngn-compliant-naira`) | [Bantu](https://bantufoundation.org/case-studies/cngn) issues native stock against lock/mint representations. [Issuer addresses](https://docs.cngn.co/guides/contract-addresses) cover Bantu (unpinned), Asset Chain (unreadable), ADI (no pin-capable registry route), BNB Chain, Ethereum, Polygon, Base, Solana, Celo, Monad and Arc. Legacy Lisk is absent. Require full reads and Bantu custody reconciliation to avoid double counting. |
 | WUSD (`wusd-worldwide`) | [Contracts](https://developer.wspn.io/5768563m0), [networks](https://developer.wspn.io/5744336m0) and `bridgeRouteRisk` support native Ethereum/Polygon/Viction burn/mint. Resolve [advertised](https://www.wspn.io/solutions/) BNB Chain, Base, Conflux, Arbitrum and Avalanche identities, migration liabilities and inventories before admission. |
