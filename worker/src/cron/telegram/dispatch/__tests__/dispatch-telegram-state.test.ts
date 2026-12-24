@@ -136,6 +136,19 @@ async function safetyAssessment(response: ReportCardsV9CurrentResponse | null) {
   }
 }
 
+const workerCards = (grade: ReportCardsV9CurrentResponse["cards"][number]["grade"], score: number | null) => makeWorkerReportCardsV9Response({
+  updatedAt: nowSec - 60, asOfSec: nowSec - 120,
+  cards: [makeWorkerV9Card({ grade, score })],
+});
+
+const dewsRow = (stablecoinId: string, score: number, band: string) => ({
+  stablecoin_id: stablecoinId,
+  score,
+  band,
+  signals_json: signalsJson,
+  computed_at: completedDewsAt,
+});
+
 it.each([
   [null, 0], ["0", 0], ["7", 7], ["9007199254740991", Number.MAX_SAFE_INTEGER],
   ["bad", null], ["", null], [" ", null], ["-1", null], ["1.5", null],
@@ -147,13 +160,7 @@ it.each([
 
 describe("loadDewsRows", () => {
   it("uses the published DEWS generation pointer as the reader cutoff", async () => {
-    const row = {
-      stablecoin_id: "usdt-tether",
-      score: 12,
-      band: "CALM",
-      signals_json: signalsJson,
-      computed_at: completedDewsAt,
-    };
+    const row = dewsRow("usdt-tether", 12, "CALM");
     const pointer = {
       key: "dews:published-generation",
       value: JSON.stringify({
@@ -292,13 +299,7 @@ describe("buildDispatchSnapshotState", () => {
     const state = buildDispatchSnapshotState(
       sourceData({
         safetySourceAssessment: await safetyAssessment(null),
-        dewsRows: [{
-          stablecoin_id: "usdc-circle",
-          score: 72,
-          band: "ALERT",
-          signals_json: signalsJson,
-          computed_at: completedDewsAt,
-        }],
+        dewsRows: [dewsRow("usdc-circle", 72, "ALERT")],
         dewsCache: cache({ "usdc-circle": "CALM" }),
         dewsAlertableCache: cache({ "usdc-circle": "CALM" }),
         dewsCandidatesCache: cache({ "usdc-circle": { computedAt: completedDewsAt - 1800, computations: 1 } }),
@@ -312,13 +313,7 @@ describe("buildDispatchSnapshotState", () => {
     });
     expect(state.currentSafetySnapshot).toBeNull();
     expect(planDewsAlerts(
-      sourceData().dewsRows.concat({
-        stablecoin_id: "usdc-circle",
-        score: 72,
-        band: "ALERT",
-        signals_json: signalsJson,
-        computed_at: completedDewsAt,
-      }),
+      sourceData().dewsRows.concat(dewsRow("usdc-circle", 72, "ALERT")),
       state.safeDewsAlertable,
       state.safeDewsSnapshot,
       state.safeDewsCandidates,
@@ -330,13 +325,7 @@ describe("buildDispatchSnapshotState", () => {
   });
 
   it("holds a first-seen DEWS escalation and keeps the prior alertable band", () => {
-    const row = {
-      stablecoin_id: "usdc-circle",
-      score: 60,
-      band: "WARNING",
-      signals_json: signalsJson,
-      computed_at: completedDewsAt,
-    };
+    const row = dewsRow("usdc-circle", 60, "WARNING");
     const state = buildDispatchSnapshotState(sourceData({
       dewsRows: [row],
       dewsCache: cache({ "usdc-circle": "ALERT" }),
@@ -445,10 +434,7 @@ describe("buildDispatchSnapshotState", () => {
     ["continuity loss (comparable identity)", false, "B"],
     ["a methodology identity change", true, "D"],
   ] as const)("reseeds the safety baseline across %s", async (_label, changeIdentity, expectedGrade) => {
-    const response = makeWorkerReportCardsV9Response({
-      updatedAt: nowSec - 60, asOfSec: nowSec - 120,
-      cards: [makeWorkerV9Card({ grade: "D", score: 44 })],
-    });
+    const response = workerCards("D", 44);
     const previous = JSON.parse(safetyBaseline(response, "B", 72, {
       pendingKind: "severe-downgrade", pendingSinceSec: nowSec - 3600, lastAlertedAtSec: nowSec - 2 * 24 * 3600,
     }).value);
@@ -484,10 +470,7 @@ describe("buildDispatchSnapshotState", () => {
   });
 
   it("defers a due safety alert and a new depeg through a seed run that sends nothing", async () => {
-    const response = makeWorkerReportCardsV9Response({
-      updatedAt: nowSec - 60, asOfSec: nowSec - 120,
-      cards: [makeWorkerV9Card({ grade: "D", score: 44 })],
-    });
+    const response = workerCards("D", 44);
     const due = { pendingKind: "severe-downgrade", pendingSinceSec: nowSec - TELEGRAM_ALERT_POLICY.safety.dwellSec };
     const staleAt = nowSec - 2 * 24 * 3600;
     const depegRow = {
@@ -525,11 +508,7 @@ describe("buildDispatchSnapshotState", () => {
   });
 
   it("compares consecutive canonical V9 publications", async () => {
-    const response = makeWorkerReportCardsV9Response({
-      updatedAt: nowSec - 60,
-      asOfSec: nowSec - 120,
-      cards: [makeWorkerV9Card({ grade: "D", score: 44 })],
-    });
+    const response = workerCards("D", 44);
     const state = buildDispatchSnapshotState(
       sourceData({
         safetySourceAssessment: await safetyAssessment(response),
@@ -556,11 +535,7 @@ describe("buildDispatchSnapshotState", () => {
   });
 
   it("marks affected rows from matching partial-publication metadata", async () => {
-    const response = makeWorkerReportCardsV9Response({
-      updatedAt: nowSec - 60,
-      asOfSec: nowSec - 120,
-      cards: [makeWorkerV9Card({ grade: "NR", score: null })],
-    });
+    const response = workerCards("NR", null);
     const state = buildDispatchSnapshotState(
       sourceData({
         safetySourceAssessment: await safetyAssessment(response),

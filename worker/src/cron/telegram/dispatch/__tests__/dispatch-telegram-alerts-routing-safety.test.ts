@@ -112,6 +112,26 @@ async function dispatchMetadata(harness: { db: D1Database }) {
 const usdcSafety = (grade: string, score: number, methodologyVersion: string) =>
   ({ [USDC]: { grade, score, methodologyVersion } });
 
+const scriptBlockedDelivery = (statusCode: number | null, errorClass: string | null) => scriptTelegramDeliveries({
+  ok: false,
+  blocked: true,
+  retryable: false,
+  permanentFailure: true,
+  statusCode,
+  errorClass,
+  delivery: "blocked",
+  retryAfterSec: null,
+});
+
+async function baselineAfterSilentDGrade(harness: DispatchHarness) {
+  harness.seed({ safety: [{ stablecoinId: USDC, grade: "D", score: 44 }], ...direct("12345", { safety: true }) });
+  const metadata = await dispatchMetadata(harness);
+
+  expect(metadata).toMatchObject({ eventsDetected: { safety: 0 }, messagesSent: 0 });
+  expectNoSends();
+  return JSON.parse(readCacheValue(harness.sqlite, "alert:safety-snapshot") ?? "{}");
+}
+
 describe("dispatchTelegramAlerts", () => {
   beforeEach(resetDispatchTelegramAlertsTest);
   afterEach(cleanupDispatchTelegramAlertsTest);
@@ -458,12 +478,7 @@ describe("dispatchTelegramAlerts", () => {
       safety: { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.09", pendingSinceSec: now } },
       safetySource: usdcSafety("D", 44, "7.09"),
     });
-    harness.seed({ safety: [{ stablecoinId: USDC, grade: "D", score: 44 }], ...direct("12345", { safety: true }) });
-    const metadata = await dispatchMetadata(harness);
-
-    expect(metadata).toMatchObject({ eventsDetected: { safety: 0 }, messagesSent: 0 });
-    expectNoSends();
-    const baseline = JSON.parse(readCacheValue(harness.sqlite, "alert:safety-snapshot") ?? "{}");
+    const baseline = await baselineAfterSilentDGrade(harness);
     expect(baseline.snapshot[USDC]).toMatchObject({
       grade: "B",
       pendingKind: "severe-downgrade",
@@ -478,14 +493,7 @@ describe("dispatchTelegramAlerts", () => {
       safety: { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.09", lastAlertedAtSec: now - 3600 } },
       safetySource: usdcSafety("D", 44, "7.09"),
     });
-    harness.seed({ safety: [{ stablecoinId: USDC, grade: "D", score: 44 }], ...direct("12345", { safety: true }) });
-    const metadata = await dispatchMetadata(harness);
-
-    expect(metadata).toMatchObject({ eventsDetected: { safety: 0 }, messagesSent: 0 });
-    expectNoSends();
-    // Held: the baseline keeps B, the pending clock and the cooldown clock, so
-    // the drop is sent once the cooldown ends instead of being lost.
-    const baseline = JSON.parse(readCacheValue(harness.sqlite, "alert:safety-snapshot") ?? "{}");
+    const baseline = await baselineAfterSilentDGrade(harness);
     expect(baseline.snapshot[USDC]).toMatchObject({
       grade: "B", pendingKind: "severe-downgrade", lastAlertedAtSec: now - 3600,
     });
@@ -744,16 +752,7 @@ describe("dispatchTelegramAlerts", () => {
         },
       ],
     });
-    scriptTelegramDeliveries({
-      ok: false,
-      blocked: true,
-      retryable: false,
-      permanentFailure: true,
-      statusCode: 403,
-      errorClass: "blocked",
-      delivery: "blocked",
-      retryAfterSec: null,
-    });
+    scriptBlockedDelivery(403, "blocked");
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata.blockedUsersCleanedUp).toBe(1);
@@ -1005,16 +1004,7 @@ describe("dispatchTelegramAlerts", () => {
       subscribers: [{ chatId: "99999" }],
       subscriptions: [{ chatId: "99999", stablecoinId: USDC, alerts: { dews: true } }],
     });
-    scriptTelegramDeliveries({
-      ok: false,
-      blocked: true,
-      retryable: false,
-      permanentFailure: true,
-      statusCode: 400,
-      errorClass: "chat_not_found",
-      delivery: "blocked",
-      retryAfterSec: null,
-    });
+    scriptBlockedDelivery(400, "chat_not_found");
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata.blockedUsersCleanedUp).toBe(0);
@@ -1030,16 +1020,7 @@ describe("dispatchTelegramAlerts", () => {
 
   it("deactivates a fresh-send chat_not_found subscriber only on the second strike", async () => {
     const { now, harness } = seedLaunchSubscriber();
-    scriptTelegramDeliveries({
-      ok: false,
-      blocked: true,
-      retryable: false,
-      permanentFailure: true,
-      statusCode: 400,
-      errorClass: "chat_not_found",
-      delivery: "blocked",
-      retryAfterSec: null,
-    });
+    scriptBlockedDelivery(400, "chat_not_found");
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata.blockedUsersCleanedUp).toBe(1);
@@ -1184,16 +1165,7 @@ describe("dispatchTelegramAlerts", () => {
 
   it("clears retired launch alert flags when deactivating a blocked subscriber", async () => {
     const { harness } = seedLaunchSubscriber();
-    scriptTelegramDeliveries({
-      ok: false,
-      blocked: true,
-      retryable: false,
-      permanentFailure: true,
-      statusCode: 403,
-      errorClass: "blocked",
-      delivery: "blocked",
-      retryAfterSec: null,
-    });
+    scriptBlockedDelivery(403, "blocked");
     await dispatch(harness);
 
     expect(

@@ -2,7 +2,7 @@ import * as perimeters from "@shared/lib/supply-perimeter-changes";
 import { readNativeSupplyCheckpoint, type NativeSupplyHistoryRow } from "../../../src/lib/dews/native-quantity";
 import { readJsonResponse } from "../../../src/test-helpers/__shared/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockD1 as baseMockD1 } from "@shared/test-utils/mock-d1";
+import { mockD1 as baseMockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { makeApiRequest, makeApiUrl, stubCryptoForAuth } from "../../../src/test-helpers/__shared/auth";
 import { registerStablecoinParameterContract } from "../../../src/test-helpers/__shared/endpoint-contracts";
@@ -136,6 +136,26 @@ function useMissingDecimalsHistoricalSupplyFixture(): string {
   psiEligibleMocks.metaById.clear();
   psiEligibleMocks.metaById.set(source.id, fixture);
   return source.id;
+}
+
+async function expectBackfillRows(db: D1Database, query: string, rowsInserted: number) {
+  const res = await backfill(db, query);
+  const body = await readJsonResponse<{ coinsProcessed: number; rowsInserted: number; errors?: string[] }>(res, 200);
+  expect(body.coinsProcessed).toBe(1);
+  expect(body.rowsInserted).toBe(rowsInserted);
+  expect(body.errors).toBeUndefined();
+}
+
+async function runFixtureBackfill(db: MockD1Database, fixtureId: string) {
+  const res = await backfill(db, `stablecoin=${fixtureId}&startDay=2026-04-09&endDay=2026-04-10`, { coingeckoApiKey: null, chainRpcs: ethereumSupplyRpc() });
+  const body = await readJsonResponse<{ coinsProcessed: number; rowsInserted: number; errors?: string[]; skipped?: string[] }>(res, 200);
+  expect(body.coinsProcessed).toBe(1);
+  expect(body.rowsInserted).toBe(2);
+  expect(body.errors).toBeUndefined();
+  expect(body.skipped).toBeUndefined();
+  const inserts = insertsOf(db);
+  expect(inserts).toHaveLength(2);
+  return inserts;
 }
 
 describe("handleBackfillSupplyHistory", () => {
@@ -521,11 +541,7 @@ describe("handleBackfillSupplyHistory", () => {
       price: 1,
       tokens: [{ date: beforePriceRange, circulating: { peggedEUR: 1_000 } }, { date: afterPriceRange, circulating: { peggedEUR: 2_000 } }],
     }));
-    const res = await backfill(db, "stablecoin=eurc-circle&startDay=2023-11-13&endDay=2023-11-15");
-    const body = await readJsonResponse<{ coinsProcessed: number; rowsInserted: number; errors?: string[] }>(res, 200);
-    expect(body.coinsProcessed).toBe(1);
-    expect(body.rowsInserted).toBe(0);
-    expect(body.errors).toBeUndefined();
+    await expectBackfillRows(db, "stablecoin=eurc-circle&startDay=2023-11-13&endDay=2023-11-15", 0);
     expect(insertsOf(db)).toHaveLength(0);
     expect(fetchMarketBackfillPriceSeries).toHaveBeenCalled();
     expect(fetchHistoricalFxRates).not.toHaveBeenCalled();
@@ -541,11 +557,7 @@ describe("handleBackfillSupplyHistory", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({
       price: 1, tokens: days.map((date) => ({ date, circulating: { peggedEUR: 1_000_000 } })),
     }));
-    const res = await backfill(db, "stablecoin=eurc-circle&startDay=2024-11-02&endDay=2024-11-06");
-    const body = await readJsonResponse<{ coinsProcessed: number; rowsInserted: number; errors?: string[] }>(res, 200);
-    expect(body.coinsProcessed).toBe(1);
-    expect(body.rowsInserted).toBe(4);
-    expect(body.errors).toBeUndefined();
+    await expectBackfillRows(db, "stablecoin=eurc-circle&startDay=2024-11-02&endDay=2024-11-06", 4);
     const inserts = insertsOf(db);
     expect(inserts.find((stmt) => stmt.binds[1] === days[2])).toBeUndefined();
     expect(inserts).toHaveLength(4);
@@ -603,14 +615,7 @@ describe("handleBackfillSupplyHistory", () => {
       }
       throw new Error(`Unexpected fetch: ${url}`);
     });
-    const res = await backfill(db, `stablecoin=${fixtureId}&startDay=2026-04-09&endDay=2026-04-10`, { coingeckoApiKey: null, chainRpcs: ethereumSupplyRpc() });
-    const body = await readJsonResponse<{ coinsProcessed: number; rowsInserted: number; errors?: string[]; skipped?: string[] }>(res, 200);
-    expect(body.coinsProcessed).toBe(1);
-    expect(body.rowsInserted).toBe(2);
-    expect(body.errors).toBeUndefined();
-    expect(body.skipped).toBeUndefined();
-    const inserts = insertsOf(db);
-    expect(inserts).toHaveLength(2);
+    const inserts = await runFixtureBackfill(db, fixtureId);
     expect(inserts[0].binds[0]).toBe(fixtureId);
     expect(inserts[0].binds[2] as number).toBeCloseTo(1_000_200, -1);
     expect(inserts[0].binds[3] as number).toBeCloseTo(1.0002, 4);
@@ -632,14 +637,7 @@ describe("handleBackfillSupplyHistory", () => {
       if (url.includes("fake-eth-rpc")) return supplyRpcResponse(init, blockNumber, { [TOTAL_SUPPLY_SELECTOR]: 1_100_000_000_000n });
       throw new Error(`Unexpected fetch: ${url}`);
     });
-    const res = await backfill(db, `stablecoin=${fixtureId}&startDay=2026-04-09&endDay=2026-04-10`, { coingeckoApiKey: null, chainRpcs: ethereumSupplyRpc() });
-    const body = await readJsonResponse<{ coinsProcessed: number; rowsInserted: number; errors?: string[]; skipped?: string[] }>(res, 200);
-    expect(body.coinsProcessed).toBe(1);
-    expect(body.rowsInserted).toBe(2);
-    expect(body.errors).toBeUndefined();
-    expect(body.skipped).toBeUndefined();
-    const inserts = insertsOf(db);
-    expect(inserts).toHaveLength(2);
+    const inserts = await runFixtureBackfill(db, fixtureId);
     expect(inserts[0].binds).toEqual([fixtureId, Math.floor(ts1 / 1000 / 86_400) * 86_400, 1_234_567, 1.0002, 1_234_567 / 1.0002, 1.0002, ts1 / 1000,
       JSON.stringify({ supplySource: "coingecko", supplyObservedAt: ts1 / 1000, supplyChainGuard: null }), ts1 / 1000]);
     expect(inserts[1].binds[0]).toBe(fixtureId);
@@ -926,11 +924,7 @@ describe("handleBackfillSupplyHistory", () => {
       });
       throw new Error(`Unexpected fetch: ${url}`);
     });
-    const res = await backfill(db, "stablecoin=xaut-tether&startDay=2026-04-09&endDay=2026-04-10");
-    const body = await readJsonResponse<{ coinsProcessed: number; rowsInserted: number; errors?: string[] }>(res, 200);
-    expect(body.coinsProcessed).toBe(1);
-    expect(body.rowsInserted).toBe(2);
-    expect(body.errors).toBeUndefined();
+    await expectBackfillRows(db, "stablecoin=xaut-tether&startDay=2026-04-09&endDay=2026-04-10", 2);
     expect(sqlite.prepare(
       "SELECT snapshot_date, circulating_usd, price, price_observed_at FROM supply_history WHERE stablecoin_id = ? ORDER BY snapshot_date",
     ).all("xaut-tether")).toEqual([

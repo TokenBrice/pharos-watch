@@ -31,6 +31,7 @@ import { buildYieldSupplementalFamilyCache, getYieldSupplementalFamilyCacheKey, 
 import { createSlotDeadline } from "../../../lib/cron-timeouts";
 import * as rpc from "../../../cron/yield-sync/sources-rpc";
 import type * as SupplementalModule from "../../../cron/sync-yield-supplemental";
+import type { ScheduledSlotSummary } from "../slot-summary";
 
 const fixtures = createLatestSchemaFixtureTracker();
 
@@ -73,6 +74,20 @@ function runtime(
   });
 }
 
+const mockSyncResult = (status: string, itemCount: number, downstreamSafe: boolean) => mocks.syncStablecoins.mockResolvedValue({
+  status, itemCount, metadata: JSON.stringify({ downstreamSafe }),
+});
+
+function expectSnapshotsSkipped(summary: ScheduledSlotSummary, reason: string) {
+  expect(summary.jobsNeutralSkipped).toBe(2);
+  expect(summary.jobs.filter(({ neutral }) => neutral)).toEqual([
+    expect.objectContaining({ job: "snapshot-psi", reason }),
+    expect.objectContaining({ job: "snapshot-public-dataset", reason }),
+  ]);
+  expect(mocks.snapshotPsiDaily).not.toHaveBeenCalled();
+  expect(mocks.snapshotPublicDataset).not.toHaveBeenCalled();
+}
+
 describe("runQuarterHourlySlot", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -87,9 +102,7 @@ describe("runQuarterHourlySlot", () => {
   afterEach(() => { fixtures.closeAll(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
   it.each([true, false])("forwards native capability into supply only when admitted: %s", async admitted => {
-    mocks.syncStablecoins.mockResolvedValue({
-      status: "degraded", itemCount: 0, metadata: JSON.stringify({ downstreamSafe: false }),
-    });
+    mockSyncResult("degraded", 0, false);
     const value = runtime([]);
     const capability = admitted ? createDwellirNativeCapability("native-test-key-placeholder") : undefined;
     value.dwellirNative = capability;
@@ -233,11 +246,7 @@ describe("runQuarterHourlySlot", () => {
   });
 
   it("skips all snapshot jobs when sync-stablecoins reports an unsafe cache", async () => {
-    mocks.syncStablecoins.mockResolvedValue({
-      status: "degraded",
-      itemCount: 0,
-      metadata: JSON.stringify({ downstreamSafe: false }),
-    });
+    mockSyncResult("degraded", 0, false);
     const order: string[] = [];
 
     const summary = await runQuarterHourlySlot(runtime(order, { psi: false, publicDataset: false }));
@@ -252,23 +261,13 @@ describe("runQuarterHourlySlot", () => {
   });
 
   it("keeps completed daily snapshots out of leased children even when cache-gated", async () => {
-    mocks.syncStablecoins.mockResolvedValue({
-      status: "degraded",
-      itemCount: 0,
-      metadata: JSON.stringify({ downstreamSafe: false }),
-    });
+    mockSyncResult("degraded", 0, false);
     const order: string[] = [];
 
     const summary = await runQuarterHourlySlot(runtime(order, { psi: true, publicDataset: true }));
 
     expect(order).toEqual(["sync-fx-rates", "sync-stablecoins"]);
-    expect(summary.jobsNeutralSkipped).toBe(2);
-    expect(summary.jobs.filter(({ neutral }) => neutral)).toEqual([
-      expect.objectContaining({ job: "snapshot-psi", reason: "same_day_snapshot_exists" }),
-      expect.objectContaining({ job: "snapshot-public-dataset", reason: "same_day_snapshot_exists" }),
-    ]);
-    expect(mocks.snapshotPsiDaily).not.toHaveBeenCalled();
-    expect(mocks.snapshotPublicDataset).not.toHaveBeenCalled();
+    expectSnapshotsSkipped(summary, "same_day_snapshot_exists");
     const skippedJobs = vi.mocked(logSkippedCronRun).mock.calls.map(([, entry]) => entry.job);
     expect(skippedJobs).toEqual(["sync-yield-supplemental", "snapshot-supply", "snapshot-chain-supply"]);
   });
@@ -347,11 +346,7 @@ describe("runQuarterHourlySlot", () => {
 
   it.each([SLOT_0800, SLOT_0900])("runs a missing daily snapshot once when due at %s, then admits no child", async (slotStartedAt) => {
     const presence = { psi: false, publicDataset: false };
-    mocks.syncStablecoins.mockResolvedValue({
-      status: "ok",
-      itemCount: 1,
-      metadata: JSON.stringify({ downstreamSafe: true }),
-    });
+    mockSyncResult("ok", 1, true);
     mocks.snapshotPsiDaily.mockImplementation(async () => {
       presence.psi = true;
       return { status: "ok", itemCount: 1 };
@@ -395,11 +390,7 @@ describe("runQuarterHourlySlot", () => {
 
   it("creates no snapshot leases or child writes before the preferred daily slot", async () => {
     const presence = { psi: false, publicDataset: false };
-    mocks.syncStablecoins.mockResolvedValue({
-      status: "ok",
-      itemCount: 1,
-      metadata: JSON.stringify({ downstreamSafe: true }),
-    });
+    mockSyncResult("ok", 1, true);
 
     const value = runtime([], presence, SLOT_0700);
     const prepare = vi.spyOn(value.db, "prepare");
@@ -410,13 +401,6 @@ describe("runQuarterHourlySlot", () => {
     ]);
     expect(prepare).not.toHaveBeenCalled();
     expect(logSkippedCronRun).not.toHaveBeenCalled();
-    expect(summary.jobsNeutralSkipped).toBe(2);
-    expect(summary.jobs.filter(({ neutral }) => neutral)).toEqual([
-      expect.objectContaining({ job: "snapshot-psi", reason: "before_daily_slot" }),
-      expect.objectContaining({ job: "snapshot-public-dataset", reason: "before_daily_slot" }),
-    ]);
-
-    expect(mocks.snapshotPsiDaily).not.toHaveBeenCalled();
-    expect(mocks.snapshotPublicDataset).not.toHaveBeenCalled();
+    expectSnapshotsSkipped(summary, "before_daily_slot");
   });
 });

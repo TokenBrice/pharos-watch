@@ -64,6 +64,8 @@ function runtime(scheduleKey = "halfHourlyMintBurnCritical", cron = "4 * * * *")
   });
 }
 
+const expectOneOutcome = (rt: ScheduledRuntimeContext, outcome: string) => expect(recordOutcomeDecision).toHaveBeenCalledExactlyOnceWith(rt.db, CIRCUIT_SOURCE.ALCHEMY, outcome);
+
 describe("mint/burn slot lanes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -202,7 +204,7 @@ describe("mint/burn slot lanes", () => {
     });
     const rt = withProviders(runtime("halfHourlyMintBurnExtended", "18 * * * *"));
     await runHalfHourlyMintBurnExtendedSlot(rt);
-    expect(recordOutcomeDecision).toHaveBeenCalledExactlyOnceWith(rt.db, CIRCUIT_SOURCE.ALCHEMY, "success");
+    expectOneOutcome(rt, "success");
   });
 
   it.each([
@@ -290,7 +292,7 @@ describe("mint/burn slot lanes", () => {
       return { status: "error" };
     });
     await runHalfHourlyMintBurnCriticalSlot(rt);
-    expect(recordOutcomeDecision).toHaveBeenCalledExactlyOnceWith(rt.db, CIRCUIT_SOURCE.ALCHEMY, "failure");
+    expectOneOutcome(rt, "failure");
   });
 
   it("does not attribute pending config failures or local exceptions to Alchemy run failure", async () => {
@@ -301,7 +303,7 @@ describe("mint/burn slot lanes", () => {
       return { status: "error" };
     });
     await runHalfHourlyMintBurnCriticalSlot(rt);
-    expect(recordOutcomeDecision).toHaveBeenCalledExactlyOnceWith(rt.db, CIRCUIT_SOURCE.ALCHEMY, "neutral");
+    expectOneOutcome(rt, "neutral");
     vi.mocked(recordOutcomeDecision).mockClear();
     mocks.syncMintBurn.mockImplementationOnce(async () => {
       await configScope("local-error", async () => {
@@ -397,7 +399,7 @@ describe("mint/burn slot lanes", () => {
       return { status: "error", metadata: JSON.stringify({ admittedFinalityUnavailableChains: operation === "head" ? ["tron"] : [] }) };
     });
     await runHalfHourlyMintBurnCriticalSlot(rt);
-    expect(recordOutcomeDecision).toHaveBeenCalledExactlyOnceWith(rt.db, CIRCUIT_SOURCE.ALCHEMY, "neutral");
+    expectOneOutcome(rt, "neutral");
     const result = await vi.mocked(rt.runLeasedCron).mock.results[0].value;
     expect(JSON.parse(result?.metadata ?? "{}").providerOutcomes).toEqual(expect.arrayContaining([
       expect.objectContaining({ provider: "alchemy", terminalFailures: 0, successes: 1, failures: 1 }),
@@ -510,7 +512,7 @@ describe("mint/burn slot lanes", () => {
       return { status: "error" };
     });
     await runHalfHourlyMintBurnExtendedSlot(rt);
-    expect(recordOutcomeDecision).toHaveBeenCalledExactlyOnceWith(rt.db, CIRCUIT_SOURCE.ALCHEMY, "failure");
+    expectOneOutcome(rt, "failure");
     const result = await vi.mocked(rt.runLeasedCron).mock.results[0].value;
     expect(JSON.parse(result?.metadata ?? "{}").providerOutcomes[0].reasons).toEqual({ [reason]: 1 });
   });
@@ -531,6 +533,6 @@ describe("mint/burn slot lanes", () => {
       return { status: "error", metadata: JSON.stringify({ reason: "mint-burn-source-coverage-degraded" }) };
     });
     await runHalfHourlyMintBurnExtendedSlot(rt);
-    expect(recordOutcomeDecision).toHaveBeenCalledExactlyOnceWith(rt.db, CIRCUIT_SOURCE.ALCHEMY, "neutral");
+    expectOneOutcome(rt, "neutral");
   });
 });

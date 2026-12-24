@@ -54,6 +54,8 @@ async function drainRetryBackoff<T>(promise: Promise<T>): Promise<T> {
   return await promise;
 }
 
+const fetchFxRates = (db: D1Database, currency: string, endDate: string) => fetchHistoricalSecondaryFxRates(db, [currency], "2025-06-14", endDate);
+
 describe("historical FX configuration", () => {
   it("drops impossible Frankfurter fixing dates and retains valid siblings", async () => {
     const start = "2026-02-28", end = "2026-03-03";
@@ -262,7 +264,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
       ], { requireMatch: true });
       const late = fetchHistoricalSecondaryFxRates(db, ["CNH", "KES"], "2025-06-14", "2025-06-15");
       await started.promise;
-      await fetchHistoricalSecondaryFxRates(db, ["KES"], "2025-06-14", "2025-06-14");
+      await fetchFxRates(db, "KES", "2025-06-14");
       release.resolve();
       const series = await late;
       const cache = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("fx-history-secondary:2025-06") as { value: string };
@@ -272,7 +274,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
       });
       expect(series.KES).toEqual([{ timestamp: Date.parse("2025-06-14T00:00:00Z") / 1000, rate: 1 / 129 }]);
       const fetchCount = fetchSpy.mock.calls.length;
-      await fetchHistoricalSecondaryFxRates(db, ["KES"], "2025-06-14", "2025-06-15");
+      await fetchFxRates(db, "KES", "2025-06-15");
       expect(fetchSpy).toHaveBeenCalledTimes(fetchCount);
     },
   );
@@ -286,9 +288,9 @@ describe("fetchHistoricalSecondaryFxRates", () => {
         { body: { date: "2025-06-14", usd: { kes: 129 } } },
       ],
     }], { requireMatch: true });
-    expect((await fetchHistoricalSecondaryFxRates(db, ["CNH"], "2025-06-14", "2025-06-14")).CNH)
+    expect((await fetchFxRates(db, "CNH", "2025-06-14")).CNH)
       .toEqual([{ timestamp: Date.parse("2025-06-14T00:00:00Z") / 1000, rate: 1 / 7.2 }]);
-    const second = await fetchHistoricalSecondaryFxRates(db, ["KES"], "2025-06-14", "2025-06-14");
+    const second = await fetchFxRates(db, "KES", "2025-06-14");
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     const timestamp = Date.parse("2025-06-14T00:00:00Z") / 1000;
     expect(second.KES).toEqual([{ timestamp, rate: 1 / 129 }]);
@@ -339,7 +341,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
       { match: "INSERT INTO cache", rows: [] },
     ]);
 
-    const series = await fetchHistoricalSecondaryFxRates(db, ["CNH"], "2025-06-14", "2025-06-15");
+    const series = await fetchFxRates(db, "CNH", "2025-06-15");
 
     expect(series.CNH).toHaveLength(2);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
@@ -375,7 +377,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
       { match: "INSERT INTO cache", rows: [] },
     ]);
 
-    const series = await fetchHistoricalSecondaryFxRates(db, ["CNH"], "2025-06-14", "2025-06-14");
+    const series = await fetchFxRates(db, "CNH", "2025-06-14");
 
     expect(series.CNH).toEqual([
       {
@@ -401,7 +403,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
 
     const db = emptyFxDb();
 
-    const series = await fetchHistoricalSecondaryFxRates(db, ["CNH"], "2025-06-14", "2025-06-14");
+    const series = await fetchFxRates(db, "CNH", "2025-06-14");
 
     expect(series.CNH).toEqual([]);
     expect(primary.bodyUsed).toBe(true);
@@ -419,7 +421,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
 
     const db = emptyFxDb();
 
-    const series = await fetchHistoricalSecondaryFxRates(db, ["CNH"], "2025-06-14", "2025-06-14");
+    const series = await fetchFxRates(db, "CNH", "2025-06-14");
 
     expect(series.CNH).toEqual([]);
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("secondary FX validation failed"));
@@ -506,9 +508,9 @@ describe("fetchHistoricalSecondaryFxRates", () => {
       { match: "cdn.jsdelivr.net", outcomes: [{ body: {}, status: 404 }, { body: { usd: { ars: 1200 } } }] },
       { match: ".currency-api.pages.dev", body: {}, status: 404 },
     ], { requireMatch: true });
-    expect((await fetchHistoricalSecondaryFxRates(db, ["ARS"], "2025-06-14", "2025-06-14")).ARS).toEqual([]);
+    expect((await fetchFxRates(db, "ARS", "2025-06-14")).ARS).toEqual([]);
     vi.setSystemTime(new Date("2025-06-22T00:01:00Z"));
-    expect((await fetchHistoricalSecondaryFxRates(db, ["ARS"], "2025-06-14", "2025-06-14")).ARS)
+    expect((await fetchFxRates(db, "ARS", "2025-06-14")).ARS)
       .toEqual([{ timestamp: Date.parse("2025-06-14T00:00:00Z") / 1000, rate: 1 / 1200 }]);
     expect(fetchSpy).toHaveBeenCalledTimes(3);
   });
@@ -525,12 +527,12 @@ describe("fetchHistoricalSecondaryFxRates", () => {
     const db = emptyFxDb();
 
     await expect(
-      fetchHistoricalSecondaryFxRates(db, ["KES"], "2025-06-14", "2025-06-14"),
+      fetchFxRates(db, "KES", "2025-06-14"),
     ).resolves.toEqual({ KES: [] });
     expect(db.getHistory().some((entry) => entry.sql.includes("INSERT INTO cache"))).toBe(false);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     mockFetch([{ match: "cdn.jsdelivr.net", body: { date: "2025-06-14", usd: { kes: 129 } } }]);
-    await expect(fetchHistoricalSecondaryFxRates(db, ["KES"], "2025-06-14", "2025-06-14"))
+    await expect(fetchFxRates(db, "KES", "2025-06-14"))
       .resolves.toEqual({ KES: [{ timestamp: Date.parse("2025-06-14") / 1000, rate: 1 / 129 }] });
   });
 
@@ -543,7 +545,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
     const db = emptyFxDb();
 
     await expect(
-      fetchHistoricalSecondaryFxRates(db, ["ARS"], "2025-06-14", "2025-06-14"),
+      fetchFxRates(db, "ARS", "2025-06-14"),
     ).resolves.toEqual({ ARS: [] });
     expect(response.bodyUsed).toBe(true);
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("secondary FX returned non-JSON"));
@@ -577,7 +579,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
     ], { requireMatch: true });
     const db = emptyFxDb();
 
-    const fetchPromise = fetchHistoricalSecondaryFxRates(db, ["ARS"], "2025-06-14", "2025-06-20");
+    const fetchPromise = fetchFxRates(db, "ARS", "2025-06-20");
     await capStarted;
     releaseFetches();
     await fetchPromise;

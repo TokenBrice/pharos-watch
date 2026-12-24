@@ -118,6 +118,24 @@ function mockCachedValues(values: Record<string, string>): void {
 
 const prepareAppendices = () => prepareTelegramDigestAppendices({} as D1Database);
 
+function expectSnapshotWrites(calls: number, key: string, id: string) {
+  expect(mockSetCache).toHaveBeenCalledTimes(calls);
+  expect(mockSetCache.mock.calls[0]).toEqual([
+    {},
+    "telegram:cemetery-snapshot",
+    JSON.stringify([
+      "pusd-palm-usd-2026-01",
+      "eura-angle-eura-2026-03",
+      "usda-angle-usda-2026-03",
+    ]),
+  ]);
+  expect(mockSetCache.mock.calls[1]).toEqual([
+    {},
+    key,
+    JSON.stringify([id]),
+  ]);
+}
+
 describe("prepareTelegramDigestAppendices", () => {
   beforeEach(() => {
     mockGetCache.mockReset();
@@ -135,21 +153,7 @@ describe("prepareTelegramDigestAppendices", () => {
       hasAppendix: false,
       seededSnapshots: ["cemetery:first-run", "launched:first-run", "tracked:first-run", "frozen:first-run"],
     });
-    expect(mockSetCache).toHaveBeenCalledTimes(4);
-    expect(mockSetCache.mock.calls[0]).toEqual([
-      {},
-      "telegram:cemetery-snapshot",
-      JSON.stringify([
-        "pusd-palm-usd-2026-01",
-        "eura-angle-eura-2026-03",
-        "usda-angle-usda-2026-03",
-      ]),
-    ]);
-    expect(mockSetCache.mock.calls[1]).toEqual([
-      {},
-      "telegram:prelaunch-stablecoins-snapshot",
-      JSON.stringify(["eurx-example"]),
-    ]);
+    expectSnapshotWrites(4, "telegram:prelaunch-stablecoins-snapshot", "eurx-example");
     expect(mockSetCache.mock.calls[2]).toEqual([
       {},
       "telegram:tracked-stablecoins-snapshot",
@@ -325,21 +329,7 @@ describe("prepareTelegramDigestAppendices", () => {
       hasAppendix: false,
       cemeteryDetected: 0,
     });
-    expect(mockSetCache).toHaveBeenCalledTimes(2);
-    expect(mockSetCache.mock.calls[0]).toEqual([
-      {},
-      "telegram:cemetery-snapshot",
-      JSON.stringify([
-        "pusd-palm-usd-2026-01",
-        "eura-angle-eura-2026-03",
-        "usda-angle-usda-2026-03",
-      ]),
-    ]);
-    expect(mockSetCache.mock.calls[1]).toEqual([
-      {},
-      "frozen_ids_snapshot",
-      JSON.stringify(["dusd-fluid"]),
-    ]);
+    expectSnapshotWrites(2, "frozen_ids_snapshot", "dusd-fluid");
   });
 
   it("renders a newly frozen coin so the appendix passes the delivery-wrapper style gate", async () => {

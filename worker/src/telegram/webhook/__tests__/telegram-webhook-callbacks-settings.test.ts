@@ -47,6 +47,14 @@ const mockPlainMember = () => mockTelegramMembership(fetchSpy, "member", { id: 7
 /** A Telegram D1 whose cache reads all miss. */
 const emptyCacheD1 = () => mockTelegramD1([], { fallbackTables: [{ match: "FROM cache WHERE key = ?", rows: [], first: null }] });
 
+async function expectSnoozeAck(db: D1Database, data: string, callbackId: string, ack: string) {
+  mockAdminMember();
+  await handleCallbackQuery(db, "fake-token", makeCallbackQuery(data, {
+    id: callbackId, from: { id: 7 }, message: { chat: { id: -42, type: "supergroup" }, message_id: 1 },
+  }));
+  expect(lastAckBody().text).toBe(ack);
+}
+
 describe("handleCallbackQuery", () => {
   describe("settings dispatch", () => {
     it.each(["xx:1", "db:bad", "sm:bad", "ds:123", "ds:+100", "ds:100.0", "ds:0x64", "rs:yes", "fz:"])(
@@ -388,25 +396,13 @@ describe("handleCallbackQuery", () => {
     it("snooze:off and snooze:pause clear/set pause and group toasts name addressed commands", async () => {
       const { db, sqlite } = fixtures.open();
       sqlite.exec("INSERT INTO telegram_subscribers (chat_id, created_at, last_active_at, alert_snooze_until_ts) VALUES ('-42', 1, 1, NULL)");
-      mockAdminMember();
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery("snooze:pause", {
-        id: "cb-sn-pause", from: { id: 7 }, message: { chat: { id: -42, type: "supergroup" }, message_id: 1 },
-      }));
-      expect(lastAckBody().text).toBe("All alerts paused until you resume. Resume with /pause@PharosWatchBot off.");
+      await expectSnoozeAck(db, "snooze:pause", "cb-sn-pause", "All alerts paused until you resume. Resume with /pause@PharosWatchBot off.");
 
-      mockAdminMember();
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery("snooze:off", {
-        id: "cb-sn-off", from: { id: 7 }, message: { chat: { id: -42, type: "supergroup" }, message_id: 1 },
-      }));
-      expect(lastAckBody().text).toBe("Alerts resumed.");
+      await expectSnoozeAck(db, "snooze:off", "cb-sn-off", "Alerts resumed.");
       expect(sqlite.prepare("SELECT alert_snooze_until_ts FROM telegram_subscribers WHERE chat_id = '-42'").get())
         .toEqual({ alert_snooze_until_ts: null });
 
-      mockAdminMember();
-      await handleCallbackQuery(db, "fake-token", makeCallbackQuery("fewer:usdc-circle:fz", {
-        id: "cb-fewer-grp", from: { id: 7 }, message: { chat: { id: -42, type: "supergroup" }, message_id: 1 },
-      }));
-      expect(lastAckBody().text).toBe("USDC: freeze alerts off. Undo with /settings@PharosWatchBot.");
+      await expectSnoozeAck(db, "fewer:usdc-circle:fz", "cb-fewer-grp", "USDC: freeze alerts off. Undo with /settings@PharosWatchBot.");
     });
 
     it("status cards in group chats keep Follow + Settings and drop Mini App buttons", async () => {

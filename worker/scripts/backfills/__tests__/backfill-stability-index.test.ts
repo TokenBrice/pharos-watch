@@ -185,6 +185,11 @@ function makeDb(options?: {
   return Object.assign(db, { sqlite }) as BackfillTestDb;
 }
 
+const usdtSupplyRows = (targetDay: number, price: number | null) => [
+  { stablecoin_id: "usdt-tether", snapshot_date: targetDay - 7 * 86400, circulating_usd: 99_000_000, price: 1 },
+  { stablecoin_id: "usdt-tether", snapshot_date: targetDay, circulating_usd: 100_000_000, price },
+];
+
 describe("handleBackfillStabilityIndex", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -318,10 +323,7 @@ describe("handleBackfillStabilityIndex", () => {
 
     const db = makeDb({
       earliest: targetDay,
-      supplyRows: [
-        { stablecoin_id: "usdt-tether", snapshot_date: targetDay - 7 * 86400, circulating_usd: 99_000_000, price: 1 },
-        { stablecoin_id: "usdt-tether", snapshot_date: targetDay, circulating_usd: 100_000_000, price: 0.996 },
-      ],
+      supplyRows: usdtSupplyRows(targetDay, 0.996),
       stabilityRows: [
         { computed_at: preservedBefore, score: 11, band: "Stable", methodology_version: "2.0" },
         { computed_at: targetDay, score: 22, band: "Stable", methodology_version: "2.0" },
@@ -520,10 +522,7 @@ describe("handleBackfillStabilityIndex", () => {
     };
     const db = makeDb({
       earliest: targetDay,
-      supplyRows: [
-        { stablecoin_id: "usdt-tether", snapshot_date: targetDay - 7 * 86400, circulating_usd: 99_000_000, price: 1 },
-        { stablecoin_id: "usdt-tether", snapshot_date: targetDay, circulating_usd: 100_000_000, price: 0.998 },
-      ],
+      supplyRows: usdtSupplyRows(targetDay, 0.998),
       stabilityRows: [originalRow],
       captureState: state,
       onExec: (sql) => execCalls.push(sql),
@@ -560,10 +559,7 @@ describe("handleBackfillStabilityIndex", () => {
     const execCalls: string[] = [];
     const db = makeDb({
       earliest: targetDay,
-      supplyRows: [
-        { stablecoin_id: "usdt-tether", snapshot_date: targetDay - 7 * 86400, circulating_usd: 99_000_000, price: 1 },
-        { stablecoin_id: "usdt-tether", snapshot_date: targetDay, circulating_usd: 100_000_000, price: 0.998 },
-      ],
+      supplyRows: usdtSupplyRows(targetDay, 0.998),
       onExec: (sql) => execCalls.push(sql),
     });
     const origBatch = db.batch.bind(db);
@@ -585,10 +581,7 @@ describe("handleBackfillStabilityIndex", () => {
     const targetDay = Math.floor((nowSec - 86400) / 86400) * 86400;
     const db = makeDb({
       earliest: targetDay,
-      supplyRows: [
-        { stablecoin_id: "usdt-tether", snapshot_date: targetDay - 7 * 86400, circulating_usd: 99_000_000, price: 1 },
-        { stablecoin_id: "usdt-tether", snapshot_date: targetDay, circulating_usd: 100_000_000, price: 0.998 },
-      ],
+      supplyRows: usdtSupplyRows(targetDay, 0.998),
     });
     const origPrepare = db.prepare.bind(db);
     db.prepare = ((sql: string) => {
