@@ -424,7 +424,7 @@ HCHF requires complete same-block collateral/debt/supply and fresh header/CHF re
 
 ### Fund and issuer transparency feeds
 
-MYRC's live binding is retired after the official series remained frozen beyond its 33-day examined-balance budget. Detail and scoring use the dated curated-reserve path under its own admission rules; retirement does not refresh the August 31 composition or its assurance. The historical [manifest](../../shared/data/live-reserves/independent-assurance/myrc.json) and adapter regression retain exact PDF/native-net accounting, cash/Halogen rows, authorized-unissued exclusion and the MYR0.03/0.02ppm allowance. Signing/upload cannot renew examined time; restricted-reliance reasonable assurance is not a general financial-statement audit.
+MYRC's live binding is retired after the official series remained frozen beyond its 33-day examined-balance budget. Detail and scoring use the dated curated-reserve path under its own admission rules; retirement does not refresh the dated October 31 composition or its assurance. The historical [manifest](../../shared/data/live-reserves/independent-assurance/myrc.json) and adapter regression retain exact PDF/native-net accounting, cash/Halogen rows, authorized-unissued exclusion and the MYR0.03/0.02ppm allowance. Signing/upload cannot renew examined time; restricted-reliance reasonable assurance is not a general financial-statement audit.
 
 Spark's five native vaults need complete local receipt/share reconciliation and oldest cross-chain pin. One leg's surplus cannot cover another's absence/deficit. NAV/par is not legal priority, market liquidity, USD liability or capacity; shared PSM/upstream Sky inventory is excluded.
 

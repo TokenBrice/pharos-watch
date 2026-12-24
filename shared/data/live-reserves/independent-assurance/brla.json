@@ -3,13 +3,13 @@
   "product": "BRLA",
   "profile": "brla-v1",
   "officialIndexUrl": "https://brladigital.notion.site/BRLA-Transparency-Page-238ba143aa2f4338902ee91ebe50298a",
-  "reportUrl": "https://file.notion.com/f/f/7cc5d753-b4f1-4267-9ad1-3e6bd0141d8d/3fb1ac9a-e7fc-4996-82f3-ccdb66bd93c6/Avenia_-_Transparency_Report_-_20261031_(Audit_Attestation).pdf",
-  "reportSha256": "fa113caab24047c8269177dd6ce67dfad46ee482808121fcee55152a0aab0b7f",
-  "reportByteLength": 900064,
-  "reportDate": "2026-10-31",
-  "reportAsOf": "2026-10-31T23:59:59+00:00",
-  "reportTimeZone": "UTC (as printed in the assurance report; the enclosed Transparency Report prints 21:00:00 BRT)",
-  "reportIssuedAt": "2026-11-16T23:59:00-03:00",
+  "reportUrl": "https://file.notion.com/f/f/7cc5d753-b4f1-4267-9ad1-3e6bd0141d8d/5f03eeae-db0f-459d-9ba4-1a871d77a170/Avenia_-_Transparency_Report_-_20261130_(Audit_Attestation).pdf",
+  "reportSha256": "af7d4bd14a8efe490b37ca04e03992f3ee5e14895a25570c9342a0dad92e6cd5",
+  "reportByteLength": 785246,
+  "reportDate": "2026-11-30",
+  "reportAsOf": "2026-11-30T21:00:00-03:00",
+  "reportTimeZone": "BRT (UTC-3, as printed in the assurance report and the enclosed Transparency Report)",
+  "reportIssuedAt": "2026-12-16T23:59:00-03:00",
   "attestor": "UHY Bendoraytes & Cia Auditores Independentes",
   "engagement": "Independent auditors' reasonable assurance engagement under NBC TO 3000 (ISAE 3000 equivalent)",
   "conclusion": "unmodified",
@@ -18,59 +18,84 @@
     {
       "code": "stark-bank-cash",
       "label": "Stark Bank S.A.",
-      "amount": "951268.75"
+      "amount": "627746.13"
     },
     {
       "code": "woovi-cash",
       "label": "Woovi Instituição de Pagamento Ltda",
-      "amount": "46262566.18"
+      "amount": "6583113.36"
     },
     {
       "code": "btg-pactual-cash",
       "label": "Banco BTG Pactual S.A.",
-      "amount": "323403.89"
+      "amount": "15.77"
     },
     {
       "code": "itau-unibanco-cash",
       "label": "Banco Itaú Unibanco S.A.",
-      "amount": "128358011.34"
+      "amount": "340597450.97"
     },
     {
       "code": "xp-investimentos-cash",
       "label": "XP Investimentos CCTVM S.A.",
-      "amount": "5429215.09"
+      "amount": "5339558.16"
     }
   ],
   "liabilities": [
     {
       "code": "polygon",
       "label": "Polygon PoS Chain BRLA redeemable tokens",
-      "amount": "18412308.29"
-    },
-    {
-      "code": "moonbeam",
-      "label": "Moonbeam Chain BRLA redeemable tokens",
-      "amount": "4294.09"
+      "amount": "18360383.69"
     },
     {
       "code": "celo",
       "label": "Celo Chain BRLA redeemable tokens",
-      "amount": "152831655.82"
+      "amount": "275724338.23"
     },
     {
       "code": "gnosis",
       "label": "Gnosis Chain BRLA redeemable tokens",
-      "amount": "2874685.81"
+      "amount": "2961184.26"
+    },
+    {
+      "code": "ethereum",
+      "label": "Ethereum Mainnet BRLA redeemable tokens",
+      "amount": "32668.12"
+    },
+    {
+      "code": "base",
+      "label": "Base Chain BRLA redeemable tokens",
+      "amount": "427353.08"
+    },
+    {
+      "code": "bnb-smart-chain",
+      "label": "BNB Smart Chain BRLA redeemable tokens",
+      "amount": "87323.94"
+    },
+    {
+      "code": "avalanche",
+      "label": "Avalanche C-Chain BRLA redeemable tokens",
+      "amount": "0.99"
+    },
+    {
+      "code": "tempo",
+      "label": "Tempo Chain BRLA redeemable tokens",
+      "amount": "50100.00"
+    },
+    {
+      "code": "arc",
+      "label": "Arc Chain BRLA redeemable tokens",
+      "amount": "100.99"
     }
   ],
-  "reportedAssetTotal": "181324465.25",
-  "computedAssetTotal": "181324465.25",
-  "reportedLiabilityTotal": "174122944.01",
+  "reportedAssetTotal": "353147884.39",
+  "computedAssetTotal": "353147884.39",
+  "reportedLiabilityTotal": "297643453.30",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
-    "parserVersion": "26.10.0",
-    "normalizedTextSha256": "3c3921629296e28a78ba7f084d49dabcb13481f2789b0ad38d14740931fadbb4",
-    "pageCount": 5
+    "parserVersion": "26.12.0",
+    "normalizedTextSha256": "7ae265c9f24dad102a17ced2152cf1724dc605d774b1e207761cd7bf2c5d653b",
+    "pageCount": 6
   },
   "assuranceTier": "independent-assurance"
 }

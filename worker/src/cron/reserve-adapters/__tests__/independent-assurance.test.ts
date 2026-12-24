@@ -228,7 +228,7 @@ function assuranceFenceCases() {
       };
     }),
     indexCase("cadd", "cadd-cad-digital", "CADD",
-      anchor("https://drive.google.com/file/d/1NovFailsClosedPlaceholderID/view?usp=sharing", "November 2026 attestation")),
+      anchor("https://drive.google.com/file/d/1DecFailsClosedPlaceholderID/view?usp=sharing", "December 2026 attestation")),
     indexCase("fdusd", "fdusd-first-digital", "FDUSD",
       '<div role="listitem" class="transparency-report_item w-dyn-item"><div>Dec 2026</div><a href="https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/cafe_Attestation%20Report%20on%20Reserves%20Account%20Dec.pdf">Download</a></div>'),
     indexCase("rlusd", "rlusd-ripple", "RLUSD", anchor("https://ripple.com/RLUSD_Reserve_Report_November_2026.pdf", "November")),
@@ -998,22 +998,22 @@ describe("audd-independent-assurance (William Buck ASRS 4400 AUP)", () => {
 });
 
 describe("cadd-independent-assurance (Baker Tilly CSAE 3000)", () => {
-  it("reviews the October 30 2026 reasonable assurance report and reconciles CAD circulation across Base, Solana, Arc, Tempo and Ethereum", () => {
+  it("reviews the November 30 2026 reasonable assurance report and reconciles CAD circulation across Base, Solana, Arc, Tempo and Ethereum", () => {
     const manifest = getManifest("CADD");
     expect(manifest.assuranceTier).toBe("independent-assurance");
     expect(manifest.conclusion).toBe("unmodified");
     expect(manifest.attestor).toBe("Baker Tilly WM LLP");
-    expect(manifest.reportAsOf).toBe("2026-10-30T23:59:00Z");
+    expect(manifest.reportAsOf).toBe("2026-11-30T23:59:00Z");
     expect(reconcile(manifest)).toMatchObject({
-      computedAssetTotal: "2114306.37", liabilityTotal: "2103529.34", reportedAssetDifference: "0", reportedLiabilityDifference: "0",
+      computedAssetTotal: "18949749.55", liabilityTotal: "18938972.52", reportedAssetDifference: "0", reportedLiabilityDifference: "0",
     });
-    expect(manifest.assets).toEqual([assuranceLine("cad-cash", "Canadian Dollar Cash", "2114306.37")]);
+    expect(manifest.assets).toEqual([assuranceLine("cad-cash", "Canadian Dollar Cash", "18949749.55")]);
     expect(manifest.liabilities).toHaveLength(1);
     const liability = manifest.liabilities[0];
     for (const chain of ["Base", "Solana", "Arc", "Tempo", "Ethereum"]) {
       expect(liability.label).toContain(chain);
     }
-    expect(liability.amount).toBe("2103529.34");
+    expect(liability.amount).toBe("18938972.52");
   });
 
   it("rewrites Drive share links to direct downloads and dates candidates from anchor text", async () => {
@@ -1031,8 +1031,9 @@ describe("cadd-independent-assurance (Baker Tilly CSAE 3000)", () => {
       ["", "July 2026 attestation", "2026-07-31"],
       ["", "August 2026 attestation", "2026-08-31"],
       ["", "September 2026 attestation", "2026-09-30"],
-      [reportUrl, "October 2026 attestation", "2026-10-30"],
+      ["https://drive.google.com/uc?export=download&id=1hfMxJ8EKihV395bAgHhZYtxhFvQ3oDwr&name=attestation.pdf", "October 2026 attestation", "2026-10-30"],
       ["https://drive.google.com/other.pdf", "October 2026 attestation", "2026-10-31"],
+      [reportUrl, "November 2026 attestation", "2026-11-30"],
       ["", "Daily Reserve Ratio Reports", null],
     ] as const) expect(date(href, text), text).toBe(expected);
     expect(CADD_PROFILE.isReportCandidate("", "Daily Reserve Ratio Reports ")).toBe(false);
@@ -1061,7 +1062,7 @@ const yearPage = (source: string = pin.attachmentSource, extra = {}) => recordMa
   ...extra,
 });
 
-const SIGNED_URL = `https://file.notion.com/f/f/space/${pin.attachmentId}/Avenia_-_Transparency_Report_-_20261031_(Audit_Attestation).pdf?table=block&id=${pin.reportBlockId}&spaceId=space&expirationTimestamp=1792454400000&signature=signature`;
+const SIGNED_URL = `https://file.notion.com/f/f/space/${pin.attachmentId}/Avenia_-_Transparency_Report_-_20261130_(Audit_Attestation).pdf?table=block&id=${pin.reportBlockId}&spaceId=space&expirationTimestamp=1792454400000&signature=signature`;
 const BRLA_PDF_STUB = "%PDF-";
 
 function brlaStubManifest() {
@@ -1101,28 +1102,28 @@ function discover(options?: Parameters<typeof installBrlaFetch>[0]) {
 }
 
 describe("BRLA Notion reviewed discovery", () => {
-  it("resolves the reviewed October report through pinned block identity", async () => {
+  it("resolves the reviewed November report through pinned block identity", async () => {
     const result = await discover();
     expect(result.signedUrl).toBe(SIGNED_URL);
-    expect(result.sourceTimestamp).toBe(Math.floor(Date.parse("2026-10-31T23:59:59+00:00") / 1000));
+    expect(result.sourceTimestamp).toBe(Math.floor(Date.parse("2026-11-30T21:00:00-03:00") / 1000));
   });
 
-  it("retains the original examined instant, conclusion and exact October artifact", () => {
+  it("retains the original examined instant, conclusion and exact November artifact", () => {
     const manifest = getManifest("BRLA");
     expect(manifest).toMatchObject({
-      reportDate: "2026-10-31",
-      reportAsOf: "2026-10-31T23:59:59+00:00",
-      reportIssuedAt: "2026-11-16T23:59:00-03:00",
+      reportDate: "2026-11-30",
+      reportAsOf: "2026-11-30T21:00:00-03:00",
+      reportIssuedAt: "2026-12-16T23:59:00-03:00",
       conclusion: "unmodified",
       assuranceTier: "independent-assurance",
-      reportSha256: "fa113caab24047c8269177dd6ce67dfad46ee482808121fcee55152a0aab0b7f",
-      reportByteLength: 900064,
-      extraction: { pageCount: 5 },
+      reportSha256: "af7d4bd14a8efe490b37ca04e03992f3ee5e14895a25570c9342a0dad92e6cd5",
+      reportByteLength: 785246,
+      extraction: { pageCount: 6 },
     });
-    expect(manifest.reportUrl).toContain("/3fb1ac9a-e7fc-4996-82f3-ccdb66bd93c6/");
-    expect(pin.reportBlockId).toBe("41a7f28f-0ae4-80a0-a0ae-ecf0f8b6ab4b");
-    expect(pin.attachmentId).toBe("3fb1ac9a-e7fc-4996-82f3-ccdb66bd93c6");
-    expect(manifest.assets.map(({ amount }) => amount)).toEqual(["951268.75", "46262566.18", "323403.89", "128358011.34", "5429215.09"]);
+    expect(manifest.reportUrl).toContain("/5f03eeae-db0f-459d-9ba4-1a871d77a170/");
+    expect(pin.reportBlockId).toBe("43e7f28f-0ae4-81de-bd97-db568807e754");
+    expect(pin.attachmentId).toBe("5f03eeae-db0f-459d-9ba4-1a871d77a170");
+    expect(manifest.assets.map(({ amount }) => amount)).toEqual(["627746.13", "6583113.36", "15.77", "340597450.97", "5339558.16"]);
   });
 
   const brlaCoin = () => ACTIVE_STABLECOINS.find(({ id }) => id === "brla-brla-digital")!;
@@ -1139,7 +1140,7 @@ describe("BRLA Notion reviewed discovery", () => {
     expect(coin.reserves).toHaveLength(5);
     expect(new Set(coin.reserves!.map(({ issuerOrObligor }) => issuerOrObligor)).size).toBe(5);
     expect(result.slices).toMatchObject(coin.reserves!.map(({ pct, ...slice }) => ({ ...slice, pct: expect.closeTo(pct, 7) })));
-    expect(Math.max(...result.slices.map(({ pct }) => pct))).toBeCloseTo(70.78912995, 7);
+    expect(Math.max(...result.slices.map(({ pct }) => pct))).toBeCloseTo(96.44612527, 7);
     expect(result.warnings).toBeUndefined();
   });
 
@@ -1149,9 +1150,7 @@ describe("BRLA Notion reviewed discovery", () => {
     pinManifest({
       ...manifest,
       assets: [assuranceLine("cash-and-cash-equivalents", "Cash or Equivalent", "72064692.29"), repo],
-      liabilities: manifest.liabilities.map((row, index) => ({
-        ...row, amount: ["18468833.82", "4294.09", "108418360.97", "2586671.80"][index],
-      })),
+      liabilities: [assuranceLine("polygon", "Polygon Chain BRLA redeemable tokens", "129478160.68")],
       reportedAssetTotal: "132168377.26",
       computedAssetTotal: "132168377.26",
       reportedLiabilityTotal: "129478160.68",
@@ -1177,17 +1176,17 @@ describe("BRLA Notion reviewed discovery", () => {
   });
 
   it("fails closed when the report attachment drifts", async () => {
-    const yearRecord = yearPage("attachment:drifted:Avenia_-_Transparency_Report_-_20261031_(Audit_Attestation).pdf");
+    const yearRecord = yearPage("attachment:drifted:Avenia_-_Transparency_Report_-_20261130_(Audit_Attestation).pdf");
     await expect(discover({ yearRecord })).rejects.toThrow("attachment drifted");
   });
 
   it("keeps the reviewed report and names a newer unreviewed report in the 2026 tree", async () => {
-    const novemberBlockId = "4d77f28f-0ae4-80fb-bd17-f3ca9b5d3490";
+    const decemberBlockId = "4d77f28f-0ae4-80fb-bd17-f3ca9b5d3490";
     const yearRecord = yearPage(undefined, {
-      [novemberBlockId]: notionBlock(novemberBlockId, "file", "Avenia - Transparency Report - 20261130 (Audit Attestation).pdf"),
+      [decemberBlockId]: notionBlock(decemberBlockId, "file", "Avenia - Transparency Report - 20261231 (Audit Attestation).pdf"),
     });
     await expect(discover({ yearRecord })).resolves.toMatchObject({
-      newerUnreviewedReport: { reportDate: "2026-11-30" },
+      newerUnreviewedReport: { reportDate: "2026-12-31" },
     });
   });
 
@@ -1200,16 +1199,16 @@ describe("BRLA Notion reviewed discovery", () => {
     await expect(discover({ signedUrl })).rejects.toThrow(error);
   });
 
-  it("reconciles all four chain liabilities to BRL and rejects an omitted chain", () => {
+  it("reconciles all nine chain liabilities to BRL and rejects an omitted chain", () => {
     const manifest = getManifest("BRLA");
     expect(reconcile(manifest)).toMatchObject({
-      computedAssetTotal: "181324465.25", liabilityTotal: "174122944.01", reportedAssetDifference: "0", reportedLiabilityDifference: "0",
+      computedAssetTotal: "353147884.39", liabilityTotal: "297643453.3", reportedAssetDifference: "0", reportedLiabilityDifference: "0",
     });
-    expect(manifest.liabilities).toContainEqual({ code: "moonbeam", label: "Moonbeam Chain BRLA redeemable tokens", amount: "4294.09" });
+    expect(manifest.liabilities).toContainEqual({ code: "tempo", label: "Tempo Chain BRLA redeemable tokens", amount: "50100.00" });
     expect(() => reconcile({
       ...manifest,
-      liabilities: manifest.liabilities.filter((row) => row.code !== "moonbeam"),
-    })).toThrow("liability total 174118649.92 does not match manifest 174122944.01");
+      liabilities: manifest.liabilities.filter((row) => row.code !== "tempo"),
+    })).toThrow("liability total 297593353.3 does not match manifest 297643453.30");
   });
 });
 

@@ -972,8 +972,8 @@ describe("MYRC hash-pinned examination", () => {
 
   it("publishes actual examined cash/fund quantities and clock, retaining the three-cent disclosure difference", async () => {
     expect(currentCoin.liveReservesConfig).toBeUndefined();
-    expect(currentCoin.reserveReview?.compositionAsOf).toBe("2026-08-31");
-    expect(currentCoin.reserves?.map(({ pct }) => pct)).toEqual([66.68, 33.32]);
+    expect(currentCoin.reserveReview?.compositionAsOf).toBe("2026-10-31");
+    expect(currentCoin.reserves?.map(({ pct }) => pct)).toEqual([71.06, 26.72, 2.22]);
     installReport();
     const result = await fetchReport();
     expect(result.slices.map((slice) => slice.sourceKey)).toEqual([
