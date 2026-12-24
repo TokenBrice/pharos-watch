@@ -118,7 +118,7 @@ export function createCgPoolValuer(
     const quiet = chainRpcs?.has(chain) ? large.filter(({ pool, parsed }) => needsHeldBalances(pool, parsed)) : [];
     const held = quiet.length === 0 || silentChains.has(chain) ? null
       : await readHeldBalances(chain, quiet.map(({ parsed }) => parsed), chainRpcs!, signal, deadlineMs);
-    if (quiet.length > 0 && !held) silentChains.add(chain);
+    if (quiet.length > 0 && !held && Date.now() < deadlineMs) silentChains.add(chain);
     for (const { parsed, sides } of large) {
       const heldSides = held?.get(parsed.poolAddress);
       if (!heldSides && quiet.some((row) => row.parsed === parsed)) {
@@ -136,9 +136,10 @@ export function createCgPoolValuer(
       legsByPool.set(parsed.poolAddress, { tvlUsd: parsed.tvlUsd, publishedUsd, legs, keys: independentPriceKeys(publishedUsd, legs) });
     }
     const missing = [...legsByPool.values()].flatMap(({ keys }) => keys).filter((key) => !prices.has(key));
-    const loaded = await loadIndependentTokenPrices(db, new Set(missing), signal).catch((error) => {
+    // Pools that need a price which this leaves out report null below.
+    const loaded = Date.now() >= deadlineMs ? null : await loadIndependentTokenPrices(db, new Set(missing), signal).catch((error) => {
       rethrowIfAborted(error, signal);
-      return null; // pools that need one of these prices report null below
+      return null;
     });
     for (const [key, priceUsd] of loaded ?? []) prices.set(key, priceUsd);
     for (const [address, { tvlUsd, publishedUsd, legs, keys }] of legsByPool) {
