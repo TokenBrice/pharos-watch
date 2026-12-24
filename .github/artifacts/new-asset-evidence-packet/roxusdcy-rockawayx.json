@@ -3,8 +3,8 @@
   "receiptMode": "prospective-offline",
   "kind": "safety-score-v9-new-asset-admission-receipt",
   "assetId": "roxusdcy-rockawayx",
-  "prospectiveInputId": "prospective-admission:v1:c78487b0a6f9b0958fc9831fbe6f91e52d2d167f587a8c8c8bb4ad55ce79f6fd",
-  "admissionClockSec": 1798147447,
+  "prospectiveInputId": "prospective-admission:v1:b674a71f4e86d192dbbdfbd85f22dbf86a4a78b6d39c214bcaab72fd631b2ba3",
+  "admissionClockSec": 1798150381,
   "evaluatedCohortIds": [
     "roxusdcy-rockawayx",
     "usdc-circle"
@@ -26,7 +26,7 @@
     "retrievedAtSec": 1798110576
   },
   "registryFingerprint": "044f313e07c53abe48e622786f7b6879fbeea464a14874b73ece70ed9e1b24f8",
-  "evaluationBuildDigest": "de02a96909a4f80b270a94ffcac97a6b955a3bb9472e01fc49323836d988f7a4",
+  "evaluationBuildDigest": "2fcbe8e7344d0defdbd2ae93a68cf09b0d3e023eb98073129e12baab3f80429f",
   "card": {
     "id": "roxusdcy-rockawayx",
     "openBucketQuestionsCarried": 3,

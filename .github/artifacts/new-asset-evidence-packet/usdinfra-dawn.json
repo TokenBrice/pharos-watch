@@ -3,8 +3,8 @@
   "receiptMode": "prospective-offline",
   "kind": "safety-score-v9-new-asset-admission-receipt",
   "assetId": "usdinfra-dawn",
-  "prospectiveInputId": "prospective-admission:v1:8766892302dc9b1155cad39a3cbffd9d5688643683eb4a536821ca4bea83e813",
-  "admissionClockSec": 1798147445,
+  "prospectiveInputId": "prospective-admission:v1:475d2c20bfaf5e9b86c49023301b23bb65ee00a92b3e7a642574ecd3f8f25c23",
+  "admissionClockSec": 1798150379,
   "evaluatedCohortIds": [
     "m-m0",
     "usdinfra-dawn"
@@ -26,7 +26,7 @@
     "retrievedAtSec": 1798109195
   },
   "registryFingerprint": "044f313e07c53abe48e622786f7b6879fbeea464a14874b73ece70ed9e1b24f8",
-  "evaluationBuildDigest": "de02a96909a4f80b270a94ffcac97a6b955a3bb9472e01fc49323836d988f7a4",
+  "evaluationBuildDigest": "2fcbe8e7344d0defdbd2ae93a68cf09b0d3e023eb98073129e12baab3f80429f",
   "card": {
     "id": "usdinfra-dawn",
     "openBucketQuestionsCarried": 3,
