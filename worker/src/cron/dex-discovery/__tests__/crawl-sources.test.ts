@@ -344,7 +344,8 @@ describe("crawlCoin DexScreener hardening", () => {
 
     expect(fetchDsTokenPairsWithStatus).toHaveBeenCalledTimes(1);
     expect(stoppedEarly).toBe(false);
-    expect(providerChecks).toEqual([expect.objectContaining({ provider: "dexscreener", status: "failure", retryable: true })]);
+    // Not retryable: the census records a provider outage.
+    expect(providerChecks).toEqual([{ chain: "ethereum", address: "0xabc", provider: "dexscreener", status: "failure" }]);
     expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DEXSCREENER_LIQUIDITY, false);
     expect(runState).toMatchObject({ outcomeRecorded: true, successfulRequests: 0 });
   });

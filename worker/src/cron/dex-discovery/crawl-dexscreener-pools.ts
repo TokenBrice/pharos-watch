@@ -191,7 +191,7 @@ export async function crawlDexScreenerPoolsStage({
           { chain, address },
           "dexscreener",
           "failure",
-          { retryable: true },
+          { retryable: result.hardRefusal !== true },
         ));
         if (result.hardRefusal) {
           runState.hardRefusal = {
