@@ -1,5 +1,6 @@
 import { URL } from "node:url";
 import { describe, expect, it } from "vitest";
+import { deriveDepegSignal } from "@shared/lib/depeg-signals";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { EXECUTABLE_REDEMPTION_OBSERVERS, observeExecutableRedemptionRoute as observeRoute } from "../redemption-backstop-capacity/observers/executable-redemption-observers";
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
@@ -631,7 +632,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     const row = await buildRedEntry({} as D1Database, id, getCfg(id)!, issued, null, clk, { executableRedemptionObservation, exitExecutionReviews: [],
       executableObserverValuation: { outputAssetKey: key, priceUsd: 1 + bps / 10_000, observedAt: clk } });
     const { comp } = compileRed(id, row, clk, "redemption:observed", f => {
-      f.pegDataById[key] = { ...f.pegDataById[id]!, id: key, currentDeviationBps: Math.round(bps), priceObservedAt: clk };
+      f.pegDataById[key] = { ...f.pegDataById[id]!, id: key, currentDeviationBps: deriveDepegSignal(1 + bps / 10_000, 1)!.bps, priceObservedAt: clk };
     });
     return { row, trace: evalExit({ circulatingUsd, routes: comp.exitRoutes.map(projExit), gaps: comp.gaps }, POL).routes.find(r => r.lane === RED)! };
   }
@@ -648,7 +649,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     expect(trace.capacityPoint!.executableUsd).toBeCloseTo(Math.min(8_547.877507, issued) * Math.min(priceUsd, 1), 1);
   });
 
-  it.each([[0, 1_161_907.79857, 148.03], [-51.9, 872_739.22, 133.66], [-178.1, 115_587.04, 199.6], [-100, 868_528.17, 181.66]])("scores the largest ONyc sale that stays affordable with USDG at %s bps, not the 7.08M vault balance", async (bps, coins, cost) => {
+  it.each([[0, 1_161_907.79857, 148.03], [-51.9, 872_739.22, 133.66], [-156.5, 347_287.09, 184.78], [-178.1, 115_587.04, 199.6], [-100, 868_528.17, 181.66]])("scores the largest ONyc sale that stays affordable with USDG at %s bps, not the 7.08M vault balance", async (bps, coins, cost) => {
     const { block, calls, identities } = readGzipJsonFixture<{ block: { number: number; timestamp: number; hash: Hex }; identities: { address: string; codeHash: Hex }[]; calls: { target: string; callData: string; returnData: Hex | null }[] }>(
       new URL("../../cron/reserve-adapters/__tests__/fixtures/onre-onyc-observer-pinned.json.gz", import.meta.url));
     const nowSec = block.timestamp + 30;

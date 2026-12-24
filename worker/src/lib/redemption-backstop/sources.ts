@@ -1,5 +1,6 @@
 import { redemptionRouteId } from "@shared/lib/redemption-route-identity";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
+import { deriveDepegSignal } from "@shared/lib/depeg-signals";
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getExecutableRedemptionObserver, observeExecutableRedemptionRoute } from "../redemption-backstop-capacity/observers/executable-redemption-observers";
@@ -248,7 +249,7 @@ export async function buildRedemptionBackstopEntry(
       : null;
   // Safety rounds the payout discount to whole basis points, so the sale must fit at the real price and at the rounded one.
   const payoutPrice = executableObserverValuation?.priceUsd ?? 1;
-  const payoutRetention = Math.min(payoutPrice, Math.round(payoutPrice * 10_000) / 10_000);
+  const payoutRetention = Math.min(payoutPrice, 1 + (deriveDepegSignal(payoutPrice, 1)?.bps ?? 0) / 10_000);
   const affordableSale = quotedObservation?.sales?.find((sale) => sale.capacityRaw === 0n || redemptionAllInCostBps(
     sale.allInFeeBps ?? 0, payoutRetention, SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps) <= SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps);
   const directObservation = quotedObservation && affordableSale
@@ -629,9 +630,14 @@ export async function buildRedemptionBackstopEntry(
         const { canUseCapacity, canUseFee, evidenceObservedAt, immediateRedeemableUsd, immediateRedeemableRatio, redemptionFeeBps } = liveMetadata;
         const liveUsd = canUseCapacity ? immediateRedeemableUsd ?? (immediateRedeemableRatio ?? Infinity) * (supplyUsd ?? 0) : Infinity;
         const liveFeeBps = canUseFee ? redemptionFeeBps ?? 0 : 0;
-        return (map[stablecoinId]?.capacityProfile?.exitRouteObservations ?? []).filter(({ allInCostBps, executableUsd, executionCertificate }) =>
-          !(liveRouteStatusImpaired || (evidenceObservedAt != null && evidenceObservedAt > (executionCertificate?.source.timestamp ?? 0) &&
-            (liveFeeBps > (allInCostBps ?? 0) || liveUsd < executableUsd))));
+        return (map[stablecoinId]?.capacityProfile?.exitRouteObservations ?? []).filter(({ executableUsd, executionCertificate, requestedNotionalUsd }) => {
+          const point = executionCertificate?.points.find((entry) => entry.requestedNotionalUsd === requestedNotionalUsd);
+          const withheld = Number(point?.fees.find(({ kind }) => kind === "vault-withdrawal-haircut")?.rawUnits ?? 0);
+          // Compare fee with fee: the total cost also holds the payout discount. Whole basis points absorb raw-unit rounding.
+          const heldFeeBps = withheld > 0 ? Math.ceil((withheld / (withheld + Number(point?.outputs[0]?.rawUnits ?? 0))) * 10_000) : 0;
+          return !liveRouteStatusImpaired && !(evidenceObservedAt != null && evidenceObservedAt > (executionCertificate?.source.timestamp ?? 0) &&
+            (liveFeeBps > heldFeeBps || liveUsd < executableUsd));
+        });
       } catch (error) {
         logWorkerEventArgs("lib", "warn", `[redemption-backstop] No previous vault reading to hold for ${stablecoinId}`, error);
         return null;

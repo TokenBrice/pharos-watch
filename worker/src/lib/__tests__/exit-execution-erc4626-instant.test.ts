@@ -438,14 +438,15 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
       it("comes from the last admitted run", async () => {
         const { sqlite, db } = createLatestSchemaSqlite();
         const build = (nowSec: number, live = {}) => buildEntryFixture(buildRedemptionBackstopEntry, { db, stablecoinId: "fixture-vault", route: redemptionRoute(), supplyUsd: 210_000_000, dexScore: null, nowSec,
-          options: { ...live, rpcOptions, exitExecutionReviews: [review], stablecoinsCache: { kind: "ok", updatedAt: nowSec, payload: { peggedAssets: ["fixture-vault", "fixture-underlying"].map((id) =>
-            makeAsset({ id, price: 1, priceSource: "coingecko", priceObservedAt: nowSec })) } } } });
+          options: { ...live, rpcOptions, exitExecutionReviews: [review], stablecoinsCache: { kind: "ok", updatedAt: nowSec, payload: { peggedAssets: ["fixture-vault", "fixture-underlying"].map((id, index) =>
+            makeAsset({ id, price: 1 - index / 100, priceSource: "coingecko", priceObservedAt: nowSec })) } } } });
+        state.feeBps = 50n;
         await upsertRedemptionBackstopSnapshots(db, [await build(CLOCK)], { runId: "redemption:good" });
         at(CLOCK + 14_400);
         expect((await build(CLOCK + 14_400)).capacityProfile?.exitRouteObservations?.at(-1)?.executionCertificate?.sourceMaxAgeSec).toBe(LIMIT);
         const evidence = readRedemptionReserveEvidence("fixture-vault", null, CLOCK + 14_400);
-        for (const [live, held] of [[{ canUseFee: true, redemptionFeeBps: 300 }, false], [{ canUseCapacity: true, immediateRedeemableUsd: 0 }, false], [{ canUseFee: true, redemptionFeeBps: 300, evidenceObservedAt: CLOCK - 1 }, true]] as const) {
-          const entry = await build(CLOCK + 14_400, { reserveSnapshotMetadata: null, reserveEvidence: { ...evidence, live: { ...evidence.live, evidenceObservedAt: CLOCK + 1, ...live } } });
+        for (const [live, held] of [[{ redemptionFeeBps: 50 }, true], [{ redemptionFeeBps: 125 }, false], [{ canUseCapacity: true, immediateRedeemableUsd: 0 }, false], [{ redemptionFeeBps: 125, evidenceObservedAt: CLOCK - 1 }, true]] as const) {
+          const entry = await build(CLOCK + 14_400, { reserveSnapshotMetadata: null, reserveEvidence: { ...evidence, live: { ...evidence.live, canUseFee: true, evidenceObservedAt: CLOCK + 1, ...live } } });
           expect(entry.capacityProfile?.exitRouteObservations?.some((row) => row.executionCertificate) ?? false).toBe(held);
         }
         sqlite.exec("DROP TABLE redemption_backstop_run_rows");
