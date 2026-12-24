@@ -157,6 +157,18 @@ function ustbShape() {
   return { summary, roles };
 }
 
+function renderRouteGroup(visibleCount: number, moreText: string) {
+  const routes = Array.from({ length: 12 }, (_, index) => deploymentRoute(`r${index}`));
+  const { container } = render(
+    <DeploymentRouteGroups ariaLabel="Routes" routes={routes} totals={{ "External lock & mint": 30 }} />,
+  );
+  const group = within(container).getByRole("list", { name: "External lock & mint routes" });
+  expect(group.querySelectorAll("[data-route]")).toHaveLength(visibleCount);
+  // The count still covers the whole inventory, and its title names the listed routes behind it.
+  expect(group.querySelector("[data-more]")?.textContent).toBe(moreText);
+  return { group, container };
+}
+
 describe("BridgingDeploymentsModule", () => {
   it("outlines only routes whose bridge component is the limiting input", () => {
     const arbitrum = route("arbitrum:0xa", { tierKey: "external-lock-mint" });
@@ -565,14 +577,7 @@ describe("DeploymentRouteGroups", () => {
       observe() {}
       disconnect() {}
     });
-    const routes = Array.from({ length: 12 }, (_, index) => deploymentRoute(`r${index}`));
-    const { container } = render(
-      <DeploymentRouteGroups ariaLabel="Routes" routes={routes} totals={{ "External lock & mint": 30 }} />,
-    );
-    const group = within(container).getByRole("list", { name: "External lock & mint routes" });
-    expect(group.querySelectorAll("[data-route]")).toHaveLength(4);
-    // The count still covers the whole inventory, and its title names the listed routes behind it.
-    expect(group.querySelector("[data-more]")?.textContent).toBe("+26 more");
+    const { group } = renderRouteGroup(4, "+26 more");
     expect(group.querySelector("[data-more]")?.getAttribute("title")).toMatch(/^Chain r4, Chain r5/);
   });
 
@@ -594,14 +599,7 @@ describe("DeploymentRouteGroups", () => {
   });
 
   it("lists eight chain chips per group, then the rest of the inventory as +N more", () => {
-    const routes = Array.from({ length: 12 }, (_, index) => deploymentRoute(`r${index}`));
-    const { container } = render(
-      <DeploymentRouteGroups ariaLabel="Routes" routes={routes} totals={{ "External lock & mint": 30 }} />,
-    );
-    const group = within(container).getByRole("list", { name: "External lock & mint routes" });
-    expect(group.querySelectorAll("[data-route]")).toHaveLength(8);
-    // The count and the overflow come from the inventory total, not the listed sample.
-    expect(group.querySelector("[data-more]")?.textContent).toBe("+22 more");
+    const { container } = renderRouteGroup(8, "+22 more");
     expect(container.querySelector("[data-group-count]")?.textContent).toBe("30 routes");
   });
 

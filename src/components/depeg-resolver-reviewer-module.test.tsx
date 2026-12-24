@@ -106,6 +106,13 @@ function expandAudit() {
   fireEvent.click(screen.getByRole("button", { name: /View full grading audit/i }));
 }
 
+function expectVisible(first: string, second: string) {
+  expect(screen.getByText(first)).toBeTruthy();
+  expect(screen.getByText(second)).toBeTruthy();
+}
+
+const expectParentText = (text: string, parentText: string) => expect(screen.getByText(text).parentElement?.textContent).toBe(parentText);
+
 describe("DepegResolverReviewerModule", () => {
   it("starts collapsed behind a 1-row Track Record disclosure and reveals calibration tables on click", () => {
     const template = makeSummary().byPredictionPolicy.find((segment) => segment.segmentKind === "all")!.metrics;
@@ -210,8 +217,8 @@ describe("DepegResolverReviewerModule", () => {
     render(<DepegResolverReviewerModule data={response({ summary: fullSummary, rows: predictions.slice(0, 400) })} />);
     expandAudit();
 
-    expect(screen.getByText("false terminal").parentElement?.textContent).toBe("1false terminal");
-    expect(screen.getByText("inside typical range").parentElement?.textContent).toBe("400/401inside typical range");
+    expectParentText("false terminal", "1false terminal");
+    expectParentText("inside typical range", "400/401inside typical range");
   });
 
   it("uses the headline policy scope rather than mixed-policy public rows for calibration breakdowns", () => {
@@ -223,8 +230,8 @@ describe("DepegResolverReviewerModule", () => {
     expandAudit();
 
     expect(fullSummary.headlineScope).toBe("current_policy");
-    expect(screen.getByText("false recoverable").parentElement?.textContent).toBe("0false recoverable");
-    expect(screen.getByText("inside typical range").parentElement?.textContent).toBe("20/20inside typical range");
+    expectParentText("false recoverable", "0false recoverable");
+    expectParentText("inside typical range", "20/20inside typical range");
   });
 
   it("shows unavailable breakdowns for an older summary instead of recomputing from rows", () => {
@@ -232,27 +239,23 @@ describe("DepegResolverReviewerModule", () => {
       withinIqrCount: undefined, iqrScoredCount: undefined });
     render(<DepegResolverReviewerModule data={response({ summary: oldSummary })} />);
     expandAudit();
-    expect(screen.getByText("false terminal").parentElement?.textContent).toBe("—false terminal");
-    expect(screen.getByText("inside typical range").parentElement?.textContent).toBe("—inside typical range");
+    expectParentText("false terminal", "—false terminal");
+    expectParentText("inside typical range", "—inside typical range");
   });
 
   it("shows the calibration ledger as fractions while the scored sample is thin", () => {
     render(<DepegResolverReviewerModule data={response()} />);
     expandAudit();
 
-    expect(screen.getByText("Recovery calls")).toBeTruthy();
-    expect(screen.getByText("Duration calls")).toBeTruthy();
+    expectVisible("Recovery calls", "Duration calls");
     // Scored sample (4) is below the promotion threshold, so the call is a raw fraction…
-    expect(screen.getByText("2 / 4")).toBeTruthy();
-    expect(screen.getByText("correct so far")).toBeTruthy();
+    expectVisible("2 / 4", "correct so far");
     // …and the percentage is deliberately withheld to avoid overstating a thin sample.
     expect(screen.queryByText("50%")).toBeNull();
     expect(screen.getByText("Calibrating")).toBeTruthy();
     expect(screen.getAllByText("+1h").length).toBeGreaterThan(0);
     expect(screen.getByText(/1h 30m/)).toBeTruthy();
-    expect(screen.getByText("4 scored · 1 maturing")).toBeTruthy();
-    // Reviewed readout row renders with its verdict.
-    expect(screen.getByText("LUSD")).toBeTruthy();
+    expectVisible("4 scored · 1 maturing", "LUSD");
     expect(screen.getByText("Correct recoverable")).toBeTruthy();
     // With fewer than two scored majors, the version strip stays hidden.
     expect(screen.queryByText("Accuracy by version")).toBeNull();
@@ -302,14 +305,10 @@ describe("DepegResolverReviewerModule", () => {
     );
     expandAudit();
 
-    expect(screen.getByText("Coverage accountability")).toBeTruthy();
-    expect(screen.getByText("20 policy-universe incidents")).toBeTruthy();
-    expect(screen.getByText("Scoreable coverage")).toBeTruthy();
-    expect(screen.getByText("Prediction coverage")).toBeTruthy();
-    expect(screen.getByText("Publication success")).toBeTruthy();
-    expect(screen.getByText("No-call share")).toBeTruthy();
-    expect(screen.getByText("Invalidation rate")).toBeTruthy();
-    expect(screen.getByText("missed recovered")).toBeTruthy();
+    expectVisible("Coverage accountability", "20 policy-universe incidents");
+    expectVisible("Scoreable coverage", "Prediction coverage");
+    expectVisible("Publication success", "No-call share");
+    expectVisible("Invalidation rate", "missed recovered");
     expect(screen.getByText("Coverage · recovered")).toBeTruthy();
     expect(screen.getByText(/frozen outcomes only after first public publication/)).toBeTruthy();
     expect(screen.getByRole("img", { name: /Track record across 1 graded DDR outcomes/ })).toBeTruthy();
@@ -362,14 +361,12 @@ describe("DepegResolverReviewerModule", () => {
 
     // A calibrated sample leads with the aggregate track record, as on the homepage.
     expect(screen.getByText("95.9%")).toBeTruthy();
-    expect(screen.getByText("71 / 74").parentElement?.textContent).toBe("recovery-call accuracy · 71 / 74 correct");
-    expect(screen.getByText("Always-recover baseline 70 / 74")).toBeTruthy();
-    expect(screen.getByText("Terminal calls: 2 / 3 correct")).toBeTruthy();
-    expect(screen.getByText("1.4× slower").parentElement?.textContent).toBe("typically1.4× slowerthan forecast");
+    expectParentText("71 / 74", "recovery-call accuracy · 71 / 74 correct");
+    expectVisible("Always-recover baseline 70 / 74", "Terminal calls: 2 / 3 correct");
+    expectParentText("1.4× slower", "typically1.4× slowerthan forecast");
     expect(screen.getByText(/7 \/ 10 within 2×/).textContent).toBe("7 / 10 within 2× · mean miss +1h ±1h 30m");
-    expect(screen.getByText("open past band").parentElement?.textContent).toBe("2open past band");
-    expect(screen.getByText("Horizon odds skill")).toBeTruthy();
-    expect(screen.getByText("+0.25")).toBeTruthy();
+    expectParentText("open past band", "2open past band");
+    expectVisible("Horizon odds skill", "+0.25");
   });
 
   it("renders absent reviewer v5 metrics as unavailable rather than zero", () => {
@@ -382,9 +379,8 @@ describe("DepegResolverReviewerModule", () => {
     render(<DepegResolverReviewerModule data={response({ summary: retained })} />);
     expandAudit();
 
-    expect(screen.getByText("Always-recover baseline unavailable")).toBeTruthy();
-    expect(screen.getByText("Terminal calls: unavailable")).toBeTruthy();
-    expect(screen.getByText("open past band").parentElement?.textContent).toBe("—open past band");
+    expectVisible("Always-recover baseline unavailable", "Terminal calls: unavailable");
+    expectParentText("open past band", "—open past band");
     expect(screen.queryByText("Horizon odds skill")).toBeNull();
     expect(screen.queryByText(/within 2×/)).toBeNull();
     expect(screen.getAllByText("+1h").length).toBeGreaterThan(0);
@@ -414,8 +410,7 @@ describe("DepegResolverReviewerModule", () => {
     render(<DepegResolverReviewerModule data={response({ summary: versioned })} />);
     expandAudit();
 
-    expect(screen.getByText("Accuracy by version")).toBeTruthy();
-    expect(screen.getByText("83.3% · 90% CI 50–96% · n 6")).toBeTruthy();
+    expectVisible("Accuracy by version", "83.3% · 90% CI 50–96% · n 6");
     expect(screen.getByText("maturing · n 0")).toBeTruthy();
   });
 

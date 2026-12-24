@@ -32,13 +32,17 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
+function expectNoAnalytics() {
+  expect(document.getElementById("pharos-google-analytics")).toBeNull();
+}
+
 describe("GoogleAnalytics", () => {
   it.each(["/admin/", "/admin/crons/", "/admin-api/"])("does not bootstrap analytics on %s", (path) => {
     pathnameMock.mockReturnValue(path);
     render(<GoogleAnalytics measurementId="G-TEST" />);
     expect(window.gtag).toBeUndefined();
     expect(window.dataLayer).toBeUndefined();
-    expect(document.getElementById("pharos-google-analytics")).toBeNull();
+    expectNoAnalytics();
   });
 
   it.each(["ops.pharos.watch", "stablecoin-dashboard.pages.dev", "preview.stablecoin-dashboard.pages.dev"])(
@@ -49,7 +53,7 @@ describe("GoogleAnalytics", () => {
       render(<GoogleAnalytics measurementId="G-TEST" />);
       expect(window.gtag).toBeUndefined();
       expect(window.dataLayer).toBeUndefined();
-      expect(document.getElementById("pharos-google-analytics")).toBeNull();
+      expectNoAnalytics();
     },
   );
 
@@ -61,7 +65,7 @@ describe("GoogleAnalytics", () => {
     act(() => vi.runAllTimers());
     expect(window.gtag).toBeUndefined();
     expect(window.dataLayer).toBeUndefined();
-    expect(document.getElementById("pharos-google-analytics")).toBeNull();
+    expectNoAnalytics();
   });
 
   it("queues native gtag arguments objects so gtag.js can emit collect hits", async () => {
@@ -94,9 +98,9 @@ describe("GoogleAnalytics", () => {
       expect.objectContaining({ page_path: "/" }),
     ]);
     // Browsers without idle callbacks wait two seconds after the paint fallback.
-    expect(document.getElementById("pharos-google-analytics")).toBeNull();
+    expectNoAnalytics();
     act(() => vi.advanceTimersByTime(2_031));
-    expect(document.getElementById("pharos-google-analytics")).toBeNull();
+    expectNoAnalytics();
     act(() => vi.advanceTimersByTime(1));
     expect(document.getElementById("pharos-google-analytics")).toHaveProperty(
       "src", "https://www.googletagmanager.com/gtag/js?id=G-TEST",
@@ -115,7 +119,7 @@ describe("GoogleAnalytics", () => {
       "event", "fresh_data_ready", { page: "home" },
     ]);
     expect(idle).toHaveBeenCalledExactlyOnceWith(expect.any(Function), { timeout: 2_000 });
-    expect(document.getElementById("pharos-google-analytics")).toBeNull();
+    expectNoAnalytics();
 
     act(() => window.dispatchEvent(new Event("load")));
     expect(idle).toHaveBeenCalledTimes(1);
@@ -171,7 +175,7 @@ describe("GoogleAnalytics", () => {
     vi.spyOn(document, "readyState", "get").mockReturnValue(readyState);
     pathnameMock.mockReturnValue("/");
     const view = render(<GoogleAnalytics measurementId="G-TEST" />);
-    expect(document.getElementById("pharos-google-analytics")).toBeNull();
+    expectNoAnalytics();
     if (transition === "unmount") view.unmount();
     else {
       pathnameMock.mockReturnValue("/admin/");
@@ -181,7 +185,7 @@ describe("GoogleAnalytics", () => {
       window.dispatchEvent(new Event("load"));
       vi.runAllTimers();
     });
-    expect(document.getElementById("pharos-google-analytics")).toBeNull();
+    expectNoAnalytics();
   });
 
   it("never sends query strings or fragments to gtag, including referrers", () => {

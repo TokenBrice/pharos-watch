@@ -34,29 +34,21 @@ afterEach(() => {
   for (const key of Object.keys(logosByIdMock)) delete logosByIdMock[key];
 });
 
+const weeklyCoin = (id: string, symbol: string, supply: number, previousWeek: number) => makeStablecoin({
+  id,
+  symbol,
+  currentSupply: supply,
+  previousWeekSupply: previousWeek,
+});
+
 describe("SupplyMovesCard", () => {
   it("links the peak supply mover to its stablecoin page", () => {
     useStablecoinsMock.mockReturnValue({
       data: {
         peggedAssets: [
-          makeStablecoin({
-            id: "usdr-real",
-            symbol: "USDR",
-            currentSupply: 30_200_000,
-            previousWeekSupply: 10_000_000,
-          }),
-          makeStablecoin({
-            id: "usdc-circle",
-            symbol: "USDC",
-            currentSupply: 12_000_000,
-            previousWeekSupply: 10_000_000,
-          }),
-          makeStablecoin({
-            id: "eur-stasis",
-            symbol: "EURS",
-            currentSupply: 10_000_000,
-            previousWeekSupply: 20_000_000,
-          }),
+          weeklyCoin("usdr-real", "USDR", 30_200_000, 10_000_000),
+          weeklyCoin("usdc-circle", "USDC", 12_000_000, 10_000_000),
+          weeklyCoin("eur-stasis", "EURS", 10_000_000, 20_000_000),
         ],
       },
       isLoading: false,
@@ -84,9 +76,7 @@ describe("SupplyMovesCard", () => {
   });
 
   it.each([undefined, {}])("distinguishes a legacy weekly series from a withheld comparison (%j)", (supplyChangeBaselines) => {
-    const { supplyChangeBaselines: _baselines, ...legacy } = makeStablecoin({
-      id: "usdc-circle", symbol: "USDC", currentSupply: 25_000_000, previousWeekSupply: 20_000_000,
-    });
+    const { supplyChangeBaselines: _baselines, ...legacy } = weeklyCoin("usdc-circle", "USDC", 25_000_000, 20_000_000);
     useStablecoinsMock.mockReturnValue({ data: { peggedAssets: [{ ...legacy, supplyChangeBaselines }] }, isLoading: false, dataUpdatedAt: Date.now() });
     render(<SupplyMovesCard />);
     if (supplyChangeBaselines === undefined) {
@@ -107,12 +97,7 @@ describe("SupplyMovesCard", () => {
   });
 
   it.each(["current", "previous week"] as const)("skips coins with unavailable %s supply", (unavailable) => {
-    const coin = makeStablecoin({
-      id: "usdr-real",
-      symbol: "USDR",
-      currentSupply: 30_000_000,
-      previousWeekSupply: 20_000_000,
-    });
+    const coin = weeklyCoin("usdr-real", "USDR", 30_000_000, 20_000_000);
     if (unavailable === "current") coin.circulating = {};
     else {
       Object.assign(coin, { supplyChangeBaselines: {} });

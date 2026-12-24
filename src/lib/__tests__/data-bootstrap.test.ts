@@ -62,6 +62,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const runBootstrap = () => runInNewContext(getStablecoinDetailDataBootstrapScript("usdt-tether"), {
+  window: browser, fetch, setTimeout, clearTimeout, AbortController, DOMException, Date,
+});
+
 describe("document data bootstrap", () => {
   it.each([false, true])("adopts pending/settled transport once and dedupes canonical observers (settled=%s)", async (settled) => {
     let release!: (value: Response) => void;
@@ -324,9 +328,7 @@ describe("document data bootstrap", () => {
       networkSignal.addEventListener("abort", () => reject(networkSignal.reason));
       return promise;
     });
-    runInNewContext(getStablecoinDetailDataBootstrapScript("usdt-tether"), {
-      window: browser, fetch, setTimeout, clearTimeout, AbortController, DOMException, Date,
-    });
+    runBootstrap();
     const key = FRONTEND_API_QUERY_DESCRIPTORS.stablecoinLiveSummary("usdt-tether").queryKey;
     expect(claimDataBootstrap(["stablecoin-live-summary", "usdc-circle"], "/_site-data/stablecoin-live-summary/usdc-circle", {
       headers: { Accept: PUBLIC_API_ACCEPT },
@@ -384,9 +386,7 @@ describe("document data bootstrap", () => {
       circulatingPrevMonth: {}, nativeSupply: { current: null, prevWeek: null, prevMonth: null },
     };
     vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse({ ...summary, price: 0.5 }, 200, { "Content-Type": "text/plain;charset=UTF-8", "X-Data-Updated-At": "100" }));
-    runInNewContext(getStablecoinDetailDataBootstrapScript("usdt-tether"), {
-      window: browser, fetch, setTimeout, clearTimeout, AbortController, DOMException, Date,
-    });
+    runBootstrap();
     const queryClient = client();
     seedStablecoinDetailQueryCache(queryClient, {
       version: 1, stablecoinId: "usdt-tether", generatedAt: Date.now(), updatedAt: { liveSummary: 200_000 },
@@ -407,9 +407,7 @@ describe("document data bootstrap", () => {
       circulatingPrevMonth: {}, nativeSupply: { current: null, prevWeek: null, prevMonth: null },
     };
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(summary, 200, { "Content-Type": "text/plain;charset=UTF-8" }));
-    runInNewContext(getStablecoinDetailDataBootstrapScript("usdt-tether"), {
-      window: browser, fetch, setTimeout, clearTimeout, AbortController, DOMException, Date,
-    });
+    runBootstrap();
     expect(fetchSpy).not.toHaveBeenCalled();
     const descriptor = FRONTEND_API_QUERY_DESCRIPTORS.stablecoinLiveSummary("usdc-circle");
     expect(hasDataBootstrap(descriptor.queryKey)).toBe(false);

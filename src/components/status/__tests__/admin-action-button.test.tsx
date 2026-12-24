@@ -58,6 +58,12 @@ function installDeferredFetch() {
   };
 }
 
+async function confirmAndExpectCall(calls: number, index: number, path: string) {
+  clickBtn("Confirm");
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(calls));
+  expect(fetchMock.mock.calls[index]?.[0]).toBe(path);
+}
+
 describe("AdminActionButton", () => {
   beforeEach(() => installFetch());
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -78,9 +84,7 @@ describe("AdminActionButton", () => {
     const { unmount } = renderActions([makeAction({ label: "Repair Symbol Rows", path: "/api/repair-symbol-rows", acceptsStablecoinFilter: true, scope: { ...ASSET_SCOPE, assetIdentifier: "symbol", queryParam: "symbol" }, risk: "moderate" })]);
     clickBtn("Repair Symbol Rows");
     selectAsset("Tether", /Tether.*USDT/i);
-    clickBtn("Confirm");
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/admin/repair-symbol-rows?symbol=USDT");
+    await confirmAndExpectCall(1, 0, "/api/admin/repair-symbol-rows?symbol=USDT");
     unmount();
 
     renderActions([makeAction({ acceptsStablecoinFilter: true, scope: ASSET_SCOPE, risk: "moderate" })]);
@@ -99,9 +103,7 @@ describe("AdminActionButton", () => {
     const ack = screen.getByLabelText(/I acknowledge this live action affects/i);
     expect(btn("Confirm").disabled).toBe(true);
     fireEvent.click(ack);
-    clickBtn("Confirm");
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/admin/remediate-blacklist-amount-gaps");
+    await confirmAndExpectCall(1, 0, "/api/admin/remediate-blacklist-amount-gaps");
   });
 
   it("uses dry-run contract by default and supports dual-mode live switch and preview-only actions", async () => {
@@ -116,9 +118,7 @@ describe("AdminActionButton", () => {
     const runbookLink = screen.getByRole("link", { name: /Open operator reference.*opens in a new tab/i });
     expect([runbookLink.getAttribute("href"), runbookLink.getAttribute("target"), runbookLink.getAttribute("rel")])
       .toEqual(["https://github.com/TokenBrice/pharos-watch/blob/main/docs/runbooks/blacklist-sync.md", "_blank", "noopener noreferrer"]);
-    clickBtn("Confirm");
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/admin/remediate-blacklist-amount-gaps?dryRun=true");
+    await confirmAndExpectCall(1, 0, "/api/admin/remediate-blacklist-amount-gaps?dryRun=true");
     unmount();
 
     const { unmount: u2 } = renderActions([makeAction({
@@ -129,9 +129,7 @@ describe("AdminActionButton", () => {
     fireEvent.click(screen.getByLabelText(/^Dry run/));
     expect(btn("Confirm").disabled).toBe(true);
     fireEvent.click(screen.getByLabelText(/I acknowledge this live action affects/i));
-    clickBtn("Confirm");
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/admin/backfill-dews?repair=refresh-current&dry-run=false");
+    await confirmAndExpectCall(2, 1, "/api/admin/backfill-dews?repair=refresh-current&dry-run=false");
     expect(fetchMock.mock.calls[1]?.[1]?.method).toBe("POST");
     u2();
 
@@ -142,9 +140,7 @@ describe("AdminActionButton", () => {
     clickBtn("Preview Mint/Burn Price Repair");
     expect(screen.getByText("Dry run only from this dashboard control.")).toBeTruthy();
     expect(screen.queryByLabelText(/^Dry run/)).toBeNull();
-    clickBtn("Confirm");
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
-    expect(fetchMock.mock.calls[2]?.[0]).toBe("/api/admin/preview-repair?dry-run=true");
+    await confirmAndExpectCall(3, 2, "/api/admin/preview-repair?dry-run=true");
     expect(fetchMock.mock.calls[2]?.[1]?.method).toBe("POST");
   });
 

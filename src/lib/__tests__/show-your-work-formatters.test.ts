@@ -11,9 +11,14 @@ import {
   formatPsi,
   formatRedemption,
   formatReportCardV9,
+  type ShowYourWorkTable,
 } from "@/lib/show-your-work-formatters";
 import type { SafetyScoreV9ExitBreakdown } from "@shared/types/safety-score-v9-public-breakdowns";
 import { makeV9Card } from "@/test/fixtures/safety-score-v9";
+
+function expectRow(table: ShowYourWorkTable, label: string, value: string) {
+  expect(table.rows.find((r) => r.label === label)?.value).toBe(value);
+}
 
 describe("show-your-work formatters", () => {
   it("describes a priced null pillar without calling it excluded or a pipeline gap", () => {
@@ -142,10 +147,10 @@ describe("show-your-work formatters", () => {
       methodologyVersion: "v6.0",
     });
     expect(table.topic).toBe("dews");
-    expect(table.rows.find((r) => r.label === "supply")?.value).toBe("80");
-    expect(table.rows.find((r) => r.label === "pool")?.value).toBe("n/a");
-    expect(table.rows.find((r) => r.label === "liq")?.value).toBe("0 (7d score change 0.0% · 7d TVL change unavailable · 1 of 2 inputs)");
-    expect(table.rows.find((r) => r.label === "Composite score")?.value).toBe("42");
+    expectRow(table, "supply", "80");
+    expectRow(table, "pool", "n/a");
+    expectRow(table, "liq", "0 (7d score change 0.0% · 7d TVL change unavailable · 1 of 2 inputs)");
+    expectRow(table, "Composite score", "42");
     expect(table.formula).toContain("weighted average of available stress signals");
     expect(table.formula).toContain("weights redistributed");
     expect(table.formula).not.toContain("max(per-signal stress");
@@ -206,7 +211,7 @@ describe("show-your-work formatters", () => {
     const volume = table.rows.find((r) => r.label === "Volume");
     expect(volume).toMatchObject({ value: "—", weight: "20%", contribution: "—" });
     expect(table.rows.find((r) => r.label === "TVL Depth")).toMatchObject({ weight: "30%", contribution: "24.0" });
-    expect(table.rows.find((r) => r.label === "Composite score")?.value).toBe("NR (24h volume activity unavailable)");
+    expectRow(table, "Composite score", "NR (24h volume activity unavailable)");
   });
 
   it("formats PSI components", () => {
@@ -218,9 +223,9 @@ describe("show-your-work formatters", () => {
       methodologyVersion: "v3.3",
     });
     expect(table.topic).toBe("psi");
-    expect(table.rows.find((r) => r.label === "Composite score (raw instant)")?.value).toBe("88.0");
-    expect(table.rows.find((r) => r.label === "Band (raw instant)")?.value).toBe("STEADY");
-    expect(table.rows.find((r) => r.label === "Severity penalty")?.value).toBe("5.0");
+    expectRow(table, "Composite score (raw instant)", "88.0");
+    expectRow(table, "Band (raw instant)", "STEADY");
+    expectRow(table, "Severity penalty", "5.0");
   });
 
   it("names the displayed PSI basis the page headline uses", () => {
@@ -233,8 +238,8 @@ describe("show-your-work formatters", () => {
       computedAt: 0,
       methodologyVersion: "v3.3",
     });
-    expect(table.rows.find((r) => r.label === "Composite score (rolling 24h avg)")?.value).toBe("74.0");
-    expect(table.rows.find((r) => r.label === "Band (rolling 24h avg)")?.value).toBe("TREMOR");
+    expectRow(table, "Composite score (rolling 24h avg)", "74.0");
+    expectRow(table, "Band (rolling 24h avg)", "TREMOR");
     expect(table.rows.some((r) => r.label === "Composite score")).toBe(false);
   });
 
@@ -307,8 +312,8 @@ describe("show-your-work formatters", () => {
       updatedAt: 0,
     });
     expect(table.topic).toBe("redemptionBackstop");
-    expect(table.rows.find((r) => r.label === "Access")?.value).toBe("80");
-    expect(table.rows.find((r) => r.label === "Fee (bps)")?.value).toBe("10");
+    expectRow(table, "Access", "80");
+    expectRow(table, "Fee (bps)", "10");
     expect(table.formula).toContain("route score = weighted");
     expect(table.formula).toContain("exact same-notional route evidence");
     expect(table.formula).toContain("physical-resource independence");
@@ -331,7 +336,7 @@ describe("show-your-work formatters", () => {
     expect(quality?.value).toBe("70");
     expect(quality?.weight).toBe("30%");
     expect(quality?.contribution).toBe("21.0");
-    expect(table.rows.find((r) => r.label === "Chain environment")?.value).toBe("100 (Pharos tier 1)");
+    expectRow(table, "Chain environment", "100 (Pharos tier 1)");
   });
 
   it("renders an NR peg factor without a numeric contribution", () => {
@@ -376,7 +381,6 @@ describe("show-your-work formatters", () => {
       },
     });
 
-    expect(table.rows.find((r) => r.label === "Chain environment")?.value)
-      .toBe("82 (Base Chain Stage 1, risk 84, snapshot 2026-06-12)");
+    expectRow(table, "Chain environment", "82 (Base Chain Stage 1, risk 84, snapshot 2026-06-12)");
   });
 });

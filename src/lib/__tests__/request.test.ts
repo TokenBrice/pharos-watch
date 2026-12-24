@@ -16,6 +16,16 @@ import { resolveQueryViewState } from "@/lib/query-view-state";
 
 
 
+const expectViewState = (supported: boolean, enabled: boolean) => expect(
+  resolveQueryViewState({
+    supported,
+    enabled,
+    hasData: true,
+    isLoading: true,
+    error: new Error("offline"),
+  }),
+);
+
 describe("request lifecycle", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -386,36 +396,12 @@ describe("resolveQueryViewState", () => {
 
   describe("gates", () => {
     it("ranks unsupported above deferred above every transport state", () => {
-      expect(
-        resolveQueryViewState({
-          supported: false,
-          enabled: false,
-          hasData: true,
-          isLoading: true,
-          error: new Error("offline"),
-        }),
-      ).toBe("unsupported");
-      expect(
-        resolveQueryViewState({
-          supported: true,
-          enabled: false,
-          hasData: true,
-          isLoading: true,
-          error: new Error("offline"),
-        }),
-      ).toBe("deferred");
+      expectViewState(false, false).toBe("unsupported");
+      expectViewState(true, false).toBe("deferred");
     });
 
     it("keeps error-with-data above loading once the gates pass", () => {
-      expect(
-        resolveQueryViewState({
-          supported: true,
-          enabled: true,
-          hasData: true,
-          isLoading: true,
-          error: new Error("offline"),
-        }),
-      ).toBe("stale-with-data");
+      expectViewState(true, true).toBe("stale-with-data");
     });
 
     it("lets a surface declare that 'no row' means non-applicable rather than empty", () => {

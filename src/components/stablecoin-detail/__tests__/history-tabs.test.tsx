@@ -43,6 +43,11 @@ function mockHooks({
   hooks.ddr.mockReturnValue({ error: ddrError, data: ddrData });
 }
 
+const renderHistoryTabs = () => render(
+  <HistoryTabs stablecoinId="usdc-circle" isNavToken={false} historyActive
+    depegHistoryPreview={preview} {...depegProps} />,
+);
+
 describe("HistoryTabs", () => {
   beforeEach(() => {
     mockHooks({ ddrError: new Error("down") });
@@ -81,10 +86,7 @@ describe("HistoryTabs", () => {
   });
 
   it("mounts only the active live module once the History viewport gate opens", async () => {
-    render(
-      <HistoryTabs stablecoinId="usdc-circle" isNavToken={false} historyActive
-        depegHistoryPreview={preview} {...depegProps} />,
-    );
+    renderHistoryTabs();
 
     expect(await screen.findByTestId("grade-panel")).toBeTruthy();
     expect(screen.queryByTestId("depeg-panel")).toBeNull();
@@ -98,10 +100,7 @@ describe("HistoryTabs", () => {
 
   it("drops the grade tab once its history loads empty, leaving Depeg active", async () => {
     mockHooks({ grade: [], ddrError: null, ddrData: undefined });
-    render(
-      <HistoryTabs stablecoinId="usdc-circle" isNavToken={false} historyActive
-        depegHistoryPreview={preview} {...depegProps} />,
-    );
+    renderHistoryTabs();
 
     expect(await screen.findByTestId("depeg-panel")).toBeTruthy();
     await waitFor(() => expect(screen.queryByTestId("grade-panel")).toBeNull());
@@ -171,10 +170,7 @@ describe("HistoryTabs", () => {
   });
 
   it("keeps one anchor per panel and exposes inactive panels as hidden, not active", () => {
-    const { container } = render(
-      <HistoryTabs stablecoinId="usdc-circle" isNavToken={false} historyActive
-        depegHistoryPreview={preview} {...depegProps} />,
-    );
+    const { container } = renderHistoryTabs();
 
     expect(container.querySelectorAll("#depeg-history")).toHaveLength(1);
     expect(container.querySelectorAll("#grade-history")).toHaveLength(1);
@@ -200,10 +196,7 @@ describe("HistoryTabs", () => {
   });
 
   it("keeps the preview node mounted across tab changes", async () => {
-    render(
-      <HistoryTabs stablecoinId="usdc-circle" isNavToken={false} historyActive
-        depegHistoryPreview={preview} {...depegProps} />,
-    );
+    renderHistoryTabs();
     const before = screen.getByTestId("depeg-preview");
     fireEvent.click(screen.getByRole("tab", { name: "Depeg" }));
     fireEvent.click(screen.getByRole("tab", { name: "Grade" }));

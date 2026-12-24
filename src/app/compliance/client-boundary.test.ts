@@ -36,6 +36,8 @@ function tab(name: string): HTMLElement {
   return screen.getByRole("tab", { name });
 }
 
+const expectTabSelected = (name: string) => waitFor(() => expect(tab(name).getAttribute("aria-selected")).toBe("true"));
+
 describe("Compliance client boundary", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", "/compliance/");
@@ -139,26 +141,26 @@ describe("Compliance client boundary", () => {
 
     overview.focus();
     fireEvent.keyDown(overview, { key: "ArrowRight" });
-    await waitFor(() => expect(tab("MiCA").getAttribute("aria-selected")).toBe("true"));
+    await expectTabSelected("MiCA");
     expect(document.activeElement).toBe(tab("MiCA"));
     expect(tab("MiCA").tabIndex).toBe(0);
     expect(panel("compliance-mica-panel").hidden).toBe(false);
 
     fireEvent.keyDown(tab("MiCA"), { key: "End" });
-    await waitFor(() => expect(tab("GENIUS").getAttribute("aria-selected")).toBe("true"));
+    await expectTabSelected("GENIUS");
     expect(document.activeElement).toBe(tab("GENIUS"));
     expect(panel("compliance-genius-panel").hidden).toBe(false);
     expect(panel("compliance-mica-panel").hidden).toBe(true);
 
     fireEvent.keyDown(tab("GENIUS"), { key: "ArrowRight" });
-    await waitFor(() => expect(tab("Overview").getAttribute("aria-selected")).toBe("true"));
+    await expectTabSelected("Overview");
     expect(document.activeElement).toBe(tab("Overview"));
 
     fireEvent.keyDown(tab("Overview"), { key: "ArrowLeft" });
-    await waitFor(() => expect(tab("GENIUS").getAttribute("aria-selected")).toBe("true"));
+    await expectTabSelected("GENIUS");
 
     fireEvent.keyDown(tab("GENIUS"), { key: "Home" });
-    await waitFor(() => expect(tab("Overview").getAttribute("aria-selected")).toBe("true"));
+    await expectTabSelected("Overview");
     expect(document.activeElement).toBe(tab("Overview"));
     // Ordinary tab switches never move focus to a heading.
     expect(scrollIntoView).not.toHaveBeenCalled();
@@ -182,7 +184,7 @@ describe("Compliance client boundary", () => {
     window.history.replaceState(null, "", "/compliance/#genius");
     await renderWorkbench();
 
-    await waitFor(() => expect(tab("Overview").getAttribute("aria-selected")).toBe("true"));
+    await expectTabSelected("Overview");
     expect(panel("compliance-genius-panel").hidden).toBe(true);
     expect(scrollIntoView).not.toHaveBeenCalled();
   }, 30_000);
@@ -190,12 +192,12 @@ describe("Compliance client boundary", () => {
   it("reconciles Back/Forward URL state into the visible panel", async () => {
     window.history.replaceState(null, "", "/compliance/?regime=mica&status=authorized");
     await renderWorkbench();
-    await waitFor(() => expect(tab("MiCA").getAttribute("aria-selected")).toBe("true"));
+    await expectTabSelected("MiCA");
 
     const watch = "/compliance/?regime=genius&status=issuer-announced-intent#implementation-watch";
     window.history.replaceState(null, "", watch);
     window.dispatchEvent(new PopStateEvent("popstate"));
-    await waitFor(() => expect(tab("GENIUS").getAttribute("aria-selected")).toBe("true"));
+    await expectTabSelected("GENIUS");
     expect(panel("compliance-genius-panel").hidden).toBe(false);
     expect(panel("compliance-mica-panel").hidden).toBe(true);
     expect([document.getElementById("mica"), document.getElementById("implementation-watch")?.isConnected]).toEqual([null, true]);
@@ -203,7 +205,7 @@ describe("Compliance client boundary", () => {
 
     window.history.replaceState(null, "", "/compliance/?peg=EUR&q=zzzz");
     window.dispatchEvent(new PopStateEvent("popstate"));
-    await waitFor(() => expect(tab("Overview").getAttribute("aria-selected")).toBe("true"));
+    await expectTabSelected("Overview");
     expect(within(screen.getByRole("group", { name: "Filter by peg currency" })).getByRole("button", { name: "EUR" }).getAttribute("aria-pressed")).toBe("true");
     expect(document.getElementById("genius")).toBeNull();
 
