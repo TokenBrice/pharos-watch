@@ -113,105 +113,65 @@
     "tier": "single-source-or-laggy",
     "role": "collateral-pricing",
     "branchModel": "multi-branch",
-    "summary": "At Ethereum block 26197000 (2026-10-15T09:24:59Z), the immutable MorphoChainlinkOracleV2 retained one mWIN/USD over PYUSD/USD path, no vault conversion and no fallback. Its library ignores updatedAt. The mWIN input is a manually updated Midas feed behind an upgradeable proxy; PYUSD uses a mutable Chainlink aggregator proxy. Current implementations and their administrative routes are identified below; signer independence and whole-book custody are not established.",
-    "reviewedAt": "2026-10-15",
-    "reviewer": "Rev_SenpyusdmwinSentora",
+    "summary": "At Ethereum block 26699693 (2026-12-24T10:38:59Z) all but 0.006 PYUSD is idle. The one market lends against mWIN and its cap is zero. Its oracle reads a net asset value that Midas feed administrators submit.",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Sentora mWIN NAV and weekend-staleness risk disclosure",
-        "url": "https://sentora.com/asset-risk-reviews/mwin-risk-structuring-assessment"
-      },
-      {
-        "label": "Ethereum block 26197000, hash 0x7f8f6377ac8f3948e1ac61d81c1a236b58c7ef57ef2743f18189cca1127aa66d, 2026-10-15T09:24:59Z; feeds, rounds, proxy slots and administrators",
-        "url": "https://api-ethereum-mainnet.n.dwellir.com"
-      },
-      {
-        "label": "Exact Sentora vault",
+        "label": "Morpho vault page",
         "url": "https://app.morpho.org/ethereum/vault/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
       },
       {
-        "label": "Pinned RPC identity, accounting and controls",
-        "url": "https://eth-mainnet.g.alchemy.com/v2"
+        "label": "Ethereum block 26699693, 2026-12-24T10:38:59Z, read with two RPC operators",
+        "url": "https://etherscan.io/block/26699693"
       },
       {
-        "label": "Morpho Vault V2 documentation",
+        "label": "Ethereum RPC operator 1",
+        "url": "https://ethereum-rpc.publicnode.com"
+      },
+      {
+        "label": "Ethereum RPC operator 2",
+        "url": "https://gateway.tenderly.co/public/mainnet"
+      },
+      {
+        "label": "Morpho Vault V2 accounting and redemption",
         "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
       },
       {
-        "label": "Exact VaultV2 source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
+        "label": "VaultV2 source",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
       },
       {
         "label": "MorphoMarketV1AdapterV2 source",
         "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
       },
       {
-        "label": "Paxos USD stablecoin terms, section 3.5",
-        "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions"
-      },
-      {
-        "label": "Morpho borrower liquidation and loss socialization",
+        "label": "Morpho liquidation and bad debt",
         "url": "https://docs.morpho.org/learn/concepts/liquidation/"
       },
       {
-        "label": "Morpho price interface and oracle implementation",
+        "label": "Morpho market oracles",
         "url": "https://docs.morpho.org/developers/contracts/oracles/"
-      },
-      {
-        "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4e24e266fd7836fd8edf8f5ddb5578e4b7bf4d20"
-      },
-      {
-        "label": "Active Midas mWIN custom feed implementation",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7156b140aad6999f48767db6687f46e8df331c4c"
-      },
-      {
-        "label": "Active Chainlink PYUSD/USD OCR2 aggregator",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x39e31761911b9aabaef5fb81b18fd1c24a60e884"
-      },
-      {
-        "label": "mWIN feed transparent proxy",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x1725a66d810c0775f6b3b0fd85646d371da19517"
-      },
-      {
-        "label": "Chainlink PYUSD/USD proxy and owner-controlled aggregator replacement",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
-      },
-      {
-        "label": "mWIN ProxyAdmin owner MidasTimelockController",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe3eee3e0d2398799c884a47fc40c029c8e241852"
       }
     ],
     "branchApplicability": {
       "disposition": "branches-required",
-      "reviewedAt": "2026-10-03",
-      "reviewer": "Sol refinement 2026-10-03 (Refine10)",
-      "rationale": "Vault conversion is accounting-only, but every current funded lending market uses collateral-price-dependent liquidation. The borrower branches cannot be exempted merely because the wrapper is ERC-4626.",
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos on-chain re-read 2026-12-24",
+      "rationale": "Every open loan is liquidated on an oracle price, so each oracle is reviewed. The vault share itself reads no price feed.",
       "sources": [
         {
-          "label": "Exact Sentora vault",
+          "label": "Morpho vault page",
           "url": "https://app.morpho.org/ethereum/vault/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
         },
         {
-          "label": "Pinned RPC identity, accounting and controls",
-          "url": "https://eth-mainnet.g.alchemy.com/v2"
+          "label": "Ethereum block 26699693, 2026-12-24T10:38:59Z, read with two RPC operators",
+          "url": "https://etherscan.io/block/26699693"
         },
         {
-          "label": "Morpho Vault V2 documentation",
-          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-        },
-        {
-          "label": "Exact VaultV2 source",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
-        },
-        {
-          "label": "MorphoMarketV1AdapterV2 source",
-          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
-        },
-        {
-          "label": "Paxos USD stablecoin terms, section 3.5",
-          "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions"
+          "label": "Morpho liquidation and bad debt",
+          "url": "https://docs.morpho.org/learn/concepts/liquidation/"
         }
       ]
     },
@@ -223,74 +183,54 @@
         "pricingAuthority": "none",
         "applicability": {
           "disposition": "not-applicable",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine10)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "confidence": "verified",
-          "rationale": "Exact VaultV2 conversion reads underlying token balance plus adapter realAssets and accrued fee shares; it calls no external spot-price feed. This exemption is limited to the vault accounting entrypoint, not its borrowers.",
+          "rationale": "The vault values a share from its own PYUSD balance plus what its adapters report, less fees. It reads no price feed. At Ethereum block 26699693 (2026-12-24T10:38:59Z) the vault balance and the adapter reports added up to total assets exactly. This covers the vault share only, not the loans behind it.",
           "sources": [
             {
-              "label": "Exact Sentora vault",
+              "label": "Morpho vault page",
               "url": "https://app.morpho.org/ethereum/vault/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
             },
             {
-              "label": "Pinned RPC identity, accounting and controls",
-              "url": "https://eth-mainnet.g.alchemy.com/v2"
+              "label": "Ethereum block 26699693, 2026-12-24T10:38:59Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699693"
             },
             {
-              "label": "Morpho Vault V2 documentation",
+              "label": "Morpho Vault V2 accounting and redemption",
               "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
             },
             {
-              "label": "Exact VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
-            },
-            {
-              "label": "MorphoMarketV1AdapterV2 source",
-              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
-            },
-            {
-              "label": "Paxos USD stablecoin terms, section 3.5",
-              "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions"
+              "label": "VaultV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
             }
           ]
         }
       },
       {
-        "id": "market-0xeecbfa4b6caa83c5000ce68a77808c80504e2ff56e81095c7742a615ecd9c774",
+        "id": "oracle-0x4e24e266fd7836fd8edf8f5ddb5578e4b7bf4d20",
         "chain": "ethereum",
         "address": "0x4e24e266fd7836fd8edf8f5ddb5578e4b7bf4d20",
         "pricingAuthority": "external-price",
-        "branchId": "0xeecbfa4b6caa83c5000ce68a77808c80504e2ff56e81095c7742a615ecd9c774",
+        "branchId": "oracle-0x4e24e266fd7836fd8edf8f5ddb5578e4b7bf4d20",
         "applicability": {
           "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Rev_SenpyusdmwinSentora",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "confidence": "verified",
-          "rationale": "Morpho.idToMarketParams at Ethereum block 26197000 binds this oracle to mWIN collateral 0x4e72025984424e52838cf8953e2863eff036b67a at 77% LLTV; the sole adapter's current expected lender assets are 9592754991797 raw PYUSD.",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
           "sources": [
             {
-              "label": "Exact Sentora vault",
+              "label": "Morpho vault page",
               "url": "https://app.morpho.org/ethereum/vault/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
             },
             {
-              "label": "Pinned RPC identity, accounting and controls",
-              "url": "https://eth-mainnet.g.alchemy.com/v2"
+              "label": "Ethereum block 26699693, 2026-12-24T10:38:59Z, read with two RPC operators",
+              "url": "https://etherscan.io/block/26699693"
             },
             {
-              "label": "Morpho Vault V2 documentation",
-              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-            },
-            {
-              "label": "Exact VaultV2 source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
-            },
-            {
-              "label": "MorphoMarketV1AdapterV2 source",
-              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
-            },
-            {
-              "label": "Paxos USD stablecoin terms, section 3.5",
-              "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions"
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
             }
           ]
         }
@@ -298,10 +238,10 @@
     ],
     "branches": [
       {
-        "id": "0xeecbfa4b6caa83c5000ce68a77808c80504e2ff56e81095c7742a615ecd9c774",
-        "label": "Morpho market 0xeecbfa4b6caa83c5000ce68a77808c80504e2ff56e81095c7742a615ecd9c774",
+        "id": "oracle-0x4e24e266fd7836fd8edf8f5ddb5578e4b7bf4d20",
+        "label": "mWIN market oracle 0x4e24e266",
         "tier": "single-source-or-laggy",
-        "summary": "At Ethereum block 26197000 the sole funded market uses immutable MorphoChainlinkOracleV2 0x4e24e266fd7836fd8edf8f5ddb5578e4b7bf4d20, BASE_FEED_1 0x1725a66d810c0775f6b3b0fd85646d371da19517 and QUOTE_FEED_1 0x8f1df6d7f2db73eece86a18b4381f4707b918fb1. BASE_FEED_2, QUOTE_FEED_2, BASE_VAULT and QUOTE_VAULT are zero. The mWIN/USD NAV feed proxy 0x1725a66d810c0775f6b3b0fd85646d371da19517 implementation is 0x7156b140aad6999f48767db6687f46e8df331c4c; this is distinct from mWIN token proxy 0x4e72025984424e52838cf8953e2863eff036b67a and its implementation 0x3421478bde3ce905d85fe24682fa8cafdff3e44a. ProxyAdmin 0xbf25b58cb8dfad688f7bcb2b87d71c23a6600aac is owned by MidasTimelockController 0xe3eee3e0d2398799c884a47fc40c029c8e241852 with getMinDelay() 172800 seconds. Midas accessControl is 0x0312a9d1ff2372ddedcbb21e4b6389afc919ac4b; feed role 0x6989ff27a71951af85f5a9d9a72606358a057abc9e1305b5986b338da72927b4 administers manual answers. Current Chainlink PYUSD aggregator 0x39e31761911b9aabaef5fb81b18fd1c24a60e884 and its proxy share owner 0x21f73d42eb58ba49ddb685dc29d3bf5c0f0373ca; proposedAggregator is zero. These facts identify mutable upstream authority, not independent signer custody or a complete execution certificate.",
+        "summary": "At Ethereum block 26699693 (2026-12-24T10:38:59Z) this oracle prices mWIN collateral in market 0xeecbfa4b6caa83c5000ce68a77808c80504e2ff56e81095c7742a615ecd9c774 (liquidation limit 77%, under 0.01% of vault assets). The feed is the mWIN net asset value that Midas feed administrators submit, limited to a fixed price band. It is the only price source.",
         "collateralAssets": [
           "0x4e72025984424e52838cf8953e2863eff036b67a"
         ],
@@ -310,81 +250,63 @@
         ],
         "feeds": [
           {
-            "provider": "MorphoChainlinkOracleV2",
-            "path": "price(): collateral/loan token conversion; scale 1e36",
-            "address": "0x4e24e266fd7836fd8edf8f5ddb5578e4b7bf4d20",
-            "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197000
-          },
-          {
-            "provider": "Midas custom mWIN/USD NAV feed; role-administered manual updates behind an upgradeable proxy",
+            "provider": "Midas mWIN/USD",
             "path": "BASE_FEED_1",
             "address": "0x1725a66d810c0775f6b3b0fd85646d371da19517",
             "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197000
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699693,
+            "failureDomainKeys": [
+              "feed:ethereum:0x1725a66d810c0775f6b3b0fd85646d371da19517"
+            ]
           },
           {
-            "provider": "Chainlink EACAggregatorProxy, current PYUSD/USD AccessControlledOCR2Aggregator",
+            "provider": "Chainlink PYUSD / USD",
             "path": "QUOTE_FEED_1",
             "address": "0x8f1df6d7f2db73eece86a18b4381f4707b918fb1",
             "chain": "ethereum",
-            "observedAt": "2026-10-15",
-            "observedBlock": 26197000
+            "observedAt": "2026-12-24",
+            "observedBlock": 26699693,
+            "failureDomainKeys": [
+              "feed:ethereum:0x8f1df6d7f2db73eece86a18b4381f4707b918fb1"
+            ]
           }
         ],
-        "fallbackBehavior": "Morpho's fixed feed path has no alternate fallback; ChainlinkDataFeedLib rejects negative answers but ignores updatedAt and does not enforce staleness or min/max bounds. The active Midas implementation has setRoundDataSafe with an hour cooldown and deviation guard, but the same feed-admin role can call setRoundData directly without those two guards. At block 26197000, mWIN round 67 returned answer 13115873583340, updatedAt 1791990383; PYUSD round 36893488147419104092 returned answer 100001387, updatedAt 1792007699, both with 8 feed decimals. Those timestamps are observations, not promised heartbeats or hard freshness limits.",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197000,
+        "observedAt": "2026-12-24",
+        "observedBlock": 26699693,
         "collateralParameters": [
           {
             "asset": "0x4e72025984424e52838cf8953e2863eff036b67a",
             "maximumLtvPct": 77,
-            "note": "Liquidation LLTV from pinned idToMarketParams, not a legal collateral-recovery guarantee."
+            "note": "Fixed liquidation limit: 77% in market 0xeecbfa4b."
           }
         ],
-        "liquidationMechanism": "Morpho protocol liquidation permits third parties to repay unhealthy debt for collateral when oracle-valued LTV exceeds LLTV; exact collateral realization capacity is unverified.",
-        "backstop": "No exact-vault funded loss backstop was identified in the reviewed vault source and protocol documentation.",
-        "shutdownOrBadDebtBehavior": "Underlying bad debt reduces reported adapter realAssets; VaultV2 recognizes losses through pro-rata share-value depreciation. No legal recovery waterfall is established.",
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
         "sources": [
           {
-            "label": "Exact Sentora vault",
+            "label": "Morpho vault page",
             "url": "https://app.morpho.org/ethereum/vault/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
           },
           {
-            "label": "Ethereum block 26197000, 2026-10-15T09:24:59Z; feed and token EIP-1967 implementation slots",
-            "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            "label": "Ethereum block 26699693, 2026-12-24T10:38:59Z, read with two RPC operators",
+            "url": "https://etherscan.io/block/26699693"
           },
           {
-            "label": "Morpho Vault V2 documentation",
-            "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
-          },
-          {
-            "label": "Exact VaultV2 source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57"
-          },
-          {
-            "label": "MorphoMarketV1AdapterV2 source",
-            "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
-          },
-          {
-            "label": "Paxos USD stablecoin terms, section 3.5",
-            "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions"
-          },
-          {
-            "label": "Morpho borrower liquidation and loss socialization",
+            "label": "Morpho liquidation and bad debt",
             "url": "https://docs.morpho.org/learn/concepts/liquidation/"
           },
           {
-            "label": "Morpho oracle conversion interface",
+            "label": "Morpho market oracles",
             "url": "https://docs.morpho.org/developers/contracts/oracles/"
           },
           {
-            "label": "Exact MorphoChainlinkOracleV2 and included ChainlinkDataFeedLib source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4e24e266fd7836fd8edf8f5ddb5578e4b7bf4d20"
+            "label": "MorphoChainlinkOracleV2 source for oracle 0x4e24e266",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x4e24e266fd7836fd8edf8f5ddb5578e4b7bf4d20?fields=all"
           }
-        ]
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
       }
     ]
   }

@@ -122,9 +122,9 @@
         "expectedAssetAddress": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
       },
       "deployedExposure": {
-        "basis": "At Base block 52630636 (2026-10-15T07:50:19Z), the sole adapter enumerates eight USDC-denominated lender markets; expectedSupplyAssets sum to 456333375359343 raw USDC and idle USDC is zero, exactly matching totalAssets. The reviewed descriptor covers the loan-denominated protocol claim, not cash or borrower-collateral weights.",
-        "reviewedAt": "2026-10-15",
-        "sourceUrl": "https://api-base-mainnet-archive.n.dwellir.com"
+        "basis": "At Base block 74591646 (2026-12-24T10:38:24Z), total assets are 400,118,393.19 USDC, none of it idle. Only the lent part counts as a lending position; idle USDC is counted separately. The vault does not own the borrowers' collateral.",
+        "reviewedAt": "2026-12-24",
+        "sourceUrl": "https://app.morpho.org/base/vault/0xbeeff2490feffa212fac2f6553682c219e6a8845"
       },
       "redemptionLiquidity": {
         "source": "morpho-vault-v2",

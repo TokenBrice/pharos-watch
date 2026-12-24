@@ -4,7 +4,7 @@
     {
       "sourceKey": "erc4626-single-asset:base:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
       "name": "Ethena x Steakhouse USDC idle USDC",
-      "pct": 99.99999962097924,
+      "pct": 100,
       "risk": "medium",
       "coinId": "usdc-circle",
       "depType": "wrapper",
@@ -21,7 +21,7 @@
     {
       "sourceKey": "erc4626-single-asset:base:0xbeeff0be997cca5b1c13a7433c2004637975739e:deployed",
       "name": "Ethena x Steakhouse USDC deployed strategy positions",
-      "pct": 3.790207601143955e-07,
+      "pct": 0,
       "risk": "high",
       "coinId": "usdc-circle",
       "depType": "wrapper",
@@ -40,44 +40,44 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-15",
-    "reviewer": "Batch-64 primary-source review (Rev_EthenausdcSteakhouse)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Exact Morpho Vault V2 deployment",
+        "label": "Morpho vault page",
         "url": "https://app.morpho.org/base/vault/0xbeeff0be997cca5b1c13a7433c2004637975739e"
       },
       {
-        "label": "Partially verified VaultV2 source; deployed bytes match pinned RPC, not complete compiler verification",
-        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbeeff0be997cca5b1c13a7433c2004637975739e"
+        "label": "Base block 74591639, 2026-12-24T10:38:23Z, read with two RPC operators",
+        "url": "https://basescan.org/block/74591639"
       },
       {
-        "label": "Base block 52635700, 2026-10-15T10:39:07.000Z; exact vault, market, gates, timelocks and Safe reads",
-        "url": "https://basescan.org/block/52635700"
+        "label": "Base RPC operator 1",
+        "url": "https://mainnet.base.org"
       },
       {
-        "label": "Morpho complete current vault inventory",
-        "url": "https://api.morpho.org/graphql"
+        "label": "Base RPC operator 2",
+        "url": "https://base-rpc.publicnode.com"
       },
       {
-        "label": "Morpho Vault V2 gates",
-        "url": "https://docs.morpho.org/curate/concepts/gates.md"
+        "label": "Morpho Vault V2 accounting and redemption",
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
       },
       {
-        "label": "Morpho share accounting and loss realization",
+        "label": "VaultV2 source",
         "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
       },
       {
-        "label": "Exact Morpho lending adapter",
-        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x8c47e3c9a99b819222e37b91635bb9fed29c5319"
+        "label": "MorphoMarketV1AdapterV2 source",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
       }
     ],
-    "rationale": "At Base block 52635700 (2026-10-15T10:39:07.000Z), totalAssets() was 131918.895379 USDC, totalSupply() 130220.390662052565814633 shares, convertToAssets(1e18) 1.013043 USDC and USDC.balanceOf(vault) 131918.894879. The sole adapter realAssets() and expectedSupplyAssets() were both 500 raw USDC units (0.000500 USDC), entirely in market 0x54cf9be57fdfa6457a660991907434ff9d295c465a603a50126ff647d50b7354, with USDe collateral 0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34, oracle 0xf4b17c79492d68775e22e8dd0a2bb22854a39a47 and LLTV 91.5%. Its Morpho position had 493863751 supply shares, zero borrow shares and zero posted collateral. Idle plus supplied assets reconcile exactly to totalAssets. The recorded percentages retain the nonzero residual instead of labelling the book wholly idle or wholly deployed; these slices classify direct USDC-denominated claims, not borrower-owned reserve assets.",
-    "compositionBasis": "Pinned vault idle USDC plus complete sole-adapter current market inventory, same-block exact asset reconciliation",
-    "compositionAsOf": "2026-10-15",
+    "rationale": "At Base block 74591639 (2026-12-24T10:38:23Z), total assets are 46,981.25 USDC, all of it idle in the vault. No loan is open. The idle balance and the adapter positions add up to total assets exactly. The adapter has no debt and has posted no collateral. The deployed part is a claim on loans, not ownership of the borrowers' collateral.",
+    "compositionBasis": "Vault balance and full list of adapter positions, read at one block",
+    "compositionAsOf": "2026-12-24",
     "scope": "full-composition",
-    "knownUnknownExposure": "Direct idle and deployed categories are classified. Borrower collateral custody, legal priority and future allocations remain unresolved, and USDC parent reserve quality is not vault financial assurance.",
+    "knownUnknownExposure": "The split between idle funds and loans is known. Who holds the borrowers' collateral, who is paid first after a default and how the vault will lend in future are not established.",
     "knownUnknownExposurePct": 0
   },
   "custodyProfile": {
@@ -98,39 +98,43 @@
     "segregation": "unknown",
     "bankruptcyRemoteness": "unknown",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-10-15",
-    "reviewer": "Batch-64 primary-source review (Rev_EthenausdcSteakhouse)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
     "confidence": "probable",
     "sources": [
       {
-        "label": "Exact Morpho Vault V2 deployment",
+        "label": "Morpho vault page",
         "url": "https://app.morpho.org/base/vault/0xbeeff0be997cca5b1c13a7433c2004637975739e"
       },
       {
-        "label": "Partially verified VaultV2 source; deployed bytes match pinned RPC, not complete compiler verification",
-        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbeeff0be997cca5b1c13a7433c2004637975739e"
+        "label": "Base block 74591639, 2026-12-24T10:38:23Z, read with two RPC operators",
+        "url": "https://basescan.org/block/74591639"
       },
       {
-        "label": "Base block 52635700, 2026-10-15T10:39:07.000Z; exact vault, market, gates, timelocks and Safe reads",
-        "url": "https://basescan.org/block/52635700"
+        "label": "Base RPC operator 1",
+        "url": "https://mainnet.base.org"
       },
       {
-        "label": "Morpho complete current vault inventory",
-        "url": "https://api.morpho.org/graphql"
+        "label": "Base RPC operator 2",
+        "url": "https://base-rpc.publicnode.com"
       },
       {
-        "label": "Morpho Vault V2 gates",
-        "url": "https://docs.morpho.org/curate/concepts/gates.md"
+        "label": "Morpho Vault V2 accounting and redemption",
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
       },
       {
-        "label": "Morpho share accounting and loss realization",
+        "label": "VaultV2 source",
         "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
       },
       {
-        "label": "Exact Morpho lending adapter",
-        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x8c47e3c9a99b819222e37b91635bb9fed29c5319"
+        "label": "MorphoMarketV1AdapterV2 source",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+      },
+      {
+        "label": "Steakhouse vault disclaimers",
+        "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
       }
     ],
-    "uncertainty": "The current direct inventory is almost entirely USDC held by the vault, plus a nonzero 0.000500 USDC Morpho lending claim through the sole adapter. The underlying USDC remains exposed to Circle reserve custody and freezing. Onchain possession does not establish legal segregation, borrower-collateral whole-book custody, private signer safeguards or statutory holder insolvency priority. The aggregate custodyModel remains unknown; lending and future reallocation remain permitted. Lending deployment is intentional strategy reuse; it does not establish custodians' contractual rights to repledge collateral, which remain unknown."
+    "uncertainty": "At Base block 74591639 (2026-12-24T10:38:23Z) the vault, its adapters and Morpho hold every position on-chain. All assets are USDC held by the vault at this block. That USDC still depends on Circle, which holds the reserves and can freeze it. Legal separation of the assets, protection in a bankruptcy and the right of custodians to reuse collateral are not established. The vault lends its deposits on purpose; that is a separate matter from custodian reuse."
   }
 }

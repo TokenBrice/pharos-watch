@@ -115,9 +115,9 @@
         "expectedAssetAddress": "0x5fc5360d0400a0fd4f2af552add042d716f1d168"
       },
       "deployedExposure": {
-        "basis": "At Robinhood block 89162029 (2026-10-15T10:43:17Z), asset() returned USDG at 0x5fc5360d0400a0fd4f2af552add042d716f1d168 and adaptersLength()=1 with adapter 0x44abc1d6ccff2696d98890b92e2157af242179c2. The reviewed descriptor covers the USDG-denominated lending claim; borrower-collateral weights and idle cash are separate observations.",
-        "reviewedAt": "2026-10-15",
-        "sourceUrl": "https://app.morpho.org/robinhood-chain/vault/0xBeEff033F34C046626B8D0A041844C5d1A5409dd/steakhouse-usdg"
+        "basis": "At Robinhood Chain block 145577226 (2026-12-24T10:38:20Z), total assets are 599,319,882.08 USDG, of which 16,803,287.96 USDG (2.80%) is idle in the vault. Only the lent part counts as a lending position; idle USDG is counted separately. The vault does not own the borrowers' collateral.",
+        "reviewedAt": "2026-12-24",
+        "sourceUrl": "https://app.morpho.org/robinhood-chain/vault/0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
       },
       "redemptionLiquidity": {
         "source": "morpho-vault-v2",

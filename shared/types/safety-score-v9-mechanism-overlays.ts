@@ -67,6 +67,8 @@ export const SafetyScoreV9MechanismReviewOverlaySchema = z
     sources: z.array(SafetyScoreV9MechanismOverlaySourceSchema).min(1),
     notes: z.string().min(1),
     metrics: z.record(z.string(), z.number().finite().nullable()),
+    /** Date of the metric readings when they are newer than the review. Coin pages print it; admission and expiry keep `reviewedAt`. */
+    metricsMeasuredAt: StrictIsoDateOrUtcInstantSchema.optional(),
     profileReview: V9MechanismProfileReviewSchema.optional(),
     metricApplicability: z.record(z.string(), SafetyScoreV9MechanismMetricApplicabilitySchema).optional(),
     analogousMetrics: z.record(z.string(), z.number().finite()).optional(),

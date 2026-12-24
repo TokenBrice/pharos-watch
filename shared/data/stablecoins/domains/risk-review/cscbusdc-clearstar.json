@@ -136,91 +136,79 @@
   "oracleRisk": {
     "tier": "standard-external",
     "role": "collateral-pricing",
-    "summary": "Eight current Morpho borrower oracle paths were reproduced at Base block 52630636. External-feed composers, including the JitoSOL primary/backup meta-oracle, are unchanged. No independent-provider redundancy or end-to-end protective freshness budget is established.",
+    "summary": "At Base block 74591625 (2026-12-24T10:38:20Z) the vault lends in 13 Morpho markets priced by 11 oracles. Shares of vault assets by price source: outside price feeds (100.00%). No market oracle checks the age of its feeds.",
     "branchModel": "multi-branch",
     "branchApplicability": {
       "disposition": "branches-required",
-      "reviewedAt": "2026-10-15",
-      "reviewer": "Pharos batch-64 review (Rev_CscbusdcClearstar)",
-      "rationale": "Every current adapter market ID was enumerated and resolved to exact collateral, oracle and LLTV at the pinned block; borrower liquidation remains economically applicable.",
+      "reviewedAt": "2026-12-24",
+      "reviewer": "Pharos on-chain re-read 2026-12-24",
+      "rationale": "Every open loan is liquidated on an oracle price, so each oracle is reviewed. The vault share itself reads no price feed.",
       "sources": [
         {
-          "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-          "url": "https://basescan.org/block/52095852"
+          "label": "Morpho vault page",
+          "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
         },
         {
-          "label": "Exact VaultV2 role-grant log history through pinned block",
-          "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+          "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+          "url": "https://basescan.org/block/74591625"
         },
         {
-          "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-        },
-        {
-          "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-          "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
-        },
-        {
-          "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-          "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-        },
-        {
-          "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-          "url": "https://basescan.org/block/52630636"
+          "label": "Morpho liquidation and bad debt",
+          "url": "https://docs.morpho.org/learn/concepts/liquidation/"
         }
       ]
     },
-    "reviewedAt": "2026-10-15",
-    "reviewer": "Pharos batch-64 review (Rev_CscbusdcClearstar)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos on-chain re-read 2026-12-24",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Resolved JitoSOL meta-oracle implementation and deviation/timelock logic",
-        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x846e726a1bf5fd5cbe08c179ee491b085b1cac3e"
+        "label": "Morpho vault page",
+        "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
       },
       {
-        "label": "Pinned primary/backup oracle and external feed configuration",
-        "url": "https://basescan.org/block/52139743"
+        "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+        "url": "https://basescan.org/block/74591625"
       },
       {
-        "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-        "url": "https://basescan.org/block/52095852"
+        "label": "Base RPC operator 1",
+        "url": "https://mainnet.base.org"
       },
       {
-        "label": "Exact VaultV2 role-grant log history through pinned block",
-        "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+        "label": "Base RPC operator 2",
+        "url": "https://base-rpc.publicnode.com"
       },
       {
-        "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
+        "label": "Morpho Vault V2 accounting and redemption",
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+      },
+      {
+        "label": "VaultV2 source",
         "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
       },
       {
-        "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
+        "label": "MorphoMarketV1AdapterV2 source",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
       },
       {
-        "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
+        "label": "MidnightAdapter source, release 2026-12-12",
+        "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/2026-12-12/src/adapters/midnight/MidnightAdapter.sol"
       },
       {
-        "label": "Morpho public oracle classification; opaque rows return type Unknown",
-        "url": "https://api.morpho.org/graphql"
+        "label": "Morpho liquidation and bad debt",
+        "url": "https://docs.morpho.org/learn/concepts/liquidation/"
       },
       {
-        "label": "Sourcify functional VaultV2 runtime match (matchId 30034094); independent exact-deployment equality after only declared immutable/CBOR masks; immutables checked via getters",
-        "url": "https://sourcify.dev/server/v2/contract/8453/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c?fields=sources,compilation,runtimeBytecode"
-      },
-      {
-        "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-        "url": "https://basescan.org/block/52630636"
+        "label": "Morpho market oracles",
+        "url": "https://docs.morpho.org/developers/contracts/oracles/"
       }
     ],
     "branches": [
       {
         "id": "oracle-0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde",
-        "label": "Morpho borrower oracle 0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde",
+        "label": "cbXRP market oracle 0x031b2efc",
         "tier": "standard-external",
-        "summary": "Exact adapter market census binds 0xfdfecf85a4dd90a7637ae2aaf28b35061166f0e62bfc714c565eed9f7e959783 to this oracle and the recorded collateral/LLTV. Pinned composer getters identify the listed external feed inputs; zero inputs use the documented neutral factor. This is external pricing, not independently redundant failover. Heartbeats and an end-to-end protective freshness bound are not established.",
+        "summary": "At Base block 74591625 (2026-12-24T10:38:20Z) this oracle prices cbXRP collateral in market 0xd4a903dc6d949519060c7707f9604fdc9772c046e05c2e3a8fce0bd7196e4109 (liquidation limit 62.5%, 58.69% of vault assets) and market 0xfdfecf85a4dd90a7637ae2aaf28b35061166f0e62bfc714c565eed9f7e959783 (liquidation limit 77%, 2.64% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
         "collateralAssets": [
           "0xcb585250f852c6c6bf90434ab21a00f02833a4af"
         ],
@@ -229,392 +217,57 @@
         ],
         "feeds": [
           {
-            "provider": "EACAggregatorProxy",
-            "path": "BASE_FEED_1: XRP / USD",
+            "provider": "Chainlink XRP / USD",
+            "path": "BASE_FEED_1",
             "address": "0x9f0c1dd78c4cbdf5b9cf923a549a201edc676d34",
             "chain": "base",
-            "observedAt": "2026-10-15",
-            "observedBlock": 52630636,
+            "observedAt": "2026-12-24",
+            "observedBlock": 74591625,
             "failureDomainKeys": [
               "feed:base:0x9f0c1dd78c4cbdf5b9cf923a549a201edc676d34"
             ]
           }
         ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 52630636,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74591625,
         "collateralParameters": [
           {
             "asset": "0xcb585250f852c6c6bf90434ab21a00f02833a4af",
-            "note": "market 0xfdfecf85a4dd90a7637ae2aaf28b35061166f0e62bfc714c565eed9f7e959783 immutable LLTV 77.0%"
+            "note": "Fixed liquidation limit: 62.5% in market 0xd4a903dc, 77% in market 0xfdfecf85."
           }
         ],
-        "liquidationMechanism": "Permissionless Morpho liquidate checks the market oracle price and immutable LLTV, seizes collateral with the protocol incentive and requires loan-token repayment; actual transaction execution still depends on price-call success and liquidator funding.",
-        "backstop": "Reviewed Morpho liquidate has no protocol-funded insurance payment or mandatory external rescuer. No independent insurer or guaranteed liquidator capacity is established.",
-        "shutdownOrBadDebtBehavior": "When liquidation exhausts borrower collateral, residual borrow shares/assets are removed and badDebtAssets reduces that market totalSupplyAssets. Vault adapter realAssets then carries supplier losses into share NAV; there is no guaranteed par redemption.",
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
         "sources": [
           {
-            "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-            "url": "https://basescan.org/block/52095852"
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
           },
           {
-            "label": "Exact VaultV2 role-grant log history through pinned block",
-            "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+            "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74591625"
           },
           {
-            "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-            "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
           },
           {
-            "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
           },
           {
-            "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-          },
-          {
-            "label": "Exact deployed market oracle source / verification availability",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde"
-          },
-          {
-            "label": "Exact BASE_FEED_1 downstream feed: XRP / USD",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x9f0c1dd78c4cbdf5b9cf923a549a201edc676d34"
-          },
-          {
-            "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-            "url": "https://basescan.org/block/52630636"
+            "label": "MorphoChainlinkOracleV2 source for oracle 0x031b2efc",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde?fields=all"
           }
         ],
-        "fallbackBehavior": "No composer fallback or circuit-breaker branch: configured feed/vault calls are composed arithmetically; nonnegative-answer checks do not enforce updatedAt freshness. A reverting downstream call reverts price(); no L2 sequencer or independent failover claim is made."
-      },
-      {
-        "id": "oracle-0x4756c26e01e61c7c2f86b10f4316e179db8f9425",
-        "label": "Morpho borrower oracle 0x4756c26e01e61c7c2f86b10f4316e179db8f9425",
-        "tier": "standard-external",
-        "summary": "Exact adapter market census binds 0xdba352d93a64b17c71104cbddc6aef85cd432322a1446b5b65163cbbc615cd0c to this oracle and the recorded collateral/LLTV. Pinned composer getters identify the listed external feed inputs; zero inputs use the documented neutral factor. This is external pricing, not independently redundant failover. Heartbeats and an end-to-end protective freshness bound are not established.",
-        "collateralAssets": [
-          "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22"
-        ],
-        "chains": [
-          "base"
-        ],
-        "feeds": [
-          {
-            "provider": "EACAggregatorProxy",
-            "path": "BASE_FEED_1: cbETH-ETH Exchange Rate",
-            "address": "0x868a501e68f3d1e89cfc0d22f6b22e8dabce5f04",
-            "chain": "base",
-            "observedAt": "2026-10-15",
-            "observedBlock": 52630636,
-            "failureDomainKeys": [
-              "feed:base:0x868a501e68f3d1e89cfc0d22f6b22e8dabce5f04"
-            ]
-          },
-          {
-            "provider": "EACAggregatorProxy",
-            "path": "BASE_FEED_2: ETH / USD",
-            "address": "0x71041dddad3595f9ced3dccfbe3d1f4b0a16bb70",
-            "chain": "base",
-            "observedAt": "2026-10-15",
-            "observedBlock": 52630636,
-            "failureDomainKeys": [
-              "feed:base:0x71041dddad3595f9ced3dccfbe3d1f4b0a16bb70"
-            ]
-          },
-          {
-            "provider": "EACAggregatorProxy",
-            "path": "QUOTE_FEED_1: USDC / USD",
-            "address": "0x7e860098f58bbfc8648a4311b374b1d669a2bc6b",
-            "chain": "base",
-            "observedAt": "2026-10-15",
-            "observedBlock": 52630636,
-            "failureDomainKeys": [
-              "feed:base:0x7e860098f58bbfc8648a4311b374b1d669a2bc6b"
-            ]
-          }
-        ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 52630636,
-        "collateralParameters": [
-          {
-            "asset": "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22",
-            "note": "market 0xdba352d93a64b17c71104cbddc6aef85cd432322a1446b5b65163cbbc615cd0c immutable LLTV 86.0%"
-          }
-        ],
-        "liquidationMechanism": "Permissionless Morpho liquidate checks the market oracle price and immutable LLTV, seizes collateral with the protocol incentive and requires loan-token repayment; actual transaction execution still depends on price-call success and liquidator funding.",
-        "backstop": "Reviewed Morpho liquidate has no protocol-funded insurance payment or mandatory external rescuer. No independent insurer or guaranteed liquidator capacity is established.",
-        "shutdownOrBadDebtBehavior": "When liquidation exhausts borrower collateral, residual borrow shares/assets are removed and badDebtAssets reduces that market totalSupplyAssets. Vault adapter realAssets then carries supplier losses into share NAV; there is no guaranteed par redemption.",
-        "sources": [
-          {
-            "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-            "url": "https://basescan.org/block/52095852"
-          },
-          {
-            "label": "Exact VaultV2 role-grant log history through pinned block",
-            "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
-          },
-          {
-            "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-            "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-          },
-          {
-            "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
-          },
-          {
-            "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-          },
-          {
-            "label": "Exact deployed market oracle source / verification availability",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x4756c26e01e61c7c2f86b10f4316e179db8f9425"
-          },
-          {
-            "label": "Exact BASE_FEED_1 downstream feed: cbETH-ETH Exchange Rate",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x868a501e68f3d1e89cfc0d22f6b22e8dabce5f04"
-          },
-          {
-            "label": "Exact BASE_FEED_2 downstream feed: ETH / USD",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x71041dddad3595f9ced3dccfbe3d1f4b0a16bb70"
-          },
-          {
-            "label": "Exact QUOTE_FEED_1 downstream feed: USDC / USD",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x7e860098f58bbfc8648a4311b374b1d669a2bc6b"
-          },
-          {
-            "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-            "url": "https://basescan.org/block/52630636"
-          }
-        ],
-        "fallbackBehavior": "No composer fallback or circuit-breaker branch: configured feed/vault calls are composed arithmetically; nonnegative-answer checks do not enforce updatedAt freshness. A reverting downstream call reverts price(); no L2 sequencer or independent failover claim is made."
-      },
-      {
-        "id": "oracle-0x663becd10dae6c4a3dcd89f1d76c1174199639b9",
-        "label": "Morpho borrower oracle 0x663becd10dae6c4a3dcd89f1d76c1174199639b9",
-        "tier": "standard-external",
-        "summary": "Exact adapter market census binds 0x9103c3b4e834476c9a62ea009ba2c884ee42e94e6e314a26f04d312434191836 to this oracle and the recorded collateral/LLTV. Pinned composer getters identify the listed external feed inputs; zero inputs use the documented neutral factor. This is external pricing, not independently redundant failover. Heartbeats and an end-to-end protective freshness bound are not established.",
-        "collateralAssets": [
-          "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf"
-        ],
-        "chains": [
-          "base"
-        ],
-        "feeds": [
-          {
-            "provider": "EACAggregatorProxy",
-            "path": "BASE_FEED_1: BTC / USD",
-            "address": "0x64c911996d3c6ac71f9b455b1e8e7266bcbd848f",
-            "chain": "base",
-            "observedAt": "2026-10-15",
-            "observedBlock": 52630636,
-            "failureDomainKeys": [
-              "feed:base:0x64c911996d3c6ac71f9b455b1e8e7266bcbd848f"
-            ]
-          }
-        ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 52630636,
-        "collateralParameters": [
-          {
-            "asset": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
-            "note": "market 0x9103c3b4e834476c9a62ea009ba2c884ee42e94e6e314a26f04d312434191836 immutable LLTV 86.0%"
-          }
-        ],
-        "liquidationMechanism": "Permissionless Morpho liquidate checks the market oracle price and immutable LLTV, seizes collateral with the protocol incentive and requires loan-token repayment; actual transaction execution still depends on price-call success and liquidator funding.",
-        "backstop": "Reviewed Morpho liquidate has no protocol-funded insurance payment or mandatory external rescuer. No independent insurer or guaranteed liquidator capacity is established.",
-        "shutdownOrBadDebtBehavior": "When liquidation exhausts borrower collateral, residual borrow shares/assets are removed and badDebtAssets reduces that market totalSupplyAssets. Vault adapter realAssets then carries supplier losses into share NAV; there is no guaranteed par redemption.",
-        "sources": [
-          {
-            "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-            "url": "https://basescan.org/block/52095852"
-          },
-          {
-            "label": "Exact VaultV2 role-grant log history through pinned block",
-            "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
-          },
-          {
-            "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-            "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-          },
-          {
-            "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
-          },
-          {
-            "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-          },
-          {
-            "label": "Exact deployed market oracle source / verification availability",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x663becd10dae6c4a3dcd89f1d76c1174199639b9"
-          },
-          {
-            "label": "Exact BASE_FEED_1 downstream feed: BTC / USD",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x64c911996d3c6ac71f9b455b1e8e7266bcbd848f"
-          },
-          {
-            "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-            "url": "https://basescan.org/block/52630636"
-          }
-        ],
-        "fallbackBehavior": "No composer fallback or circuit-breaker branch: configured feed/vault calls are composed arithmetically; nonnegative-answer checks do not enforce updatedAt freshness. A reverting downstream call reverts price(); no L2 sequencer or independent failover claim is made."
-      },
-      {
-        "id": "oracle-0x35d87a743d1f2f7cafb42d855dc1c5df857ce45f",
-        "label": "Morpho borrower oracle 0x35d87a743d1f2f7cafb42d855dc1c5df857ce45f",
-        "tier": "standard-external",
-        "summary": "Exact adapter market census binds 0xf2a59ad1aec67664c564cb33c33538ab41372363204ce2bdcf00900b7d28c6ab to this oracle and the recorded collateral/LLTV. Pinned composer getters identify the listed external feed inputs; zero inputs use the documented neutral factor. This is external pricing, not independently redundant failover. Heartbeats and an end-to-end protective freshness bound are not established.",
-        "collateralAssets": [
-          "0xcbada732173e39521cdbe8bf59a6dc85a9fc7b8c"
-        ],
-        "chains": [
-          "base"
-        ],
-        "feeds": [
-          {
-            "provider": "EACAggregatorProxy",
-            "path": "BASE_FEED_1: ADA / USD",
-            "address": "0x34cd971a092d5411bd69c10a5f0a7eef72c69041",
-            "chain": "base",
-            "observedAt": "2026-10-15",
-            "observedBlock": 52630636,
-            "failureDomainKeys": [
-              "feed:base:0x34cd971a092d5411bd69c10a5f0a7eef72c69041"
-            ]
-          }
-        ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 52630636,
-        "collateralParameters": [
-          {
-            "asset": "0xcbada732173e39521cdbe8bf59a6dc85a9fc7b8c",
-            "note": "market 0xf2a59ad1aec67664c564cb33c33538ab41372363204ce2bdcf00900b7d28c6ab immutable LLTV 77.0%"
-          }
-        ],
-        "liquidationMechanism": "Permissionless Morpho liquidate checks the market oracle price and immutable LLTV, seizes collateral with the protocol incentive and requires loan-token repayment; actual transaction execution still depends on price-call success and liquidator funding.",
-        "backstop": "Reviewed Morpho liquidate has no protocol-funded insurance payment or mandatory external rescuer. No independent insurer or guaranteed liquidator capacity is established.",
-        "shutdownOrBadDebtBehavior": "When liquidation exhausts borrower collateral, residual borrow shares/assets are removed and badDebtAssets reduces that market totalSupplyAssets. Vault adapter realAssets then carries supplier losses into share NAV; there is no guaranteed par redemption.",
-        "sources": [
-          {
-            "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-            "url": "https://basescan.org/block/52095852"
-          },
-          {
-            "label": "Exact VaultV2 role-grant log history through pinned block",
-            "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
-          },
-          {
-            "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-            "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-          },
-          {
-            "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
-          },
-          {
-            "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-          },
-          {
-            "label": "Exact deployed market oracle source / verification availability",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x35d87a743d1f2f7cafb42d855dc1c5df857ce45f"
-          },
-          {
-            "label": "Exact BASE_FEED_1 downstream feed: ADA / USD",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x34cd971a092d5411bd69c10a5f0a7eef72c69041"
-          },
-          {
-            "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-            "url": "https://basescan.org/block/52630636"
-          }
-        ],
-        "fallbackBehavior": "No composer fallback or circuit-breaker branch: configured feed/vault calls are composed arithmetically; nonnegative-answer checks do not enforce updatedAt freshness. A reverting downstream call reverts price(); no L2 sequencer or independent failover claim is made."
-      },
-      {
-        "id": "oracle-0x78f772f5fcc03256260cc1165e34da9bb3f9be1c",
-        "label": "Morpho borrower oracle 0x78f772f5fcc03256260cc1165e34da9bb3f9be1c",
-        "tier": "standard-external",
-        "summary": "Exact market 0x09276541cfecb6920a80679a1deced4dde3ae64bf5fc2c9c1f9c21e0c152e1a5 oracle is an EIP-1167 clone of verified MetaOracleDeviationTimelock 0x846e726a1bf5fd5cbe08c179ee491b085b1cac3e. Base block 52630636 pins primary 0x2be831d635f3d6fe4fa63c78f66cf793fa3b3e5b, backup 0x41b5637a347a6c199a503fddef466080d7256acc, 2% deviation threshold, 10800-second challenge and 28800-second healing. Both composers use external Chainlink-compliant feeds; no independent-provider redundancy or freshness bound is established.",
-        "collateralAssets": [
-          "0x97be14dd8f994a5364573bc035d85309e7cb34de"
-        ],
-        "chains": [
-          "base"
-        ],
-        "feeds": [
-          {
-            "provider": "Chainlink-compliant primary JITOSOL-SOL Calculated \u00d7 SOL/USD; backup JITOSOL/USD",
-            "path": "MetaOracleDeviationTimelock.price(): primary feeds 0x4b28dfaf2acaf982524a75409ab59dff85942ad7 and 0xb221fff161c23c6473a6316294e2d510cfb667b0; backup feed 0x0ca181015d21a5ed19bafc17f2138883c2b16d54. Both composers have zero quote feeds and zero ERC4626 vault inputs.",
-            "address": "0x78f772f5fcc03256260cc1165e34da9bb3f9be1c",
-            "chain": "base",
-            "observedAt": "2026-10-15",
-            "observedBlock": 52630636
-          }
-        ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 52630636,
-        "collateralParameters": [
-          {
-            "asset": "0x97be14dd8f994a5364573bc035d85309e7cb34de",
-            "note": "market 0x09276541cfecb6920a80679a1deced4dde3ae64bf5fc2c9c1f9c21e0c152e1a5 immutable LLTV 62.5%"
-          }
-        ],
-        "liquidationMechanism": "Permissionless Morpho liquidate checks the market oracle price and immutable LLTV, seizes collateral with the protocol incentive and requires loan-token repayment; actual transaction execution still depends on price-call success and liquidator funding.",
-        "backstop": "Reviewed Morpho liquidate has no protocol-funded insurance payment or mandatory external rescuer. No independent insurer or guaranteed liquidator capacity is established.",
-        "shutdownOrBadDebtBehavior": "When liquidation exhausts borrower collateral, residual borrow shares/assets are removed and badDebtAssets reduces that market totalSupplyAssets. Vault adapter realAssets then carries supplier losses into share NAV; there is no guaranteed par redemption.",
-        "sources": [
-          {
-            "label": "Verified clone implementation: MetaOracleDeviationTimelock",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x846e726a1bf5fd5cbe08c179ee491b085b1cac3e"
-          },
-          {
-            "label": "Verified primary external-feed composer",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x2be831d635f3d6fe4fa63c78f66cf793fa3b3e5b"
-          },
-          {
-            "label": "Verified backup external-feed composer",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x41b5637a347a6c199a503fddef466080d7256acc"
-          },
-          {
-            "label": "Base oracle state pin",
-            "url": "https://basescan.org/block/52139743"
-          },
-          {
-            "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-            "url": "https://basescan.org/block/52095852"
-          },
-          {
-            "label": "Exact VaultV2 role-grant log history through pinned block",
-            "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
-          },
-          {
-            "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-            "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-          },
-          {
-            "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
-          },
-          {
-            "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-          },
-          {
-            "label": "Exact deployed market oracle source / verification availability",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x78f772f5fcc03256260cc1165e34da9bb3f9be1c"
-          },
-          {
-            "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-            "url": "https://basescan.org/block/52630636"
-          }
-        ],
-        "fallbackBehavior": "MetaOracleDeviationTimelock.price() tries the selected composer and, on a revert, calls the other composer. A persistent deviation above 2% permits a permissionless challenge and switch after 10800 seconds; reconvergence permits healing after 28800 seconds. At the pin the primary composer is selected and challenge/healing timestamps are zero. This does not enforce updatedAt freshness or prove independent upstream providers."
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
       },
       {
         "id": "oracle-0xe9725430f3a72611ac72eddc650625bce4f45dc7",
-        "label": "Morpho borrower oracle 0xe9725430f3a72611ac72eddc650625bce4f45dc7",
+        "label": "SOL market oracle 0xe9725430",
         "tier": "standard-external",
-        "summary": "Exact adapter market census binds 0x7dc02ff6c536b1d49d7fba770438d79f5bd1f1c78884629b7d1aaee19675782b to this oracle and the recorded collateral/LLTV. Pinned composer getters identify the listed external feed inputs; zero inputs use the documented neutral factor. This is external pricing, not independently redundant failover. Heartbeats and an end-to-end protective freshness bound are not established.",
+        "summary": "At Base block 74591625 (2026-12-24T10:38:20Z) this oracle prices SOL collateral in market 0x7dc02ff6c536b1d49d7fba770438d79f5bd1f1c78884629b7d1aaee19675782b (liquidation limit 62.5%, 12.94% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
         "collateralAssets": [
           "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82"
         ],
@@ -623,140 +276,259 @@
         ],
         "feeds": [
           {
-            "provider": "EACAggregatorProxy",
-            "path": "BASE_FEED_1: SOL / USD",
+            "provider": "Chainlink SOL / USD",
+            "path": "BASE_FEED_1",
             "address": "0x975043adbb80fc32276cbf9bbcfd4a601a12462d",
             "chain": "base",
-            "observedAt": "2026-10-15",
-            "observedBlock": 52630636,
+            "observedAt": "2026-12-24",
+            "observedBlock": 74591625,
             "failureDomainKeys": [
               "feed:base:0x975043adbb80fc32276cbf9bbcfd4a601a12462d"
             ]
           }
         ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 52630636,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74591625,
         "collateralParameters": [
           {
             "asset": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
-            "note": "market 0x7dc02ff6c536b1d49d7fba770438d79f5bd1f1c78884629b7d1aaee19675782b immutable LLTV 62.5%"
+            "maximumLtvPct": 62.5,
+            "note": "Fixed liquidation limit: 62.5% in market 0x7dc02ff6."
           }
         ],
-        "liquidationMechanism": "Permissionless Morpho liquidate checks the market oracle price and immutable LLTV, seizes collateral with the protocol incentive and requires loan-token repayment; actual transaction execution still depends on price-call success and liquidator funding.",
-        "backstop": "Reviewed Morpho liquidate has no protocol-funded insurance payment or mandatory external rescuer. No independent insurer or guaranteed liquidator capacity is established.",
-        "shutdownOrBadDebtBehavior": "When liquidation exhausts borrower collateral, residual borrow shares/assets are removed and badDebtAssets reduces that market totalSupplyAssets. Vault adapter realAssets then carries supplier losses into share NAV; there is no guaranteed par redemption.",
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
         "sources": [
           {
-            "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-            "url": "https://basescan.org/block/52095852"
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
           },
           {
-            "label": "Exact VaultV2 role-grant log history through pinned block",
-            "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+            "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74591625"
           },
           {
-            "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-            "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
           },
           {
-            "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
           },
           {
-            "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-          },
-          {
-            "label": "Exact deployed market oracle source / verification availability",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0xe9725430f3a72611ac72eddc650625bce4f45dc7"
-          },
-          {
-            "label": "Exact BASE_FEED_1 downstream feed: SOL / USD",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x975043adbb80fc32276cbf9bbcfd4a601a12462d"
-          },
-          {
-            "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-            "url": "https://basescan.org/block/52630636"
+            "label": "MorphoChainlinkOracleV2 source for oracle 0xe9725430",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0xe9725430f3a72611ac72eddc650625bce4f45dc7?fields=all"
           }
         ],
-        "fallbackBehavior": "No composer fallback or circuit-breaker branch: configured feed/vault calls are composed arithmetically; nonnegative-answer checks do not enforce updatedAt freshness. A reverting downstream call reverts price(); no L2 sequencer or independent failover claim is made."
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
       },
       {
-        "id": "oracle-0xa3cb2d7204f47a468b82c6fab1ca9675e9f7a272",
-        "label": "Morpho borrower oracle 0xa3cb2d7204f47a468b82c6fab1ca9675e9f7a272",
+        "id": "oracle-0x663becd10dae6c4a3dcd89f1d76c1174199639b9",
+        "label": "cbBTC market oracle 0x663becd1",
         "tier": "standard-external",
-        "summary": "Exact adapter market census binds 0xe458a501c1103ca3b256f2bcb45d223263fb34b6349d82675494ce3a94ce1327 to this oracle and the recorded collateral/LLTV. Pinned composer getters identify the listed external feed inputs; zero inputs use the documented neutral factor. This is external pricing, not independently redundant failover. Heartbeats and an end-to-end protective freshness bound are not established.",
+        "summary": "At Base block 74591625 (2026-12-24T10:38:20Z) this oracle prices cbBTC collateral in market 0x9103c3b4e834476c9a62ea009ba2c884ee42e94e6e314a26f04d312434191836 (liquidation limit 86%, 11.62% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
         "collateralAssets": [
-          "0xb2000000000000000000008501b13360000cb2ec"
+          "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf"
         ],
         "chains": [
           "base"
         ],
         "feeds": [
           {
-            "provider": "EACAggregatorProxy",
-            "path": "BASE_FEED_1: ZEC / USD",
-            "address": "0xc4a161651546983083aedddec5878a2eaf604890",
+            "provider": "Chainlink BTC / USD",
+            "path": "BASE_FEED_1",
+            "address": "0x64c911996d3c6ac71f9b455b1e8e7266bcbd848f",
             "chain": "base",
-            "observedAt": "2026-10-15",
-            "observedBlock": 52630636,
+            "observedAt": "2026-12-24",
+            "observedBlock": 74591625,
             "failureDomainKeys": [
-              "feed:base:0xc4a161651546983083aedddec5878a2eaf604890"
+              "feed:base:0x64c911996d3c6ac71f9b455b1e8e7266bcbd848f"
             ]
           }
         ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 52630636,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74591625,
         "collateralParameters": [
           {
-            "asset": "0xb2000000000000000000008501b13360000cb2ec",
-            "note": "market 0xe458a501c1103ca3b256f2bcb45d223263fb34b6349d82675494ce3a94ce1327 immutable LLTV 62.5%"
+            "asset": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+            "maximumLtvPct": 86,
+            "note": "Fixed liquidation limit: 86% in market 0x9103c3b4."
           }
         ],
-        "liquidationMechanism": "Permissionless Morpho liquidate checks the market oracle price and immutable LLTV, seizes collateral with the protocol incentive and requires loan-token repayment; actual transaction execution still depends on price-call success and liquidator funding.",
-        "backstop": "Reviewed Morpho liquidate has no protocol-funded insurance payment or mandatory external rescuer. No independent insurer or guaranteed liquidator capacity is established.",
-        "shutdownOrBadDebtBehavior": "When liquidation exhausts borrower collateral, residual borrow shares/assets are removed and badDebtAssets reduces that market totalSupplyAssets. Vault adapter realAssets then carries supplier losses into share NAV; there is no guaranteed par redemption.",
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
         "sources": [
           {
-            "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-            "url": "https://basescan.org/block/52095852"
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
           },
           {
-            "label": "Exact VaultV2 role-grant log history through pinned block",
-            "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+            "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74591625"
           },
           {
-            "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-            "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
           },
           {
-            "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
           },
           {
-            "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-          },
-          {
-            "label": "Exact deployed market oracle source / verification availability",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0xa3cb2d7204f47a468b82c6fab1ca9675e9f7a272"
-          },
-          {
-            "label": "Exact BASE_FEED_1 downstream feed: ZEC / USD",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0xc4a161651546983083aedddec5878a2eaf604890"
-          },
-          {
-            "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-            "url": "https://basescan.org/block/52630636"
+            "label": "MorphoChainlinkOracleV2 source for oracle 0x663becd1",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x663becd10dae6c4a3dcd89f1d76c1174199639b9?fields=all"
           }
         ],
-        "fallbackBehavior": "No composer fallback or circuit-breaker branch: configured feed/vault calls are composed arithmetically; nonnegative-answer checks do not enforce updatedAt freshness. A reverting downstream call reverts price(); no L2 sequencer or independent failover claim is made."
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x78f772f5fcc03256260cc1165e34da9bb3f9be1c",
+        "label": "JitoSOL market oracle 0x78f772f5",
+        "tier": "standard-external",
+        "summary": "At Base block 74591625 (2026-12-24T10:38:20Z) this oracle prices JitoSOL collateral in market 0x09276541cfecb6920a80679a1deced4dde3ae64bf5fc2c9c1f9c21e0c152e1a5 (liquidation limit 62.5%, 4.66% of vault assets). The main oracle multiplies the Chainlink JitoSOL / SOL rate by Chainlink SOL / USD. A second oracle reads Chainlink JitoSOL / USD and can take over after a challenge.",
+        "collateralAssets": [
+          "0x97be14dd8f994a5364573bc035d85309e7cb34de"
+        ],
+        "chains": [
+          "base"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink JITOSOL-SOL Calculated",
+            "path": "main oracle BASE_FEED_1",
+            "address": "0x4b28dfaf2acaf982524a75409ab59dff85942ad7",
+            "chain": "base",
+            "observedAt": "2026-12-24",
+            "observedBlock": 74591625,
+            "failureDomainKeys": [
+              "feed:base:0x4b28dfaf2acaf982524a75409ab59dff85942ad7"
+            ]
+          },
+          {
+            "provider": "Chainlink SOL / USD",
+            "path": "main oracle BASE_FEED_2",
+            "address": "0xb221fff161c23c6473a6316294e2d510cfb667b0",
+            "chain": "base",
+            "observedAt": "2026-12-24",
+            "observedBlock": 74591625,
+            "failureDomainKeys": [
+              "feed:base:0xb221fff161c23c6473a6316294e2d510cfb667b0"
+            ]
+          },
+          {
+            "provider": "Chainlink JITOSOL / USD",
+            "path": "second oracle BASE_FEED_1",
+            "address": "0x0ca181015d21a5ed19bafc17f2138883c2b16d54",
+            "chain": "base",
+            "observedAt": "2026-12-24",
+            "observedBlock": 74591625,
+            "failureDomainKeys": [
+              "feed:base:0x0ca181015d21a5ed19bafc17f2138883c2b16d54"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 74591625,
+        "collateralParameters": [
+          {
+            "asset": "0x97be14dd8f994a5364573bc035d85309e7cb34de",
+            "maximumLtvPct": 62.5,
+            "note": "Fixed liquidation limit: 62.5% in market 0x09276541."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+          },
+          {
+            "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74591625"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MetaOracleDeviationTimelock source for oracle 0x78f772f5",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x846e726a1bf5fd5cbe08c179ee491b085b1cac3e?fields=all"
+          }
+        ],
+        "fallbackBehavior": "When the active oracle fails, the price call tries the other one at once. If the two prices differ by more than 2%, anyone can open a challenge; the second oracle takes over after 3 hours if the gap is still there, and the first one returns after 8 hours of agreement. The first oracle was active at this block and no challenge was open."
+      },
+      {
+        "id": "oracle-0x35d87a743d1f2f7cafb42d855dc1c5df857ce45f",
+        "label": "cbADA market oracle 0x35d87a74",
+        "tier": "standard-external",
+        "summary": "At Base block 74591625 (2026-12-24T10:38:20Z) this oracle prices cbADA collateral in market 0xf2a59ad1aec67664c564cb33c33538ab41372363204ce2bdcf00900b7d28c6ab (liquidation limit 77%, 2.11% of vault assets) and market 0xd7520ad198b497b6eb75bc690268f4597630dbc12e305e9d4105843bab36e41d (liquidation limit 62.5%, 0.98% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0xcbada732173e39521cdbe8bf59a6dc85a9fc7b8c"
+        ],
+        "chains": [
+          "base"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink ADA / USD",
+            "path": "BASE_FEED_1",
+            "address": "0x34cd971a092d5411bd69c10a5f0a7eef72c69041",
+            "chain": "base",
+            "observedAt": "2026-12-24",
+            "observedBlock": 74591625,
+            "failureDomainKeys": [
+              "feed:base:0x34cd971a092d5411bd69c10a5f0a7eef72c69041"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 74591625,
+        "collateralParameters": [
+          {
+            "asset": "0xcbada732173e39521cdbe8bf59a6dc85a9fc7b8c",
+            "note": "Fixed liquidation limit: 77% in market 0xf2a59ad1, 62.5% in market 0xd7520ad1."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+          },
+          {
+            "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74591625"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source for oracle 0x35d87a74",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x35d87a743d1f2f7cafb42d855dc1c5df857ce45f?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
       },
       {
         "id": "oracle-0x7fad8b8de2ddb7b4b415e1aa3613e45eef9e4bff",
-        "label": "Morpho borrower oracle 0x7fad8b8de2ddb7b4b415e1aa3613e45eef9e4bff",
+        "label": "cbHYPE market oracle 0x7fad8b8d",
         "tier": "standard-external",
-        "summary": "Exact adapter market census binds 0x76629002c9fdb20fb2092053a4f22c5c65e04a81887218b9546f2a2d82b4c0a8 to this oracle and the recorded collateral/LLTV. Pinned composer getters identify the listed external feed inputs; zero inputs use the documented neutral factor. This is external pricing, not independently redundant failover. Heartbeats and an end-to-end protective freshness bound are not established.",
+        "summary": "At Base block 74591625 (2026-12-24T10:38:20Z) this oracle prices cbHYPE collateral in market 0x76629002c9fdb20fb2092053a4f22c5c65e04a81887218b9546f2a2d82b4c0a8 (liquidation limit 62.5%, 1.82% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
         "collateralAssets": [
           "0xb200000000000000000000451d033a5000cb479e"
         ],
@@ -765,63 +537,374 @@
         ],
         "feeds": [
           {
-            "provider": "EACAggregatorProxy",
-            "path": "BASE_FEED_1: HYPE / USD",
+            "provider": "Chainlink HYPE / USD",
+            "path": "BASE_FEED_1",
             "address": "0xadb55ef366459c94a318af2b05a44eee463f8e63",
             "chain": "base",
-            "observedAt": "2026-10-15",
-            "observedBlock": 52630636,
+            "observedAt": "2026-12-24",
+            "observedBlock": 74591625,
             "failureDomainKeys": [
               "feed:base:0xadb55ef366459c94a318af2b05a44eee463f8e63"
             ]
           }
         ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 52630636,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74591625,
         "collateralParameters": [
           {
             "asset": "0xb200000000000000000000451d033a5000cb479e",
-            "note": "market 0x76629002c9fdb20fb2092053a4f22c5c65e04a81887218b9546f2a2d82b4c0a8 immutable LLTV 62.5%"
+            "maximumLtvPct": 62.5,
+            "note": "Fixed liquidation limit: 62.5% in market 0x76629002."
           }
         ],
-        "liquidationMechanism": "Permissionless Morpho liquidate checks the market oracle price and immutable LLTV, seizes collateral with the protocol incentive and requires loan-token repayment; actual transaction execution still depends on price-call success and liquidator funding.",
-        "backstop": "Reviewed Morpho liquidate has no protocol-funded insurance payment or mandatory external rescuer. No independent insurer or guaranteed liquidator capacity is established.",
-        "shutdownOrBadDebtBehavior": "When liquidation exhausts borrower collateral, residual borrow shares/assets are removed and badDebtAssets reduces that market totalSupplyAssets. Vault adapter realAssets then carries supplier losses into share NAV; there is no guaranteed par redemption.",
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
         "sources": [
           {
-            "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-            "url": "https://basescan.org/block/52095852"
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
           },
           {
-            "label": "Exact VaultV2 role-grant log history through pinned block",
-            "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+            "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74591625"
           },
           {
-            "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-            "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
           },
           {
-            "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
           },
           {
-            "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-          },
-          {
-            "label": "Exact deployed market oracle source / verification availability",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x7fad8b8de2ddb7b4b415e1aa3613e45eef9e4bff"
-          },
-          {
-            "label": "Exact BASE_FEED_1 downstream feed: HYPE / USD",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0xadb55ef366459c94a318af2b05a44eee463f8e63"
-          },
-          {
-            "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-            "url": "https://basescan.org/block/52630636"
+            "label": "MorphoChainlinkOracleV2 source for oracle 0x7fad8b8d",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x7fad8b8de2ddb7b4b415e1aa3613e45eef9e4bff?fields=all"
           }
         ],
-        "fallbackBehavior": "No composer fallback or circuit-breaker branch: configured feed/vault calls are composed arithmetically; nonnegative-answer checks do not enforce updatedAt freshness. A reverting downstream call reverts price(); no L2 sequencer or independent failover claim is made."
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0xa3cb2d7204f47a468b82c6fab1ca9675e9f7a272",
+        "label": "cbZEC market oracle 0xa3cb2d72",
+        "tier": "standard-external",
+        "summary": "At Base block 74591625 (2026-12-24T10:38:20Z) this oracle prices cbZEC collateral in market 0xe458a501c1103ca3b256f2bcb45d223263fb34b6349d82675494ce3a94ce1327 (liquidation limit 62.5%, 1.66% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0xb2000000000000000000008501b13360000cb2ec"
+        ],
+        "chains": [
+          "base"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink ZEC / USD",
+            "path": "BASE_FEED_1",
+            "address": "0xc4a161651546983083aedddec5878a2eaf604890",
+            "chain": "base",
+            "observedAt": "2026-12-24",
+            "observedBlock": 74591625,
+            "failureDomainKeys": [
+              "feed:base:0xc4a161651546983083aedddec5878a2eaf604890"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 74591625,
+        "collateralParameters": [
+          {
+            "asset": "0xb2000000000000000000008501b13360000cb2ec",
+            "maximumLtvPct": 62.5,
+            "note": "Fixed liquidation limit: 62.5% in market 0xe458a501."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+          },
+          {
+            "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74591625"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source for oracle 0xa3cb2d72",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0xa3cb2d7204f47a468b82c6fab1ca9675e9f7a272?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0xa9d36600fb9eba7548857e61f836ec951e3091b2",
+        "label": "cbDOGE market oracle 0xa9d36600",
+        "tier": "standard-external",
+        "summary": "At Base block 74591625 (2026-12-24T10:38:20Z) this oracle prices cbDOGE collateral in market 0x73527ddd796e6d4f48387adaae36f6f3d49d606d7f2a15eb0c931416a58875d8 (liquidation limit 62.5%, 1.47% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0xcbd06e5a2b0c65597161de254aa074e489deb510"
+        ],
+        "chains": [
+          "base"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink DOGE / USD",
+            "path": "BASE_FEED_1",
+            "address": "0x8422f3d3caff15ca682939310d6a5e619ae08e57",
+            "chain": "base",
+            "observedAt": "2026-12-24",
+            "observedBlock": 74591625,
+            "failureDomainKeys": [
+              "feed:base:0x8422f3d3caff15ca682939310d6a5e619ae08e57"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 74591625,
+        "collateralParameters": [
+          {
+            "asset": "0xcbd06e5a2b0c65597161de254aa074e489deb510",
+            "maximumLtvPct": 62.5,
+            "note": "Fixed liquidation limit: 62.5% in market 0x73527ddd."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+          },
+          {
+            "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74591625"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source for oracle 0xa9d36600",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0xa9d36600fb9eba7548857e61f836ec951e3091b2?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x4756c26e01e61c7c2f86b10f4316e179db8f9425",
+        "label": "cbETH market oracle 0x4756c26e",
+        "tier": "standard-external",
+        "summary": "At Base block 74591625 (2026-12-24T10:38:20Z) this oracle prices cbETH collateral in market 0xdba352d93a64b17c71104cbddc6aef85cd432322a1446b5b65163cbbc615cd0c (liquidation limit 86%, 0.77% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22"
+        ],
+        "chains": [
+          "base"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink cbETH-ETH Exchange Rate",
+            "path": "BASE_FEED_1",
+            "address": "0x868a501e68f3d1e89cfc0d22f6b22e8dabce5f04",
+            "chain": "base",
+            "observedAt": "2026-12-24",
+            "observedBlock": 74591625,
+            "failureDomainKeys": [
+              "feed:base:0x868a501e68f3d1e89cfc0d22f6b22e8dabce5f04"
+            ]
+          },
+          {
+            "provider": "Chainlink ETH / USD",
+            "path": "BASE_FEED_2",
+            "address": "0x71041dddad3595f9ced3dccfbe3d1f4b0a16bb70",
+            "chain": "base",
+            "observedAt": "2026-12-24",
+            "observedBlock": 74591625,
+            "failureDomainKeys": [
+              "feed:base:0x71041dddad3595f9ced3dccfbe3d1f4b0a16bb70"
+            ]
+          },
+          {
+            "provider": "Chainlink USDC / USD",
+            "path": "QUOTE_FEED_1",
+            "address": "0x7e860098f58bbfc8648a4311b374b1d669a2bc6b",
+            "chain": "base",
+            "observedAt": "2026-12-24",
+            "observedBlock": 74591625,
+            "failureDomainKeys": [
+              "feed:base:0x7e860098f58bbfc8648a4311b374b1d669a2bc6b"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 74591625,
+        "collateralParameters": [
+          {
+            "asset": "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22",
+            "maximumLtvPct": 86,
+            "note": "Fixed liquidation limit: 86% in market 0xdba352d9."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+          },
+          {
+            "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74591625"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source for oracle 0x4756c26e",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x4756c26e01e61c7c2f86b10f4316e179db8f9425?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x47f961e6653423a77b1ef8fb680ee53bf7d8a00d",
+        "label": "cbLTC market oracle 0x47f961e6",
+        "tier": "standard-external",
+        "summary": "At Base block 74591625 (2026-12-24T10:38:20Z) this oracle prices cbLTC collateral in market 0x9125d0fa03c3137166df68bcc72283477830de2a4a5536512374c573ad4583c3 (liquidation limit 62.5%, 0.51% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0xcb17c9db87b595717c857a08468793f5bab6445f"
+        ],
+        "chains": [
+          "base"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink LTC / USD",
+            "path": "BASE_FEED_1",
+            "address": "0x206a34e47093125fbf4c75b7c7e88b84c6a77a69",
+            "chain": "base",
+            "observedAt": "2026-12-24",
+            "observedBlock": 74591625,
+            "failureDomainKeys": [
+              "feed:base:0x206a34e47093125fbf4c75b7c7e88b84c6a77a69"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 74591625,
+        "collateralParameters": [
+          {
+            "asset": "0xcb17c9db87b595717c857a08468793f5bab6445f",
+            "maximumLtvPct": 62.5,
+            "note": "Fixed liquidation limit: 62.5% in market 0x9125d0fa."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+          },
+          {
+            "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74591625"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source for oracle 0x47f961e6",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x47f961e6653423a77b1ef8fb680ee53bf7d8a00d?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
+      },
+      {
+        "id": "oracle-0x97ff9cbd7e77348b2b8ffbb883bf29452ad18295",
+        "label": "cbETH market oracle 0x97ff9cbd",
+        "tier": "standard-external",
+        "summary": "At Base block 74591625 (2026-12-24T10:38:20Z) this oracle prices cbETH collateral in market 0x0ca10126f6c94cbd9cf0a48cc9516ae5e3dec5aa68303e6d988ee37c5149bf0d (liquidation limit 77%, 0.14% of vault assets). The price comes from the Chainlink feeds listed here. The market oracle does not check how old an answer is and has no second provider.",
+        "collateralAssets": [
+          "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22"
+        ],
+        "chains": [
+          "base"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink CBETH / USD",
+            "path": "BASE_FEED_1",
+            "address": "0xd7818272b9e248357d13057aab0b417af31e817d",
+            "chain": "base",
+            "observedAt": "2026-12-24",
+            "observedBlock": 74591625,
+            "failureDomainKeys": [
+              "feed:base:0xd7818272b9e248357d13057aab0b417af31e817d"
+            ]
+          }
+        ],
+        "observedAt": "2026-12-24",
+        "observedBlock": 74591625,
+        "collateralParameters": [
+          {
+            "asset": "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22",
+            "maximumLtvPct": 77,
+            "note": "Fixed liquidation limit: 77% in market 0x0ca10126."
+          }
+        ],
+        "liquidationMechanism": "Anyone can repay an unhealthy loan and take the collateral when the market oracle values the loan above the fixed liquidation limit. Whether liquidators act in time, and at what price they can sell, is not guaranteed.",
+        "backstop": "No insurance fund or party with a duty to cover losses was found for this market.",
+        "shutdownOrBadDebtBehavior": "If the collateral runs out before the debt is repaid, Morpho cuts the amount owed to lenders. The vault then takes its part of the loss through a lower share value.",
+        "sources": [
+          {
+            "label": "Morpho vault page",
+            "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+          },
+          {
+            "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74591625"
+          },
+          {
+            "label": "Morpho liquidation and bad debt",
+            "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+          },
+          {
+            "label": "Morpho market oracles",
+            "url": "https://docs.morpho.org/developers/contracts/oracles/"
+          },
+          {
+            "label": "MorphoChainlinkOracleV2 source for oracle 0x97ff9cbd",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x97ff9cbd7e77348b2b8ffbb883bf29452ad18295?fields=all"
+          }
+        ],
+        "fallbackBehavior": "There is no second oracle. If an input call fails, the price call fails. A negative answer is rejected, but the age of an answer is not checked."
       }
     ],
     "paths": [
@@ -832,38 +915,26 @@
         "pricingAuthority": "none",
         "applicability": {
           "disposition": "not-applicable",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Pharos batch-64 review (Rev_CscbusdcClearstar)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "confidence": "verified",
-          "rationale": "The reviewed VaultV2 share-accounting source computes assets/share from underlying balances, adapter realAssets and configured fee accrual, without a price-feed input. Fresh Base block 52630636 reproduces the exact previously admitted runtime identity (SHA-256 of RPC hex string 1315f3b10efb23de1289f02d5e4f06b3de12f8293d3abaa84370e49b228c87e7); this review did not rerun the earlier Sourcify compilation comparison. This exemption covers only share accounting. Every currently enumerated borrower-market oracle remains a separate applicable path.",
+          "rationale": "The vault values a share from its own USDC balance plus what its adapters report, less fees. It reads no price feed. At Base block 74591625 (2026-12-24T10:38:20Z) the vault balance and the adapter reports added up to total assets exactly. This covers the vault share only, not the loans behind it.",
           "sources": [
             {
-              "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-              "url": "https://basescan.org/block/52095852"
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
             },
             {
-              "label": "Exact VaultV2 role-grant log history through pinned block",
-              "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+              "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74591625"
             },
             {
-              "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
+              "label": "Morpho Vault V2 accounting and redemption",
+              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+            },
+            {
+              "label": "VaultV2 source",
               "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-            },
-            {
-              "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
-            },
-            {
-              "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-            },
-            {
-              "label": "Sourcify functional VaultV2 runtime match (matchId 30034094); independent exact-deployment equality after only declared immutable/CBOR masks; immutables checked via getters",
-              "url": "https://sourcify.dev/server/v2/contract/8453/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c?fields=sources,compilation,runtimeBytecode"
-            },
-            {
-              "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-              "url": "https://basescan.org/block/52630636"
             }
           ]
         }
@@ -876,238 +947,22 @@
         "branchId": "oracle-0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde",
         "applicability": {
           "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Pharos batch-64 review (Rev_CscbusdcClearstar)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "confidence": "verified",
-          "rationale": "Exact adapter marketIds enumeration and Morpho idToMarketParams bind borrower collateral valuation/liquidation to this oracle, even though this vault is a supplier rather than a borrower.",
+          "rationale": "The vault lends in markets where this oracle sets borrowing limits and triggers liquidation.",
           "sources": [
             {
-              "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-              "url": "https://basescan.org/block/52095852"
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
             },
             {
-              "label": "Exact VaultV2 role-grant log history through pinned block",
-              "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+              "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74591625"
             },
             {
-              "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-            },
-            {
-              "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
-            },
-            {
-              "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-            },
-            {
-              "label": "Exact deployed market oracle source / verification availability",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x031b2efc8d70042ac8d9f5c793c4149ec4b60fde"
-            },
-            {
-              "label": "Exact BASE_FEED_1 downstream feed: XRP / USD",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x9f0c1dd78c4cbdf5b9cf923a549a201edc676d34"
-            },
-            {
-              "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-              "url": "https://basescan.org/block/52630636"
-            }
-          ]
-        }
-      },
-      {
-        "id": "oracle-0x4756c26e01e61c7c2f86b10f4316e179db8f9425",
-        "chain": "base",
-        "address": "0x4756c26e01e61c7c2f86b10f4316e179db8f9425",
-        "pricingAuthority": "external-price",
-        "branchId": "oracle-0x4756c26e01e61c7c2f86b10f4316e179db8f9425",
-        "applicability": {
-          "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Pharos batch-64 review (Rev_CscbusdcClearstar)",
-          "confidence": "verified",
-          "rationale": "Exact adapter marketIds enumeration and Morpho idToMarketParams bind borrower collateral valuation/liquidation to this oracle, even though this vault is a supplier rather than a borrower.",
-          "sources": [
-            {
-              "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-              "url": "https://basescan.org/block/52095852"
-            },
-            {
-              "label": "Exact VaultV2 role-grant log history through pinned block",
-              "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
-            },
-            {
-              "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-            },
-            {
-              "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
-            },
-            {
-              "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-            },
-            {
-              "label": "Exact deployed market oracle source / verification availability",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x4756c26e01e61c7c2f86b10f4316e179db8f9425"
-            },
-            {
-              "label": "Exact BASE_FEED_1 downstream feed: cbETH-ETH Exchange Rate",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x868a501e68f3d1e89cfc0d22f6b22e8dabce5f04"
-            },
-            {
-              "label": "Exact BASE_FEED_2 downstream feed: ETH / USD",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x71041dddad3595f9ced3dccfbe3d1f4b0a16bb70"
-            },
-            {
-              "label": "Exact QUOTE_FEED_1 downstream feed: USDC / USD",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x7e860098f58bbfc8648a4311b374b1d669a2bc6b"
-            },
-            {
-              "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-              "url": "https://basescan.org/block/52630636"
-            }
-          ]
-        }
-      },
-      {
-        "id": "oracle-0x663becd10dae6c4a3dcd89f1d76c1174199639b9",
-        "chain": "base",
-        "address": "0x663becd10dae6c4a3dcd89f1d76c1174199639b9",
-        "pricingAuthority": "external-price",
-        "branchId": "oracle-0x663becd10dae6c4a3dcd89f1d76c1174199639b9",
-        "applicability": {
-          "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Pharos batch-64 review (Rev_CscbusdcClearstar)",
-          "confidence": "verified",
-          "rationale": "Exact adapter marketIds enumeration and Morpho idToMarketParams bind borrower collateral valuation/liquidation to this oracle, even though this vault is a supplier rather than a borrower.",
-          "sources": [
-            {
-              "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-              "url": "https://basescan.org/block/52095852"
-            },
-            {
-              "label": "Exact VaultV2 role-grant log history through pinned block",
-              "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
-            },
-            {
-              "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-            },
-            {
-              "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
-            },
-            {
-              "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-            },
-            {
-              "label": "Exact deployed market oracle source / verification availability",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x663becd10dae6c4a3dcd89f1d76c1174199639b9"
-            },
-            {
-              "label": "Exact BASE_FEED_1 downstream feed: BTC / USD",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x64c911996d3c6ac71f9b455b1e8e7266bcbd848f"
-            },
-            {
-              "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-              "url": "https://basescan.org/block/52630636"
-            }
-          ]
-        }
-      },
-      {
-        "id": "oracle-0x35d87a743d1f2f7cafb42d855dc1c5df857ce45f",
-        "chain": "base",
-        "address": "0x35d87a743d1f2f7cafb42d855dc1c5df857ce45f",
-        "pricingAuthority": "external-price",
-        "branchId": "oracle-0x35d87a743d1f2f7cafb42d855dc1c5df857ce45f",
-        "applicability": {
-          "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Pharos batch-64 review (Rev_CscbusdcClearstar)",
-          "confidence": "verified",
-          "rationale": "Exact adapter marketIds enumeration and Morpho idToMarketParams bind borrower collateral valuation/liquidation to this oracle, even though this vault is a supplier rather than a borrower.",
-          "sources": [
-            {
-              "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-              "url": "https://basescan.org/block/52095852"
-            },
-            {
-              "label": "Exact VaultV2 role-grant log history through pinned block",
-              "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
-            },
-            {
-              "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-            },
-            {
-              "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
-            },
-            {
-              "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-            },
-            {
-              "label": "Exact deployed market oracle source / verification availability",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x35d87a743d1f2f7cafb42d855dc1c5df857ce45f"
-            },
-            {
-              "label": "Exact BASE_FEED_1 downstream feed: ADA / USD",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x34cd971a092d5411bd69c10a5f0a7eef72c69041"
-            },
-            {
-              "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-              "url": "https://basescan.org/block/52630636"
-            }
-          ]
-        }
-      },
-      {
-        "id": "oracle-0x78f772f5fcc03256260cc1165e34da9bb3f9be1c",
-        "chain": "base",
-        "address": "0x78f772f5fcc03256260cc1165e34da9bb3f9be1c",
-        "pricingAuthority": "external-price",
-        "branchId": "oracle-0x78f772f5fcc03256260cc1165e34da9bb3f9be1c",
-        "applicability": {
-          "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Pharos batch-64 review (Rev_CscbusdcClearstar)",
-          "confidence": "verified",
-          "rationale": "Exact adapter marketIds enumeration and Morpho idToMarketParams bind borrower collateral valuation/liquidation to this oracle, even though this vault is a supplier rather than a borrower.",
-          "sources": [
-            {
-              "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-              "url": "https://basescan.org/block/52095852"
-            },
-            {
-              "label": "Exact VaultV2 role-grant log history through pinned block",
-              "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
-            },
-            {
-              "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-            },
-            {
-              "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
-            },
-            {
-              "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-            },
-            {
-              "label": "Exact deployed market oracle source / verification availability",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x78f772f5fcc03256260cc1165e34da9bb3f9be1c"
-            },
-            {
-              "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-              "url": "https://basescan.org/block/52630636"
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
             }
           ]
         }
@@ -1120,90 +975,106 @@
         "branchId": "oracle-0xe9725430f3a72611ac72eddc650625bce4f45dc7",
         "applicability": {
           "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Pharos batch-64 review (Rev_CscbusdcClearstar)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "confidence": "verified",
-          "rationale": "Exact adapter marketIds enumeration and Morpho idToMarketParams bind borrower collateral valuation/liquidation to this oracle, even though this vault is a supplier rather than a borrower.",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
           "sources": [
             {
-              "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-              "url": "https://basescan.org/block/52095852"
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
             },
             {
-              "label": "Exact VaultV2 role-grant log history through pinned block",
-              "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+              "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74591625"
             },
             {
-              "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-            },
-            {
-              "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
-            },
-            {
-              "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
-            },
-            {
-              "label": "Exact deployed market oracle source / verification availability",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xe9725430f3a72611ac72eddc650625bce4f45dc7"
-            },
-            {
-              "label": "Exact BASE_FEED_1 downstream feed: SOL / USD",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x975043adbb80fc32276cbf9bbcfd4a601a12462d"
-            },
-            {
-              "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-              "url": "https://basescan.org/block/52630636"
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
             }
           ]
         }
       },
       {
-        "id": "oracle-0xa3cb2d7204f47a468b82c6fab1ca9675e9f7a272",
+        "id": "oracle-0x663becd10dae6c4a3dcd89f1d76c1174199639b9",
         "chain": "base",
-        "address": "0xa3cb2d7204f47a468b82c6fab1ca9675e9f7a272",
+        "address": "0x663becd10dae6c4a3dcd89f1d76c1174199639b9",
         "pricingAuthority": "external-price",
-        "branchId": "oracle-0xa3cb2d7204f47a468b82c6fab1ca9675e9f7a272",
+        "branchId": "oracle-0x663becd10dae6c4a3dcd89f1d76c1174199639b9",
         "applicability": {
           "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Pharos batch-64 review (Rev_CscbusdcClearstar)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "confidence": "verified",
-          "rationale": "Exact adapter marketIds enumeration and Morpho idToMarketParams bind borrower collateral valuation/liquidation to this oracle, even though this vault is a supplier rather than a borrower.",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
           "sources": [
             {
-              "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-              "url": "https://basescan.org/block/52095852"
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
             },
             {
-              "label": "Exact VaultV2 role-grant log history through pinned block",
-              "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+              "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74591625"
             },
             {
-              "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x78f772f5fcc03256260cc1165e34da9bb3f9be1c",
+        "chain": "base",
+        "address": "0x78f772f5fcc03256260cc1165e34da9bb3f9be1c",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x78f772f5fcc03256260cc1165e34da9bb3f9be1c",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
             },
             {
-              "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
+              "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74591625"
             },
             {
-              "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x35d87a743d1f2f7cafb42d855dc1c5df857ce45f",
+        "chain": "base",
+        "address": "0x35d87a743d1f2f7cafb42d855dc1c5df857ce45f",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x35d87a743d1f2f7cafb42d855dc1c5df857ce45f",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in markets where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
             },
             {
-              "label": "Exact deployed market oracle source / verification availability",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xa3cb2d7204f47a468b82c6fab1ca9675e9f7a272"
+              "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74591625"
             },
             {
-              "label": "Exact BASE_FEED_1 downstream feed: ZEC / USD",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xc4a161651546983083aedddec5878a2eaf604890"
-            },
-            {
-              "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-              "url": "https://basescan.org/block/52630636"
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
             }
           ]
         }
@@ -1216,42 +1087,162 @@
         "branchId": "oracle-0x7fad8b8de2ddb7b4b415e1aa3613e45eef9e4bff",
         "applicability": {
           "disposition": "branches-required",
-          "reviewedAt": "2026-10-15",
-          "reviewer": "Pharos batch-64 review (Rev_CscbusdcClearstar)",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "confidence": "verified",
-          "rationale": "Exact adapter marketIds enumeration and Morpho idToMarketParams bind borrower collateral valuation/liquidation to this oracle, even though this vault is a supplier rather than a borrower.",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
           "sources": [
             {
-              "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-              "url": "https://basescan.org/block/52095852"
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
             },
             {
-              "label": "Exact VaultV2 role-grant log history through pinned block",
-              "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+              "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74591625"
             },
             {
-              "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0xa3cb2d7204f47a468b82c6fab1ca9675e9f7a272",
+        "chain": "base",
+        "address": "0xa3cb2d7204f47a468b82c6fab1ca9675e9f7a272",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0xa3cb2d7204f47a468b82c6fab1ca9675e9f7a272",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
             },
             {
-              "label": "Exact current adapter market-ID inventory and immutable Morpho market parameters",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
+              "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74591625"
             },
             {
-              "label": "Verified exact Morpho liquidation and supplier bad-debt accounting",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0xa9d36600fb9eba7548857e61f836ec951e3091b2",
+        "chain": "base",
+        "address": "0xa9d36600fb9eba7548857e61f836ec951e3091b2",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0xa9d36600fb9eba7548857e61f836ec951e3091b2",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
             },
             {
-              "label": "Exact deployed market oracle source / verification availability",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x7fad8b8de2ddb7b4b415e1aa3613e45eef9e4bff"
+              "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74591625"
             },
             {
-              "label": "Exact BASE_FEED_1 downstream feed: HYPE / USD",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xadb55ef366459c94a318af2b05a44eee463f8e63"
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x4756c26e01e61c7c2f86b10f4316e179db8f9425",
+        "chain": "base",
+        "address": "0x4756c26e01e61c7c2f86b10f4316e179db8f9425",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x4756c26e01e61c7c2f86b10f4316e179db8f9425",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
             },
             {
-              "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-              "url": "https://basescan.org/block/52630636"
+              "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74591625"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x47f961e6653423a77b1ef8fb680ee53bf7d8a00d",
+        "chain": "base",
+        "address": "0x47f961e6653423a77b1ef8fb680ee53bf7d8a00d",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x47f961e6653423a77b1ef8fb680ee53bf7d8a00d",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+            },
+            {
+              "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74591625"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+            }
+          ]
+        }
+      },
+      {
+        "id": "oracle-0x97ff9cbd7e77348b2b8ffbb883bf29452ad18295",
+        "chain": "base",
+        "address": "0x97ff9cbd7e77348b2b8ffbb883bf29452ad18295",
+        "pricingAuthority": "external-price",
+        "branchId": "oracle-0x97ff9cbd7e77348b2b8ffbb883bf29452ad18295",
+        "applicability": {
+          "disposition": "branches-required",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
+          "confidence": "verified",
+          "rationale": "The vault lends in the market where this oracle sets borrowing limits and triggers liquidation.",
+          "sources": [
+            {
+              "label": "Morpho vault page",
+              "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+            },
+            {
+              "label": "Base block 74591625, 2026-12-24T10:38:20Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74591625"
+            },
+            {
+              "label": "Morpho liquidation and bad debt",
+              "url": "https://docs.morpho.org/learn/concepts/liquidation/"
             }
           ]
         }

@@ -174,6 +174,8 @@ remain separate; a descriptor grants no quality or applicability credit.
   or `YYYY-MM-DDTHH:MM:SSZ`, optionally with 1–3 fractional-second digits), descriptive
   source labels, and notes stating what was measured, at what timestamp/block, and why each
   grade was assigned.
+- When metrics are read again without a new review, `metricsMeasuredAt` records the date of
+  that reading and coin pages print it with the metrics. Admission and expiry keep `reviewedAt`.
 - A `risk-absorption` variant's loss exposure is the book it funds or insures, so its
   collateralization and liquidation components review that book: collateral, safety
   parameters, current liquidation callability, obligor concentration. `not-applicable` is

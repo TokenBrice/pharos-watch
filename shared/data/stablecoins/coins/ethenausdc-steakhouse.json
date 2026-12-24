@@ -126,8 +126,8 @@
         "expectedAssetAddress": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
       },
       "deployedExposure": {
-        "basis": "Pinned sole MorphoMarketV1AdapterV2 and complete current market census; only non-idle supplied USDC is a lending position, while vault-held USDC is a separate idle balance",
-        "reviewedAt": "2026-10-15",
+        "basis": "At Base block 74591639 (2026-12-24T10:38:23Z), total assets are 46,981.25 USDC, all of it idle in the vault. No loan is open. Only the lent part counts as a lending position; idle USDC is counted separately. The vault does not own the borrowers' collateral.",
+        "reviewedAt": "2026-12-24",
         "sourceUrl": "https://app.morpho.org/base/vault/0xbeeff0be997cca5b1c13a7433c2004637975739e"
       },
       "redemptionLiquidity": {

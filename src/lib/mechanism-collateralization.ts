@@ -41,7 +41,7 @@ export function buildMechanismCollateralizationView(assetId: string): MechanismC
     ratio: typeof ratio === "number" ? ratio : null,
     notApplicableRationale,
     liquidationCapacityRatio: typeof liquidationCapacity === "number" ? liquidationCapacity : null,
-    reviewedAt: overlay.reviewedAt,
+    reviewedAt: overlay.metricsMeasuredAt ?? overlay.reviewedAt,
     sourceLabel: source.label,
     sourceUrl: source.url,
   };

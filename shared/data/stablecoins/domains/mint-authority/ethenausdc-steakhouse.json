@@ -161,8 +161,8 @@
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 73935000,
-          "observedAt": "2026-12-22",
+          "observedBlock": 74593308,
+          "observedAt": "2026-12-24",
           "source": "onchain",
           "owners": [
             "0x1710932cf538f38e7bcfc30aaae389b24dd004f6",
@@ -178,8 +178,8 @@
         },
         "directMintAbility": "parameter-only",
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-12-22",
-        "observedBlock": 73935000,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74593308,
         "sources": [
           {
             "label": "Exact Morpho Vault V2 deployment",
@@ -216,9 +216,13 @@
           {
             "label": "Base block 73935000, 2026-12-22T22:09:35Z; Steakhouse Safe and vault role reads",
             "url": "https://basescan.org/block/73935000"
+          },
+          {
+            "label": "Base block 74593308, 2026-12-24T10:43:57Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74593308"
           }
         ],
-        "evidence": "At Base block 73935000 (2026-12-22T22:09:35Z), the complete getOwners/getThreshold census established 3-of-8. getModulesPaginated(0x1,100) returned zero enabled modules and terminal cursor 0x1; guard was zero and fallback handler 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. This is an address/quorum/module-presence census, not independent-human, key-custody, financial assurance or execution-complete fallback-handler certification. This Safe remains the vault curator and DEFAULT_ADMIN_ROLE of the UUPS allocator helper, which is no longer an allocator of this vault, and of the FirefighterV2 helper. addAdapter, removeAdapter, increaseAbsoluteCap, increaseRelativeCap and setSendAssetsGate each have 604800-second delays; setIsAllocator and all four fee/fee-recipient selectors have zero delays. setAdapterRegistry is abdicated.",
+        "evidence": "At Base block 73935000 (2026-12-22T22:09:35Z), the complete getOwners/getThreshold census established 3-of-8. getModulesPaginated(0x1,100) returned zero enabled modules and terminal cursor 0x1; guard was zero and fallback handler 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. This is an address/quorum/module-presence census, not independent-human, key-custody, financial assurance or execution-complete fallback-handler certification. This Safe remains the vault curator and DEFAULT_ADMIN_ROLE of the UUPS allocator helper, which is no longer an allocator of this vault, and of the FirefighterV2 helper. addAdapter, removeAdapter, increaseAbsoluteCap, increaseRelativeCap and setSendAssetsGate each have 604800-second delays; setIsAllocator and all four fee/fee-recipient selectors have zero delays. setAdapterRegistry is abdicated. Re-read at Base block 74593308 (2026-12-24T10:43:57Z): still a 3-of-8 Safe with the same owners, no modules and no guard. The issuer documents checked on 2026-12-24 do not say who holds the keys.",
         "threshold": 3,
         "signerCount": 8,
         "deploymentRefs": [
@@ -236,8 +240,8 @@
           "threshold": 5,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 73935000,
-          "observedAt": "2026-12-22",
+          "observedBlock": 74593308,
+          "observedAt": "2026-12-24",
           "source": "onchain",
           "owners": [
             "0x005398827d00c2951ffb52bd91164ef402bcf105",
@@ -256,8 +260,8 @@
         "threshold": 5,
         "signerCount": 9,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-12-22",
-        "observedBlock": 73935000,
+        "observedAt": "2026-12-24",
+        "observedBlock": 74593308,
         "sources": [
           {
             "label": "Exact Morpho Vault V2 deployment",
@@ -298,9 +302,13 @@
           {
             "label": "Base block 73935000, 2026-12-22T22:09:35Z; Steakhouse Safe and vault role reads",
             "url": "https://basescan.org/block/73935000"
+          },
+          {
+            "label": "Base block 74593308, 2026-12-24T10:43:57Z, read with two RPC operators",
+            "url": "https://basescan.org/block/74593308"
           }
         ],
-        "evidence": "At Base block 73935000 (2026-12-22T22:09:35Z), the complete getOwners/getThreshold census established 5-of-9. getModulesPaginated(0x1,100) returned zero enabled modules and terminal cursor 0x1; guard was zero and fallback handler 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. This is an address/quorum/module-presence census, not independent-human, key-custody, financial assurance or execution-complete fallback-handler certification. This Safe remains Supervisor V2 owner, with immediate curator replacement and action-specific 1209600-second ownership/guardian-removal delay.",
+        "evidence": "At Base block 73935000 (2026-12-22T22:09:35Z), the complete getOwners/getThreshold census established 5-of-9. getModulesPaginated(0x1,100) returned zero enabled modules and terminal cursor 0x1; guard was zero and fallback handler 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. This is an address/quorum/module-presence census, not independent-human, key-custody, financial assurance or execution-complete fallback-handler certification. This Safe remains Supervisor V2 owner, with immediate curator replacement and action-specific 1209600-second ownership/guardian-removal delay. Re-read at Base block 74593308 (2026-12-24T10:43:57Z): still a 5-of-9 Safe with the same owners, no modules and no guard. The issuer documents checked on 2026-12-24 do not say who holds the keys.",
         "deploymentRefs": [
           "base:0xbeeff0be997cca5b1c13a7433c2004637975739e"
         ],
@@ -444,40 +452,24 @@
           "controlRef": "base:0x827e86072b06674a077f592a531dce4590adecdb",
           "question": "Which human independence, key-custody scheme and signing-policy approval boundary apply to the exact identified Safe owners? The observed roster/quorum and empty modules/guard do not establish independent humans or custody assurances.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine08), independently pinned deployment census",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "sources": [
             {
-              "label": "Exact Morpho Vault V2 deployment",
-              "url": "https://app.morpho.org/base/vault/0xbeeff0be997cca5b1c13a7433c2004637975739e"
+              "label": "Base block 74593308, 2026-12-24T10:43:57Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74593308"
             },
             {
-              "label": "Partially verified VaultV2 source; deployed bytes match pinned RPC, not complete compiler verification",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbeeff0be997cca5b1c13a7433c2004637975739e"
+              "label": "Steakhouse Supervisor V2 documentation",
+              "url": "https://www.steakhouse.financial/docs/products/infrastructure/supervisor-v2.md"
             },
             {
-              "label": "Base block 52635700, 2026-10-15T10:39:07.000Z; exact vault, market, gates, timelocks and Safe reads",
-              "url": "https://basescan.org/block/52635700"
+              "label": "Steakhouse vault disclaimers",
+              "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
             },
             {
-              "label": "Morpho complete current vault inventory",
-              "url": "https://api.morpho.org/graphql"
-            },
-            {
-              "label": "Morpho Vault V2 gates",
-              "url": "https://docs.morpho.org/curate/concepts/gates.md"
-            },
-            {
-              "label": "Morpho share accounting and loss realization",
+              "label": "VaultV2 source",
               "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-            },
-            {
-              "label": "Exact Morpho lending adapter",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x8c47e3c9a99b819222e37b91635bb9fed29c5319"
-            },
-            {
-              "label": "Base block 52635700, 2026-10-15T10:39:07.000Z; exact vault, market, gates, timelocks and Safe reads",
-              "url": "https://basescan.org/block/52635700"
             }
           ]
         },
@@ -485,44 +477,24 @@
           "controlRef": "base:0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd",
           "question": "Which human independence, key-custody scheme and signing-policy approval boundary apply to the exact identified Safe owners? The observed roster/quorum and empty modules/guard do not establish independent humans or custody assurances.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine08), independently pinned deployment census",
+          "reviewedAt": "2026-12-24",
+          "reviewer": "Pharos on-chain re-read 2026-12-24",
           "sources": [
             {
-              "label": "Exact Morpho Vault V2 deployment",
-              "url": "https://app.morpho.org/base/vault/0xbeeff0be997cca5b1c13a7433c2004637975739e"
+              "label": "Base block 74593308, 2026-12-24T10:43:57Z, read with two RPC operators",
+              "url": "https://basescan.org/block/74593308"
             },
             {
-              "label": "Partially verified VaultV2 source; deployed bytes match pinned RPC, not complete compiler verification",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbeeff0be997cca5b1c13a7433c2004637975739e"
-            },
-            {
-              "label": "Base block 52635700, 2026-10-15T10:39:07.000Z; exact vault, market, gates, timelocks and Safe reads",
-              "url": "https://basescan.org/block/52635700"
-            },
-            {
-              "label": "Morpho complete current vault inventory",
-              "url": "https://api.morpho.org/graphql"
-            },
-            {
-              "label": "Morpho Vault V2 gates",
-              "url": "https://docs.morpho.org/curate/concepts/gates.md"
-            },
-            {
-              "label": "Morpho share accounting and loss realization",
-              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-            },
-            {
-              "label": "Exact Morpho lending adapter",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x8c47e3c9a99b819222e37b91635bb9fed29c5319"
-            },
-            {
-              "label": "Supervisor controls",
+              "label": "Steakhouse Supervisor V2 documentation",
               "url": "https://www.steakhouse.financial/docs/products/infrastructure/supervisor-v2.md"
             },
             {
-              "label": "Base block 52635700, 2026-10-15T10:39:07.000Z; exact vault, market, gates, timelocks and Safe reads",
-              "url": "https://basescan.org/block/52635700"
+              "label": "Steakhouse vault disclaimers",
+              "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+            },
+            {
+              "label": "VaultV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
             }
           ]
         },
