@@ -1,0 +1,244 @@
+import { createHash } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
+import { EXTRA_FALLBACK_RPC_URLS, PUBLIC_RPC_URLS, SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
+import { canonicalEvmAddress, isEvmAddress } from "@shared/lib/evm-address";
+import { isRecord } from "@shared/lib/type-guards";
+import { CHAIN_META } from "@shared/types/chain-identity";
+import type { Comparison, Finding } from "../maintenance/check-registry-drift";
+import { resolvePinnedProvider } from "./pinned-rpc-providers.mjs";
+
+const TIME_LIMIT_MS = 10 * 60_000;
+/** About three times what a full run needs (5,100 requests on 2026-12-24). */
+const REQUEST_LIMIT = 15_000;
+const WORKERS_PER_CHAIN = 4;
+/** A run that could not read this share of the recorded values may not end clean. */
+const UNREAD_LIMIT = 0.25;
+
+/** Keyless endpoints that reviewed records or readers already use and the shared registry leaves out. */
+const EXTRA_OPERATORS: Readonly<Record<string, string>> = {
+  ethereum: "https://gateway.tenderly.co/public/mainnet",
+  arbitrum: "https://arbitrum-one-rpc.publicnode.com",
+  avalanche: "https://avalanche-c-chain-rpc.publicnode.com",
+  bsc: "https://bsc-rpc.publicnode.com",
+  celo: "https://celo-rpc.publicnode.com",
+  gnosis: "https://gnosis-rpc.publicnode.com",
+  "polygon-zkevm": "https://polygon-zkevm.drpc.org",
+  xdc: "https://rpc.ankr.com/xdc",
+};
+
+// EIP-1967 slots, then the older OpenZeppelin slots that Circle's and Paxos's proxies still use.
+const IMPLEMENTATION_SLOTS = ["0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc", "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3"];
+const ADMIN_SLOTS = ["0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103", "0x10d6a54a4754c8869d6886b5f5d7fbfa5b4522237ea5c60d11bc4e7a1ff9390b"];
+const BEACON_SLOT = "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50";
+const SELECTORS = { getOwners: "0xa0e67e2b", getThreshold: "0xe75235b8", implementation: "0x5c60da1b", owner: "0x8da5cb5b" } as const;
+
+interface RecordedControl {
+  chain?: string;
+  address?: string;
+  controllerChain?: string;
+  controllerAddress?: string;
+  deploymentRefs?: readonly string[];
+  routeRefs?: readonly string[];
+  authorityType?: string;
+  threshold?: number;
+  signerCount?: number;
+  safe?: { threshold?: number; owners?: readonly string[] };
+}
+export interface ControlledCoin {
+  id: string;
+  contracts?: readonly { chain: string; address: string }[];
+  mintAuthority?: {
+    controls?: readonly RecordedControl[];
+    upgradeability?: Partial<Record<"deploymentRefs" | "proxyAddresses" | "implementationAddresses" | "adminAddresses", readonly string[]>>;
+  };
+  bridgeRouteRisk?: { controls?: readonly RecordedControl[] };
+}
+
+type ControlFact = "safe" | "implementation" | "admin" | "admin-owner" | "owner";
+export interface ContractState {
+  safe?: { threshold: number; owners: readonly string[] } | null;
+  implementation?: string | null;
+  admin?: string | null;
+  adminOwner?: string | null;
+  owner?: string | null;
+}
+/** Compares one recorded value: true when it holds, a text when it differs, null when the contract has nothing to compare. */
+interface Claim { key: string; chain: string; address: string; fact: ControlFact; judge: (state: ContractState) => true | string | null }
+/** Throws when the operator gave no answer. */
+type ControlReader = (url: string, address: string, facts: ReadonlySet<ControlFact>) => Promise<ContractState>;
+
+const evmAddresses = (values: readonly string[] | undefined) => (values ?? []).filter(isEvmAddress).map((value) => value.toLowerCase());
+const listed = (values: readonly string[]) => `${values.slice(0, 3).join(", ")}${values.length > 3 ? ` and ${values.length - 3} more` : ""}`;
+
+function controlClaims(coins: readonly ControlledCoin[]): { claims: Claim[]; withoutChain: number } {
+  const claims = new Map<string, Claim>();
+  let withoutChain = 0;
+  for (const coin of coins) {
+    const claim = (contract: string, fact: ControlFact, judge: Claim["judge"]) => {
+      const [chain, address] = contract.split(":") as [string, string];
+      // Mint and bridge records of one Safe may differ, so the contract must match both.
+      const key = `${coin.id}:${contract}:${fact}`;
+      const earlier = claims.get(key)?.judge;
+      claims.set(key, { key, chain, address, fact, judge: earlier ? (state) => { const first = earlier(state); return first === true ? judge(state) : first; } : judge });
+    };
+    const upgrade = coin.mintAuthority?.upgradeability;
+    const deployments = (refs: readonly string[] | undefined) => (refs ?? []).map((ref) => ref.toLowerCase()).filter((ref) => isEvmAddress(ref.split(":")[1]));
+    const covered = deployments(upgrade?.deploymentRefs);
+    const contracts = new Set([...covered, ...deployments(coin.contracts?.map((row) => `${row.chain}:${row.address}`))]);
+    const chains = [...new Set([...contracts].map((ref) => ref.split(":")[0]!))];
+
+    const controls = [...coin.mintAuthority?.controls ?? [], ...coin.bridgeRouteRisk?.controls ?? []].flatMap((control) => {
+      const address = canonicalEvmAddress(control.address ?? control.controllerAddress);
+      const refs = deployments(control.deploymentRefs ?? control.routeRefs);
+      const stated = control.chain ?? control.controllerChain;
+      const on = stated && stated !== "multichain" ? [stated] : [...new Set(refs.map((ref) => ref.split(":")[0]!))];
+      return address ? [{ control, address, refs, on }] : [];
+    });
+    for (const { control, address, on } of controls) {
+      const threshold = control.threshold ?? control.safe?.threshold;
+      const signers = control.signerCount ?? control.safe?.owners?.length;
+      const recordedOwners = evmAddresses(control.safe?.owners);
+      // A Safe recorded under a timelock is the timelock's proposer, not the contract at this address.
+      if (!threshold || !signers || control.authorityType === "timelock" || (control.authorityType !== "safe" && !control.safe)) continue;
+      for (const chain of on) claim(`${chain}:${address}`, "safe", ({ safe }) => {
+        if (!safe) return null;
+        const added = safe.owners.filter((owner) => recordedOwners.length && !recordedOwners.includes(owner));
+        if (safe.threshold === threshold && safe.owners.length === signers && !added.length) return true;
+        const gone = recordedOwners.filter((owner) => !safe.owners.includes(owner));
+        return `Safe is ${safe.threshold} of ${safe.owners.length}, recorded ${threshold} of ${signers}${added.length ? `; new signers ${added.join(", ")}` : ""}${gone.length ? `; gone ${gone.join(", ")}` : ""}`;
+      });
+    }
+
+    const implementations = evmAddresses(upgrade?.implementationAddresses);
+    const admins = evmAddresses(upgrade?.adminAddresses);
+    for (const proxy of new Set(evmAddresses(upgrade?.proxyAddresses))) {
+      const at = covered.filter((ref) => ref.endsWith(`:${proxy}`));
+      // Other chains may run another implementation, so only a coin on a single chain settles an unlisted proxy.
+      if (!at.length && chains.length === 1) at.push(`${chains[0]}:${proxy}`);
+      if (!at.length) withoutChain += 1;
+      for (const contract of at) {
+        if (implementations.length) claim(contract, "implementation", ({ implementation }) => !implementation ? null
+          : implementations.includes(implementation) || `implementation is ${implementation}, recorded ${listed(implementations)}`);
+        // Records name the ProxyAdmin contract or the account that owns it.
+        if (admins.length) claim(contract, "admin", ({ admin, adminOwner }) => !admin ? null
+          : admins.includes(admin) || (adminOwner != null && admins.includes(adminOwner))
+            || `proxy admin is ${admin}${adminOwner ? ` owned by ${adminOwner}` : ""}, recorded ${listed(admins)}`);
+      }
+    }
+
+    const mentioned = JSON.stringify([coin.mintAuthority, coin.bridgeRouteRisk]).toLowerCase();
+    for (const contract of contracts) {
+      const chain = contract.split(":")[0]!;
+      const named: string[] = controls.filter(({ on, refs }) => on.includes(chain) && refs.includes(contract)).map(({ address }) => address);
+      if (!named.length) continue;
+      const judgeOwner = (label: string, owner: string | null | undefined) => {
+        if (!owner) return null;
+        if (named.includes(owner) || admins.includes(owner)) return true;
+        // An address that only another control or the prose names, often shortened, is neither a recorded owner nor a new one.
+        return mentioned.includes(owner.slice(0, 10)) ? null : `${label} is ${owner}, not named in the record`;
+      };
+      claim(contract, "owner", ({ owner }) => judgeOwner("owner()", owner));
+      claim(contract, "admin-owner", ({ adminOwner }) => judgeOwner("proxy admin owner()", adminOwner));
+    }
+  }
+  return { claims: [...claims.values()], withoutChain };
+}
+
+/** Keyless endpoints of different operators, in registry order. */
+async function publicOperators(chain: string): Promise<string[]> {
+  if (CHAIN_META[chain]?.type !== "evm") return [];
+  const supply = (SUPPLY_RPC_DEFAULTS as Readonly<Record<string, { rpcUrl: string; fallbackRpcUrl?: string }>>)[chain];
+  const research = await Promise.all(["public", "drpc"].map((provider) => resolvePinnedProvider(chain, provider)));
+  const urls = [PUBLIC_RPC_URLS[chain], supply?.rpcUrl, supply?.fallbackRpcUrl, ...EXTRA_FALLBACK_RPC_URLS[chain] ?? [], EXTRA_OPERATORS[chain],
+    ...research.flatMap((row) => row && !row.credential ? [row.endpoint] : [])].filter((url) => url !== undefined);
+  return [...Map.groupBy(urls, (url) => new URL(url).host.split(".").slice(-2).join(".")).values()].map(([first]) => first!);
+}
+
+export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs = TIME_LIMIT_MS, retryDelayMs = 1_000): ControlReader {
+  const limit = AbortSignal.timeout(timeLimitMs);
+  let requests = 0;
+  /** Null when the contract rejects the call. */
+  const rpc = async (url: string, method: string, params: unknown[]): Promise<string | null> => {
+    for (let attempt = 1; ; attempt++) {
+      if (limit.aborted || ++requests > REQUEST_LIMIT) throw new Error("control-read-limit");
+      const body: unknown = await fetchImpl(url, {
+        method: "POST", headers: { "Content-Type": "application/json", "User-Agent": "registry-drift-check/1" }, redirect: "error",
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.any([limit, AbortSignal.timeout(15_000)]),
+      }).then((response) => response.json()).catch(() => null);
+      if (isRecord(body) && typeof body.result === "string") return body.result;
+      if (isRecord(body) && isRecord(body.error) && /revert|execution error|opcode/i.test(String(body.error.message))) return null;
+      if (attempt === 3) throw new Error("control-read-failed");
+      await delay(attempt * retryDelayMs);
+    }
+  };
+  const asAddress = (word: string | null) => word && /^0x0{24}[0-9a-f]{40}$/i.test(word) ? canonicalEvmAddress(`0x${word.slice(-40)}`, { allowZero: false }) : null;
+  return async (url, address, facts) => {
+    const call = (to: string, selector: keyof typeof SELECTORS) => rpc(url, "eth_call", [{ to, data: SELECTORS[selector] }, "latest"]);
+    const slot = async (position: string) => asAddress(await rpc(url, "eth_getStorageAt", [address, position, "latest"]));
+    const state: ContractState = {};
+    if (facts.has("safe")) {
+      const threshold = Number(await call(address, "getThreshold") ?? 0);
+      const [, count, ...words] = (await call(address, "getOwners"))?.slice(2).match(/.{64}/g) ?? [];
+      const owners = words.map((word) => asAddress(`0x${word}`)).filter((owner) => owner !== null);
+      state.safe = threshold && owners.length && owners.length === Number(`0x${count}`) ? { threshold, owners } : null;
+    }
+    if (facts.has("implementation")) {
+      state.implementation = await slot(IMPLEMENTATION_SLOTS[0]!) ?? await slot(IMPLEMENTATION_SLOTS[1]!)
+        ?? asAddress(await call(await slot(BEACON_SLOT) ?? address, "implementation"));
+    }
+    if (facts.has("admin") || facts.has("owner")) {
+      state.admin = await slot(ADMIN_SLOTS[0]!) ?? await slot(ADMIN_SLOTS[1]!);
+      state.adminOwner = state.admin && asAddress(await call(state.admin, "owner"));
+    }
+    if (facts.has("owner")) state.owner = asAddress(await call(address, "owner"));
+    return state;
+  };
+}
+
+/** A match needs one operator. A difference is read again from a second one, and two different answers count as not read. */
+export async function compareControls(
+  coins: readonly ControlledCoin[], read: ControlReader = createControlReader(), operatorsOf: (chain: string) => Promise<string[]> = publicOperators,
+): Promise<Comparison> {
+  const { claims, withoutChain } = controlClaims(coins);
+  const findings: Finding[] = [];
+  const unread = new Map<string, string>();
+  const nothing = new Set<string>();
+  let compared = 0;
+  const judge = async (rows: readonly Claim[], operators: readonly string[]) => {
+    const answers = new Map(rows.map((row) => [row, [] as ReturnType<Claim["judge"]>[]]));
+    const facts = new Set(rows.map((row) => row.fact));
+    let answered = 0;
+    for (const url of operators) {
+      const state = await read(url, rows[0]!.address, facts).catch(() => null);
+      if (!state) continue;
+      for (const [row, seen] of answers) seen.push(row.judge(state));
+      if (++answered === 2 || ![...answers.values()].some(([first]) => typeof first === "string")) break;
+    }
+    for (const [row, [first, second]] of answers) {
+      if (first === undefined || (second !== undefined && second !== first)) unread.set(row.key, row.chain);
+      else if (first === null) nothing.add(row.key);
+      else {
+        compared += 1;
+        // The digest binds an accepted row to this one difference, so a later change is reported again.
+        if (first !== true) findings.push({ key: `${row.key}#${createHash("sha256").update(first).digest("hex").slice(0, 8)}`, text: second === undefined ? `${first} (one operator)` : first });
+      }
+    }
+  };
+  await Promise.all([...Map.groupBy(claims, (row) => row.chain)].map(async ([chain, rows]) => {
+    const operators = await operatorsOf(chain);
+    const queue = [...Map.groupBy(rows, (row) => row.address).values()];
+    await Promise.all(Array.from({ length: WORKERS_PER_CHAIN }, async () => {
+      for (let next = queue.pop(); next; next = queue.pop()) await judge(next, operators);
+    }));
+  }));
+  const notes = [
+    unread.size ? `${unread.size} recorded values were not read (${[...new Set(unread.values())].sort().join(", ")})` : "",
+    nothing.size ? `${nothing.size} have nothing to compare on chain, for example no owner() or proxy admin` : "",
+    withoutChain ? `${withoutChain} proxies are recorded without a chain` : "",
+  ].filter(Boolean);
+  return {
+    compared, note: notes.join("; ") || undefined, findings: findings.sort((a, b) => a.key.localeCompare(b.key)),
+    unread: (key) => unread.has(key.split("#")[0]!) || nothing.has(key.split("#")[0]!),
+    mostlyUnread: unread.size > claims.length * UNREAD_LIMIT,
+  };
+}

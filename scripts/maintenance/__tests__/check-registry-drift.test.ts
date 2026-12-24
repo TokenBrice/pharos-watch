@@ -3,6 +3,7 @@ import {
   checkLinks, compareDeployments, compareSupply, compareYieldSources, driftStatus, findUntrackedSupply, parseDriftFindings, probeLink,
   readPublishedCoins, renderDriftReport, runSection, type RegistryCoin,
 } from "../check-registry-drift";
+import { compareControls, createControlReader, type ContractState, type ControlledCoin } from "../../lib/registry-control-drift";
 
 const NOW = Date.parse("2026-12-24");
 const keys = (result: { findings: { key: string }[] }) => result.findings.map((finding) => finding.key);
@@ -66,12 +67,51 @@ describe("registry drift", () => {
     await expect(checkLinks([coin("a", { links })], async () => "dead", 0)).rejects.toThrow("no-link-answered");
   });
 
+  const addr = (digit: string) => `0x${digit.repeat(40)}`;
+
+  it("reports a changed Safe, proxy or owner only after a real comparison", async () => {
+    const [token, admin, safe, impl, owners] = [addr("a"), addr("b"), addr("c"), addr("d"), [addr("1"), addr("2")]];
+    const coins: ControlledCoin[] = [{ id: "x", contracts: [{ chain: "ethereum", address: token }, { chain: "base", address: token }], mintAuthority: {
+      controls: [{ chain: "ethereum", address: safe, deploymentRefs: [`ethereum:${token}`], authorityType: "safe", threshold: 2, signerCount: 2, safe: { owners } }],
+      upgradeability: { deploymentRefs: [`ethereum:${token}`], proxyAddresses: [token, addr("e")], implementationAddresses: [impl], adminAddresses: [admin] },
+    } }];
+    const recorded: ContractState = { safe: { threshold: 2, owners }, implementation: impl, admin, adminOwner: safe, owner: safe };
+    const check = async (...operators: (ContractState | null)[]) => {
+      const result = await compareControls(coins, async (url) => { const state = operators[Number(url)]; if (!state) throw new Error("down"); return { ...recorded, ...state }; },
+        async () => operators.map((_, index) => String(index)));
+      expect(result.findings.every(({ key }) => /^x:ethereum:0x\w{40}:[a-z-]+#[0-9a-f]{8}$/.test(key) && !result.unread!(key))).toBe(true);
+      return [result.compared, ...result.findings.map(({ text }) => text), result.unread!(`x:ethereum:${token}:implementation#0`), result.mostlyUnread];
+    };
+    const [same, moved] = [{}, { implementation: addr("9") }];
+    expect(await check(same)).toEqual([5, false, false]);
+    expect(await check(moved, moved)).toEqual([5, `implementation is ${addr("9")}, recorded ${impl}`, false, false]);
+    expect(await check(moved, null)).toEqual([5, expect.stringMatching(/ \(one operator\)$/), false, false]);
+    // Two answers that disagree, or a proxy form the check cannot read, settle nothing.
+    for (const answers of [[moved, same], [moved, { implementation: addr("8") }], [{ implementation: null }]]) expect(await check(...answers)).toEqual([4, true, false]);
+    const swapped = { safe: { threshold: 2, owners: [owners[0], addr("3")] }, owner: addr("4") };
+    expect(await check(swapped, swapped)).toEqual([5, `owner() is ${addr("4")}, not named in the record`, `Safe is 2 of 2, recorded 2 of 2; new signers ${addr("3")}; gone ${owners[1]}`, false, false]);
+    expect(await check(null)).toEqual([0, true, true]);
+  });
+
+  it("reads old proxy slots and never takes a failed call for an empty one", async () => {
+    const word = (address: string) => `0x${address.slice(2).padStart(64, "0")}`;
+    const read = (answer: (method: string, target: string) => object) => createControlReader(async (_, init) => {
+      const { method, params } = JSON.parse(String(init!.body));
+      return Response.json(answer(method, method === "eth_call" ? params[0].data : params[1].slice(0, 6)));
+    }, 60_000, 0)("https://rpc.test", addr("a"), new Set(["implementation", "owner"]));
+    const old: Record<string, string> = { "0x7050": addr("d"), "0x10d6": addr("b") };
+    expect(await read((method, target) => method === "eth_call" ? { error: { code: 3, message: "execution reverted" } } : { result: word(old[target] ?? "0x0") }))
+      .toEqual({ implementation: addr("d"), admin: addr("b"), adminOwner: null, owner: null });
+    await expect(read(() => ({ error: { message: "rate limit" } }))).rejects.toThrow("control-read-failed");
+  });
+
   it("hides an accepted row until it expires and lets a failed read neither open nor close the issue", async () => {
     const section = (now: number) => runSection("supply", async () => ({ compared: 1, findings: [{ key: "a", text: "differs" }] }), now,
       [{ check: "supply", key: "a", reason: "reviewed", reviewedAt: "2026-12-01", expiresAt: "2026-12-24" }]);
     const [hidden, expired] = [await section(NOW - 1), await section(NOW)];
     const failed = await runSection("supply", async () => compareSupply([], [], []));
-    expect([hidden.findings, hidden.accepted, failed.unavailable]).toEqual([[], 1, "nothing-compared"]);
+    const partial = await runSection("controls", async () => ({ compared: 1, findings: [], mostlyUnread: true }));
+    expect([hidden.findings, hidden.accepted, failed.unavailable, partial.unavailable]).toEqual([[], 1, "nothing-compared", "too-much-unread"]);
     expect(expired.findings[0].text).toBe("differs; accepted until 2026-12-24: reviewed");
     expect([[hidden], [hidden, failed], [expired, failed]].map(driftStatus)).toEqual(["clean", "unavailable", "findings"]);
   });
