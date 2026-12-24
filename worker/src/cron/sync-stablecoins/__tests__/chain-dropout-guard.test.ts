@@ -1133,12 +1133,14 @@ describe("chain dropout guard", () => {
     ["audd-novatti", "xrpl", 2_277_942.4165107533, 201_209.95778766056, "2026-12-16T22:35:00Z"],
     ["fdusd-first-digital", "sui", 23_513_008.268, 3_573_523.71, "2026-12-23T08:28:50Z"],
     ["eusd-electronic-usd", "base", 5_525_339.55, 2_334_726.49, "2026-12-24T10:45:00Z"],
-    ["gho-aave", "avalanche", 65_017_059.88, 20_058_853.7, "2026-12-24T20:00:00Z"],
-    ["btcusd-btcfi", "base", 3_717_861.9, 844_794.47, "2026-12-24T20:00:00Z"],
+    ["gho-aave", "avalanche", 65_017_059.88, 20_058_853.7, null],
+    ["btcusd-btcfi", "base", 3_717_861.9, 844_794.47, null],
   ] as const)("accepts only dated reviewed %s / %s reductions, not omitted or later incidents", async (assetId, chainId, baselineUsd, current, reviewDate) => {
     const chainLabel = CHAIN_META[chainId].name;
     const pegKey = pegTypeFromCurrency(ACTIVE_META_BY_ID.get(assetId)!.flags.pegCurrency)!;
-    const reviewedAt = Date.parse(reviewDate) / 1000;
+    // Null takes the release clock of the asset's latest perimeter entry, which is set at release.
+    const reviewedAt = reviewDate ? Date.parse(reviewDate) / 1000
+      : SUPPLY_PERIMETER_CHANGES.filter((change) => change.stablecoinId === assetId).at(-1)!.changedAt;
     const entry = REVIEWED_CHAIN_SUPPLY_COLLAPSES.find((r) => r.assetId === assetId && r.chainId === chainId && r.reviewedAt === reviewedAt);
     assert(entry?.policy === "accept-observed-collapse");
     const range = entry.reviewedChainUsdRange;
