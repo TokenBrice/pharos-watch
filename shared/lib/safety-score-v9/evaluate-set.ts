@@ -45,6 +45,7 @@ import {
   deploymentExposureKey,
   deploymentRiskEventKey,
   evaluateV9Asset,
+  isIncidentOnlyReviewedBridgeControl,
   projectV9EffectiveBackingPillarScore,
   resolveV9WrapperFormDiscount,
   upstreamExitAccessScore,
@@ -154,6 +155,7 @@ type V9PlanningControl = Pick<V9AssetFactsV3["controls"][number],
   "capabilities" | "executionScopeComplete" | "controllerAssetId"> & {
   executionScope?: true;
   authorityKnown: boolean;
+  incidentOnlyGap: boolean;
   capSemanticsKind: V9AssetFactsV3["controls"][number]["capSemantics"]["kind"];
 };
 type V9PlanningBridge = V9AssetFactsV3["economicControlReview"]["bridge"];
@@ -186,7 +188,7 @@ export function projectPlanningFacts(asset: V9AssetFactsV3, envelope: V9Validate
       capabilities: control.capabilities, executionScopeComplete: control.executionScopeComplete,
       controllerAssetId: control.controllerAssetId,
       ...(control.executionScope || control.executionScopeContributors ? { executionScope: true as const } : {}),
-      authorityKnown: control.authority !== null, capSemanticsKind: control.capSemantics.kind,
+      authorityKnown: control.authority !== null, incidentOnlyGap: isIncidentOnlyReviewedBridgeControl(asset, control), capSemanticsKind: control.capSemantics.kind,
     })),
     peg: { failureDomains: asset.peg.failureDomains, status: asset.peg.status },
     supply: asset.supply,
@@ -606,6 +608,7 @@ function summarizeBridgeDomainExposure(
   const tiersByDomain = new Map<string, Set<V9BridgeRouteTier>>();
   const validJoinedDeployments = new Set<string>();
   const lapsedBridgeDeployments = new Set<string>();
+  const attributedLapsedDeployments = new Set<string>();
   const joinedDomainDeployments = new Set<string>();
   const unresolvedDomains = new Set<string>();
   const supplyBridgeDomainKeys: ReadonlySet<string> = new Set(
@@ -628,6 +631,7 @@ function summarizeBridgeDomainExposure(
       unresolvedJoin = true;
       continue;
     }
+    if (review.lapsedReview === true) attributedLapsedDeployments.add(control.deploymentKey);
     const selected = selectedByDeployment.get(control.deploymentKey);
     const boundedRepresentationGroupMechanism =
       isV9RepresentationGroupRoute(control.deploymentKey) &&
@@ -642,8 +646,10 @@ function summarizeBridgeDomainExposure(
       control.materialSupplyShare !== null &&
       control.materialSupplyShare <
         representationGroupMaterialShareThreshold;
+    // A missing incident clearance does not change which supply this route carries.
     const validControl =
       (isKnownRequired(control.status) ||
+        control.incidentOnlyGap ||
         boundedRepresentationGroupMechanism) &&
       control.controlKind === "bridge" &&
       control.capabilities.includes("bridge-mint");
@@ -700,7 +706,8 @@ function summarizeBridgeDomainExposure(
     const attributableDomain = `bridge-route:${route.deploymentRouteKey}`;
     if (supplyBridgeDomainKeys.has(attributableDomain)) {
       unresolvedDomains.add(attributableDomain);
-    } else {
+    } else if (!attributedLapsedDeployments.has(route.deploymentRouteKey)) {
+      // A lapsed route is unresolved only for the shared domains it names, handled above.
       unresolvedJoin = true;
     }
   }

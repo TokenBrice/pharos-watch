@@ -159,6 +159,8 @@ export interface BuildSafetyScoreV9BaselineExtensionOptions {
   transferMaterialityGeneration?: SafetyScoreV9TransferMaterialityGeneration | null;
   /** Injected reviewed provider-row exclusions; omitted reads the shared curated registry. */
   providerRowExclusionReviews?: readonly ReviewedProviderRowExclusionRow[];
+  /** Injected incident-clearance reader; omitted reads the shared reviewed registry. */
+  readNegativeIncidentReviews?: typeof getSafetyScoreV9NegativeIncidentReviews;
   /**
    * Evaluation inputs of the v10.39 lane closure, loaded by the publication
    * runner: the admitted certificate chain per lane (only `current` reads are
@@ -634,7 +636,7 @@ export function createSafetyScoreV9BaselineExtensionSource(
         }
         const contributorControls = meta.bridgeRouteRisk?.controls ?? [];
         admissionPath = "reviewedIncidents";
-        const negativeIncidentRead = getSafetyScoreV9NegativeIncidentReviews(assetId, clockSec,
+        const negativeIncidentRead = (options.readNegativeIncidentReviews ?? getSafetyScoreV9NegativeIncidentReviews)(assetId, clockSec,
           bridge.controls.flatMap((control) => control.scope === "global" && laneRoutes.get(control.deploymentKey)?.rail === "issuer-operated"
             ? laneContributorProviderKeys(control, contributorControls) ?? [] : []));
         const negativeIncidentReviews = negativeIncidentRead.reviews;

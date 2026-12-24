@@ -104,7 +104,7 @@ export interface BuildSafetyScoreV9CandidateInput {
    * `BuildSafetyScoreV9BaselineExtensionOptions.allowRegistryMismatch`.
    */
   allowRegistryMismatch?: boolean;
-  registry?: Pick<BuildSafetyScoreV9BaselineExtensionOptions, "metaById" | "registryFingerprint" | "reviewedTransferFacts">;
+  registry?: Pick<BuildSafetyScoreV9BaselineExtensionOptions, "metaById" | "registryFingerprint" | "reviewedTransferFacts" | "readNegativeIncidentReviews">;
   /**
    * v10.39 lane closure inputs, assembled once by the caller: admitted
    * certificate chains per lane and the reviewed lane descriptors. Omitted keeps

@@ -33,6 +33,7 @@ import { evaluateV9EconomicControl } from "./control";
 import { deploymentHoldingSlices, provenNullShareDeploymentBound } from "./control-bridge-join";
 import { v9BridgeMintControlKey } from "./control-component-keys";
 import { deriveV9MintPosture, resolveV9StatusCauses, type V9EconomicControlResult } from "./control-primitives";
+import { effectiveAuthoritySignatureRequirement } from "./control-scope";
 import { isUnboundedMintPosture } from "./mint-posture";
 import {
   type V9DependencyEvaluationPlan,
@@ -301,6 +302,86 @@ function structuralSignalFromBacking(assetId: string, reason: V9BackingResult["s
   };
 }
 
+function hasCurrentAdmittedEvidenceRefs(
+  asset: Pick<V9AssetFactsV3, "evidence">,
+  evidenceRefIds: readonly string[],
+): boolean {
+  return (
+    evidenceRefIds.length > 0 &&
+    evidenceRefIds.every((evidenceId) => {
+      const ref = asset.evidence.find((candidate) => candidate.evidenceId === evidenceId);
+      return ref !== undefined && ref.disposition !== "rejected" && ref.freshness.state !== "stale";
+    })
+  );
+}
+
+/** Every fact about this reviewed bridge route is current except the clearance of its incident history. */
+export function isIncidentOnlyReviewedBridgeControl(
+  asset: V9AssetFactsV3,
+  control: V9AssetFactsV3["controls"][number],
+): boolean {
+  const route = asset.economicControlReview.bridge.routes.find(
+    (candidate) => candidate.controlKey === control.controlKey,
+  );
+  if (
+    route === undefined ||
+    route.lapsedReview === true ||
+    (route.factorStatuses?.tier !== undefined &&
+      (route.factorStatuses.tier.applicability.state !== "required" ||
+        route.factorStatuses.tier.observationState !== "known" ||
+        !hasCurrentAdmittedEvidenceRefs(asset, route.factorStatuses.tier.evidenceRefIds)))
+  ) {
+    return false;
+  }
+  const selectedSupplyRoute = asset.supply.selectedBridgeRoutes.find(
+    (candidate) => candidate.deploymentRouteKey === control.deploymentKey,
+  );
+  const supplyRouteKnown =
+    selectedSupplyRoute === undefined
+      ? control.materialSupplyShare === 0
+      : selectedSupplyRoute.reviewState === "selected-reviewed" &&
+        selectedSupplyRoute.evidenceKind !== "upper-bound";
+  return (
+    supplyRouteKnown &&
+    control.controlKind === "bridge" &&
+    control.scope === "deployment" &&
+    control.economicLossScope === "deployment" &&
+    control.materialSupplyShare !== null &&
+    control.failureDomains.length > 0 &&
+    control.status.applicability.state === "required" &&
+    control.status.observationState === "bounded-unknown" &&
+    control.status.gapIds.length > 0 &&
+    hasCurrentAdmittedEvidenceRefs(asset, control.status.evidenceRefIds) &&
+    control.status.gapIds.every((gapId) => {
+      const gap = asset.gaps.find((candidate) => candidate.gapId === gapId);
+      return (
+        gap !== undefined &&
+        gap.observationState === "bounded-unknown" &&
+        gap.reasonCode === "unresolved-control-identity"
+      );
+    }) &&
+    control.incidentState === "unknown" &&
+    control.authority !== null &&
+    control.authority.model !== "unknown" &&
+    (control.authority.model !== "multisig" ||
+      effectiveAuthoritySignatureRequirement(control.authority) !== null) &&
+    control.capSemantics.kind !== "unknown" &&
+    control.claimImpairment !== "unknown" &&
+    control.claimImpairment !== "none" &&
+    control.scopedQuestionFresh !== true &&
+    control.executionScopeComplete !== false &&
+    control.keyCustodyReviewUnavailable !== true &&
+    (control.factorStatuses?.incidentState === undefined ||
+      (control.factorStatuses.incidentState.applicability.state === "required" &&
+        control.factorStatuses.incidentState.observationState !== "known")) &&
+    Object.entries(control.factorStatuses ?? {}).every(
+      ([factorKey, status]) =>
+        factorKey === "incidentState" ||
+        (status.applicability.state !== "unresolved" && status.observationState === "known"),
+    )
+  );
+}
+
 function structuralSignalFromControl(
   asset: V9AssetFactsV3,
   failure: V9EconomicControlResult["structuralFailures"][number],
@@ -380,6 +461,21 @@ function structuralSignalFromControl(
     asset.economicControlReview.bridge.routes.some((route) => route.lapsedReview === true) &&
     reviewStatus.applicability.state === "required" &&
     reviewStatus.observationState === "bounded-unknown";
+  // Preserve reviewed deployment-scoped external-lock-mint deductions when a
+  // current bridge control is bounded-unknown solely for missing incident
+  // clearance. Mixed gaps, unreviewed permissions, missing/stale evidence, and
+  // lapsed bridge reviews stay fail-closed.
+  const controlsCarryAdverseBridgeEvidence =
+    (failure.kind === "material-bridge" || failure.kind === "peripheral-bridge") &&
+    failure.materialSharePct !== null &&
+    failure.failureDomains.length > 0 &&
+    asset.supply.status.applicability.state === "required" &&
+    asset.supply.status.observationState === "known" &&
+    asset.economicControlReview.bridge.lapsedReview !== true &&
+    hasCurrentAdmittedEvidenceRefs(asset, asset.economicControlReview.bridge.status.evidenceRefIds) &&
+    controls.length > 0 &&
+    controls.length === failure.controlKeys.length &&
+    controls.every((control) => isIncidentOnlyReviewedBridgeControl(asset, control));
   const responsibility: V9EvidenceResponsibility =
     failure.kind !== "unreviewed-upgrade" &&
     ((reviewStatus.applicability.state === "required" && reviewStatus.observationState === "known") ||
@@ -387,7 +483,10 @@ function structuralSignalFromControl(
       failure.kind === "active-control-incident" ||
       knownOraclePathEvidence ||
       knownBridgeRouteUnderPartialLapse) &&
-    (controlsKnown || controlsCarryAdverseMintEvidence || controlsCarryActiveIncidentEvidence) &&
+    (controlsKnown ||
+      controlsCarryAdverseMintEvidence ||
+      controlsCarryActiveIncidentEvidence ||
+      controlsCarryAdverseBridgeEvidence) &&
     economicLossScope !== undefined
       ? "measured-adverse"
       : failure.kind === "unreviewed-upgrade"
