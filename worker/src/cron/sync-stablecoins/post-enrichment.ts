@@ -22,14 +22,11 @@ import {
 import { measureCoingeckoMicroVolumeDeviation } from "../../lib/coingecko-simple-price";
 import { HIVE_MARKET_POLICY } from "../../lib/hive-market-price";
 import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
-import { shareRateQuoteChain } from "@shared/lib/onchain-supply-probe";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   type AuthoritativeLivePriceOverrideStats,
   fetchAuthoritativeLivePriceOverrides,
-  hasAuthoritativePriceRoute,
 } from "../../lib/authoritative-price-sources";
-import { isDefiLlamaContractQuoteExcluded } from "../../lib/defillama-contract-quote-exclusions";
 import { priceCacheObservationClock, type PriceCacheEntry, type PriceCacheWriteEntry } from "../../lib/price-cache";
 import { detectDepegEvents } from "../detect-depegs";
 import { confirmPendingDepegs } from "../confirm-pending-depegs";
@@ -61,6 +58,7 @@ import {
   canRecoverUndatedListPrice,
   chainlinkNavAgeForAsset,
   clearPriceMetadata,
+  isRetiredQuote,
   validateAssetPricingSourceFreshness,
   type CronResult,
 } from "./shared";
@@ -78,19 +76,6 @@ import type { BinanceFetchSession } from "../../lib/cex-tickers";
 import { abortResult, returnIfAborted } from "./runtime";
 
 const PRICE_CACHE_TTL = 6 * 60 * 60;
-
-const CONTRACT_QUOTE_SOURCES = ["defillama-contract", "dexscreener-exact", "coingecko-onchain-address"];
-
-/** A staged or cached quote that this release would no longer collect for the asset. */
-function isRetiredQuote(assetId: string, source: string | null | undefined, chain?: string): boolean {
-  const parts = splitCompositePriceSource(source ?? "");
-  const quoteChain = shareRateQuoteChain(assetId);
-  // Cached rows never say which chain's vault they price, so they cannot stand in for the quoted one.
-  if (quoteChain && chain !== quoteChain && CONTRACT_QUOTE_SOURCES.some((key) => parts.includes(key))) return true;
-  return isDefiLlamaContractQuoteExcluded(assetId) && (parts.includes("defillama-contract") ||
-    // Its inherited price was withdrawn by the same review. Other retired routes age out on their own budget.
-    (parts.includes("protocol-redeem") && !hasAuthoritativePriceRoute(assetId)));
-}
 
 export interface PostEnrichmentInput {
   assets: PeggedAsset[];
