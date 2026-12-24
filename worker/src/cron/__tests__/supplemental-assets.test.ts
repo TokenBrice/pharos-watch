@@ -1,6 +1,7 @@
 import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { PeggedAsset } from "../sync-stablecoins/enrich-prices";
 import {
   computeExcludedBalanceAdjustedSupplyRaw,
   getSupplementalDefiLlamaContractPriceKey,
@@ -543,6 +544,27 @@ describe("fetchGoldTokens", () => {
     expect(xaut?.circulatingNative).toBeUndefined();
   });
 
+  it("keeps GLDY's last chain supply when a read fails and never returns to the CoinGecko cap", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    mockFetch([{ match: "/prices/current/", body: { coins: {} } }, { match: "/protocol/", body: {} }], { requireMatch: true });
+    const cg = { "streamex-gldy": { usd: 3_650, usd_market_cap: 11_237_384, last_updated_at: now } };
+    const previous = {
+      id: "gldy-streamex", name: "Streamex Gold Yield", symbol: "GLDY", pegType: "peggedGOLD", price: 3_650,
+      supplySource: "onchain-total-supply", supplyObservedAt: now - 900, supplyObservedAtKind: "pinned-state",
+      circulating: { peggedGOLD: 13_900_000 }, circulatingNative: 13_900_000 / 3_650,
+      chainCirculating: { Base: { current: 4_500_000, chainId: "base" }, Solana: { current: 9_400_000, chainId: "solana" } },
+    } as unknown as PeggedAsset;
+    const read = async (prior?: PeggedAsset) => (await fetchGoldTokens(cg, undefined, undefined, undefined, undefined, undefined,
+      new Map(prior ? [[prior.id, prior]] : []))).find(({ id }) => id === "gldy-streamex");
+
+    await expect(read(previous)).resolves.toMatchObject({
+      price: 3_650, circulating: { peggedGOLD: 13_900_000 }, supplySource: "onchain-total-supply", supplyObservedAt: now - 900, supplyRestored: true,
+    });
+    await expect(read({ ...previous, supplySource: "coingecko-fallback" })).resolves.toMatchObject({
+      price: 3_650, circulating: {}, supplySource: "onchain-supply-withheld",
+    });
+  });
+
   it("skips DefiLlama protocol fanout while the DL protocols circuit is open", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const db = mockD1([
@@ -553,9 +575,8 @@ describe("fetchGoldTokens", () => {
     ]);
     const fetchMock = mockFetch([{ match: "/prices/current/", body: { coins: {} } }], { requireMatch: true });
 
-    await expect(fetchGoldTokens({}, undefined, db)).resolves.toEqual([
-      expect.objectContaining({ id: "xaut-tether", circulating: {}, supplySource: "onchain-supply-withheld" }),
-    ]);
+    await expect(fetchGoldTokens({}, undefined, db)).resolves.toEqual(["xaut-tether", "gldy-streamex"].map((id) =>
+      expect.objectContaining({ id, circulating: {}, supplySource: "onchain-supply-withheld" })));
 
     expect(fetchMock).toHaveBeenCalled();
     expect(fetchMock.mock.calls.every(([url]) => !String(url).includes("/protocol/"))).toBe(true);

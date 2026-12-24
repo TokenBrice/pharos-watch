@@ -425,6 +425,46 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://github.com/DefiLlama/peggedassets-server/pull/1061",
     marketWide: false,
   },
+  // === 2026-12-24 settled supply plans (#2807, #2813) ===
+  // GLDY leaves a frozen CoinGecko cap for the Base total (about +24% in units) and shows its Solana part.
+  // svZCHF adds three native vaults (about +38% in units). spUSDC and spUSDT value each chain by its own
+  // share price (about -0.7% and -0.2% in USD, same units). savUSD keeps its total and names the CCIP-locked
+  // stock on Base and Arbitrum. Provisional: re-date to the first publication.
+  {
+    stablecoinId: "gldy-streamex",
+    changedAt: Date.parse("2026-12-24T20:00:00Z") / 1000,
+    chainIds: ["base", "solana"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2807",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "svzchf-frankencoin",
+    changedAt: Date.parse("2026-12-24T20:00:00Z") / 1000,
+    chainIds: ["gnosis", "base", "optimism"],
+    evidenceUrl: "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/exports/address.config.ts",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "susdc-spark",
+    changedAt: Date.parse("2026-12-24T20:00:00Z") / 1000,
+    chainIds: ["avalanche", "xlayer"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "susdt-spark",
+    changedAt: Date.parse("2026-12-24T20:00:00Z") / 1000,
+    chainIds: ["arbitrum", "xlayer"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
+  {
+    stablecoinId: "savusd-avant",
+    changedAt: Date.parse("2026-12-24T20:00:00Z") / 1000,
+    chainIds: ["base", "arbitrum"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2813",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

@@ -31,6 +31,7 @@ import {
   CURATED_AGGREGATE_ESCROW_RESIDUALS,
   NAV_SUPPLY_LEDGER_FRESHNESS,
   SFRAX_STOCK_PERIMETER,
+  hasPerLegShareRates,
   reviewedOnchainSupplyReader,
   onchainSupplyProbeFamily,
   getOnchainSupplyHoldReason,
@@ -51,12 +52,13 @@ import {
 } from "../../../lib/chain-registry";
 import { throwIfAborted } from "../../../lib/abort";
 import type { DwellirNativeCapability } from "../../../lib/dwellir-native";
-import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeBalanceOfCallData } from "../../../lib/evm-selectors";
+import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeBalanceOfCallData, encodeUint256 } from "../../../lib/evm-selectors";
 import { logWorkerEvent } from "../../../lib/structured-log";
 import {
   computeExcludedBalanceAdjustedSupplyRaw,
   CURATED_ONCHAIN_SUPPLY_EXCLUSIONS,
 } from "../../../lib/onchain-supply-exclusions";
+import { ERC4626_CONVERT_TO_ASSETS_SELECTOR } from "../../reserve-adapters/erc4626";
 import {
   fetchErc20TotalSupply,
   fetchIcrcLedgerTotalSupply,
@@ -127,6 +129,8 @@ export interface OnChainMcapChainRow {
 export interface OnChainMcapResult {
   mcap: number;
   nativeSupply?: number;
+  /** Average USD price per share when the legs carry their own rates; otherwise the input price applies. */
+  valuationPriceUsd?: number;
   supplySource: SupplementalOnChainSupplySource;
   observedAt?: number | null;
   /** Set only when a reviewed `requireStateClock` plan dated every leg at its own pinned state. */
@@ -491,6 +495,8 @@ interface ContractOnChainMcapResult {
   observedAt: number;
   /** `observedAt` is this leg's pinned ledger, slot or EIP-1898 block clock, not the run clock. */
   stateClocked: boolean;
+  /** Raw convertToAssets(one share) at the pinned block, for `shareRates` plans only. */
+  shareRateRaw?: bigint;
   chain: string;
   chainLabel: string;
   observedBlock?: EvmBlockHeader;
@@ -552,8 +558,9 @@ async function fetchOnChainSupplyForContract(input: {
     const decimals = supplyContract.decimals;
     const rpcOptions = joinedSupplyRpcOptions({ ...input, signal: supplySignal });
     const stateClockRequired = requiresOnchainSupplyStateClock(input.meta.id);
+    const needsShareRate = hasPerLegShareRates(input.meta.id);
     const needsJoinedBlock = family === "evm" && (
-      stateClockRequired || !!CURATED_ONCHAIN_SUPPLY_EXCLUSIONS[input.meta.id] ||
+      stateClockRequired || needsShareRate || !!CURATED_ONCHAIN_SUPPLY_EXCLUSIONS[input.meta.id] ||
       (!!CURATED_AGGREGATE_ESCROW_RESIDUALS[input.meta.id] &&
         CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS[input.meta.id] === supplyContract.chain)
     );
@@ -664,6 +671,16 @@ async function fetchOnChainSupplyForContract(input: {
     const supplySource = adjustment?.supplySource ?? clockedSupply?.supplySource ?? "onchain-total-supply";
     const supply = Number(supplyRaw) / 10 ** decimals;
     const mcap = supply * input.priceUsd;
+    let shareRateRaw: bigint | undefined;
+    if (needsShareRate) {
+      if (!observedBlock) return reject("share-rate-unavailable", undefined, "legs-unreadable");
+      const rate = await fetchEvmUint256AtBlock(supplyContract.chain, supplyContract.address,
+        `${ERC4626_CONVERT_TO_ASSETS_SELECTOR}${encodeUint256(10n ** BigInt(decimals))}`,
+        observedBlock.number, { ...rpcOptions, stateBlockHash: observedBlock.hash });
+      if (rate == null) return reject("share-rate-unavailable", undefined, "legs-unreadable");
+      if (rate <= 0n) return reject("share-rate-nonpositive");
+      shareRateRaw = rate;
+    }
     if (observedBlock) await confirmJoinedSupplyBlock(supplyContract.chain, observedBlock, rpcOptions);
     if (Number.isFinite(mcap) && (mcap > 0 || allowZeroSupply)) {
       const chainLabel = contractChainLabel(input.supplyContract);
@@ -672,7 +689,7 @@ async function fetchOnChainSupplyForContract(input: {
           `[fiat-cg] ${chainLabel} supply fallback for ${input.meta.symbol}: ${supply.toFixed(2)} units -> $${mcap.toFixed(2)} mcap`,
         );
       }
-      return { mcap, nativeSupply: supply, rawSupply: supplyRaw, decimals, supplySource, observedAt, stateClocked, observedBlock, chain: input.supplyContract.chain, chainLabel };
+      return { mcap, nativeSupply: supply, rawSupply: supplyRaw, decimals, supplySource, observedAt, stateClocked, observedBlock, shareRateRaw, chain: input.supplyContract.chain, chainLabel };
     }
   } catch (err) {
     throwIfAborted(supplySignal);
@@ -823,6 +840,8 @@ export async function fetchCuratedAggregateOnChainMcap(
 
   let totalMcap = 0;
   let totalNativeSupply = 0;
+  // The asset price quotes the first leg's vault, so that leg's rate is the unit for the others.
+  let quotedShareRateRaw: bigint | undefined;
   const chainCirculating: Record<string, OnChainMcapChainRow> = {};
   const canonicalSupplyChain = CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS[meta.id];
   const residual = CURATED_AGGREGATE_ESCROW_RESIDUALS[meta.id];
@@ -865,6 +884,10 @@ export async function fetchCuratedAggregateOnChainMcap(
       if (result.supplySource === "onchain-circulating-supply") supplySource = "onchain-circulating-supply";
       observedAt = observedAt == null ? result.observedAt : Math.min(observedAt, result.observedAt);
       stateClocked &&= result.stateClocked;
+      if (result.shareRateRaw != null) {
+        quotedShareRateRaw ??= result.shareRateRaw;
+        result.mcap *= Number(result.shareRateRaw) / Number(quotedShareRateRaw);
+      }
 
       if (canonicalSupplyChain) {
         if (result.chain === canonicalSupplyChain) {
@@ -998,6 +1021,7 @@ export async function fetchCuratedAggregateOnChainMcap(
   return {
     mcap: totalMcap,
     nativeSupply: Number.isFinite(totalNativeSupply) ? totalNativeSupply : undefined,
+    ...(quotedShareRateRaw != null && totalNativeSupply > 0 ? { valuationPriceUsd: totalMcap / totalNativeSupply } : {}),
     supplySource,
     observedAt,
     ...(requiresOnchainSupplyStateClock(meta.id) && stateClocked ? { observedAtKind: "pinned-state" as const } : {}),

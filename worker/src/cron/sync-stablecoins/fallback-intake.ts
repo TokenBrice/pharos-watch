@@ -214,12 +214,13 @@ export async function overlayFallbackCuratedAggregateSupply(
     delete asset.valuationObservedAtSec;
     delete asset.supplyChangeBaselines;
     const nativeSupply = onChainMcap.nativeSupply;
+    const valuationPrice = onChainMcap.valuationPriceUsd ?? priceUsd;
     const quoteClock = asset.priceObservedAt;
-    if (nativeSupply != null && Number.isFinite(nativeSupply) && nativeSupply >= 0 && priceUsd != null &&
+    if (nativeSupply != null && Number.isFinite(nativeSupply) && nativeSupply >= 0 && valuationPrice != null &&
       quoteClock != null && Number.isSafeInteger(quoteClock) && quoteClock > 0 && asset.priceObservedAtMode === "upstream" &&
-      Math.abs(nativeSupply * priceUsd - onChainMcap.mcap) <= 1e-12 * Math.max(onChainMcap.mcap, 1)) {
+      Math.abs(nativeSupply * valuationPrice - onChainMcap.mcap) <= 1e-12 * Math.max(onChainMcap.mcap, 1)) {
       asset.circulatingNative = nativeSupply;
-      asset.valuationPriceUsd = priceUsd;
+      asset.valuationPriceUsd = valuationPrice;
       asset.valuationObservedAtSec = quoteClock;
     }
     asset.chainCirculating = toPublicChainCirculating(onChainMcap.chainCirculating);

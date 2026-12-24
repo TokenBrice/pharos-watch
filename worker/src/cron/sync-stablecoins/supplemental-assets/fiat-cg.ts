@@ -337,6 +337,7 @@ export async function fetchFiatCoinGeckoTokens(
         let nativeChainPartition: PeggedAsset["nativeChainPartition"];
         let supplyPerimeter: PeggedAsset["supplyPerimeter"];
         let circulatingNative: number | undefined;
+        let supplyValuationPrice = priceForSupply;
 
         // Fallback: on-chain totalSupply × market/peg-reference price when CG has no market cap.
         // This keeps preview-only plain-par fiat assets in supply coverage without inventing a live market quote.
@@ -345,6 +346,7 @@ export async function fetchFiatCoinGeckoTokens(
           if (aggregateOnChainMcap) {
             mcap = aggregateOnChainMcap.mcap;
             circulatingNative = aggregateOnChainMcap.nativeSupply;
+            supplyValuationPrice = aggregateOnChainMcap.valuationPriceUsd ?? priceForSupply;
             supplySource = aggregateOnChainMcap.supplySource;
             supplyObservedAt = aggregateOnChainMcap.observedAt ?? null;
             supplyObservedAtKind = aggregateOnChainMcap.observedAtKind;
@@ -445,7 +447,7 @@ export async function fetchFiatCoinGeckoTokens(
           supplyObservedAtKind,
           supplyPerimeter,
           circulatingNative,
-          valuationPriceUsd: circulatingNative == null ? null : priceForSupply,
+          valuationPriceUsd: circulatingNative == null ? null : supplyValuationPrice,
           valuationObservedAtSec: circulatingNative == null ? null
             : priceResolution ? priceResolution.observedAt : navSupplyObservedAt,
           ...(supplySource === "coingecko-fallback" ? getCoinGeckoCapQuantity(meta, cgData[meta.geckoId!], mcap,

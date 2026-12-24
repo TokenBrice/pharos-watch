@@ -13921,6 +13921,57 @@
               "url": "https://ethereum-rpc.publicnode.com"
             }
           ]
+        },
+        {
+          "chainId": "gnosis",
+          "contractOrTokenId": "0x6165946250dd04740ab1409217e95a4f38374fe9",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Gnosis block 49952094 (2026-12-24T10:33:00Z, two RPC operators), the vault runtime equalled the verified Ethereum SavingsVaultZCHF_2 runtime except for the immutable ZCHF and Savings addresses, and the EIP-1967 implementation slot and owner() were zero. Transfers therefore follow the same OpenZeppelin ERC20 path, without a pause or wallet filter.",
+          "sources": [
+            {
+              "label": "Sourcify SavingsVaultZCHF_2 source and deployed bytecode on Ethereum",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xe5f130253ff137f9917c0107659a4c5262abf6b0?fields=all"
+            },
+            {
+              "label": "svZCHF vault on Gnosis",
+              "url": "https://gnosisscan.io/address/0x6165946250dd04740ab1409217e95a4f38374fe9"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Base block 74585485 (2026-12-24T10:17:52Z, two RPC operators), the vault runtime equalled the verified Ethereum SavingsVaultZCHF_2 runtime except for the immutable ZCHF and Savings addresses, and the EIP-1967 implementation slot and owner() were zero. Transfers therefore follow the same OpenZeppelin ERC20 path, without a pause or wallet filter.",
+          "sources": [
+            {
+              "label": "Sourcify SavingsVaultZCHF_2 source and deployed bytecode on Ethereum",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xe5f130253ff137f9917c0107659a4c5262abf6b0?fields=all"
+            },
+            {
+              "label": "svZCHF vault on Base",
+              "url": "https://basescan.org/address/0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585"
+            }
+          ]
+        },
+        {
+          "chainId": "optimism",
+          "contractOrTokenId": "0x20191448fcc813d34d0bdeae5cdb1e89b3fb7b8e",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Optimism block 161254318 (2026-12-24T10:16:53Z, two RPC operators), the vault runtime equalled the verified Ethereum SavingsVaultZCHF_2 runtime except for the immutable ZCHF and Savings addresses, and the EIP-1967 implementation slot and owner() were zero. Transfers therefore follow the same OpenZeppelin ERC20 path, without a pause or wallet filter.",
+          "sources": [
+            {
+              "label": "Sourcify SavingsVaultZCHF_2 source and deployed bytecode on Ethereum",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xe5f130253ff137f9917c0107659a4c5262abf6b0?fields=all"
+            },
+            {
+              "label": "svZCHF vault on Optimism",
+              "url": "https://optimistic.etherscan.io/address/0x20191448fcc813d34d0bdeae5cdb1e89b3fb7b8e"
+            }
+          ]
         }
       ]
     },

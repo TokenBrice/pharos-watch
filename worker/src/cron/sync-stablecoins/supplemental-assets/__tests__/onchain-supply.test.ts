@@ -551,7 +551,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     const result = await fetchCuratedAggregateOnChainMcap(meta, 1);
     expect(result?.mcap).toBe(1_000);
     expect(result?.chainCirculating?.Avalanche?.current).toBe(700);
-    expect(result?.chainCirculating?.["savUSD unattributed CCIP escrow"]?.current).toBe(210);
+    expect(result?.chainCirculating?.["savUSD unattributed CCIP escrow"]?.current).toBe(190);
     expect(Object.values(result!.chainCirculating!).reduce((sum, row) => sum + row.current, 0)).toBe(1_000);
     fetchOnchainUint256Mock.mockResolvedValue(80n * 10n ** 18n);
     await expect(fetchCuratedAggregateOnChainMcap(meta, 1)).resolves.toBeNull();
@@ -609,6 +609,34 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     expect(result?.mcap).toBeCloseTo(3_621_063.53, 2);
   });
 
+  it("values each vault's shares at its own pinned rate and withholds the coin when one rate is missing", async () => {
+    const meta = TRACKED_META_BY_ID.get("susdt-spark")!;
+    const units: Record<string, bigint> = { ethereum: 100n, arbitrum: 10n, xlayer: 20n };
+    const rates: Record<string, bigint | null> = { ethereum: 1_040_000n, arbitrum: 1_010_000n, xlayer: 1_020_000n };
+    probeTrackedTokenSupplyMock.mockImplementation(async (_meta, { chain }) => units[chain] * 1_000_000n);
+    fetchOnchainUint256Mock.mockImplementation(async ({ chain }) => rates[chain]);
+    const onFailure = vi.fn();
+    const read = () => fetchCuratedAggregateOnChainMcap(meta, 1.04, buildChainRpcs(), undefined, undefined, onFailure);
+
+    const result = await read();
+    expect(result?.nativeSupply).toBe(130);
+    expect(result?.mcap).toBeCloseTo(104 + 10.1 + 20.4, 9);
+    expect(result!.nativeSupply! * result!.valuationPriceUsd!).toBeCloseTo(result!.mcap, 9);
+    expect(Object.values(result!.chainCirculating!).map((row) => [row.chainId, Number(row.current.toFixed(9))]))
+      .toEqual([["ethereum", 104], ["arbitrum", 10.1], ["xlayer", 20.4]]);
+    // Shares and rate come from the same block.
+    for (const call of vi.mocked(evmRpc.fetchEvmUint256AtBlock).mock.calls) {
+      expect(call[4]?.stateBlockHash).toBe(BLOCK_HASH);
+    }
+
+    rates.xlayer = null;
+    await expect(read()).resolves.toBeNull();
+    expect(onFailure).toHaveBeenLastCalledWith("legs-unreadable");
+    rates.xlayer = 0n;
+    await expect(read()).resolves.toBeNull();
+    expect(onFailure).toHaveBeenLastCalledWith("partition-invalid");
+  });
+
   it.each([0, -1, 1.5])("rejects an invalid partition leg concurrency (%s)", async (legConcurrency) => {
     await expect(fetchCuratedAggregateOnChainMcap(
       TRACKED_META_BY_ID.get("eutbl-spiko")!, 1, undefined, undefined, undefined, undefined, legConcurrency,
@@ -616,7 +644,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
   });
 
   it("withholds a summed aggregate whose leg valuations overflow the finite total", async () => {
-    const meta = TRACKED_META_BY_ID.get("susdt-spark")!;
+    const meta = TRACKED_META_BY_ID.get("ftusd-flying-tulip")!;
     // 1e100 units (6-decimal reads) valued at $1e208 per unit: each admitted
     // leg is a finite 1e308, while their sum overflows the double range.
     const huge = BigInt(`1${"0".repeat(106)}`);
@@ -637,7 +665,6 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
 
 describe("curation-expanded complete supply rosters", () => {
   const cases: { id: string; canonical?: string; supplies: Record<string, number> }[] = [
-    { id: "susdt-spark", supplies: { ethereum: 100, arbitrum: 10, xlayer: 20 } },
     { id: "syrupusdc-maple", canonical: "ethereum", supplies: { ethereum: 100, base: 10, arbitrum: 10, solana: 10, ink: 10, monad: 10, robinhood: 10, tempo: 10, arc: 10, xlayer: 10 } },
     { id: "syzusd-yuzu", canonical: "plasma", supplies: { plasma: 100, ethereum: 10, monad: 10, hyperevm: 10, sei: 10, pharos: 10, berachain: 10, aptos: 0.25, base: 10 } },
     { id: "susdc-spark-v1", supplies: { ethereum: 100, arbitrum: 10, base: 20, optimism: 30, unichain: 40 } },
@@ -763,7 +790,7 @@ describe("curation-expanded complete supply rosters", () => {
     },
   );
 
-  it.each(cases.slice(3).flatMap(({ id, supplies }) => Object.keys(supplies).map((missing) => ({ id, supplies, missing }))))(
+  it.each(cases.slice(2).flatMap(({ id, supplies }) => Object.keys(supplies).map((missing) => ({ id, supplies, missing }))))(
     "withholds $id rather than publishing a subtotal when $missing is absent from the contract roster",
     async ({ id, supplies, missing }) => {
       const meta = TRACKED_META_BY_ID.get(id)!;
@@ -817,7 +844,7 @@ describe("curation-expanded complete supply rosters", () => {
     "retains an observed zero for Legacy sUSDC on %s",
     async (chain) => {
       const meta = TRACKED_META_BY_ID.get("susdc-spark-v1")!;
-      const supplies = { ...cases[3].supplies, [chain]: 0 };
+      const supplies = { ...cases[2].supplies, [chain]: 0 };
       installSupplyReads(meta, supplies);
       const result = await fetchCuratedAggregateOnChainMcap(meta, 1.25, buildChainRpcs());
       expect(result?.mcap).toBe(Object.values(supplies).reduce((sum, units) => sum + units, 0) * 1.25);
@@ -827,7 +854,7 @@ describe("curation-expanded complete supply rosters", () => {
 
   it.each(["decimals", "exception"])("fails syzUSD closed on Aptos %s failure", async (failure) => {
     const meta = TRACKED_META_BY_ID.get("syzusd-yuzu")!;
-    installSupplyReads(meta, cases[2].supplies);
+    installSupplyReads(meta, cases[1].supplies);
     if (failure === "decimals") {
       fetchMoveFungibleAssetSupplyMock.mockResolvedValue({ rawSupply: 250_000n, decimals: 8, ledgerVersion: "7439737313" });
     } else {

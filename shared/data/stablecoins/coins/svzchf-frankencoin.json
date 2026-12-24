@@ -13,15 +13,15 @@
   "variantOf": "zchf-frankencoin",
   "variantKind": "savings-passthrough",
   "pegReferenceId": "zchf-frankencoin",
-  "collateral": "ZCHF deposited into Frankencoin's immutable Ethereum Savings module (0x27d9ad987bde08a0d083ef7e0e4043c857a17b38); upstream CDP collateral and veto-governed issuer risk remain with ZCHF.",
-  "pegMechanism": "ERC-4626 shares represent a proportional claim on the vault's ZCHF balance plus accrued Leadrate interest inside Frankencoin's Savings module. Deposits transfer ZCHF into Savings and mint shares at the current ZCHF-per-share price; withdrawals burn shares and call Savings.withdraw synchronously with no withdrawal lockup or local fee. Fresh deposits apply Savings' three-day weighted interest-accrual delay (INTEREST_DELAY = 259,200 seconds) before new principal earns interest. Conversion out of ZCHF into fiat or other stablecoins remains a separate parent ZCHF market or bridge route.",
+  "collateral": "ZCHF deposited into Frankencoin's immutable Savings modules on Ethereum (0x27d9ad987bde08a0d083ef7e0e4043c857a17b38), Gnosis, Base and Optimism; each vault holds a claim on its own chain's module. Upstream CDP collateral and veto-governed issuer risk remain with ZCHF.",
+  "pegMechanism": "ERC-4626 shares represent a proportional claim on the vault's ZCHF balance plus accrued Leadrate interest inside Frankencoin's Savings module on the same chain. Ethereum, Gnosis, Base and Optimism each have their own vault and share price, and shares do not move between them. Deposits transfer ZCHF into Savings and mint shares at the current ZCHF-per-share price; withdrawals burn shares and call Savings.withdraw synchronously with no withdrawal lockup or local fee. Fresh deposits apply Savings' three-day weighted interest-accrual delay (INTEREST_DELAY = 259,200 seconds) before new principal earns interest. Conversion out of ZCHF into fiat or other stablecoins remains a separate parent ZCHF market or bridge route.",
   "mechanismArchetype": "protocol-position",
   "archetypeOverride": true,
   "mechanismArchetypeReview": {
     "disposition": "resolved",
     "reviewedAt": "2026-11-27",
     "reviewer": "Pharos Listing Policy v2 PR-3 primary-source review",
-    "rationale": "The exact Ethereum contract 0xe5f130253ff137f9917c0107659a4c5262abf6b0 (SavingsVaultZCHF_2) is an immutable ERC-4626 savings receipt over ZCHF rather than a standalone CDP engine. At finalized Ethereum block 26506626 (2026-11-27T12:45:11Z; hash 0x8a14b3254f4a6a1c2454fbd9739baaf3823a59480b0200eade9f94a35bf59260), asset() resolves to Ethereum ZCHF (0xb58e61c3098d85632df34eecfb899a1ed80921cb), share and asset decimals are 18, savings() resolves to immutable Frankencoin Savings (0x27d9ad987bde08a0d083ef7e0e4043c857a17b38), and owner() is zero following permanent renunciation at block 24118275. Deposits transfer ZCHF into Savings before minting shares, and withdrawals burn shares before calling Savings.withdraw. This protocol-position classification intentionally departs from parent zchf-frankencoin's cdp archetype while preserving the 100% parent ZCHF dependency.",
+    "rationale": "The exact Ethereum contract 0xe5f130253ff137f9917c0107659a4c5262abf6b0 (SavingsVaultZCHF_2) is an immutable ERC-4626 savings receipt over ZCHF rather than a standalone CDP engine. At finalized Ethereum block 26506626 (2026-11-27T12:45:11Z; hash 0x8a14b3254f4a6a1c2454fbd9739baaf3823a59480b0200eade9f94a35bf59260), asset() resolves to Ethereum ZCHF (0xb58e61c3098d85632df34eecfb899a1ed80921cb), share and asset decimals are 18, savings() resolves to immutable Frankencoin Savings (0x27d9ad987bde08a0d083ef7e0e4043c857a17b38), and owner() is zero following permanent renunciation at block 24118275. Deposits transfer ZCHF into Savings before minting shares, and withdrawals burn shares before calling Savings.withdraw. The Gnosis, Base and Optimism vaults added on 2026-12-24 run the same bytecode with only the ZCHF and Savings addresses changed, and their owner() is also zero. This protocol-position classification intentionally departs from parent zchf-frankencoin's cdp archetype while preserving the 100% parent ZCHF dependency.",
     "sources": [
       {
         "label": "Exact verified SavingsVaultZCHF_2 source on Ethereum Blockscout",
@@ -72,6 +72,21 @@
     {
       "chain": "ethereum",
       "address": "0xe5f130253ff137f9917c0107659a4c5262abf6b0",
+      "decimals": 18
+    },
+    {
+      "chain": "gnosis",
+      "address": "0x6165946250dd04740ab1409217e95a4f38374fe9",
+      "decimals": 18
+    },
+    {
+      "chain": "base",
+      "address": "0xa09ebdf8a01b9ef04149319d64f83b9c01a5b585",
+      "decimals": 18
+    },
+    {
+      "chain": "optimism",
+      "address": "0x20191448fcc813d34d0bdeae5cdb1e89b3fb7b8e",
       "decimals": 18
     }
   ],
