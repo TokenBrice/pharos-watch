@@ -38,6 +38,7 @@ import { observeApyusdUnlockReceipt } from "../../../lib/redemption-backstop-cap
 import monetrix from "./fixtures/monetrix-observer-pinned.json";
 import saturn from "./fixtures/saturn-observer-pinned.json";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";
 import { buildRedemptionBackstopEntry } from "../../../lib/redemption-backstop/sources";
 import { resolveExecutableObserverCapacity } from "../../../lib/redemption-backstop-capacity/executable-observer";
@@ -737,6 +738,12 @@ const {
   "onre-onyc-offer": ONYC_OBSERVER,
   "midas-mfone-instant": MF_ONE_OBSERVER,
 } = EXECUTABLE_REDEMPTION_OBSERVERS;
+
+it("pays a dollar coin from every direct observer, as the exit curve assumes", () => {
+  const pegs = Object.values(EXECUTABLE_REDEMPTION_OBSERVERS).filter(({ sourceLane }) => sourceLane === "direct")
+    .flatMap(({ outputAssetKeys }) => outputAssetKeys.map((key) => WORKER_TRACKED_META_BY_ID.get(key)?.flags.pegCurrency));
+  expect(new Set(pegs)).toEqual(new Set(["USD"]));
+});
 
 interface Fixture {
   block: { number: number; timestamp: number; hash: string };

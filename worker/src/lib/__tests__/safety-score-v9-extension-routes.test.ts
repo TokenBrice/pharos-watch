@@ -622,6 +622,22 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     expect(result.diversificationBonus).toBe(0);
   });
 
+  it.each([0, -100])("charges a %s bps USDC discount once on the USDh reserve", async bps => {
+    const id = "usdh-hermetica", priceUsd = 1 + bps / 10_000;
+    const row = await buildRedEntry({} as D1Database, id, getCfg(id)!, 2e6, null, V9_CLK, {
+      executableRedemptionObservation: { capacityRaw: 8_547_877_507n, capacitySource: "reserve", capacityState: "measured", outputAssetKeys: [USDC],
+        underlyingDecimals: 6, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", routeStatus: "open", routeStatusSource: "onchain",
+        routeStatusReason: "fixture", holderEligibility: "whitelisted-primary", feeBps: 0, allInFeeBps: 1, settlementDelaySec: 0,
+        blockNumber: 1, sourceTimestamp: V9_CLK, sourceUrls: ["https://docs.hermetica.fi/"], diagnostics: {} },
+      executableObserverValuation: { outputAssetKey: USDC, priceUsd, observedAt: V9_CLK }, exitExecutionReviews: [],
+    });
+    const { comp } = compileRed(id, row, V9_CLK, "redemption:usdh", f => {
+      f.pegDataById[USDC] = { ...f.pegDataById[id]!, id: USDC, symbol: "USDC", currentDeviationBps: bps, priceObservedAt: V9_CLK };
+    });
+    const trace = evalExit({ circulatingUsd: 2e6, routes: comp.exitRoutes.map(projExit), gaps: comp.gaps }, POL).routes.find(r => r.lane === RED)!;
+    for (const usd of [row.immediateCapacityUsd, trace.capacityPoint!.executableUsd]) expect(usd).toBeCloseTo(8_547.877507 * priceUsd, 1);
+  });
+
   it.each([0, 1])("charges the reviewed lisUSD fee on legacy points with %s bp payout loss", loss => withCfg("lisusd-lista", { reviewedAt: "2026-07-01" }, () => {
     const id = "lisusd-lista", config = getCfg(id)!;
     const row = mkFull({ stablecoinId: id, routeFamily: config.routeFamily, accessModel: config.accessModel,

@@ -421,6 +421,10 @@ export async function buildRedemptionBackstopEntry(
         ...(capacity.settlementBoundUnproven ? { settlementBoundUnproven: true as const } : {}),
       }
     : undefined;
+  // Every observer pays a dollar coin and is valued at that coin's price. The exit lane charges
+  // the payout discount itself, so its curve needs the amount before that price.
+  const grossObservedCapacityUsd = observerModel && executableObserverValuation && capacity.scoringCapacityUsd != null
+    ? capacity.scoringCapacityUsd / executableObserverValuation.priceUsd : null;
   const exitRouteObservation = liveMetadata.v9SfrxusdCrosschainRouteState
     ? buildSfrxusdCrosschainV9ExitRouteObservation({
         state: liveMetadata.v9SfrxusdCrosschainRouteState,
@@ -439,7 +443,7 @@ export async function buildRedemptionBackstopEntry(
             ? { v9RouteCostTerms: undefined } : {}),
         },
         capacityProfile: baseCapacityProfile,
-        scoringCapacityUsd: capacity.scoringCapacityUsd,
+        scoringCapacityUsd: grossObservedCapacityUsd ?? capacity.scoringCapacityUsd,
         supplyUsd,
         routeStatus,
         resolutionState,
@@ -456,6 +460,7 @@ export async function buildRedemptionBackstopEntry(
         executionChain: descriptor?.chain ?? (capacity.consumedReserveCapacity ? liveMetadata.executionChain : undefined),
         ...(capacity.consumedReserveCapacity && liveMetadata.capacityValueBasis
           ? { capacityValueBasis: liveMetadata.capacityValueBasis } : {}),
+        ...(grossObservedCapacityUsd != null ? { capacityValueBasis: "gross-input" as const } : {}),
         ...(capacity.sharedResourceKey ? { sharedResourceKey: capacity.sharedResourceKey } : {}),
         resolvedFeeBps: observerModel ? (outputBound ? directObservation?.allInFeeBps ?? null : null) : staticFields.feeBps,
         fiatReferences,
