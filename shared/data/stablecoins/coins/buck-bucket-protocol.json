@@ -42,11 +42,15 @@
       "type": "info",
       "title": "Legacy V1 token in exit-only migration to USDB",
       "message": "Bucket Protocol closed new BUCK borrowing and placed V1 CDPs in exit-only mode, although BUCK can still be minted against deposits through the V1 PSM contracts. Holders can migrate BUCK 1:1 into USDB with no protocol fee and no announced deadline. On December 24, 2026, about $0.95 million of V1 collateral stood against about 16.1 million BUCK.",
-      "asOf": "2026-12-22",
+      "asOf": "2026-12-24",
       "sources": [
         {
           "label": "Bucket: USDB migration",
           "url": "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration"
+        },
+        {
+          "label": "Sui: checkpoint 359428180",
+          "url": "https://suiscan.xyz/mainnet/checkpoint/359428180"
         }
       ]
     }
