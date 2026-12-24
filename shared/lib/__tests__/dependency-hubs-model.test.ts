@@ -12,6 +12,8 @@ const edges: ReportCardsV9DependencyEdge[] = [
   { from: "usds-sky", to: "susds-sky", kind: "serial", materiality: "serial", weight: null, upstreamScore: 80 },
   { from: "usdc-circle", to: "dai-makerdao", kind: "basket", materiality: "basket-weighted", weight: 0.4, upstreamScore: 80 },
 ];
+const serialEdge = (from: string, to: string, upstreamScore: number | null, wrapperForm: "pure" | "strategy-vault" | "native-staked") => ({ from, to, kind: "serial" as const, materiality: "serial" as const, weight: null, upstreamScore, wrapperForm });
+
 describe("buildDependencyHubsModel", () => {
   it("ranks v5 cards by known direct USD while preserving unavailable wrapper classification", () => {
     const model = buildDependencyHubsModel({ cards, edges, mcapMap: new Map([["susds-sky", 500], ["dai-makerdao", 1000]]) });
@@ -40,8 +42,8 @@ describe("buildDependencyHubsModel", () => {
     const splitCards = [...cards, { id: "child-pure", name: "Pure", symbol: "P" }, { id: "child-vault", name: "Vault", symbol: "V" }];
     const splitEdges: ReportCardsV9DependencyEdge[] = [
       ...edges,
-      { from: "usds-sky", to: "child-pure", kind: "serial", materiality: "serial", weight: null, upstreamScore: 80, wrapperForm: "pure" },
-      { from: "usds-sky", to: "child-vault", kind: "serial", materiality: "serial", weight: null, upstreamScore: 80, wrapperForm: "strategy-vault" },
+      serialEdge("usds-sky", "child-pure", 80, "pure"),
+      serialEdge("usds-sky", "child-vault", 80, "strategy-vault"),
     ];
     const model = buildDependencyHubsModel({ cards: splitCards, edges: splitEdges, mcapMap: new Map([["susds-sky", 500], ["child-pure", 200], ["child-vault", 100], ["dai-makerdao", 1000]]) });
     const hub = model.hubs.find(hub => hub.id === "usds-sky")!;
@@ -64,9 +66,9 @@ describe("buildDependencyHubsModel", () => {
       { id: "usdb-blast", name: "USD Balance", symbol: "USDB" },
     ];
     const mixedEdges: ReportCardsV9DependencyEdge[] = [
-      { from: "usdc-circle", to: "susdc-spark", kind: "serial", materiality: "serial", weight: null, upstreamScore: 88, wrapperForm: "native-staked" },
+      serialEdge("usdc-circle", "susdc-spark", 88, "native-staked"),
       { from: "usds-sky", to: "susdc-spark", kind: "serial", materiality: "serial", weight: null, upstreamScore: 71, wrapperForm: null },
-      { from: "usdt-tether", to: "susdt-spark", kind: "serial", materiality: "serial", weight: null, upstreamScore: 69, wrapperForm: "native-staked" },
+      serialEdge("usdt-tether", "susdt-spark", 69, "native-staked"),
       { from: "usds-sky", to: "susdt-spark", kind: "serial", materiality: "serial", weight: null, upstreamScore: 71, wrapperForm: null },
       { from: "dai-makerdao", to: "usdb-blast", kind: "serial", materiality: "serial", weight: null, upstreamScore: 76, wrapperForm: null },
     ];
@@ -107,9 +109,9 @@ describe("buildDependencyHubsModel", () => {
 
   it("scopes a hub's USD split to its own published edge forms and classifies the dependent once globally", () => {
     const scopedEdges: ReportCardsV9DependencyEdge[] = [
-      { from: "usdc-circle", to: "susdc-spark", kind: "serial", materiality: "serial", weight: null, upstreamScore: 88, wrapperForm: "native-staked" },
+      serialEdge("usdc-circle", "susdc-spark", 88, "native-staked"),
       { from: "usds-sky", to: "susdc-spark", kind: "serial", materiality: "serial", weight: null, upstreamScore: 71, wrapperForm: null },
-      { from: "usds-sky", to: "susds-sky", kind: "serial", materiality: "serial", weight: null, upstreamScore: 80, wrapperForm: "pure" },
+      serialEdge("usds-sky", "susds-sky", 80, "pure"),
     ];
     const model = buildDependencyHubsModel({
       cards: [...cards, { id: "susdc-spark", name: "Spark Savings USDC", symbol: "spUSDC" }],

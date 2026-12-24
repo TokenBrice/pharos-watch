@@ -55,6 +55,8 @@ describe("fiat upper-band publication", () => {
   });
 });
 
+const priceRow = (price: number, source: string, confidence: "fallback" | "low" | "single-source") => ({ price, source, confidence, agreeSources: [source] });
+
 describe("validatePrimaryPriceCandidate — severe downside with directional corroboration", () => {
   it("requires disjoint upstreams for severe downside even when two source names agree", () => {
     const pool = "ethereum:0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7";
@@ -89,15 +91,15 @@ describe("validatePrimaryPriceCandidate — severe downside with directional cor
     })).toMatchObject({ accepted: false, reason: "temporal_jump_requires_corroboration" });
   });
   const severeCases: Array<[string, Omit<Parameters<typeof validatePrimaryPriceCandidate>[0], "validationContext">, boolean, string?]> = [
-    ["rejects uncorroborated AZND exact-pool severe downside", { price: 0.38, source: "curve-thin-onchain", confidence: "fallback", agreeSources: ["curve-thin-onchain"] }, false, "severe_downside_requires_corroboration"],
+    ["rejects uncorroborated AZND exact-pool severe downside", priceRow(0.38, "curve-thin-onchain", "fallback"), false, "severe_downside_requires_corroboration"],
     ["rejects uncorroborated AZND exact-pool temporal jump", { price: 0.7, source: "curve-thin-onchain", confidence: "fallback", agreeSources: ["curve-thin-onchain"], previousTrustedPrice: { price: 1, source: "pyth", confidence: "high", observedAt: null, agreeSources: ["pyth"] } }, false, "temporal_jump_requires_corroboration"],
-    ["rejects severe downside with single source", { price: 0.38, source: "pyth", confidence: "low", agreeSources: ["pyth"] }, false, "severe_downside_requires_corroboration"],
+    ["rejects severe downside with single source", priceRow(0.38, "pyth", "low"), false, "severe_downside_requires_corroboration"],
     ["keeps VUSD dex-promoted subject to severe-downside corroboration", { price: 0.38, source: "dex-promoted", confidence: "single-source", agreeSources: ["dex-promoted"], candidatePrices: { "dex-promoted": 0.38 } }, false, "severe_downside_requires_corroboration"],
     ["accepts severe downside when 2+ candidate sources confirm", { price: 0.38, source: "pyth", confidence: "low", agreeSources: ["pyth"], candidatePrices: { coingecko: 0.39, pyth: 0.38, "defillama-list": 0.51 } }, true],
     ["rejects severe downside when only correlated list aggregators corroborate", { price: 0.38, source: "coingecko+defillama-list", confidence: "low", agreeSources: ["coingecko", "defillama-list"], candidatePrices: { coingecko: 0.39, "defillama-list": 0.38 } }, false, "severe_downside_requires_corroboration"],
     ["accepts corroborated severe downside despite large jump from previous trusted price", { price: 0.1525, source: "coingecko+defillama-list", confidence: "low", agreeSources: ["coingecko", "defillama-list"], candidatePrices: { coingecko: 0.1525, "defillama-list": 0.1524, pyth: 0.151, "dex-promoted": 1.0007 }, previousTrustedPrice: { price: 1.0007, source: "pyth", confidence: "high", observedAt: null, agreeSources: ["pyth"] } }, true],
     ["rejects severe downside when only 1 candidate source is severe", { price: 0.45, source: "pyth", confidence: "low", agreeSources: ["pyth"], candidatePrices: { coingecko: 0.92, pyth: 0.45 } }, false, "severe_downside_requires_corroboration"],
-    ["allows exempt sources without candidatePrices", { price: 0.3, source: "pool-tvl-weighted", confidence: "low", agreeSources: ["pool-tvl-weighted"] }, true],
+    ["allows exempt sources without candidatePrices", priceRow(0.3, "pool-tvl-weighted", "low"), true],
     ["allows high confidence with 2+ agree sources", { price: 0.35, source: "coingecko+pyth", confidence: "high", agreeSources: ["coingecko", "pyth"] }, true],
     ["rejects severe downside corroborated only by CoinGecko paths", { price: 0.38, source: "coingecko+coingecko-onchain-address", confidence: "high", agreeSources: ["coingecko", "coingecko-onchain-address"], candidatePrices: { coingecko: 0.38, "coingecko-onchain-address": 0.38 } }, false, "severe_downside_requires_corroboration"],
     ["allows when previous trusted price was also severe downside", { price: 0.38, source: "pyth", confidence: "low", agreeSources: ["pyth"], previousTrustedPrice: { price: 0.4, source: "coingecko", confidence: "low", observedAt: null, agreeSources: ["coingecko"] } }, true],
@@ -188,12 +190,12 @@ describe("validatePrimaryPriceCandidate — weak fallback fixed-peg depegs", () 
   });
 
   const weakCases: Array<[string, "primary" | "fallback", Omit<Parameters<typeof validatePrimaryPriceCandidate>[0], "validationContext">, boolean, string?]> = [
-    ["rejects depeg-sized address-provider quote", "primary", { price: 0.9459920248, source: "coingecko-onchain-address", confidence: "single-source", agreeSources: ["coingecko-onchain-address"] }, false, "weak_fallback_depeg_requires_corroboration"],
-    ["accepts near-peg address-provider quote", "primary", { price: 0.99967, source: "coingecko-onchain-address", confidence: "single-source", agreeSources: ["coingecko-onchain-address"] }, true],
-    ["allows exact DefiLlama contract fallback", "primary", { price: 0.9459920248, source: "defillama-contract", confidence: "single-source", agreeSources: ["defillama-contract"] }, true],
-    ["allows depeg-sized hard-source quotes", "primary", { price: 0.9459920248, source: "pyth", confidence: "single-source", agreeSources: ["pyth"] }, true],
+    ["rejects depeg-sized address-provider quote", "primary", priceRow(0.9459920248, "coingecko-onchain-address", "single-source"), false, "weak_fallback_depeg_requires_corroboration"],
+    ["accepts near-peg address-provider quote", "primary", priceRow(0.99967, "coingecko-onchain-address", "single-source"), true],
+    ["allows exact DefiLlama contract fallback", "primary", priceRow(0.9459920248, "defillama-contract", "single-source"), true],
+    ["allows depeg-sized hard-source quotes", "primary", priceRow(0.9459920248, "pyth", "single-source"), true],
     ["accepts severe exact-address fallback corroborated by independent quote", "fallback", { price: 0.3904, source: "dexscreener-exact", confidence: "fallback", agreeSources: ["dexscreener-exact"], candidatePrices: { coingecko: 0.390247, "dexscreener-exact": 0.3904 } }, true],
-    ["withholds a CoinMarketCap-only quote 5% or more from par", "fallback", { price: 1.0847, source: "coinmarketcap", confidence: "fallback", agreeSources: ["coinmarketcap"] }, false, "weak_fallback_depeg_requires_corroboration"],
+    ["withholds a CoinMarketCap-only quote 5% or more from par", "fallback", priceRow(1.0847, "coinmarketcap", "fallback"), false, "weak_fallback_depeg_requires_corroboration"],
     ["rejects severe fallback evidence from list aggregators only", "fallback", { price: 0.3904, source: "coinmarketcap", confidence: "fallback", agreeSources: ["coinmarketcap"], candidatePrices: { coingecko: 0.390247, "defillama-list": 0.3903, coinmarketcap: 0.3904 } }, false, "severe_downside_requires_corroboration"],
     ["does not use severe candidate evidence to admit non-severe fallback", "fallback", { price: 0.94, source: "dexscreener-exact", confidence: "fallback", agreeSources: ["dexscreener-exact"], candidatePrices: { coingecko: 0.390247, pyth: 0.3904, "dexscreener-exact": 0.94 } }, false, "weak_fallback_depeg_requires_corroboration"],
   ];

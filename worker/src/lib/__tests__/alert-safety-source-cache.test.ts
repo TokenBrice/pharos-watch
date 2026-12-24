@@ -42,14 +42,16 @@ function persistedDb(response: ReportCardsV9CurrentResponse | null) {
   return db;
 }
 
+const usdcResponse = () => makeWorkerReportCardsV9Response({
+  updatedAt: 1_700_000_000,
+  cards: [makeWorkerV9Card({ id: "usdc-circle", grade: "A+", score: 91 })],
+});
+
 describe("canonical V9 alert safety source", () => {
   afterEach(() => fixtures.closeAll());
 
   it("projects the accepted publication with native V9 explanations", () => {
-    const response = makeWorkerReportCardsV9Response({
-      updatedAt: 1_700_000_000,
-      cards: [makeWorkerV9Card({ id: "usdc-circle", grade: "A+", score: 91 })],
-    });
+    const response = usdcResponse();
 
     expect(sourceEnvelope(response)).toMatchObject({
       generation: ALERT_SAFETY_V9_SOURCE_GENERATION,
@@ -174,10 +176,7 @@ describe("persisted V9 alert source envelope", () => {
   afterEach(() => fixtures.closeAll());
 
   it("round-trips a persisted source envelope through the strict parser", () => {
-    const response = makeWorkerReportCardsV9Response({
-      updatedAt: 1_700_000_000,
-      cards: [makeWorkerV9Card({ id: "usdc-circle", grade: "A+", score: 91 })],
-    });
+    const response = usdcResponse();
     const envelope = sourceEnvelope(response);
     expect(envelope).not.toBeNull();
 
@@ -260,10 +259,7 @@ describe("persisted V9 alert source envelope", () => {
   });
 
   it("resolves envelope-first assessments from health alone, without the publication decode", async () => {
-    const response = makeWorkerReportCardsV9Response({
-      updatedAt: 1_700_000_000,
-      cards: [makeWorkerV9Card({ id: "usdc-circle", grade: "A+", score: 91 })],
-    });
+    const response = usdcResponse();
     const envelope = sourceEnvelope(response);
 
     const makeDb = (healthStatus: "current" | "held"): D1Database => {

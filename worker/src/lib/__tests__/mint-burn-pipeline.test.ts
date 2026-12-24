@@ -97,6 +97,29 @@ const bridgeConfig = makeMintBurnConfig({
 });
 const rpc = [mintBurnAlchemyEndpoint("https://rpc.invalid")];
 
+const hourlyRow = (count: number, mintUsd: number, burnUsd: number, netUsd: number) => ({
+  stablecoin_id: "usdt-tether",
+  chain_id: "ethereum",
+  hour_ts: 3600,
+  mint_count: count,
+  burn_count: 1,
+  mint_unpriced_event_count: 0,
+  burn_unpriced_event_count: 0,
+  mint_unresolved_event_count: count,
+  burn_unresolved_event_count: count,
+  mint_volume_usd: mintUsd,
+  burn_volume_usd: burnUsd,
+  net_flow_usd: netUsd,
+});
+
+const classifyRows = (rows: MintBurnRow[]) => classifyBridgeBurnRows(
+  rows,
+  bridgeConfig,
+  rpc,
+  { count: 0, limit: 200 },
+  new Map(),
+);
+
 describe("mint-burn shared pipeline modules", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -224,13 +247,7 @@ describe("mint-burn shared pipeline modules", () => {
       makeRow({ id: "burn-effective", direction: "burn", tx_hash: "0xeffective" }),
     ];
 
-    const counters = await classifyBridgeBurnRows(
-      rows,
-      bridgeConfig,
-      rpc,
-      { count: 0, limit: 200 },
-      new Map(),
-    );
+    const counters = await classifyRows(rows);
 
     expect(counters).toEqual({
       effectiveBurns: 1,
@@ -359,13 +376,7 @@ describe("mint-burn shared pipeline modules", () => {
       makeRow({ id: `burn-${index}`, direction: "burn", tx_hash: `0xtx-${index}` }),
     );
 
-    await classifyBridgeBurnRows(
-      rows,
-      bridgeConfig,
-      rpc,
-      { count: 0, limit: 200 },
-      new Map(),
-    );
+    await classifyRows(rows);
 
     // Four 20-tx batches, bounded by TX_CONTEXT_BATCH_CONCURRENCY in classification.ts.
     expect(peak).toBe(3);
@@ -380,13 +391,7 @@ describe("mint-burn shared pipeline modules", () => {
       makeRow({ id: "burn-bridge", direction: "burn", tx_hash: "0xbridge-burn" }),
     ];
 
-    const counters = await classifyBridgeBurnRows(
-      rows,
-      bridgeConfig,
-      rpc,
-      { count: 0, limit: 200 },
-      new Map(),
-    );
+    const counters = await classifyRows(rows);
 
     expect(counters.txContextShortfalls).toBe(2);
     expect(counters.deferredTxHashes).toEqual(["0xbridge-mint", "0xbridge-burn"]);
@@ -431,13 +436,7 @@ describe("mint-burn shared pipeline modules", () => {
       makeRow({ id: "burn-valid", direction: "burn", tx_hash: "0xeffective" }),
     ];
 
-    const counters = await classifyBridgeBurnRows(
-      rows,
-      bridgeConfig,
-      rpc,
-      { count: 0, limit: 200 },
-      new Map(),
-    );
+    const counters = await classifyRows(rows);
 
     expect(counters).toMatchObject({
       effectiveBurns: 1,
@@ -535,20 +534,7 @@ describe("mint-burn shared pipeline modules", () => {
     await insertMintBurnRows(db, rows);
     await recalcAffectedHours(db, collectAffectedHours(rows));
 
-    expect(sqlite.prepare("SELECT * FROM mint_burn_hourly").get()).toEqual({
-      stablecoin_id: "usdt-tether",
-      chain_id: "ethereum",
-      hour_ts: 3600,
-      mint_count: 1,
-      burn_count: 1,
-      mint_unpriced_event_count: 0,
-      burn_unpriced_event_count: 0,
-      mint_unresolved_event_count: 1,
-      burn_unresolved_event_count: 1,
-      mint_volume_usd: 100,
-      burn_volume_usd: 25,
-      net_flow_usd: 75,
-    });
+    expect(sqlite.prepare("SELECT * FROM mint_burn_hourly").get()).toEqual(hourlyRow(1, 100, 25, 75));
   });
 
   it("keeps a tagged atomic roundtrip when a later scan re-observes only its burn", async () => {
@@ -629,20 +615,7 @@ describe("mint-burn shared pipeline modules", () => {
 
     await insertMintBurnRows(db, [burnRow]);
     await recalcAffectedHours(db, collectAffectedHours([burnRow]));
-    expect(sqlite.prepare("SELECT * FROM mint_burn_hourly").get()).toEqual({
-      stablecoin_id: "usdt-tether",
-      chain_id: "ethereum",
-      hour_ts: 3600,
-      mint_count: 0,
-      burn_count: 1,
-      mint_unpriced_event_count: 0,
-      burn_unpriced_event_count: 0,
-      mint_unresolved_event_count: 0,
-      burn_unresolved_event_count: 0,
-      mint_volume_usd: 0,
-      burn_volume_usd: 125,
-      net_flow_usd: -125,
-    });
+    expect(sqlite.prepare("SELECT * FROM mint_burn_hourly").get()).toEqual(hourlyRow(0, 0, 125, -125));
 
     sqlite.exec("DELETE FROM mint_burn_events");
     await recalcAffectedHours(db, collectAffectedHours([burnRow]));

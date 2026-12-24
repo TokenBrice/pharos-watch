@@ -128,6 +128,8 @@ function receiptResponse(amount: number | null) {
 const sqliteFixtures = createLatestSchemaFixtureTracker();
 afterEach(() => sqliteFixtures.closeAll());
 
+const runBackfill = (db: D1Database) => backfillAmounts(db, null, async <T>(fn: () => Promise<T>) => fn(), makeRunBudget());
+
 describe("enrichRowBalances", () => {
   it.each([
     { rows: 10, count: 751, limit: 900, attempted: 0 },
@@ -167,7 +169,7 @@ describe("enrichRowBalances", () => {
       const amount = await new Promise<number | null>((resolve) => { resume = resolve; });
       return receiptResponse(amount);
     });
-    const pending = backfillAmounts(db, null, async <T>(fn: () => Promise<T>) => fn(), makeRunBudget());
+    const pending = runBackfill(db);
     await providerStarted;
     if (mutation === "suppressed") {
       sqlite.prepare("UPDATE blacklist_events SET suppression_reason = 'operator-suppressed' WHERE id = 'raced'").run();
@@ -194,7 +196,7 @@ describe("enrichRowBalances", () => {
       amount_status: legacy ? "resolved" : "recoverable_pending",
     })]);
     vi.mocked(fetchJsonWithRetry).mockResolvedValue(receiptResponse(25));
-    expect(await backfillAmounts(db, null, async <T>(fn: () => Promise<T>) => fn(), makeRunBudget()))
+    expect(await runBackfill(db))
       .toMatchObject({ attempted: 1, resolved: 1, retried: 0 });
     expect(sqlite.prepare("SELECT amount_native, amount_status FROM blacklist_events WHERE id = 'eligible'").get())
       .toEqual({ amount_native: 25, amount_status: "resolved" });
@@ -393,7 +395,7 @@ describe("enrichRowBalances", () => {
     vi.mocked(fetchJsonWithRetry).mockResolvedValue({
       response: new Response(null, { status: 200 }), body: { result: "0x989680" },
     });
-    const result = await backfillAmounts(db, null, async <T>(fn: () => Promise<T>) => fn(), makeRunBudget());
+    const result = await runBackfill(db);
     expect(result).toMatchObject({ attempted: 1, resolved: 0, retried: 0, unrecoverable: 1 });
     expect(sqlite.prepare(`SELECT amount_native, amount_usd_at_event, amount_status, suppression_reason,
       amount_last_error_class FROM blacklist_events WHERE id = 'eurc-unproved'`).get()).toEqual({
@@ -403,7 +405,7 @@ describe("enrichRowBalances", () => {
     expect(fetchJsonWithRetry).not.toHaveBeenCalled();
     expect(sqlite.prepare("SELECT status FROM blacklist_amount_repair_queue WHERE event_id = 'eurc-unproved'").get())
       .toEqual({ status: "unrecoverable" });
-    expect(await backfillAmounts(db, null, async <T>(fn: () => Promise<T>) => fn(), makeRunBudget()))
+    expect(await runBackfill(db))
       .toMatchObject({ attempted: 0 });
   });
 
@@ -414,7 +416,7 @@ describe("enrichRowBalances", () => {
       config_key: recoveryConfig.configKey, contract_address: recoveryConfig.contractAddress,
     })]);
     vi.mocked(fetchJsonWithRetry).mockResolvedValue(receiptResponse(null));
-    expect(await backfillAmounts(db, null, async <T>(fn: () => Promise<T>) => fn(), makeRunBudget()))
+    expect(await runBackfill(db))
       .toMatchObject({ attempted: 1, retried: 1, unrecoverable: 0 });
     expect(sqlite.prepare("SELECT amount_status FROM blacklist_events WHERE id = 'destroy-transient'").get())
       .toEqual({ amount_status: "provider_failed" });
@@ -476,7 +478,7 @@ describe("enrichRowBalances", () => {
       config_key: "missing", contract_address: null, amount_native: 0,
       amount_source: "derived", amount_status: "resolved", amount_attempt_count: 2,
     })]);
-    const result = await backfillAmounts(db, null, async <T>(fn: () => Promise<T>) => fn(), makeRunBudget());
+    const result = await runBackfill(db);
     expect(result).toMatchObject({ attempted: 1, unrecoverable: 1, resolved: 0 });
     expect(sqlite.prepare(`SELECT amount_native, amount_status, amount_attempt_count, amount_last_error_class
       FROM blacklist_events WHERE id = 'missing-config'`).get()).toEqual({
@@ -492,7 +494,7 @@ describe("enrichRowBalances", () => {
       contract_address: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
       amount_native: 0, amount_source: "derived", amount_status: "resolved", amount_attempt_count: 2,
     })]);
-    expect(await backfillAmounts(db, null, async <T>(fn: () => Promise<T>) => fn(), makeRunBudget()))
+    expect(await runBackfill(db))
       .toMatchObject({ attempted: 1, unrecoverable: 1 });
     expect(sqlite.prepare(`SELECT amount_native, amount_status, amount_attempt_count, amount_last_error_class
       FROM blacklist_events WHERE id = 'exhausted'`).get()).toEqual({
@@ -501,7 +503,7 @@ describe("enrichRowBalances", () => {
     });
     expect(sqlite.prepare("SELECT status, attempt_count FROM blacklist_amount_repair_queue WHERE event_id = 'exhausted'").get())
       .toEqual({ status: "unrecoverable", attempt_count: 1 });
-    expect(await backfillAmounts(db, null, async <T>(fn: () => Promise<T>) => fn(), makeRunBudget()))
+    expect(await runBackfill(db))
       .toMatchObject({ attempted: 0, unrecoverable: 0 });
   });
 

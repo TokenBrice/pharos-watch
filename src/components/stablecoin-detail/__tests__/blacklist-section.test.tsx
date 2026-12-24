@@ -56,6 +56,15 @@ function summaryStub(overrides: Record<string, unknown> = {}) {
   } as unknown as ReturnType<typeof useBlacklistSummary>;
 }
 
+const mockSummaryError = () => vi.mocked(useBlacklistSummary).mockReturnValue({
+  data: undefined,
+  isLoading: false,
+  isError: true,
+  error: new Error("summary failed"),
+  dataUpdatedAt: 0,
+  refetch: vi.fn(),
+} as unknown as ReturnType<typeof useBlacklistSummary>);
+
 describe("BlacklistSection", () => {
   it("returns null for untracked coins and admits retired archives with recorded history", () => {
     vi.mocked(useBlacklistSummary).mockReturnValue(summaryStub({
@@ -113,14 +122,7 @@ describe("BlacklistSection", () => {
   });
 
   it("renders an explicit unavailable state when the summary errors", () => {
-    vi.mocked(useBlacklistSummary).mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      isError: true,
-      error: new Error("summary failed"),
-      dataUpdatedAt: 0,
-      refetch: vi.fn(),
-    } as unknown as ReturnType<typeof useBlacklistSummary>);
+    mockSummaryError();
     render(<BlacklistSection stablecoinId="usdc-circle" symbol="USDC" />);
     expect(screen.getByRole("alert").textContent).toContain("temporarily unavailable");
   });
@@ -188,14 +190,7 @@ describe("BlacklistSection", () => {
     });
 
     it("reports an unavailable summary once and still shows the independently loaded feed", () => {
-      vi.mocked(useBlacklistSummary).mockReturnValue({
-        data: undefined,
-        isLoading: false,
-        isError: true,
-        error: new Error("summary failed"),
-        dataUpdatedAt: 0,
-        refetch: vi.fn(),
-      } as unknown as ReturnType<typeof useBlacklistSummary>);
+      mockSummaryError();
       const { activity, history } = renderBoth();
 
       expect(within(activity).getAllByRole("alert")).toHaveLength(1);

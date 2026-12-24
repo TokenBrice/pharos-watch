@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { decodeCachedJson, decodeJsonString } from "../cache-json";
 
+const parseValuePayload = (parsed: unknown) => {
+  if (
+    typeof parsed === "object"
+    && parsed !== null
+    && "value" in parsed
+    && typeof parsed.value === "number"
+  ) {
+    return { ok: true as const, payload: { value: parsed.value } };
+  }
+  return { ok: false as const, reason: "invalid-shape" as const };
+};
+
 describe("decodeJsonString", () => {
   it("returns parsed payload when normalize succeeds", () => {
     const result = decodeJsonString<{ value: number }, "missing" | "json-parse-failed" | "invalid-shape">(
@@ -9,17 +21,7 @@ describe("decodeJsonString", () => {
         updatedAt: 1_700_000_000,
         missingReason: "missing",
         parseErrorReason: "json-parse-failed",
-        normalize: (parsed) => {
-          if (
-            typeof parsed === "object"
-            && parsed !== null
-            && "value" in parsed
-            && typeof parsed.value === "number"
-          ) {
-            return { ok: true, payload: { value: parsed.value } };
-          }
-          return { ok: false, reason: "invalid-shape" };
-        },
+        normalize: parseValuePayload,
       },
     );
 
@@ -103,17 +105,7 @@ describe("decodeCachedJson", () => {
       {
         missingReason: "missing",
         parseErrorReason: "json-parse-failed",
-        normalize: (parsed) => {
-          if (
-            typeof parsed === "object"
-            && parsed !== null
-            && "value" in parsed
-            && typeof parsed.value === "number"
-          ) {
-            return { ok: true, payload: { value: parsed.value } };
-          }
-          return { ok: false, reason: "invalid-shape" };
-        },
+        normalize: parseValuePayload,
       },
     );
 

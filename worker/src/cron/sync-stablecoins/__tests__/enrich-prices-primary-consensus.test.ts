@@ -74,6 +74,8 @@ const usgObservation: DexPriceObs = {
   observedAt: usgNow, price: 0.98, tvl: 1e6, poolKey: usgPool,
 };
 
+const expectFresh = (result: PrimaryPriceResult, nowSec: number) => expect(validateCompositePricingSourceFreshness({ source: result.source, observedAt: result.observedAt, observedAtMode: result.observedAtMode, nowSec, requireObservedAt: true }).accepted).toBe(true);
+
 describe("buildPrimaryConsensusResults", () => {
   it.each(["independent", "shared pool", "shared conversion", "shared conversion pool"] as const)(
     "requires disjoint dated DEX evidence for a BRZ premium (%s)", async (mode) => {
@@ -503,7 +505,7 @@ describe("buildPrimaryConsensusResults", () => {
       const result = build({ dexAgeSec: 1_200, withIndependentLegs: true, aggregatorLegsOnly: true })!;
       expect(result.candidateSources).not.toContain("dex-promoted");
       expect(result.observedAt).toBe(nowSec - 30);
-      expect(validateCompositePricingSourceFreshness({ source: result.source, observedAt: result.observedAt, observedAtMode: result.observedAtMode, nowSec, requireObservedAt: true }).accepted).toBe(true);
+      expectFresh(result, nowSec);
     });
 
     it.each([0.999936, 0.4])("keeps an older DEX aggregate as the sole leg with its own clock ($%s)", (price) => {
@@ -557,7 +559,7 @@ describe("buildPrimaryConsensusResults", () => {
       const result = build(2_071)!;
       expect(result).toMatchObject({ source: "coingecko+curve-onchain", confidence: "high", observedAt: nowSec - 30, candidateSources: ["coingecko", "curve-onchain", "curve-dex"] });
       expect(trustOf(result)).toBe("authoritative");
-      expect(validateCompositePricingSourceFreshness({ source: result.source, observedAt: result.observedAt, observedAtMode: result.observedAtMode, nowSec, requireObservedAt: true }).accepted).toBe(true);
+      expectFresh(result, nowSec);
       expect(result.agreeSources).not.toContain("curve-dex");
     });
 
@@ -603,7 +605,7 @@ describe("buildPrimaryConsensusResults", () => {
       else {
         expect(result.agreeSources).not.toContain("curve-dex");
         expect(result.candidateSources).toContain("curve-dex");
-        expect(validateCompositePricingSourceFreshness({ source: result.source, observedAt: result.observedAt, observedAtMode: result.observedAtMode, nowSec, requireObservedAt: true }).accepted).toBe(true);
+        expectFresh(result, nowSec);
       }
     });
 

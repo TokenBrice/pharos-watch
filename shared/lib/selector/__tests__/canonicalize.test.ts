@@ -98,36 +98,26 @@ describe("canonicalizeForSid — content preservation", () => {
   });
 });
 
+const snapshotInput = (timestamp: number, pegSummary: number) => ({
+  profile: "treasury",
+  timestamp,
+  datasetHash: "abc",
+  // newListingCount is content-derived and contributes to sid; both sides
+  // share the same content so it stays equal across the perturbation.
+  coverageWarnings: { newListingCount: 3, sparse: false },
+  recommended: [
+    {
+      id: "usdc-circle",
+      recommendedSource: null,
+      perInputStaleness: { pegSummary },
+    },
+  ],
+});
+
 describe("freshness-perturbation fixtures", () => {
   it("same content + different timestamps → same sid", () => {
-    const base = {
-      profile: "treasury",
-      timestamp: 1000,
-      datasetHash: "abc",
-      // newListingCount is content-derived and contributes to sid; both sides
-      // share the same content so it stays equal across the perturbation.
-      coverageWarnings: { newListingCount: 3, sparse: false },
-      recommended: [
-        {
-          id: "usdc-circle",
-          recommendedSource: null,
-          perInputStaleness: { pegSummary: 30 },
-        },
-      ],
-    };
-    const drift = {
-      profile: "treasury",
-      timestamp: 2_000_000,
-      datasetHash: "abc",
-      coverageWarnings: { newListingCount: 3, sparse: false },
-      recommended: [
-        {
-          id: "usdc-circle",
-          recommendedSource: null,
-          perInputStaleness: { pegSummary: 9999 },
-        },
-      ],
-    };
+    const base = snapshotInput(1000, 30);
+    const drift = snapshotInput(2_000_000, 9999);
     expect(canonicalizeForSid(base)).toBe(canonicalizeForSid(drift));
   });
 });

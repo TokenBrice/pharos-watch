@@ -72,6 +72,10 @@ const frontierEntry = (configKey: string, timestamp: number, lastBlock: number, 
 });
 const settledRun = { oldestRepairableAt: null, cappedAtLimit: false, error: null };
 
+async function expectPrunedEvents(count: number) {
+  expect((await pruneMintBurnRetention(db, NOW_SEC)).eventRows.deletedRows).toBe(count);
+}
+
 describe("mint/burn retention", () => {
   beforeEach(() => { ({ sqlite, db } = setupDb()); });
   afterEach(() => sqlite.close());
@@ -196,7 +200,7 @@ describe("mint/burn retention", () => {
       ["dirty", { stablecoinId: "usdc-circle", chainId: "ethereum", hourTs: hour }],
     ]));
     expect(hourlyTotals(hour)).toEqual({ mint_count: 2, mint_volume_usd: 2 });
-    expect((await pruneMintBurnRetention(db, NOW_SEC)).eventRows.deletedRows).toBe(2);
+    await expectPrunedEvents(2);
     expect(eventIds()).toEqual([]);
     sqlite.exec("DELETE FROM mint_burn_hourly");
     const unresolvedStartHour = hour - 4 * HOUR_SEC;
@@ -211,7 +215,7 @@ describe("mint/burn retention", () => {
       .toEqual([{ m: 0, b: 1 }, { m: 0, b: 1 }, { m: 0, b: 1 }, { m: 1, b: 0 }]);
     for (let i = 0; i < 4; i++) sqlite.prepare("INSERT INTO mint_burn_dirty_hours VALUES ('usdc-circle', 'ethereum', ?)").run(unresolvedStartHour + i * HOUR_SEC);
     await drainMintBurnMaterializationDebt(db);
-    expect((await pruneMintBurnRetention(db, NOW_SEC)).eventRows.deletedRows).toBe(0);
+    await expectPrunedEvents(0);
     expect(sqlite.prepare("SELECT SUM(mint_unresolved_event_count + burn_unresolved_event_count) AS n FROM mint_burn_hourly").get()).toEqual({ n: 4 });
     expect(await pruneMintBurnRetention(db, NOW_SEC + MINT_BURN_HOURLY_RETENTION_SEC)).toMatchObject({ error: null, eventRows: { deletedRows: 8 }, hourlyRows: { deletedRows: 4 } });
     expect(eventIds()).toEqual([]);
@@ -232,7 +236,7 @@ describe("mint/burn retention", () => {
     sqlite.prepare("INSERT INTO mint_burn_supply_proofs (proof_id,config_key,config_fingerprint,from_block,to_block,status,reason,evidence_json,checked_at,lifecycle) VALUES ('fz','c','old',1,1,'residual','complementary-false-zero-proof','{}',?,'accepted')").run(fh);
     insertEvent("fz-ok", fh + 1, { withHourly: false }); insertEvent("fz-no", fh + HOUR_SEC + 1, { withHourly: false });
     sqlite.exec("UPDATE mint_burn_events SET direction='burn',burn_type='review_required',burn_review_reason='range-proven-false-zero-transfer',supply_proof_id=CASE WHEN id='fz-ok' THEN 'fz' ELSE NULL END");
-    expect((await pruneMintBurnRetention(db, NOW_SEC)).eventRows.deletedRows).toBe(1);
+    await expectPrunedEvents(1);
     expect(eventIds()).toEqual(["fz-no"]);
   });
 
@@ -311,17 +315,17 @@ describe("mint/burn retention", () => {
     await seedMintBurnLegacyMaterializationDebt(db, { limit: 2 });
     await seedMintBurnLegacyMaterializationDebt(db, { limit: 2 });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_dirty_hours").get()).toEqual({ count: 3 });
-    expect((await pruneMintBurnRetention(db, NOW_SEC)).eventRows.deletedRows).toBe(0);
+    await expectPrunedEvents(0);
     expect(await drainMintBurnMaterializationDebt(db, { limit: 1 })).toBe(1);
     expect(hourlyTotals(hour)).toEqual({ mint_count: 2, mint_volume_usd: 15 });
     expect(sqlite.prepare("SELECT mint_unresolved_event_count, burn_unresolved_event_count FROM mint_burn_hourly WHERE hour_ts = ?").get(hour))
       .toEqual({ mint_unresolved_event_count: null, burn_unresolved_event_count: null });
-    expect((await pruneMintBurnRetention(db, NOW_SEC)).eventRows.deletedRows).toBe(2);
+    await expectPrunedEvents(2);
     expect(eventIds()).toEqual(["legacy-1", "legacy-2", "sibling-1", "sibling-2"]);
     expect(await drainMintBurnMaterializationDebt(db, { limit: 1 })).toBe(1);
     expect(await drainMintBurnMaterializationDebt(db, { limit: 1 })).toBe(1);
     expect(await drainMintBurnMaterializationDebt(db, { limit: 1 })).toBe(0);
-    expect((await pruneMintBurnRetention(db, NOW_SEC)).eventRows.deletedRows).toBe(4);
+    await expectPrunedEvents(4);
     expect(eventIds()).toEqual([]);
   });
 
@@ -461,7 +465,7 @@ describe("mint/burn retention", () => {
     expect(repair.aggregateVerificationPassed).toBe(true);
     expect(sqlite.prepare("SELECT mint_count, mint_volume_usd, mint_unpriced_event_count FROM mint_burn_hourly").get())
       .toEqual({ mint_count: 2, mint_volume_usd: 120, mint_unpriced_event_count: 0 });
-    expect((await pruneMintBurnRetention(db, NOW_SEC)).eventRows.deletedRows).toBe(2);
+    await expectPrunedEvents(2);
   });
 
   it("protects all same-hour inputs while a matching config frontier is held", async () => {

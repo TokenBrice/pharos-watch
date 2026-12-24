@@ -60,6 +60,11 @@ function previousGradeRow(current: ReturnType<typeof makeReportCardsV9Response>,
   };
 }
 
+const usdcSnapshot = () => makeReportCardsV9Response({
+  updatedAt: Math.floor(Date.now() / 1000),
+  cards: [makeWorkerV9Card({ id: "usdc-circle", grade: "A", score: 85 })],
+});
+
 describe("snapshotSafetyGradeHistory", () => {
   beforeEach(() => {
     mockLoadActiveSafetyScoreIndex.mockReset();
@@ -320,10 +325,7 @@ describe("snapshotSafetyGradeHistory", () => {
    * organic transitions.
    */
   it("writes a boundary baseline when the evaluation build rotates", async () => {
-    const current = makeReportCardsV9Response({
-      updatedAt: Math.floor(Date.now() / 1000),
-      cards: [makeWorkerV9Card({ id: "usdc-circle", grade: "A", score: 85 })],
-    });
+    const current = usdcSnapshot();
     const identity = current.safetyScoreIdentity;
     mockLoadActiveSafetyScoreIndex.mockResolvedValue({
       kind: "v9",
@@ -355,10 +357,7 @@ describe("snapshotSafetyGradeHistory", () => {
   });
 
   it("stores an initial baseline with no predecessor", async () => {
-    const current = makeReportCardsV9Response({
-      updatedAt: Math.floor(Date.now() / 1000),
-      cards: [makeWorkerV9Card({ id: "usdc-circle", grade: "A", score: 85 })],
-    });
+    const current = usdcSnapshot();
     mockLoadActiveSafetyScoreIndex.mockResolvedValue({ kind: "v9", snapshot: current });
     const { db, sqlite } = fixtures.open();
     await snapshotSafetyGradeHistory(db);
@@ -406,10 +405,7 @@ describe("snapshotSafetyGradeHistory", () => {
   });
 
   it("preserves the affected marker when a clean asset's history write fails", async () => {
-    const current = makeReportCardsV9Response({
-      updatedAt: Math.floor(Date.now() / 1000),
-      cards: [makeWorkerV9Card({ id: "usdc-circle", grade: "A", score: 85 })],
-    });
+    const current = usdcSnapshot();
     mockLoadActiveSafetyScoreIndex.mockResolvedValue({ kind: "v9", snapshot: current });
     mockGetCache.mockResolvedValue({ value: JSON.stringify(["usdt-tether"]), updatedAt: current.updatedAt });
     const { db, sqlite } = fixtures.open();

@@ -163,6 +163,8 @@ describe("buildProtocolCategoryLookupFromCachePayload", () => {
   });
 });
 
+const mockSafetySnapshot = () => mockComputeSafetyScoresSnapshot.mockResolvedValue(successfulSafetySnapshot());
+
 describe("coverage detector pre-cap cohorts", () => {
   it("omits former sBOLD pools from native recommendations despite positive APY", () => {
     const held = lendingPool({
@@ -201,7 +203,7 @@ describe("coverage detector pre-cap cohorts", () => {
         projects.map((slug) => ({ slug, category: "Lending" })) }), updatedAt: 1_774_526_300 };
       return null;
     });
-    mockComputeSafetyScoresSnapshot.mockResolvedValue(successfulSafetySnapshot());
+    mockSafetySnapshot();
     const db = emptyReviewDb();
     await runYieldCoverageAudit(db);
     const report = JSON.parse(String(mockSetCache.mock.calls[0]?.[2]));
@@ -243,7 +245,7 @@ describe("runYieldCoverageAudit", () => {
     ["future-timestamp", "[]", 60],
   ] as const)("defers without publishing falsely clean supply evidence for %s cache", async (state, value, offset) => {
     mockNewUsdcLenderPool();
-    mockComputeSafetyScoresSnapshot.mockResolvedValue(successfulSafetySnapshot());
+    mockSafetySnapshot();
     mockGetCache.mockImplementation(async (_db, key) => {
       if (key === "yield-rankings") return cachedRankings();
       if (key === "stablecoins" && value != null) return { value, updatedAt: Math.floor(Date.now() / 1000) + offset };
@@ -316,7 +318,7 @@ describe("runYieldCoverageAudit", () => {
   it("treats a validated empty rankings array as available coverage", async () => {
     lifecycleFixture.coins = [{ id: "sbold-k3-capital", symbol: "sBOLD" }, { id: "susde-ethena", symbol: "sUSDe" }];
     mockNewUsdcLenderPool();
-    mockComputeSafetyScoresSnapshot.mockResolvedValue(successfulSafetySnapshot());
+    mockSafetySnapshot();
     mockGetCache.mockImplementation(async (_db, key) => {
       if (key === "yield-rankings") return cachedRankings();
       if (key === "stablecoins") return freshZeroRow();
@@ -374,7 +376,7 @@ describe("runYieldCoverageAudit", () => {
       }
       return null;
     });
-    mockComputeSafetyScoresSnapshot.mockResolvedValue(successfulSafetySnapshot());
+    mockSafetySnapshot();
 
     const result = await runYieldCoverageAudit(emptyReviewDb());
     expect(result.status).toBe("ok");
@@ -439,7 +441,7 @@ describe("runYieldCoverageAudit", () => {
       }
       return null;
     });
-    mockComputeSafetyScoresSnapshot.mockResolvedValue(successfulSafetySnapshot());
+    mockSafetySnapshot();
 
     await runYieldCoverageAudit(emptyReviewDb());
 
@@ -519,7 +521,7 @@ describe("runYieldCoverageAudit", () => {
       }
       return null;
     });
-    mockComputeSafetyScoresSnapshot.mockResolvedValue(successfulSafetySnapshot());
+    mockSafetySnapshot();
 
     const expectedQueue = buildCoverageAuditOperatorQueue({
       gaps: identifyCoverageGaps(
@@ -619,7 +621,7 @@ describe("runYieldCoverageAudit", () => {
       if (key === "yield-rankings") return cachedRankings();
       return null;
     });
-    mockComputeSafetyScoresSnapshot.mockResolvedValue(successfulSafetySnapshot());
+    mockSafetySnapshot();
     const result = await runYieldCoverageAudit(emptyReviewDb());
     const report = JSON.parse(String(mockSetCache.mock.calls[0]?.[2]));
     expect(report.protocolCategoryMeta).toMatchObject({
@@ -652,7 +654,7 @@ describe("runYieldCoverageAudit", () => {
       if (key === "yield-rankings") return cachedRankings();
       return null;
     });
-    mockComputeSafetyScoresSnapshot.mockResolvedValue(successfulSafetySnapshot());
+    mockSafetySnapshot();
     const result = await runYieldCoverageAudit(emptyReviewDb());
     const report = JSON.parse(String(mockSetCache.mock.calls[0]?.[2]));
     expect(report.lifecycleReviewDueCount).toBe(count);
@@ -709,7 +711,7 @@ describe("runYieldCoverageAudit", () => {
       }
       return null;
     });
-    mockComputeSafetyScoresSnapshot.mockResolvedValue(successfulSafetySnapshot());
+    mockSafetySnapshot();
 
     const result = await runYieldCoverageAudit(mockD1([matchRows("yield_coverage_review_dispositions")]));
 

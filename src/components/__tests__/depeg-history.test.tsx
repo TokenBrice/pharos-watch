@@ -33,6 +33,8 @@ function mockEvents(events: DepegEvent[], overrides: Record<string, unknown> = {
 const renderUsdc = (props?: Omit<React.ComponentProps<typeof DepegHistory>, "stablecoinId">) =>
   render(<DepegHistory stablecoinId="usdc-circle" {...props} />);
 
+const expectStat = (label: string, value: string) => expect(screen.getByText(label).parentElement?.textContent).toContain(value);
+
 describe("DepegHistory provenance badges", () => {
   it("shows the incident's UTC date and prices with their own quote basis", () => {
     const localeDate = Date.prototype.toLocaleDateString;
@@ -78,9 +80,9 @@ describe("DepegHistory provenance badges", () => {
     expectNoText("Worst depeg");
     mockEvents([recent, old]);
     view.rerender(<DepegHistory stablecoinId="usdc-circle" historyCoverage={{ startedAt: now - 90 * day, source: "first-observation", status: "verified" }} />);
-    expect(screen.getByText("Worst depeg").parentElement?.textContent).toContain("-1200 bps");
+    expectStat("Worst depeg", "-1200 bps");
     view.rerender(<DepegHistory stablecoinId="usdc-circle" historyCoverage={{ startedAt: now - 365 * day, source: "audited-replay", status: "verified" }} />);
-    expect(screen.getByText("Worst depeg").parentElement?.textContent).toContain("-1200 bps");
+    expectStat("Worst depeg", "-1200 bps");
   });
   it("withholds partial metrics until all history has loaded", () => {
     const events = [makeEvent()];
@@ -93,8 +95,8 @@ describe("DepegHistory provenance badges", () => {
     mockEvents([...events, makeEvent({ id: 2, peakDeviationBps: -350, endedAt: null })]);
     view.rerender(<DepegHistory stablecoinId="usdc-circle" />);
     expectNoText(/Loading full history/);
-    expect(screen.getByText("Worst depeg").parentElement?.textContent).toContain("-350 bps");
-    expect(screen.getByText("Recorded recovery").parentElement?.textContent).toContain("Depegged now");
+    expectStat("Worst depeg", "-350 bps");
+    expectStat("Recorded recovery", "Depegged now");
   });
 
   it.each([false, true])("excludes disputed rows from statistics while keeping them listed (totalExact=%s)", (totalExact) => {
@@ -106,8 +108,8 @@ describe("DepegHistory provenance badges", () => {
     ];
     mockEvents(events, { data: { events, total: events.length, totalExact } });
     renderUsdc();
-    expect(screen.getByText("Full history").parentElement?.textContent).toContain("2");
-    expect(screen.getByText("Threshold crossings").parentElement?.textContent).toContain("9");
+    expectStat("Full history", "2");
+    expectStat("Threshold crossings", "9");
     expect(screen.getByTestId("stablecoin-depeg-history-table").querySelectorAll("tbody tr")).toHaveLength(4);
   });
 
@@ -118,14 +120,14 @@ describe("DepegHistory provenance badges", () => {
     ];
     mockEvents(events, { data: { events, total: 2, totalExact: false }, isFullyLoaded: false, isAutoLoadCapped: true });
     renderUsdc();
-    expect(screen.getByText("Partial history").parentElement?.textContent).toContain("1+");
+    expectStat("Partial history", "1+");
   });
 
   it("never presents the cursor API's inexact page total as the incident count", () => {
     const events = [makeEvent(), makeEvent({ id: 2 })];
     mockEvents(events, { data: { events, total: 3, totalExact: false }, isFullyLoaded: false, isAutoLoadCapped: true });
     renderUsdc();
-    expect(screen.getByText("Partial history").parentElement?.textContent).toContain("2+");
+    expectStat("Partial history", "2+");
     expectText(/Partial history: the newest 2 incidents are loaded/);
     expectNoText(/of 3 incidents/);
   });

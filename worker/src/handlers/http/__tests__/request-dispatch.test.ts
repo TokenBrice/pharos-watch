@@ -101,6 +101,12 @@ const mockCorsHeaders = () => mocks.addCorsHeaders.mockImplementation((response:
   return response;
 });
 
+const keyedAccess = (id: number, rateLimitPerMinute: number) => ({
+  isAdmin: false, isSiteProxy: false,
+  apiKey: { id, trafficClass: "external", rateLimitPerMinute },
+  requestLane: "public-api", response: null,
+});
+
 describe("handleHttpRequestImpl", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -362,11 +368,7 @@ describe("handleHttpRequestImpl", () => {
   it.each([false, true])("enforces the fast limiter before serving authenticated cache hits (blocked=%s)", async (blocked) => {
     const cached = new Response("cached");
     const rejection = new Response("limited", { status: 429 });
-    mocks.evaluateCachedPublicApiReadFastGate.mockResolvedValue({
-      isAdmin: false, isSiteProxy: false,
-      apiKey: { id: 123, trafficClass: "external", rateLimitPerMinute: 120 },
-      requestLane: "public-api", response: null,
-    });
+    mocks.evaluateCachedPublicApiReadFastGate.mockResolvedValue(keyedAccess(123, 120));
     mocks.readEdgeCache.mockResolvedValue(cached);
     mocks.checkCachedPublicApiReadFastRateLimit.mockReturnValue(blocked ? rejection : null);
     mockCorsHeaders();
@@ -394,13 +396,7 @@ describe("handleHttpRequestImpl", () => {
   it("does not probe edge cache twice after a fast-gate cache miss", async () => {
     const routedResponse = new Response(JSON.stringify({ ok: true }), jsonInit(200));
     const edgeCacheContext = { cacheKey: new Request("https://api.pharos.watch/api/stablecoins"), skipCache: false };
-    mocks.evaluateCachedPublicApiReadFastGate.mockResolvedValue({
-      isAdmin: false,
-      isSiteProxy: false,
-      apiKey: { id: 123, trafficClass: "external", rateLimitPerMinute: 120 },
-      requestLane: "public-api",
-      response: null,
-    });
+    mocks.evaluateCachedPublicApiReadFastGate.mockResolvedValue(keyedAccess(123, 120));
     mocks.readEdgeCache.mockResolvedValue(null);
     mocks.createEdgeCacheContext.mockReturnValue(edgeCacheContext);
     mocks.route.mockResolvedValue(routedResponse);
@@ -592,13 +588,7 @@ describe("handleHttpRequestImpl", () => {
       status: 200,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
-    mocks.evaluateAccessGate.mockResolvedValue({
-      isAdmin: false,
-      isSiteProxy: false,
-      apiKey: { id: 456, trafficClass: "external", rateLimitPerMinute: 60 },
-      requestLane: "public-api",
-      response: null,
-    });
+    mocks.evaluateAccessGate.mockResolvedValue(keyedAccess(456, 60));
     mocks.route.mockResolvedValue(routedResponse);
     mocks.isMcpPlanDeniedResponse.mockReturnValue(denied);
 

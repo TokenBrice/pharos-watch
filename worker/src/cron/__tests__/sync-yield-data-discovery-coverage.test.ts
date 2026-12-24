@@ -98,6 +98,15 @@ function offline() {
 const published = (db: Parameters<typeof findPublishedYieldRow>[0], id: string, key: string) =>
   findPublishedYieldRow(db, id, row => row.source_key === key);
 
+async function expectDegradedSync(db: D1Database, reason: string) {
+  const result = await syncYieldData(db);
+
+  expect(result.status).toBe("degraded");
+  const metadata = runMeta(result);
+  expect(metadata.reason).toBe(reason);
+  return metadata;
+}
+
 describe("syncYieldData", () => {
   beforeEach(resetSyncYieldDataTest);
   afterEach(cleanupSyncYieldDataTest);
@@ -624,11 +633,7 @@ describe("syncYieldData", () => {
     readCaches({});
     mockFetch([{ match: "yields.llama.fi", body: { nope: [] }, status: 200 }]);
 
-    const result = await syncYieldData(db);
-
-    expect(result.status).toBe("degraded");
-    const metadata = runMeta(result);
-    expect(metadata.reason).toBe("rankings-payload-shrunk");
+    const metadata = await expectDegradedSync(db, "rankings-payload-shrunk");
     expect(metadata.inputDiagnostics?.dlPoolFallbackMode).toBe("direct-fetch-invalid-payload");
     expect(getYieldRankingsCachePayload(db)).toBeUndefined();
     expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), "defillama-yields", false);
@@ -682,11 +687,7 @@ describe("syncYieldData", () => {
     readCaches({ "yield-rankings": cacheRow({ rankings: Array.from({ length: 10 }, () => ({ id: "100" })) }, nowSec) });
     offline();
 
-    const result = await syncYieldData(db);
-
-    expect(result.status).toBe("degraded");
-    const metadata = runMeta(result);
-    expect(metadata.reason).toBe("rankings-payload-shrunk");
+    const metadata = await expectDegradedSync(db, "rankings-payload-shrunk");
     expect(metadata.previousPublishedYieldBearingCount).toBe(10);
     expect(metadata.currentPublishedYieldBearingCount).toBe(0);
     expect(batchExecute).not.toHaveBeenCalled();
@@ -704,11 +705,7 @@ describe("syncYieldData", () => {
     });
     mockSdaiYieldPool();
 
-    const result = await syncYieldData(db);
-
-    expect(result.status).toBe("degraded");
-    const metadata = runMeta(result);
-    expect(metadata.reason).toBe("rankings-payload-shrunk");
+    const metadata = await expectDegradedSync(db, "rankings-payload-shrunk");
     expect(metadata.previousPublishedOpportunityCount).toBe(10);
     expect(metadata.currentPublishedOpportunityCount).toBe(0);
     expect(metadata.previousPublishedRankingCount).toBe(11);
@@ -728,11 +725,7 @@ describe("syncYieldData", () => {
     });
     mockSdaiYieldPool();
 
-    const result = await syncYieldData(db);
-
-    expect(result.status).toBe("degraded");
-    const metadata = runMeta(result);
-    expect(metadata.reason).toBe("rankings-payload-shrunk");
+    const metadata = await expectDegradedSync(db, "rankings-payload-shrunk");
     expect(metadata.previousPublishedRankingCount).toBe(10);
     expect(metadata.currentPublishedRankingCount).toBe(1);
     expect(batchExecute).not.toHaveBeenCalled();
@@ -803,11 +796,7 @@ describe("syncYieldData", () => {
     });
     mockFetch([]);
 
-    const result = await syncYieldData(db);
-
-    expect(result.status).toBe("degraded");
-    const metadata = runMeta(result);
-    expect(metadata.reason).toBe("yield-rankings-preflight-failed");
+    const metadata = await expectDegradedSync(db, "yield-rankings-preflight-failed");
     expect(metadata.publishFailure).toBe("schema-validation-failed");
     expect(metadata.validationFailures).toBe(1);
     expect(getYieldRankingsCachePayload(db)).toBeUndefined();
@@ -830,11 +819,7 @@ describe("syncYieldData", () => {
       BEGIN SELECT RAISE(ABORT, 'cache unavailable'); END`);
     vi.advanceTimersByTime(60_000);
 
-    const result = await syncYieldData(db);
-
-    expect(result.status).toBe("degraded");
-    const metadata = runMeta(result);
-    expect(metadata.reason).toBe("yield-publication-transaction-failed");
+    const metadata = await expectDegradedSync(db, "yield-publication-transaction-failed");
     expect(metadata.publishFailure ?? "").toContain("cache unavailable");
     expect(sqlite.prepare("SELECT * FROM cache WHERE key = 'freshness:yield-data'").get()).toEqual(previousSentinel);
     expect(sqlite.prepare("SELECT * FROM cache WHERE key = 'yield-rankings'").get()).toEqual(previousCache);
@@ -853,16 +838,18 @@ const mockSdaiRate = () => mockFetch([
   },
 ]);
 
+const onchainHistoryRow = (nowSec: number, sourceKey: string, apy: number) => makeYieldHistoryRow({
+  stablecoin_id: "100",
+  source_key: sourceKey,
+  recorded_at: nowSec - 8 * 86400,
+  is_best: 1,
+  apy,
+  data_source: "onchain",
+  exchange_rate: 1.0,
+});
+
 const makeSdaiHistoryDb = (nowSec: number) => makeYieldHistoryDb([
-  makeYieldHistoryRow({
-    stablecoin_id: "100",
-    source_key: "onchain:100",
-    recorded_at: nowSec - 8 * 86400,
-    is_best: 1,
-    apy: 5,
-    data_source: "onchain",
-    exchange_rate: 1.0,
-  }),
+  onchainHistoryRow(nowSec, "onchain:100", 5),
 ], { createDb: yieldMockD1 });
 
 function yieldMockD1(tables: Parameters<typeof mockD1>[0] = []) {
@@ -1345,15 +1332,7 @@ describe("syncYieldData", () => {
     addSdaiOnChainRate();
 
     const db = makeYieldHistoryDb([
-      makeYieldHistoryRow({
-        stablecoin_id: "100",
-        source_key: "pool-sdai-native",
-        recorded_at: nowSec - 8 * 86400,
-        is_best: 1,
-        apy: 9,
-        data_source: "onchain",
-        exchange_rate: 1.0,
-      }),
+      onchainHistoryRow(nowSec, "pool-sdai-native", 9),
     ], { createDb: yieldMockD1 });
 
     readCaches({ risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec) });
@@ -1429,15 +1408,7 @@ describe("syncYieldData", () => {
     poolMap["100"] = "pool-sdai-native";
 
     const db = makeYieldHistoryDb([
-      makeYieldHistoryRow({
-        stablecoin_id: "100",
-        source_key: "onchain:100",
-        recorded_at: nowSec - 8 * 86400,
-        is_best: 1,
-        apy: 5,
-        data_source: "onchain",
-        exchange_rate: 1.0,
-      }),
+      onchainHistoryRow(nowSec, "onchain:100", 5),
       makeYieldHistoryRow({
         stablecoin_id: "100",
         source_key: "pool-sdai-native",

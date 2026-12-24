@@ -68,6 +68,25 @@ const CURVE_AMM_BANDS_ABI = parseAbi([
 const BANDS_Y_SELECTOR = toFunctionSelector("bands_y(int256)");
 const BANDS_X_SELECTOR = toFunctionSelector("bands_x(int256)");
 
+const wbtcBand = (softLiquidatedCrvUsdUsd: number) => [
+  {
+    marketId: 0,
+    symbol: "WBTC",
+    collateralAddress: BTC_ASSET,
+    ammAddress: LLAMMA_AMM,
+    collateralUsd: 100,
+    softLiquidatedCrvUsdUsd,
+    minBand: 0,
+    maxBand: 1,
+    bandCount: 2,
+  },
+];
+
+const expectBandedSlices = (result: { slices: unknown }) => expect(result.slices).toEqual([
+  expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", expect.closeTo(200 / 3, 8), "medium"),
+  expectedSlice("crvusd:eth", "ETH", expect.closeTo(100 / 3, 8), "very-low"),
+]);
+
 describe("adaptCrvUsd", () => {
   it("groups official Curve market data into Pharos reserve buckets", () => {
     const result = adaptCrvUsd({
@@ -119,10 +138,7 @@ describe("adaptCrvUsd", () => {
       ] },
     );
 
-    expect(result.slices).toEqual([
-      expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", expect.closeTo(200 / 3, 8), "medium"),
-      expectedSlice("crvusd:eth", "ETH", expect.closeTo(100 / 3, 8), "very-low"),
-    ]);
+    expectBandedSlices(result);
     expect(result.metadata).toMatchObject({
       marketCount: 4,
       directMarketCount: 2,
@@ -206,26 +222,11 @@ describe("adaptCrvUsd", () => {
 
   it("uses not-applicable freshness for direct LLAMMA onchain exposures", () => {
     const result = adaptCrvUsdOnchain(
-      [
-        {
-          marketId: 0,
-          symbol: "WBTC",
-          collateralAddress: BTC_ASSET,
-          ammAddress: LLAMMA_AMM,
-          collateralUsd: 100,
-          softLiquidatedCrvUsdUsd: 2,
-          minBand: 0,
-          maxBand: 1,
-          bandCount: 2,
-        },
-      ],
+      wbtcBand(2),
       { complete: true, warnings: [], markets: [{ marketId: 1, symbol: "WETH", usd: 50 }] },
     );
 
-    expect(result.slices).toEqual([
-      expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", expect.closeTo(200 / 3, 8), "medium"),
-      expectedSlice("crvusd:eth", "ETH", expect.closeTo(100 / 3, 8), "very-low"),
-    ]);
+    expectBandedSlices(result);
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable",
       directCollateralUsd: 100,
@@ -240,19 +241,7 @@ describe("adaptCrvUsd", () => {
 
   it("does not infer redemption telemetry from LLAMMA inventory alone", () => {
     const result = adaptCrvUsdOnchain(
-      [
-        {
-          marketId: 0,
-          symbol: "WBTC",
-          collateralAddress: BTC_ASSET,
-          ammAddress: LLAMMA_AMM,
-          collateralUsd: 100,
-          softLiquidatedCrvUsdUsd: 25,
-          minBand: 0,
-          maxBand: 1,
-          bandCount: 2,
-        },
-      ],
+      wbtcBand(25),
       { complete: true, warnings: [], markets: [] },
     );
 
@@ -575,10 +564,7 @@ describe("fetchCrvUsdReserves", () => {
       yieldBasis: { marketCount: 2 },
     });
 
-    expect(result.slices).toEqual([
-      expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", expect.closeTo(200 / 3, 8), "medium"),
-      expectedSlice("crvusd:eth", "ETH", expect.closeTo(100 / 3, 8), "very-low"),
-    ]);
+    expectBandedSlices(result);
     expect(result.metadata).toMatchObject({
       yieldBasisMarketCount: 2,
       yieldBasisActiveMarketCount: 2,

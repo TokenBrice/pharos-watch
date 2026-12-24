@@ -10,16 +10,18 @@ vi.mock("@tanstack/react-query", async (orig) => ({ ...await orig<typeof import(
 
 import { fetchCompleteDigestArchive, useDigestArchive } from "@/hooks/api-hooks";
 
+const digestPage = (generatedAt: number, scanned: number) => ({
+  data: {
+    digests: [{ generatedAt }],
+    pagination: { horizon: 5, total: 3, scanned, nextCursor: "c1" },
+  },
+  meta: null,
+});
+
 describe("fetchCompleteDigestArchive", () => {
   it("follows the archive cursor to completion and keeps the first generation's meta", async () => {
     apiFetchWithMetaMock
-      .mockResolvedValueOnce({
-        data: {
-          digests: [{ generatedAt: 3 }],
-          pagination: { horizon: 5, total: 3, scanned: 1, nextCursor: "c1" },
-        },
-        meta: null,
-      })
+      .mockResolvedValueOnce(digestPage(3, 1))
       .mockResolvedValueOnce({
         data: {
           digests: [{ generatedAt: 2 }],
@@ -48,20 +50,8 @@ describe("fetchCompleteDigestArchive", () => {
 
   it("fails closed on a repeated cursor instead of looping or truncating silently", async () => {
     apiFetchWithMetaMock
-      .mockResolvedValueOnce({
-        data: {
-          digests: [{ generatedAt: 2 }],
-          pagination: { horizon: 5, total: 3, scanned: 1, nextCursor: "c1" },
-        },
-        meta: null,
-      })
-      .mockResolvedValueOnce({
-        data: {
-          digests: [{ generatedAt: 1 }],
-          pagination: { horizon: 5, total: 3, scanned: 2, nextCursor: "c1" },
-        },
-        meta: null,
-      });
+      .mockResolvedValueOnce(digestPage(2, 1))
+      .mockResolvedValueOnce(digestPage(1, 2));
 
     await expect(fetchCompleteDigestArchive()).rejects.toThrow("pagination cursor repeated");
   });

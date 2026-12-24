@@ -180,20 +180,18 @@ describe("computeApyFromRate", () => {
 const pysNullReasonOf = (input: Omit<Parameters<typeof scoreYieldPys>[0], "nullReason">) =>
   scoreYieldPys({ ...input, nullReason: null }).pysNullReason;
 
+const expectNullReason = (apy30d: number, apyVarianceScore: number | null, scalingFactor: number) => expect(
+  pysNullReasonOf({ apy30d, safetyScore: 80, apyVarianceScore, scalingFactor }),
+);
+
 describe("scoreYieldPys null reason ladder", () => {
   it("returns null when inputs yield a positive PYS", () => {
-    expect(
-      pysNullReasonOf({ apy30d: 5, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 }),
-    ).toBeNull();
+    expectNullReason(5, 0.1, 8).toBeNull();
   });
 
   it("flags apy-non-positive for zero or negative apy30d", () => {
-    expect(
-      pysNullReasonOf({ apy30d: 0, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 }),
-    ).toBe("apy-non-positive");
-    expect(
-      pysNullReasonOf({ apy30d: -1, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 }),
-    ).toBe("apy-non-positive");
+    expectNullReason(0, 0.1, 8).toBe("apy-non-positive");
+    expectNullReason(-1, 0.1, 8).toBe("apy-non-positive");
   });
 
   it("flags missing-inputs when apy30d is not finite", () => {
@@ -203,9 +201,7 @@ describe("scoreYieldPys null reason ladder", () => {
   });
 
   it("flags scaling-invalid for zero or non-finite scaling factor", () => {
-    expect(
-      pysNullReasonOf({ apy30d: 5, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 0 }),
-    ).toBe("scaling-invalid");
+    expectNullReason(5, 0.1, 0).toBe("scaling-invalid");
     expect(
       pysNullReasonOf({ apy30d: 5, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: Number.NaN }),
     ).toBe("scaling-invalid");
@@ -227,9 +223,7 @@ describe("scoreYieldPys null reason ladder", () => {
   });
 
   it("flags missing-inputs for source math outside the PYS envelope", () => {
-    expect(
-      pysNullReasonOf({ apy30d: 301, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 }),
-    ).toBe("missing-inputs");
+    expectNullReason(301, 0.1, 8).toBe("missing-inputs");
     // A finite but overflowing hurdle re-base makes effective yield infinite.
     expect(
       pysNullReasonOf({
@@ -245,9 +239,7 @@ describe("scoreYieldPys null reason ladder", () => {
   });
 
   it("flags missing-inputs when variance is unavailable", () => {
-    expect(
-      pysNullReasonOf({ apy30d: 5, safetyScore: 80, apyVarianceScore: null, scalingFactor: 8 }),
-    ).toBe("missing-inputs");
+    expectNullReason(5, null, 8).toBe("missing-inputs");
   });
 });
 

@@ -94,6 +94,16 @@ function setupTakeoverFault(
   return { db, work, run, wasInjected: () => injected };
 }
 
+function expectStaleReconciled(db: LeaseDb, now: number) {
+  expect(db.sqlite.prepare("SELECT degraded_reason FROM cron_runs ORDER BY id").all()).toEqual([
+    { degraded_reason: "stale-slot-reconciled" },
+    { degraded_reason: "stale-slot-reconciled" },
+  ]);
+  for (const run of db.getRuns()) {
+    expect(JSON.parse(run.metadata ?? "{}")).toMatchObject({ reason: "stale-slot-reconciled", reconciledAt: now });
+  }
+}
+
 describe("runScheduledSlotWithFence", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -270,13 +280,7 @@ describe("runScheduledSlotWithFence", () => {
         duration_ms: 1_780_000, error: "scheduled slot heartbeat stale; child job progress abandoned [stale-slot-reconciled]",
       }),
     ]);
-    expect(db.sqlite.prepare("SELECT degraded_reason FROM cron_runs ORDER BY id").all()).toEqual([
-      { degraded_reason: "stale-slot-reconciled" },
-      { degraded_reason: "stale-slot-reconciled" },
-    ]);
-    for (const run of db.getRuns()) {
-      expect(JSON.parse(run.metadata ?? "{}")).toMatchObject({ reason: "stale-slot-reconciled", reconciledAt: now });
-    }
+    expectStaleReconciled(db, now);
     expect(runMeta(db, "sync-yield-data")).toMatchObject({ slotWorkerVersion: "worker-v1", reconciledByWorkerVersion });
     expect(db.getProgress("sync-yield-data")).toBeUndefined();
     expect(db.getLease("sync-yield-data")).toBeUndefined();
@@ -409,13 +413,7 @@ describe("runScheduledSlotWithFence", () => {
         duration_ms: 1_780_000,
       }),
     ]);
-    expect(db.sqlite.prepare("SELECT degraded_reason FROM cron_runs ORDER BY id").all()).toEqual([
-      { degraded_reason: "stale-slot-reconciled" },
-      { degraded_reason: "stale-slot-reconciled" },
-    ]);
-    for (const run of db.getRuns()) {
-      expect(JSON.parse(run.metadata ?? "{}")).toMatchObject({ reason: "stale-slot-reconciled", reconciledAt: now });
-    }
+    expectStaleReconciled(db, now);
     expect(runMeta(db, "sync-yield-data")).toMatchObject({
       failureCategory: "platform-abandoned", activeDurationMs: 1_780_000, reconciliationDelayMs: 1_800_000,
     });

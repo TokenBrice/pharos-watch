@@ -108,15 +108,20 @@ describe("useHomeAltFilters", () => {
   });
 });
 
+function renderAt(url: string | URL | null) {
+  window.history.replaceState(null, "", url);
+
+  const { result } = renderHook(() => useCompareSelection());
+  return result;
+}
+
 describe("useCompareSelection", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", "/compare/");
   });
 
   it("rewrites mixed legacy and canonical compare params to canonical ids", async () => {
-    window.history.replaceState(null, "", "/compare/?coins=1,usdc-circle&range=30d");
-
-    const { result } = renderHook(() => useCompareSelection());
+    const result = renderAt("/compare/?coins=1,usdc-circle&range=30d");
 
     await waitFor(() => {
       expect(window.location.search).toBe("?coins=usdc-circle&range=30d");
@@ -126,9 +131,7 @@ describe("useCompareSelection", () => {
   });
 
   it("leaves canonical params unchanged", async () => {
-    window.history.replaceState(null, "", "/compare/?coins=usdc-circle,usdt-tether&range=90d");
-
-    const { result } = renderHook(() => useCompareSelection());
+    const result = renderAt("/compare/?coins=usdc-circle,usdt-tether&range=90d");
 
     await waitFor(() => {
       expect(result.current.selectedIds).toEqual(["usdc-circle", "usdt-tether"]);
@@ -138,9 +141,7 @@ describe("useCompareSelection", () => {
   });
 
   it("adopts a static-link #coins= prefill into the query and drops the fragment", async () => {
-    window.history.replaceState(null, "", "/compare/#coins=usdc-circle,1");
-
-    const { result } = renderHook(() => useCompareSelection());
+    const result = renderAt("/compare/#coins=usdc-circle,1");
 
     await waitFor(() => {
       expect(window.location.search).toBe("?coins=usdc-circle");
@@ -150,9 +151,7 @@ describe("useCompareSelection", () => {
   });
 
   it("keeps an explicit query selection over a prefill fragment", async () => {
-    window.history.replaceState(null, "", "/compare/?coins=usdt-tether#coins=usdc-circle");
-
-    const { result } = renderHook(() => useCompareSelection());
+    const result = renderAt("/compare/?coins=usdt-tether#coins=usdc-circle");
 
     await waitFor(() => {
       expect(window.location.hash).toBe("");
@@ -162,9 +161,7 @@ describe("useCompareSelection", () => {
   });
 
   it("adopts a #coins= prefill after a same-route history push", async () => {
-    window.history.replaceState(null, "", "/compare/");
-
-    const { result } = renderHook(() => useCompareSelection());
+    const result = renderAt("/compare/");
     expect(result.current.selectedIds).toEqual([]);
 
     // Next commits a same-route hash link with pushState, which fires no
@@ -182,9 +179,7 @@ describe("useCompareSelection", () => {
   });
 
   it("switches an explicit selection when a same-route prefill link clears the query", async () => {
-    window.history.replaceState(null, "", "/compare/?coins=usdt-tether,usdc-circle");
-
-    const { result } = renderHook(() => useCompareSelection());
+    const result = renderAt("/compare/?coins=usdt-tether,usdc-circle");
     await waitFor(() => {
       expect(result.current.selectedIds).toEqual(["usdt-tether", "usdc-circle"]);
     });

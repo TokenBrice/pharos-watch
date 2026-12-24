@@ -12,22 +12,20 @@ function cause(overrides: Partial<StatusCause> = {}): StatusCause {
   };
 }
 
+const expectWarningImpact = (code: string) => {
+  expect(transitionHasPublicImpact([cause({ code, layer: "availability", severity: "warning" })])).toBe(true);
+  expect(transitionHasPublicImpact([cause({ code, layer: "availability", severity: "critical" })])).toBe(true);
+  expect(transitionHasPublicImpact([cause({ code, layer: "availability", severity: "info" })])).toBe(false);
+};
+
 describe("transitionHasPublicImpact", () => {
   it.each(["heavy_scheduled_delivery_stalled", "heavy_scheduler_liveness_unavailable"])(
-    "retains %s in public incident history at warning/critical severity", (code) => {
-      expect(transitionHasPublicImpact([cause({ code, layer: "availability", severity: "warning" })])).toBe(true);
-      expect(transitionHasPublicImpact([cause({ code, layer: "availability", severity: "critical" })])).toBe(true);
-      expect(transitionHasPublicImpact([cause({ code, layer: "availability", severity: "info" })])).toBe(false);
-    },
+    "retains %s in public incident history at warning/critical severity", expectWarningImpact,
   );
   it.each([
     "safety_score_publication_unavailable", "safety_score_publication_missing",
     "safety_score_publication_held", "safety_score_publication_stale",
-  ])("treats %s as public impact without promoting informational causes", (code) => {
-    expect(transitionHasPublicImpact([cause({ code, layer: "availability", severity: "warning" })])).toBe(true);
-    expect(transitionHasPublicImpact([cause({ code, layer: "availability", severity: "critical" })])).toBe(true);
-    expect(transitionHasPublicImpact([cause({ code, layer: "availability", severity: "info" })])).toBe(false);
-  });
+  ])("treats %s as public impact without promoting informational causes", expectWarningImpact);
 
   it("keeps incomplete active-price coverage warning-only", () => {
     expect(transitionHasPublicImpact([cause()])).toBe(false);

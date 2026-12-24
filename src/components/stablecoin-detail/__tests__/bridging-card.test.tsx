@@ -169,6 +169,10 @@ function renderRouteGroup(visibleCount: number, moreText: string) {
   return { group, container };
 }
 
+const renderTile = (summary: BridgeRouteRiskClientSummary, roles: ControlComponentRoles) => render(
+  <BridgingDeploymentsModule summary={summary} failureDomains={null} controlRoles={roles} variant="tile" />,
+);
+
 describe("BridgingDeploymentsModule", () => {
   it("outlines only routes whose bridge component is the limiting input", () => {
     const arbitrum = route("arbitrum:0xa", { tierKey: "external-lock-mint" });
@@ -182,9 +186,7 @@ describe("BridgingDeploymentsModule", () => {
       component("mint", "mint", 70, "eligible"),
     ], 40);
 
-    const { container } = render(
-      <BridgingDeploymentsModule summary={summary} failureDomains={null} controlRoles={roles} variant="tile" />,
-    );
+    const { container } = renderTile(summary, roles);
 
     // Arbitrum and Optimism share a group with different roles, so each chip carries its own.
     expect(limitingRoutes(container)).toEqual([arbitrum.key]);
@@ -197,9 +199,7 @@ describe("BridgingDeploymentsModule", () => {
   it("gives USDe-shaped diagnostic routes a neutral mix chip, never an alarm tone", () => {
     const { summary, roles } = usdeShape();
 
-    const { container } = render(
-      <BridgingDeploymentsModule summary={summary} failureDomains={null} controlRoles={roles} variant="tile" />,
-    );
+    const { container } = renderTile(summary, roles);
 
     // Two groups: the native home chain, then 31 diagnostic routes as eight chips and "+23 more".
     expect(groupCounts(container)).toEqual([1, 31]);
@@ -224,9 +224,7 @@ describe("BridgingDeploymentsModule", () => {
   it("puts the score and the limiting tag in the header when a bridge component limits Control", () => {
     const { summary, roles } = ustbShape();
 
-    const { container } = render(
-      <BridgingDeploymentsModule summary={summary} failureDomains={null} controlRoles={roles} variant="tile" />,
-    );
+    const { container } = renderTile(summary, roles);
     const section = container.querySelector("section#bridging")!;
     expect(section.textContent).toContain(CONTROL_COMPONENT_ROLE_LABELS.limiting);
     expect(section.textContent).toMatch(/\b45\b/);
@@ -247,9 +245,7 @@ describe("BridgingDeploymentsModule", () => {
   it("states limiting bridge controls that map to no route once, above the groups (USTB shape)", () => {
     const { summary, roles } = ustbShape();
 
-    const { container } = render(
-      <BridgingDeploymentsModule summary={summary} failureDomains={null} controlRoles={roles} variant="tile" />,
-    );
+    const { container } = renderTile(summary, roles);
 
     // Every route is a reviewed native or burn & mint route, yet the list may not read as safe.
     expect(container.querySelector("[data-band-limiting]")?.textContent).toMatch(/unverified/i);
@@ -269,9 +265,7 @@ describe("BridgingDeploymentsModule", () => {
       component("bridge:tron:0xt:bridge-meta:tron", "bridge", 30, "limiting", { posture: "external-lock-mint" }),
     ], 30);
 
-    const { container } = render(
-      <BridgingDeploymentsModule summary={summary} failureDomains={null} controlRoles={roles} variant="tile" />,
-    );
+    const { container } = renderTile(summary, roles);
 
     expect(container.querySelector("[data-band-limiting]")).toBeNull();
     expect(limitingRoutes(container)).toEqual([]);

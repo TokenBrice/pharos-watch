@@ -94,6 +94,13 @@ describe("parseKinesisResponse", () => {
 
 });
 
+async function mockKauOnly() {
+  vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  vi.mocked(fetchTextWithRetry).mockResolvedValue(await textResult(kauResponse()));
+  vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source !== "kinesis-kag-horizon");
+}
+
 describe("syncKinesisSupply", () => {
   it("writes Horizon observations under native program identities once the wrappers cut over", async () => {
     vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
@@ -352,10 +359,7 @@ describe("syncKinesisSupply", () => {
 
   it("retries D1 overloads when upserting onchain supply", async () => {
     vi.useFakeTimers();
-    vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
-    vi.spyOn(Math, "random").mockReturnValue(0);
-    vi.mocked(fetchTextWithRetry).mockResolvedValue(await textResult(kauResponse()));
-    vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source !== "kinesis-kag-horizon");
+    await mockKauOnly();
     const runFn = vi
       .fn()
       .mockRejectedValueOnce(new Error("D1_ERROR: D1 DB is overloaded. Requests queued for too long."))
@@ -391,10 +395,7 @@ describe("syncKinesisSupply", () => {
   it("does not record provider failure when D1 persistence fails after a successful fetch", async () => {
     vi.useFakeTimers();
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
-    vi.spyOn(Math, "random").mockReturnValue(0);
-    vi.mocked(fetchTextWithRetry).mockResolvedValue(await textResult(kauResponse()));
-    vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source !== "kinesis-kag-horizon");
+    await mockKauOnly();
     const runFn = vi.fn().mockRejectedValue(new Error("D1 DB storage operation exceeded timeout"));
 
     const { db } = makeDb(runFn);

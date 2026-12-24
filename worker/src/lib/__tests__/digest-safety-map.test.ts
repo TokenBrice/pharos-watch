@@ -48,6 +48,8 @@ function mapSummary(overrides: Record<string, unknown> = {}): DigestSafetyMapSum
   };
 }
 
+const pngResponse = () => new Response(null, { status: 200, headers: { "Content-Type": "image/png" } });
+
 describe("digest Safety Score map resolution", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -61,7 +63,7 @@ describe("digest Safety Score map resolution", () => {
         return jsonResponse(manifest());
       }
       expect(init?.method).toBe("HEAD");
-      return new Response(null, { status: 200, headers: { "Content-Type": "image/png" } });
+      return pngResponse();
     });
     vi.stubGlobal("fetch", fetchSpy);
 
@@ -87,7 +89,7 @@ describe("digest Safety Score map resolution", () => {
       }
       expect(url).toBe(`https://pharos.watch/safety-scores/map.png?date=${manifestDate}`);
       expect(init?.method).toBe("HEAD");
-      return new Response(null, { status: 200, headers: { "Content-Type": "image/png" } });
+      return pngResponse();
     });
     vi.stubGlobal("fetch", fetchSpy);
 
@@ -121,7 +123,7 @@ describe("digest Safety Score map resolution", () => {
       .mockResolvedValueOnce(jsonResponse(manifest({
         mapSummary: mapSummary({ tiers: [{ tier: "A", count: "13" }] }),
       })))
-      .mockResolvedValueOnce(new Response(null, { status: 200, headers: { "Content-Type": "image/png" } }));
+      .mockResolvedValueOnce(pngResponse());
     vi.stubGlobal("fetch", fetchSpy);
 
     const result = await resolveDigestSafetyMap(DATE, NOW_SEC);
@@ -136,7 +138,7 @@ describe("digest Safety Score map resolution", () => {
   it("builds computed channel captions from a valid mapSummary", async () => {
     const fetchSpy = vi.fn()
       .mockResolvedValueOnce(jsonResponse(manifest({ mapSummary: mapSummary() })))
-      .mockResolvedValueOnce(new Response(null, { status: 200, headers: { "Content-Type": "image/png" } }));
+      .mockResolvedValueOnce(pngResponse());
     vi.stubGlobal("fetch", fetchSpy);
 
     const result = await resolveDigestSafetyMap(DATE, NOW_SEC);
@@ -178,7 +180,7 @@ describe("digest Safety Score map resolution", () => {
   ])("omits a map that violates the publication contract", async (body, reason) => {
     const fetchSpy = vi.fn()
       .mockResolvedValueOnce(jsonResponse(body))
-      .mockResolvedValueOnce(new Response(null, { status: 200, headers: { "Content-Type": "image/png" } }));
+      .mockResolvedValueOnce(pngResponse());
     vi.stubGlobal("fetch", fetchSpy);
 
     await expect(resolveDigestSafetyMap(DATE, NOW_SEC)).resolves.toEqual({ kind: "unavailable", reason });
@@ -205,7 +207,7 @@ describe("digest Safety Score map resolution", () => {
       if (String(input).endsWith("/safety-scores/map.json")) {
         return jsonResponse(manifest());
       }
-      return new Response(null, { status: 200, headers: { "Content-Type": "image/png" } });
+      return pngResponse();
     });
     vi.stubGlobal("fetch", fetchSpy);
 
