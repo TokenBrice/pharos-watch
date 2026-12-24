@@ -194,7 +194,7 @@ const MENTO_ROUTE_CONFIGS = defineConfigFamily(
       ],
       notes: [
         "Mento V3 documents EURm as Reserve-backed. Two Celo FPMM pools are measured at one block: EURm into USDm (tracked as cusd-celo) and EURm into axlEUROC (Axelar-bridged EURC), each at the oracle rate minus fees during FX market hours.",
-        "At Celo block 86211186 (2026-12-24T11:32:24Z) the axlEUROC pool 0x3aA7c431C06B10F7422e69d3E69b66807A6aF696 held 55,118.42 axlEUROC and charged 50 bps (30 LP plus 20 protocol), against 25 bps on the USDm pool. axlEUROC is valued in dollars through the EUR/USD feed of that pool's own Mento oracle adapter. The higher of the two fees is reported for the route, and the fee and capacity of each pool are kept with the reading.",
+        "At Celo block 86211186 (2026-12-24T11:32:24Z) the axlEUROC pool 0x3aA7c431C06B10F7422e69d3E69b66807A6aF696 held 55,113.61 axlEUROC and charged 50 bps (30 LP plus 20 protocol), against 25 bps on the USDm pool. axlEUROC is valued in dollars through the EUR/USD feed of that pool's own Mento oracle adapter. The higher of the two fees is reported for the route, and the fee and capacity of each pool are kept with the reading.",
         "Each FPMM requires a current quote for immediate capacity. Scheduled closures can retain a delayed inventory bound subject to trading limits and the independent breaker check.",
       ],
     },
