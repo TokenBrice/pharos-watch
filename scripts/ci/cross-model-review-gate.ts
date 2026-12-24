@@ -11,6 +11,10 @@ const domains = {
   "CI policy": /^(?:\.github\/(?:workflows|actions)\/|scripts\/(?:ci|lib\/eslint-rules)\/|eslint(?:\.typed)?\.config\.mjs$|\.ci\/static-guard-baselines\.json$)/,
 };
 
+/** Written by .github/workflows/shock-coverage-refresh.yml, which byte-replays them before it opens the PR. */
+const shockRefreshBranch = "automated/shock-coverage-refresh";
+const shockRefreshOutput = /^shared\/data\/safety-score-v9\/(?:evaluation-build-manifest-v1\.ts|shock-coverage-(?:measurements-v1|replay-attestations-v1|runtime\.generated)\.json|mechanism-measurements\/[^/]+\/[^/]+-shock-coverage\.summary\.json)$/;
+
 function family(model: unknown) {
   if (typeof model !== "string") return;
   const [id] = model.trim().toLowerCase().split(/[-\s/]/);
@@ -27,9 +31,13 @@ interface ReviewOptions {
   author?: string;
   reviews?: unknown;
   enforce?: boolean;
+  headBranch?: string;
+  /** `owner/name` of the head and base repositories; they differ on a fork. */
+  headRepo?: string;
+  repo?: string;
 }
 
-export function reviewVerdict(files: readonly string[], { body = "", author, reviews, enforce }: ReviewOptions) {
+export function reviewVerdict(files: readonly string[], { body = "", author, reviews, enforce, headBranch, headRepo, repo }: ReviewOptions) {
   const risks = Object.entries(domains).filter(([, pattern]) => files.some((file) => pattern.test(file))).map(([name]) => name);
   const marker = /^Cross[- ]Model[- ]Review\s*:\s*/i;
   const records: unknown[] = body.split(/\r?\n/).map((line) => line.trim().replace(/^[-*]\s+/, "")).filter((line) => marker.test(line)).map((line) => {
@@ -45,6 +53,9 @@ export function reviewVerdict(files: readonly string[], { body = "", author, rev
   if (author !== undefined && !writer) return invalid("Unknown author model family.");
   if (!records.length) {
     if (!risks.length) return verdict("not-required", "No high-risk files changed.");
+    if (headBranch === shockRefreshBranch && headRepo && headRepo === repo && files.every((file) => shockRefreshOutput.test(file))) {
+      return verdict("not-required", "Automated shock-coverage refresh with generated outputs only.");
+    }
     return invalid("Missing Cross-Model-Review: reviewer (author: author) -> APPROVE");
   }
   for (const item of records) {
@@ -84,6 +95,7 @@ runDirectCli(import.meta.url, () => {
     reviews: values["reviews-json"] ? JSON.parse(readFileSync(String(values["reviews-json"]), "utf8")) : undefined,
     author: typeof values["author-model"] === "string" ? values["author-model"] : undefined,
     enforce: values.enforce === true || process.env.CROSS_MODEL_REVIEW_ENFORCE === "true",
+    headBranch: process.env.PR_HEAD_REF, headRepo: process.env.PR_HEAD_REPO, repo: process.env.GITHUB_REPOSITORY,
   });
   const summary = [
     `### Cross-model review — ${result.status}`, result.reason,

@@ -88,6 +88,22 @@ describe("PR lane manifest", () => {
     expect(reviewVerdict(files, { author: "neon", reviews: { reviewerModel: "google", verdict: "approved" }, enforce: true }).status).toBe("failed");
   });
 
+  it("exempts only the shock refresh's own generated outputs from review", () => {
+    const root = "shared/data/safety-score-v9";
+    const outputs = [`${root}/evaluation-build-manifest-v1.ts`, `${root}/shock-coverage-measurements-v1.json`,
+      `${root}/shock-coverage-replay-attestations-v1.json`, `${root}/shock-coverage-runtime.generated.json`,
+      `${root}/mechanism-measurements/bold-liquity/2026-12-23-block-26692538-shock-coverage.summary.json`];
+    const own = { enforce: true, headBranch: "automated/shock-coverage-refresh", headRepo: "o/r", repo: "o/r" };
+    expect(reviewVerdict(outputs, own).status).toBe("not-required");
+    for (const [files, options] of [
+      [[...outputs, `${root}/shock-coverage-targets.json`], own], [[...outputs, "README.md"], own],
+      [outputs, { ...own, headRepo: "fork/r" }], [outputs, { ...own, headRepo: undefined, repo: undefined }],
+      [outputs, { ...own, headBranch: "fix/scores" }],
+    ] as const) expect(reviewVerdict(files, options).status).toBe("failed");
+    const steps = Object.values(WORKFLOW.jobs).flatMap((job) => job.steps);
+    expect(steps.find((step) => step.name === "Check cross-model review")!.env).toMatchObject({ PR_HEAD_REF: "${{ github.event.pull_request.head.ref }}", PR_HEAD_REPO: "${{ github.event.pull_request.head.repo.full_name }}" });
+  });
+
   it("is the workflow matrix source of truth", () => {
     expect(PR_LANES.map((lane) => lane.id)).toEqual([
       "preflight", "v9-resource-guard", "v9-resource-queue", "static-guards", "og-render-check", "tests", "static-compile", "pages-artifact", "gate",
