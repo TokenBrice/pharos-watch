@@ -147,6 +147,19 @@ export const DEPENDENCY_TARGET_DISPOSITIONS: readonly DependencyTargetDispositio
     rationale:
       "OnRe ONyc holds a reviewed 0.36% collateral allocation in canonical Solomon USDV (v2). USDV is active and rated (D/42), but its Backing pillar carries cause C disclosure uncertainty, making the basket edge basket-bounded-unknown in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
   },
+  {
+    targetId: "usdy-ondo-finance",
+    expectedLifecycle: "delisted",
+    action: "retain-reviewed-link",
+    reviewer: "Pharos reserve review 2026-12-24 (#2816)",
+    reviewedAt: "2026-12-24",
+    sources: [
+      { label: "Cap OndoHolder USDC strategy holding rUSDY", url: "https://etherscan.io/address/0x9939009295ead3c67259af3b93c284079ffe931e" },
+      { label: "Cap fractional reserve strategies", url: "https://docs.cap.app/concepts/vault/fractional-reserves.md" },
+    ],
+    rationale:
+      "Cap cUSD held 21.19% of its backing in rebasing Ondo USDY at Ethereum block 26699631. Pharos no longer lists or grades USDY, so this link has no upstream score. Retain the verified collateral link.",
+  },
 ];
 
 /** Reviewed active mappings and explicitly suspended-reader provenance. */
