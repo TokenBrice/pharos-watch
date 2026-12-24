@@ -65,7 +65,7 @@ function configPolicy<
 
 const CONFIG_COLLATERAL_V1 = configPolicy(["collateral-mix"], [1]);
 const CONFIG_COLLATERAL_V2 = configPolicy(["collateral-mix"], [2]);
-const CONFIG_COLLATERAL_V5 = configPolicy(["collateral-mix"], [5]);
+const CONFIG_COLLATERAL_V6 = configPolicy(["collateral-mix"], [6]);
 const CONFIG_COLLATERAL_V1_V2 = configPolicy(["collateral-mix"], [1, 2]);
 const CONFIG_ATTESTATION_V1 = configPolicy(["attestation-mix"], [1]);
 const CONFIG_ATTESTATION_V1_V2 = configPolicy(["attestation-mix"], [1, 2]);
@@ -2503,7 +2503,7 @@ const ADAPTER_DECLARATIONS = {
     evidenceClass: "independent",
     preferredFreshnessMode: "not-applicable",
     sharedSourceMode: "none",
-    configValidation: CONFIG_COLLATERAL_V5,
+    configValidation: CONFIG_COLLATERAL_V6,
     redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     validation: TIMESTAMPLESS_WITH_UNKNOWN_CAP_VALIDATION,
   },
