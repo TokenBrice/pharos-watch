@@ -80,6 +80,7 @@
         "weightedAverageMaturityDays": 580.30175,
         "valuationCadenceDays": null
       },
+      "metricsMeasuredAt": "2026-12-24",
       "metricApplicability": {
         "weightedAverageMaturityDays": {
           "state": "measured"

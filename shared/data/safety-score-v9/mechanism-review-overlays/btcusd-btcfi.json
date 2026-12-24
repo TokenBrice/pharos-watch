@@ -44,6 +44,7 @@
         "collateralizationRatio": 1.6391,
         "liquidationCapacityRatio": null
       },
+      "metricsMeasuredAt": "2026-12-24",
       "metricApplicability": {
         "collateralizationRatio": {
           "state": "measured"
