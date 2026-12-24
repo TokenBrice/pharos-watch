@@ -1416,11 +1416,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     canonicalSupplyChain: "ethereum",
   },
   // syrupUSDT is an Ethereum ERC-4626 vault mirrored by Chainlink CCIP BurnMint
-  // spokes. Verified 2026-07-29: the Ethereum LockReleaseTokenPool
-  // 0xDE76A096C5eadDdf97Af3fE15ee49d32AEDa9822 escrows 280,871,803.77
-  // syrupUSDT against a 280,871,803.67 spoke total, and the vault's 406.1M USDT
-  // only reconciles to the quoted 1.14 NAV against Ethereum shares alone, so
-  // the canonical total is reallocated rather than summed.
+  // spokes. Verified 2026-12-24 (Ethereum block 26701371): CCIP 2.0 lockbox
+  // 0x55d5cd350527a43b5061dc0dbdfcd3592560fadb escrows 52,561,236.47 of the
+  // 186,971,482.81 shares against a 52,561,236.37 spoke total, so the canonical
+  // total is reallocated rather than summed. The former escrow
+  // 0xde76a096c5eadddf97af3fe15ee49d32aeda9822 holds none.
   "syrupusdt-maple": {
     aggregateContracts: [
       { chain: "ethereum" },
