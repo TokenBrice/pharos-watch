@@ -333,16 +333,15 @@ describe("blacklist-contracts shared metadata alignment", () => {
 });
 
 describe("Dual-index freeze family split", () => {
-  it("keeps FDUSD/EURI/U to 2 freeze events and USD1 to all 4 WLFI freeze+destroy events", () => {
-    const wlfiDestroy = new Set(["FrozenAccountDrained(address,address,uint256)", "FrozenFundsReallocated(address,address,address,uint256)"]);
-    for (const coin of ["FDUSD", "EURI", "U"] as const) {
-      const cfgs = CONTRACT_CONFIGS.filter((c) => c.stablecoin === coin);
-      expect(cfgs.length).toBeGreaterThan(0);
-      for (const cfg of cfgs) {
-        expect(cfg.events).toHaveLength(2);
-        expect(cfg.events.some((e) => wlfiDestroy.has(e.signature))).toBe(false);
-      }
-    }
+  it("limits destroy events to USD1 and FDUSD's V3 chains", () => {
+    const destroys = (coin: string) => CONTRACT_CONFIGS.filter((c) => c.stablecoin === coin)
+      .map((c) => [c.chain.chainId, c.events.slice(2).map((e) => e.signature)]);
+    const recovered = ["FrozenFundsRecovered(address,address,uint256)"];
+    expect(destroys("FDUSD")).toEqual([["ethereum", recovered], ["bsc", recovered], ["arbitrum", []]]);
+    // The caller is topics[1]; the frozen account that loses the tokens is topics[2].
+    expect(CONTRACT_CONFIGS.find((c) => c.stablecoin === "FDUSD")!.events[2])
+      .toMatchObject({ eventType: "destroy", addressTopicIndex: 2, amountDataIndex: 0 });
+    for (const coin of ["EURI", "U"]) expect(destroys(coin)).toEqual([["ethereum", []], ["bsc", []]]);
     const usd1 = CONTRACT_CONFIGS.filter((c) => c.stablecoin === "USD1");
     expect(usd1.length).toBeGreaterThan(0);
     for (const cfg of usd1) {

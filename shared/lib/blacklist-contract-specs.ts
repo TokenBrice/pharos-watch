@@ -30,6 +30,7 @@ export type BlacklistEventFamilyId =
   | "paxg"
   | "pyusd"
   | "dual-index-freeze"
+  | "fdusd-recovery"
   | "usd1"
   | "rlusd"
   | "usdtb"
@@ -136,8 +137,9 @@ export const BLACKLIST_CONTRACT_SPECS: readonly BlacklistContractSpec[] = [
   { chainId: "ethereum", stablecoinId: "a7a5-old-vector", stablecoin: "A7A5", startBlock: 22_080_045, eventFamily: "a7a5" },
 
   // Wave 2A direct EVM coverage
-  { chainId: "ethereum", stablecoinId: "fdusd-first-digital", stablecoin: "FDUSD", startBlock: 17_144_262, eventFamily: "dual-index-freeze" },
-  { chainId: "bsc", stablecoinId: "fdusd-first-digital", stablecoin: "FDUSD", startBlock: 27_850_220, eventFamily: "dual-index-freeze" },
+  // FDUSD's Ethereum and BNB Chain proxies moved to StablecoinV3 on 2026-12-17; Arbitrum still runs StablecoinV2 (block 536279956, 2026-12-24).
+  { chainId: "ethereum", stablecoinId: "fdusd-first-digital", stablecoin: "FDUSD", startBlock: 17_144_262, eventFamily: "fdusd-recovery" },
+  { chainId: "bsc", stablecoinId: "fdusd-first-digital", stablecoin: "FDUSD", startBlock: 27_850_220, eventFamily: "fdusd-recovery" },
   { chainId: "arbitrum", stablecoinId: "fdusd-first-digital", stablecoin: "FDUSD", startBlock: 336_278_229, eventFamily: "dual-index-freeze" },
   { chainId: "ethereum", stablecoinId: "brz-transfero", stablecoin: "BRZ", startBlock: 17_517_084, eventFamily: "usdc" },
   { chainId: "gnosis", stablecoinId: "brz-transfero", stablecoin: "BRZ", startBlock: 33_257_603, eventFamily: "usdc" },
