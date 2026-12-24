@@ -22,13 +22,13 @@ interface YieldOpportunityExclusion {
 export const YIELD_OPPORTUNITY_EXCLUSIONS: readonly YieldOpportunityExclusion[] = [
   {
     projects: ["radiant-v2"],
-    since: "2026-11-07", reviewedAt: "2026-12-06", nextReviewAt: "2027-01-05", owner: "ops",
-    reason: "Radiant entered DAO wind-down and recovery-only maintenance, with zero live DefiLlama yield rows again on 2026-12-06 (0 on 2026-11-28). Its sunset notice keeps on-chain withdrawal and position closure available while no supported lending deployment resumes. Hold renewed on a 30-day owner window pending formal lifecycle retirement; not converted to permanent without owner sign-off. https://medium.com/@RadiantCapital/sunsetting-radiant-capital-dao-entering-recovery-phase-and-lessons-for-the-future-of-defi-c47837ffa499",
+    since: "2026-11-07", reviewedAt: "2026-12-24", nextReviewAt: "2027-01-23", owner: "ops",
+    reason: "Radiant entered DAO wind-down and recovery-only maintenance, with zero live DefiLlama yield rows again on 2026-12-24 (0 on 2026-12-06). Its sunset notice keeps on-chain withdrawal and position closure available while no supported lending deployment resumes. Hold renewed on a 30-day owner window pending formal lifecycle retirement; not converted to permanent without owner sign-off. https://medium.com/@RadiantCapital/sunsetting-radiant-capital-dao-entering-recovery-phase-and-lessons-for-the-future-of-defi-c47837ffa499",
   },
   {
     projects: ["sovryn-dex"],
-    since: "2026-11-07", reviewedAt: "2026-12-19", nextReviewAt: "2027-01-02", owner: "ops",
-    reason: "All nine Rootstock sovryn-dex rows on https://yields.llama.fi/pools reported zero APY on 2026-12-19. Sovryn's Nov 10 manifest records withdrawal restrictions at its Nov 7 checkpoint. Neither the feed nor the manifest verifies full withdrawals, reconciled losses or reviewed repairs. Keep the hold pending those checks. https://forum.sovryn.com/t/sovryn-mitigation-and-recovery-manifest/3611",
+    since: "2026-11-07", reviewedAt: "2026-12-24", nextReviewAt: "2027-01-07", owner: "ops",
+    reason: "All nine Rootstock sovryn-dex rows on https://yields.llama.fi/pools reported zero APY on 2026-12-24. Sovryn's Nov 10 manifest records withdrawal restrictions at its Nov 7 checkpoint, and its forum lists no reopening notice since. Neither the feed nor the manifest verifies full withdrawals, reconciled losses or reviewed repairs. Keep the hold pending those checks. https://forum.sovryn.com/t/sovryn-mitigation-and-recovery-manifest/3611",
   },
   {
     projects: ["truefi"],
@@ -37,8 +37,8 @@ export const YIELD_OPPORTUNITY_EXCLUSIONS: readonly YieldOpportunityExclusion[] 
       "51752c3a-a277-4c54-b07f-5023bc476b71", "64bb6a50-3ace-4c90-960a-7e1e828e944f",
       "53406189-a08c-4654-8588-2eb4e83a44c9", "ca6ed758-967b-46ec-9e88-8fe50d7cc188",
     ],
-    since: "2026-11-07", reviewedAt: "2026-12-06", nextReviewAt: "2027-01-05", owner: "ops",
-    reason: "Brila announced TrueFi's sunset after final governance actions. DefiLlama carried no truefi project rows on 2026-12-06, and all four exact legacy pool UUIDs were absent from the live yield feed. Hold renewed on a 30-day owner window pending formal lifecycle retirement; not converted to permanent without owner sign-off. https://brila.finance/blog/brila-mainnet-coming",
+    since: "2026-11-07", reviewedAt: "2026-12-24", nextReviewAt: "2027-01-23", owner: "ops",
+    reason: "Brila announced TrueFi's sunset after final governance actions. DefiLlama carried no truefi project rows on 2026-12-24, and all four exact legacy pool UUIDs were absent from the live yield feed. Hold renewed on a 30-day owner window pending formal lifecycle retirement; not converted to permanent without owner sign-off. https://brila.finance/blog/brila-mainnet-coming",
   },
   {
     projects: ["blend-pools-v2"],
@@ -50,13 +50,13 @@ export const YIELD_OPPORTUNITY_EXCLUSIONS: readonly YieldOpportunityExclusion[] 
       "16086e0b-cd47-41ec-8c4e-9b157c24ae6d", "cd52bdc8-a5d3-438e-af73-bdaaa3084630",
       "48c597dc-9367-4b4a-aa10-49b9755c4c2e", "9a2f1f81-0a6e-441d-8219-c13b3520bd57",
     ],
-    since: "2026-11-07", reviewedAt: "2026-12-19", nextReviewAt: "2027-01-02", owner: "ops",
-    reason: "On 2026-12-19 five of ten held Stellar UUIDs matched https://yields.llama.fi/pools (Fixed USDC, XLM and EURC, YieldBlox XLM and USDC). The V2.1 proposal discussion remains open with its latest update on Oct 9. These matches do not verify incumbent recovery. Keep the ten UUIDs on hold and review any new deployments separately. https://github.com/blend-capital/blend-contracts-v2/discussions/64",
+    since: "2026-11-07", reviewedAt: "2026-12-24", nextReviewAt: "2027-01-07", owner: "ops",
+    reason: "On 2026-12-24 five of ten held Stellar UUIDs matched https://yields.llama.fi/pools (Fixed USDC, XLM and EURC, YieldBlox XLM and USDC). The V2.1 proposal discussion remains open with its latest update on Oct 9. These matches do not verify incumbent recovery. Keep the ten UUIDs on hold and review any new deployments separately. https://github.com/blend-capital/blend-contracts-v2/discussions/64",
   },
   {
     projects: ["loopscale", "loopscale-lending"],
-    since: "2026-11-07", reviewedAt: "2026-12-16", nextReviewAt: "2026-12-30", owner: "ops",
-    reason: "Loopscale reported on 2026-11-07 that vault deposits, withdrawals and loan management resumed, and the 2026-12-16 DefiLlama feed lists 23 live loopscale-lending rows on Solana and zero loopscale rows. As of 2026-12-16 no technical post-mortem or independent contract-level verification of full Genesis vault withdrawals and reconciled bad-debt recovery is published; keep the hold until that evidence exists. https://x.com/Loopscale/status/2119183228011422122",
+    since: "2026-11-07", reviewedAt: "2026-12-24", nextReviewAt: "2027-01-07", owner: "ops",
+    reason: "Loopscale reported on 2026-11-07 that vault deposits, withdrawals and loan management resumed, and the 2026-12-24 DefiLlama feed lists 23 live loopscale-lending rows on Solana and zero loopscale rows. A search on 2026-12-24 found no technical post-mortem of the November attack or independent contract-level verification of full Genesis vault withdrawals and reconciled bad-debt recovery; keep the hold until that evidence exists. https://x.com/Loopscale/status/2119183228011422122",
   },
   {
     projects: ["k3"],
@@ -70,8 +70,8 @@ export const YIELD_OPPORTUNITY_EXCLUSIONS: readonly YieldOpportunityExclusion[] 
         "2ce146c4-4443-50eb-851b-fc7d37a3cd0a",
       ],
     },
-    since: "2026-11-18", reviewedAt: "2026-12-19", nextReviewAt: "2027-01-02", owner: "ops",
-    reason: "On 2026-12-19 at finalized Ethereum block 26664492, the sBOLD vault remained paused with 4.779790 BOLD against 4.372e19 shares and convertToAssets(1e18) returned zero. https://yields.llama.fi/pools listed no k3 rows. Keep the hold until verified vault reopening, backing reconciliation and an exact-vault holder rate. The owner awaits K3's recovery outcome under #2106 without a fixed lifecycle deadline. https://etherscan.io/block/26664492 https://x.com/i/article/2123376353923764224",
+    since: "2026-11-18", reviewedAt: "2026-12-24", nextReviewAt: "2027-01-07", owner: "ops",
+    reason: "On 2026-12-24 at Ethereum block 26700019, the sBOLD vault remained paused with 1.000000 BOLD (4.779790 on 2026-12-19) against 4.372e19 shares and convertToAssets(1e18) returned zero. https://yields.llama.fi/pools listed no k3 rows. Keep the hold until verified vault reopening, backing reconciliation and an exact-vault holder rate. The owner awaits K3's recovery outcome under #2106 without a fixed lifecycle deadline. https://etherscan.io/block/26700019 https://x.com/i/article/2123376353923764224",
   },
   {
     projects: ["yearn-finance"],

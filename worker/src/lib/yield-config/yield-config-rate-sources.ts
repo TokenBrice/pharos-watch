@@ -287,8 +287,8 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
   "usdplus-streamflow": {
     code: "issuer-distributed-yield",
     since: "2026-11-15",
-    nextReviewAt: "2027-01-05",
-    note: "Reviewed 2026-12-06. USD+ distributes variable Treasury income as additional tokens daily (about 3.6% APY at announcement, variable); DefiLlama lists no Streamflow or USD+ pool, and no exact native yield pool or reviewed holder-distribution reader is established. Stable-price growth and the parent M earner rate do not measure USD+ net holder return",
+    nextReviewAt: "2027-01-23",
+    note: "Reviewed 2026-12-24. USD+ distributes variable Treasury income as additional tokens daily (about 3.6% APY at announcement, variable); DefiLlama lists no Streamflow pool and only a USD+/USDC trading pool on Meteora, and no exact native yield pool or reviewed holder-distribution reader is established. Stable-price growth and the parent M earner rate do not measure USD+ net holder return",
   },
   "usd-dinari": {
     code: "pre-launch",
