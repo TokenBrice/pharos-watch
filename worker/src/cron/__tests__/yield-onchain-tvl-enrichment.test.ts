@@ -158,15 +158,18 @@ describe("on-chain measured TVL enrichment", () => {
     });
     expect(entry?.yield?.currentApy).toBeGreaterThan(0);
 
+    // The vault's size stays on the parent's deposit row; sUSDe's own row is sized by its supply.
+    const sourceKey = "linked-variant:susde-ethena:onchain:susde-ethena";
+    const deposit = { ...entry!, id: "usde-ethena", yield: { ...entry!.yield!, sourceKey, yieldType: "lending-opportunity" as const } };
     const { evaluatedSources } = await evaluateYieldSourcesCooperative(baseEvaluationInput({
-      resolved: [entry!],
+      resolved: [deposit],
       startSec: nowSec,
-      prevTvlBySource: new Map([[buildHistoryKey("susde-ethena", "onchain:susde-ethena"), lastWeekTvlUsd]]),
+      prevTvlBySource: new Map([[buildHistoryKey("usde-ethena", sourceKey), lastWeekTvlUsd]]),
     }));
     expect(evaluatedSources[0]).toMatchObject({ sourceTvlUsd: expected });
     expect(evaluatedSources[0]?.warnings.includes("tvl-outflow")).toBe(outflow);
     const { historyRows } = buildYieldStorageRows({
-      evaluatedSources, anchorOnlySources: [{ ...entry!, yield: { ...entry!.yield!, observationKind: "anchor-only" } }],
+      evaluatedSources, anchorOnlySources: [{ ...deposit, yield: { ...deposit.yield, observationKind: "anchor-only" } }],
       publicationViews: new Map(), startSec: nowSec, generationId: "test",
     });
     expect(historyRows.map((row) => row.source_tvl_usd)).toEqual([onChainTvlUsd, onChainTvlUsd]);

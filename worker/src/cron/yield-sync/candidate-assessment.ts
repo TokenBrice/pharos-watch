@@ -1,3 +1,4 @@
+import type { YieldType } from "@shared/types/yield-vocabulary";
 import type {
   YieldCalculationMode,
   YieldEvidenceClass,
@@ -30,7 +31,8 @@ import {
 import type { ResolvedYield } from "./types";
 import { buildHistoryKey, pickHistoryRowsForSource } from "./history-evidence";
 import { resolveDependencyConcentration } from "@shared/lib/yield-source-risk-registry";
-import { resolveYieldRowSafety } from "@shared/lib/yield-opportunity-risk";
+import { EXTERNAL_OPPORTUNITY_YIELD_TYPES, resolveYieldRowSafety } from "@shared/lib/yield-opportunity-risk";
+import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { resolveYieldBenchmarkDependencies } from "../../lib/yield-config/yield-benchmark-dependencies";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
 import type {
@@ -100,6 +102,37 @@ export function resolveEvidenceClass(source: ResolvedYield): YieldEvidenceClass 
 }
 
 const LOW_SOURCE_TVL_USD = 250_000;
+
+/** The rate is paid on a separate deposit of the coin; the coin held alone earns nothing. */
+const DEPOSIT_ONLY_SOURCE_KEYS: ReadonlySet<string> = new Set([
+  OPTIONAL_YIELD_SOURCES.ybold.sourceKey,
+  OPTIONAL_YIELD_SOURCES.hbd.sourceKey,
+]);
+
+/**
+ * A coin that earns the yield itself is its own venue, so its TVL is its
+ * published supply on all chains, not the one vault or pool the rate was
+ * read from. A missing supply stays null. Deposit venues and price-derived
+ * proxies keep their own figure, and so does the parent row a vault projects.
+ */
+function withPublishedTvl(
+  stablecoinId: string,
+  source: ResolvedYield,
+  yieldType: YieldType,
+  supplyById: ReadonlyMap<string, number> | undefined,
+): ResolvedYield {
+  const coinEarnsYield = WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.flags.yieldBearing === true
+    && !EXTERNAL_OPPORTUNITY_YIELD_TYPES.has(yieldType)
+    && source.dataSource !== "price-derived"
+    && !DEPOSIT_ONLY_SOURCE_KEYS.has(source.sourceKey);
+  if (!coinEarnsYield) return source;
+  return {
+    ...source,
+    sourceTvlUsd: supplyById?.get(stablecoinId) ?? null,
+    sourceTvlFromPool: undefined,
+    sourceTvlBasis: "coin-supply",
+  };
+}
 
 function computeSourceDepthRatio(sourceTvlUsd: number | null, supplyUsd: number | null | undefined): number | null {
   if (
@@ -209,7 +242,13 @@ export function assessYieldSourceGroup(
   const provisional: EvaluatedYieldSource[] = [];
   const finalizedProjections: EvaluatedYieldSource[] = [];
   for (const entry of entries) {
-    const { yield: y, vaultQuote } = entry;
+    const { yield: resolvedYield, vaultQuote } = entry;
+    const yieldType = resolveYieldTypeLabel({
+      id: stablecoinId,
+      dataSource: resolvedYield.dataSource,
+      explicitType: resolvedYield.yieldType,
+    });
+    const y = withPublishedTvl(stablecoinId, resolvedYield, yieldType, input.stablecoinSupplyById);
     const sourceKey = y.sourceKey;
     const sourceLabel = resolveYieldSourceLabel({
       id: stablecoinId,
@@ -218,11 +257,6 @@ export function assessYieldSourceGroup(
       explicitSource: y.yieldSource,
     });
     const yieldSource = y.returnDenomination ? `${sourceLabel} (${y.returnDenomination})` : sourceLabel;
-    const yieldType = resolveYieldTypeLabel({
-      id: stablecoinId,
-      dataSource: y.dataSource,
-      explicitType: y.yieldType,
-    });
     const safetySnapshotUnavailable = input.safetySnapshotAvailable === false;
     const safety = safetySnapshotUnavailable ? undefined : input.safetyScores.get(stablecoinId);
     if (safety == null) defaultSafetyIds.add(stablecoinId);
@@ -313,7 +347,11 @@ export function assessYieldSourceGroup(
       currentApy,
     });
     const sourceOverdue = "sourceOverdue" in quote ? quote.sourceOverdue : quote.warnings.includes("aging");
-    const prevTvlUsd = vaultQuote ? vaultQuote.prevTvlUsd : y.sourceTvlFromPool ? null : usedLegacyHistory
+    // Supply is compared with the supply pipeline's own week-ago figure: stored history can hold a venue's size.
+    // A parent row shows the vault's assets, so it cannot borrow the vault coin's week-ago supply.
+    const prevTvlUsd = vaultQuote ? (vaultQuote.sourceTvlBasis ? null : vaultQuote.prevTvlUsd)
+      : y.sourceTvlBasis === "coin-supply" ? input.stablecoinPrevWeekSupplyById.get(stablecoinId) ?? null
+      : y.sourceTvlFromPool ? null : usedLegacyHistory
       ? (input.legacyPrevTvlById.get(stablecoinId) ?? null)
       : (input.prevTvlBySource.get(buildHistoryKey(stablecoinId, sourceKey)) ?? null);
     const excessYield = benchmarkRate == null ? null : apy30d - benchmarkRate;
@@ -423,6 +461,7 @@ export function assessYieldSourceGroup(
       sourcePool: y.sourcePool,
       sourceTvlUsd: y.sourceTvlUsd,
       sourceTvlFromPool: y.sourceTvlFromPool,
+      sourceTvlBasis: y.sourceTvlBasis,
       venueProtocol: y.project ?? null,
       venueChain: y.chain ?? null,
       sourceRisk,

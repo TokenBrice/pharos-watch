@@ -266,7 +266,7 @@ describe("YieldInstrumentBoard", () => {
 
     const desktop = renderBoard(row);
     expectText("Native");
-    expectText("Venue TVL not applicable: yield accrues on the asset itself");
+    expectText("No TVL published: the yield comes from the coin or its issuer");
     expectText("Native · depth n/a");
     expectNoText("Unknown depth");
     desktop.unmount();

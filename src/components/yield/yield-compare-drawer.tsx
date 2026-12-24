@@ -200,7 +200,7 @@ const COMPARE_ROW_DESCRIPTORS: readonly CompareRowDescriptor[] = [
     label: "Depth",
     align: "left",
     // Same display lens as the board and mobile card: a native row with no
-    // venue TVL is "not applicable", not an unclassified measurement.
+    // TVL has no outside venue to measure, so it is not "unclassified".
     render: (row) => getYieldSourceDepthDisplay({
       depthLens: row.sourceDepthLens,
       yieldType: row.yieldType,

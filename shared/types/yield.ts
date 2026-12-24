@@ -29,6 +29,9 @@ import {
 export * from "./yield-vocabulary";
 export * from "./yield-evidence-schemas";
 
+/** `coin-supply`: the TVL is the coin's published supply on all chains. Absent: it is the venue's own size. */
+const YieldSourceTvlBasisSchema = z.literal("coin-supply").optional();
+
 const AltYieldSourceSchema = z.object({
   sourceKey: z.string(),
   yieldSource: z.string(),
@@ -37,6 +40,7 @@ const AltYieldSourceSchema = z.object({
   currentApy: z.number(),
   apy30d: z.number(),
   sourceTvlUsd: z.number().nullable(),
+  sourceTvlBasis: YieldSourceTvlBasisSchema,
   dataSource: z.string(),
   sourceRisk: YieldSourceRiskSchema.nullable().optional(),
   sourceRole: z.enum(YIELD_SOURCE_ROLE_VALUES).optional(),
@@ -219,6 +223,7 @@ const YieldRankingSchema = z.object({
   yieldType: YieldTypeSchema,
   dataSource: z.string(),
   sourceTvlUsd: z.number().nullable(),
+  sourceTvlBasis: YieldSourceTvlBasisSchema,
   pharosYieldScore: z.number().nullable(),
   pysNullReason: z.enum(YIELD_PYS_NULL_REASONS).nullable().optional(),
   safetyScore: z.number().nullable(),

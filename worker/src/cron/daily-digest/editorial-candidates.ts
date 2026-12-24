@@ -473,7 +473,7 @@ function addRiskCandidates(
         ? "very high APY warning; uncorroborated single-source yield flag"
         : "uncorroborated single-source yield flag";
     const poolContext = anomaly.sourceTvlUsd != null
-      ? `${anomaly.yieldSource ? `${anomaly.yieldSource} ` : ""}pool TVL ${formatCurrency(anomaly.sourceTvlUsd)}`
+      ? `${anomaly.yieldSource ? `${anomaly.yieldSource} ` : ""}TVL ${formatCurrency(anomaly.sourceTvlUsd)}`
       : `${formatCurrency(anomaly.mcapUsd)} market cap`;
     addCandidate(candidates, {
       id: candidateId("yield", [anomaly.stablecoinId ?? anomaly.symbol]),

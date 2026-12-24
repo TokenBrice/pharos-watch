@@ -128,7 +128,7 @@ export function YieldSourceBoard({ model, activeFilters, onFilterChange }: Yield
                 {model.anomalyCount > 0 ? (
                   <DisclosureToggle
                     label={`${pluralize(model.anomalyCount, "chosen source")} with anomalies`}
-                    description="Anomalies flag source-observation quality issues such as low venue TVL or APY that diverges from recent history. Click for the audit list."
+                    description="Anomalies flag source-observation quality issues such as low source TVL or APY that diverges from recent history. Click for the audit list."
                     open={openDisclosure === "anomalies"}
                     controls={disclosureId}
                     toneClass={cn(SEVERITY_TONE_CLASS.caution.pill, "hover:bg-state-warn-solid/15")}

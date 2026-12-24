@@ -488,7 +488,7 @@ export function YieldInstrumentBoard({
         id: "tvl",
         label: "TVL",
         sortKey: "tvl",
-        title: "Total value locked in yield source",
+        title: "Size of the yield source. A coin that earns the yield itself shows its full supply on all chains",
         className: "hidden text-right lg:table-cell",
       },
       {
