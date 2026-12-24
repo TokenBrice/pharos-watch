@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { isMechanismOverlayCurrent } from "@shared/lib/safety-score-v9/evidence";
+import { isCanonicalStablecoinId } from "@shared/lib/stablecoin-id";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { isRecord } from "@shared/lib/type-guards";
 import type { SafetyScoreV9MechanismReviewOverlay } from "@shared/types/safety-score-v9-mechanism-overlays";
 import { readMechanismOverlays, uncoveredRatioMessages } from "../../scripts/ci/check-safety-score-v9-data";
 import { CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../../scripts/lib/cli-args.mjs";
@@ -37,15 +39,19 @@ function readRatios(rows: readonly RatioRow[], now: number) {
   const notAdmitted: string[] = [];
   for (const row of rows) {
     const id = row.stablecoin_id;
+    // Checked on the raw row, because a snapshot that the reader rejects must not hide an unreadable ratio.
+    const metadata: unknown = JSON.parse(row.metadata ?? "null");
+    const ratio = isRecord(metadata) ? metadata.collateralizationRatio : undefined;
+    if (typeof id !== "string" || !isCanonicalStablecoinId(id) || typeof ratio !== "number" || !Number.isFinite(ratio)) {
+      throw new Error(`live-ratios-unavailable: ${id} has no number`);
+    }
     const { record, issue } = parseReserveCompositionRow(row, null);
-    const { collateralizationRatio: ratio, sourceTimestamp } = record?.metadata ?? {};
-    if (record && ratio === undefined) throw new Error(`live-ratios-unavailable: ${id} has no number`);
     const reasons = record ? evaluateLiveReserveAdmission(record,
       { lastSuccessAt: row.last_success_at, lastSuccessAttemptId: row.last_success_attempt_id }, WORKER_TRACKED_META_BY_ID.get(id), now).reasons : [issue!.code];
-    if (ratio !== undefined && reasons.every((reason) => WEAK_BUT_CURRENT.has(reason))) current.set(id, ratio);
+    if (reasons.every((reason) => WEAK_BUT_CURRENT.has(reason))) current.set(id, ratio);
     // The evidence class belongs to the adapter and never lapses, so it is not repeated every week.
     const listed = reasons.filter((reason) => reason !== "non-independent");
-    if (listed.length) notAdmitted.push(`${id} ${ratio ?? "unread"} (${listed.join(", ")}; fetched ${day(row.fetched_at)}, source ${day(sourceTimestamp)})`);
+    if (listed.length) notAdmitted.push(`${id} ${ratio} (${listed.join(", ")}; fetched ${day(row.fetched_at)}, source ${day(record?.metadata.sourceTimestamp)})`);
   }
   return { current, notAdmitted };
 }
