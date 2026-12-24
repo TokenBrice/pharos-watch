@@ -266,12 +266,16 @@ describe("fetchAaveV3SupplyRates", () => {
     expect(telemetry.missingReasonCounts).toMatchObject({ "usd-price-unavailable": 1 });
   });
 
-  it("returns empty results when RPC returns null", async () => {
-    mockFetchEvmCallHexAtBlock.mockResolvedValue(null);
+  it.each([
+    ["returns empty results when RPC returns null", () => null, "reserve-data-unavailable"],
+    // Only 64 chars = 32 bytes = 1 slot; need at least 3 slots (192 hex chars)
+    ["returns empty results when hex response is too short to contain currentLiquidityRate", () => "0x" + "ab".repeat(32) as `0x${string}`, "reserve-data-short"],
+  ])("%s", async (_title, hex, reason) => {
+    mockFetchEvmCallHexAtBlock.mockResolvedValue(hex());
 
     const { results, telemetry } = await fetchAaveV3SupplyRates([USDC_TARGET], undefined, makeChainRpcs());
     expect(results).toEqual([]);
-    expect(telemetry.missingReasonCounts["reserve-data-unavailable"]).toBe(1);
+    expect(telemetry.missingReasonCounts[reason]).toBe(1);
   });
 
   it("accounts same-symbol deployments independently", async () => {
@@ -293,20 +297,15 @@ describe("fetchAaveV3SupplyRates", () => {
     expect(new Set(telemetry.missingTargets).size).toBe(2);
   });
 
-  it("returns empty results when hex response is too short to contain currentLiquidityRate", async () => {
-    // Only 64 chars = 32 bytes = 1 slot; need at least 3 slots (192 hex chars)
-    mockFetchEvmCallHexAtBlock.mockResolvedValue("0x" + "ab".repeat(32) as `0x${string}`);
-
-    const { results, telemetry } = await fetchAaveV3SupplyRates([USDC_TARGET], undefined, makeChainRpcs());
-    expect(results).toEqual([]);
-    expect(telemetry.missingReasonCounts["reserve-data-short"]).toBe(1);
-  });
-
-  it("returns empty results when chainRpcs is not provided", async () => {
-    const { results, telemetry } = await fetchAaveV3SupplyRates([USDC_TARGET]);
+  it.each([
+    ["returns empty results when chainRpcs is not provided", () => fetchAaveV3SupplyRates([USDC_TARGET]), "no-chain-rpcs"],
+    // chainRpcs only has 'base', not 'ethereum'
+    ["skips targets when no RPC config exists for the chain", () => fetchAaveV3SupplyRates([USDC_TARGET], undefined, makeChainRpcs(["base"])), "no-rpc-config"],
+  ] as const)("%s", async (_title, fetchRates, reason) => {
+    const { results, telemetry } = await fetchRates();
     expect(results).toEqual([]);
     expect(mockFetchEvmCallHexAtBlock).not.toHaveBeenCalled();
-    expect(telemetry.missingReasonCounts["no-chain-rpcs"]).toBe(1);
+    expect(telemetry.missingReasonCounts[reason]).toBe(1);
   });
 
   it("returns empty results when targets is empty", async () => {
@@ -331,14 +330,6 @@ describe("fetchAaveV3SupplyRates", () => {
     expect(results).toEqual([]);
     expect(mockFetchEvmCallHexAtBlock).not.toHaveBeenCalled();
     expect(telemetry.missingReasonCounts["unsupported-pool-chain"]).toBe(1);
-  });
-
-  it("skips targets when no RPC config exists for the chain", async () => {
-    // chainRpcs only has 'base', not 'ethereum'
-    const { results, telemetry } = await fetchAaveV3SupplyRates([USDC_TARGET], undefined, makeChainRpcs(["base"]));
-    expect(results).toEqual([]);
-    expect(mockFetchEvmCallHexAtBlock).not.toHaveBeenCalled();
-    expect(telemetry.missingReasonCounts["no-rpc-config"]).toBe(1);
   });
 
   it("handles multiple targets across different chains", async () => {

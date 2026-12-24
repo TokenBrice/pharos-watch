@@ -21,37 +21,19 @@ describe("lending opportunity TVL floors", () => {
     expect(getLendingOpportunityAbsoluteTvlFloor("unknown-chain")).toBe(100_000);
   });
 
-  it("keeps the stablecoin-supply-relative gate above the chain floor", () => {
+  it.each([
+    ["keeps the stablecoin-supply-relative gate above the chain floor", 500_000, "Monad", () => new Map([["usdc-circle", 500_000_000]]), "usdc-circle"],
+    ["uses the absolute floor when a coin is absent from an otherwise valid supply map", 100_000, "ethereum", () => new Map(), "usdc-circle"],
+    ["applies the supply-share floor to GOLD/SILVER pegs (no metal bypass)", 1_960_000, "ethereum", () => new Map([["paxg-paxos", 1_960_000_000]]), "paxg-paxos"],
+  ] as const)("%s", (_title, expected, poolChain, stablecoinSupplyById, stablecoinId) => {
     expect(
       getRequiredLendingOpportunityTvlUsd({
-        stablecoinId: "usdc-circle",
-        poolChain: "Monad",
-        stablecoinSupplyById: new Map([["usdc-circle", 500_000_000]]),
+        stablecoinId,
+        poolChain,
+        stablecoinSupplyById: stablecoinSupplyById(),
         stablecoinSupplyMapState: "ok",
       }),
-    ).toBe(500_000);
-  });
-
-  it("applies the supply-share floor to GOLD/SILVER pegs (no metal bypass)", () => {
-    expect(
-      getRequiredLendingOpportunityTvlUsd({
-        stablecoinId: "paxg-paxos",
-        poolChain: "ethereum",
-        stablecoinSupplyById: new Map([["paxg-paxos", 1_960_000_000]]),
-        stablecoinSupplyMapState: "ok",
-      }),
-    ).toBe(1_960_000);
-  });
-
-  it("uses the absolute floor when a coin is absent from an otherwise valid supply map", () => {
-    expect(
-      getRequiredLendingOpportunityTvlUsd({
-        stablecoinId: "usdc-circle",
-        poolChain: "ethereum",
-        stablecoinSupplyById: new Map(),
-        stablecoinSupplyMapState: "ok",
-      }),
-    ).toBe(100_000);
+    ).toBe(expected);
   });
 
   it.each(["missing", "malformed"] as const)("fails closed when the bulk supply map is %s", (state) => {
@@ -107,23 +89,43 @@ describe("enforceExternalOpportunityTvlEligibility", () => {
     expect(resolved).toHaveLength(0);
   });
 
-  it("keeps a small-cap external venue above the absolute floor (DUSD-like)", () => {
-    const resolved: ResolvedYieldEntry[] = [
+  it.each([
+    ["keeps a small-cap external venue above the absolute floor (DUSD-like)", "defillama-auto:dusd:ethereum", () => [
       makeEntry("dusd-example", "DUSD", {
         yieldType: "lending-opportunity",
         sourceKey: "defillama-auto:dusd:ethereum",
         sourceTvlUsd: 240_000,
       }),
-    ];
+    ], 0, "dusd-example", 900_000],
+    ["drops external venues when supply is unavailable (never absolute-floor alone)", "protocol-api:native", () => [
+      makeEntry("unknown-supply", "UNK", {
+        yieldType: "lending-opportunity",
+        sourceKey: "protocol-api:aave:ok",
+        sourceTvlUsd: 150_000,
+      }),
+      makeEntry("zero-supply", "ZERO", {
+        yieldType: "fixed-yield",
+        sourceKey: "protocol-api:pendle:zero",
+        sourceTvlUsd: 5_000_000,
+      }),
+      makeEntry("native-ok", "NAV", {
+        yieldType: "nav-appreciation",
+        sourceKey: "protocol-api:native",
+        sourceTvlUsd: null,
+        dataSource: "onchain",
+      }),
+    ], 2, "zero-supply", 0],
+  ] as const)("%s", (_title, sourceKey, entries, unavailableDrops, coinId, supplyUsd) => {
+    const resolved: ResolvedYieldEntry[] = entries();
 
     const drops = enforceExternalOpportunityTvlEligibility(
       resolved,
-      new Map([["dusd-example", 900_000]]),
+      new Map([[coinId, supplyUsd]]),
     );
 
-    expect(drops).toEqual({ "tvl-null": 0, "tvl-thin": 0, "supply-unavailable": 0 });
+    expect(drops).toEqual({ "tvl-null": 0, "tvl-thin": 0, "supply-unavailable": unavailableDrops });
     expect(resolved).toHaveLength(1);
-    expect(resolved[0]?.yield?.sourceKey).toBe("defillama-auto:dusd:ethereum");
+    expect(resolved[0]?.yield?.sourceKey).toBe(sourceKey);
   });
 
   it("drops null-TVL lending-opportunity while leaving null-TVL nav-appreciation and anchor-only seeds intact", () => {
@@ -230,36 +232,6 @@ describe("enforceExternalOpportunityTvlEligibility", () => {
       "protocol-api:native",
     ]);
     expect(resolved.some((entry) => entry.id === "thin-only")).toBe(false);
-  });
-
-  it("drops external venues when supply is unavailable (never absolute-floor alone)", () => {
-    const resolved: ResolvedYieldEntry[] = [
-      makeEntry("unknown-supply", "UNK", {
-        yieldType: "lending-opportunity",
-        sourceKey: "protocol-api:aave:ok",
-        sourceTvlUsd: 150_000,
-      }),
-      makeEntry("zero-supply", "ZERO", {
-        yieldType: "fixed-yield",
-        sourceKey: "protocol-api:pendle:zero",
-        sourceTvlUsd: 5_000_000,
-      }),
-      makeEntry("native-ok", "NAV", {
-        yieldType: "nav-appreciation",
-        sourceKey: "protocol-api:native",
-        sourceTvlUsd: null,
-        dataSource: "onchain",
-      }),
-    ];
-
-    const drops = enforceExternalOpportunityTvlEligibility(
-      resolved,
-      new Map([["zero-supply", 0]]),
-    );
-
-    expect(drops).toEqual({ "tvl-null": 0, "tvl-thin": 0, "supply-unavailable": 2 });
-    expect(resolved).toHaveLength(1);
-    expect(resolved[0]?.yield?.sourceKey).toBe("protocol-api:native");
   });
 });
 

@@ -52,11 +52,21 @@ function kagResponse(circulation = 3_742_495, mint = 10_523_270, redemption = 6_
 }
 
 describe("parseKinesisResponse", () => {
-  it("parses a single object", () => {
-    expect(parseKinesisResponse({ circulation: 100, mint: 200, redemption: 100 })).toEqual({
-      circulation: 100,
-      mint: 200,
-      redemption: 100,
+  it.each([
+    ["parses a single object", 100, 200, { circulation: 100, mint: 200, redemption: 100 }],
+    ["parses a newest-first Horizon envelope by date", 100, 200, {
+        history_latest_ledger: 42_691_026,
+        records: [
+          { date: "2026-03-23T00:00:00Z", circulation: "100", mint: "200", redemption: "100" },
+          { date: "2026-03-22T00:00:00Z", circulation: "90", mint: "190", redemption: "100" },
+        ],
+      }],
+    ["accepts numeric zero and canonical zero strings", 0, 0, { circulation: 0, mint: "0", redemption: 0 }],
+  ] as const)("%s", (_title, circulation, mint, body) => {
+    expect(parseKinesisResponse(body)).toEqual({
+      circulation,
+      mint,
+      redemption: circulation,
     });
   });
 
@@ -66,18 +76,6 @@ describe("parseKinesisResponse", () => {
       { date: "2026-03-22", circulation: 90, mint: 190, redemption: 100 },
     ];
     expect(parseKinesisResponse(data)).toEqual({ circulation: 100, mint: 200, redemption: 100 });
-  });
-
-  it("parses a newest-first Horizon envelope by date", () => {
-    expect(
-      parseKinesisResponse({
-        history_latest_ledger: 42_691_026,
-        records: [
-          { date: "2026-03-23T00:00:00Z", circulation: "100", mint: "200", redemption: "100" },
-          { date: "2026-03-22T00:00:00Z", circulation: "90", mint: "190", redemption: "100" },
-        ],
-      }),
-    ).toEqual({ circulation: 100, mint: 200, redemption: 100 });
   });
 
   it("returns null for an empty array", () => {
@@ -92,14 +90,6 @@ describe("parseKinesisResponse", () => {
 
   it.each([null, "", " ", true])("rejects missing or non-numeric field %j", (value) => {
     expect(parseKinesisResponse({ circulation: value, mint: 0, redemption: 0 })).toBeNull();
-  });
-
-  it("accepts numeric zero and canonical zero strings", () => {
-    expect(parseKinesisResponse({ circulation: 0, mint: "0", redemption: 0 })).toEqual({
-      circulation: 0,
-      mint: 0,
-      redemption: 0,
-    });
   });
 
 });

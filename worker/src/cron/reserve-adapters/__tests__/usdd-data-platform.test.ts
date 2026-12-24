@@ -593,31 +593,19 @@ describe("fetchUsddDataPlatformReserves Tron PSM redemption telemetry", () => {
     expect(result.metadata).not.toHaveProperty("redemptionFeeBps");
   });
 
-  it("reports a zero GemJoin balance as an open route with no capacity", async () => {
+  it.each([
+    ["reports a zero GemJoin balance as an open route with no capacity", 0, "open", () => ({ ...defaultPsmWords(), "balanceOf(address)": toWord(0n) })],
+    ["marks the route paused when buyGem is disabled", 33_195_883.987282, "paused", () => ({ ...defaultPsmWords(), "buyEnabled()": toWord(0n) })],
+  ] as const)("%s", async (_title, capacityUsd, routeStatus, words) => {
     const { spec } = tronNetwork({
-      words: { ...defaultPsmWords(), "balanceOf(address)": toWord(0n) },
+      words: words(),
     });
     const { result } = await runUsdd({
       network: spec,
       nowSec: NOW_SEC,
     });
 
-    expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "open" });
-  });
-
-  it("marks the route paused when buyGem is disabled", async () => {
-    const { spec } = tronNetwork({
-      words: { ...defaultPsmWords(), "buyEnabled()": toWord(0n) },
-    });
-    const { result } = await runUsdd({
-      network: spec,
-      nowSec: NOW_SEC,
-    });
-
-    expect(result.metadata?.redemption).toMatchObject({
-      capacityUsd: 33_195_883.987282,
-      routeStatus: "paused",
-    });
+    expect(result.metadata?.redemption).toMatchObject({ capacityUsd, routeStatus });
   });
 
   it("withholds redemption telemetry when a read fails", async () => {

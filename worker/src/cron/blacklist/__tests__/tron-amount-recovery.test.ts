@@ -372,26 +372,21 @@ describe("recoverTronFreezeAmountForRow", () => {
     expect(recovery.lastErrorClass).toBe("state_raced");
   });
 
-  it("treats a destroy window truncated by the remaining run budget as a runtime condition", async () => {
-    await stubEvidence(IN_THEN_OUT_3M);
+  it.each([
     // Only three pages remain for the row, so the destroy window is capped at
     // three; the provider's cap exit proves the window was truncated, and a
     // truncated window is a runtime condition that must not park the row.
-    vi.mocked(fetchTronDestroyWindowClear).mockResolvedValue(destroyResult("evidence_mismatch", 3, true));
-    const recovery = await recoverTronFreezeAmountForRow(await makeRow(), config, provider(), { pagesRemaining: 3 });
-    expect(recovery.amount).toBeNull();
-    expect(recovery.lastErrorClass).toBe("runtime_budget");
-  });
-
-  it("keeps a destroy observed on the final budget page a deterministic mismatch", async () => {
-    await stubEvidence(IN_THEN_OUT_3M);
+    ["treats a destroy window truncated by the remaining run budget as a runtime condition", () => destroyResult("evidence_mismatch", 3, true), "runtime_budget"],
     // Same three-page budget as the truncation case, but the mismatch is a
     // positively observed victim on the last allowed page (no cap exit), so it
     // stays evidence_mismatch instead of being reclassified as a runtime condition.
-    vi.mocked(fetchTronDestroyWindowClear).mockResolvedValue(destroyResult("evidence_mismatch", 3));
+    ["keeps a destroy observed on the final budget page a deterministic mismatch", () => destroyResult("evidence_mismatch", 3), "evidence_mismatch"],
+  ] as const)("%s", async (_title, destroy, errorClass) => {
+    await stubEvidence(IN_THEN_OUT_3M);
+    vi.mocked(fetchTronDestroyWindowClear).mockResolvedValue(destroy());
     const recovery = await recoverTronFreezeAmountForRow(await makeRow(), config, provider(), { pagesRemaining: 3 });
     expect(recovery.amount).toBeNull();
-    expect(recovery.lastErrorClass).toBe("evidence_mismatch");
+    expect(recovery.lastErrorClass).toBe(errorClass);
   });
 
   it("does not mistake an empty history and zero balance for proven zero", async () => {
@@ -399,14 +394,17 @@ describe("recoverTronFreezeAmountForRow", () => {
     expect((await recoverDefaultRow()).amount).toBeNull();
   });
 
-  it("rejects a negative freeze balance even if later inflows reconcile", async () => {
+  it.each([
+    ["rejects a negative freeze balance even if later inflows reconcile", "evidence_mismatch", 1_000_000n, "out", FREEZE_MS + 60_000, 2_000_000n],
+    ["treats a transfer inside the freeze millisecond as ambiguous", "ambiguous", BigInt(2_000_000), "in", FREEZE_MS, BigInt(10)],
+  ] as const)("%s", async (_title, errorClass, priorValue, direction, timestampMs, laterValue) => {
     await stubEvidence([
-      { timestampMs: FREEZE_MS - 60_000, value: 1_000_000n, direction: "out" },
-      { timestampMs: FREEZE_MS + 60_000, value: 2_000_000n, direction: "in" },
+      { timestampMs: FREEZE_MS - 60_000, value: priorValue, direction },
+      { timestampMs, value: laterValue, direction: "in" },
     ]);
     const recovery = await recoverDefaultRow();
     expect(recovery.amount).toBeNull();
-    expect(recovery.lastErrorClass).toBe("evidence_mismatch");
+    expect(recovery.lastErrorClass).toBe(errorClass);
   });
 
   it("derives the balance held at the freeze and excludes later receipts", async () => {
@@ -419,13 +417,15 @@ describe("recoverTronFreezeAmountForRow", () => {
     expect(recovery.lastErrorClass).toBeNull();
   });
 
-  it("refuses to resolve when the ledger does not reconcile with the confirmed balance", async () => {
-    await stubPreFreezeInflow(2_000_000n, {
-      balance: BigInt(2_500_000),
-    });
+  it.each([
+    ["refuses to resolve when the ledger does not reconcile with the confirmed balance", "evidence_mismatch", { balance: BigInt(2_500_000) }],
+    ["refuses when the receipt does not match the stored event", "evidence_mismatch", { receiptTimestampMs: FREEZE_MS + 1000 }],
+    ["classifies a landing transfer between the ledger and the balance read as a state race", "state_raced", { settleFlows: [{ timestampMs: ANCHOR_MS + 1_000, value: BigInt(5), direction: "in" as const }] }],
+  ])("%s", async (_title, errorClass, evidence) => {
+    await stubPreFreezeInflow(2_000_000n, evidence);
     const recovery = await recoverDefaultRow();
     expect(recovery.amount).toBeNull();
-    expect(recovery.lastErrorClass).toBe("evidence_mismatch");
+    expect(recovery.lastErrorClass).toBe(errorClass);
   });
 
   it("refuses duplicated transfer records even when the net flow reconciles", async () => {
@@ -441,31 +441,12 @@ describe("recoverTronFreezeAmountForRow", () => {
     expect(recovery.lastErrorClass).toBe("evidence_mismatch");
   });
 
-  it("classifies a landing transfer between the ledger and the balance read as a state race", async () => {
-    await stubPreFreezeInflow(2_000_000n, {
-      settleFlows: [{ timestampMs: ANCHOR_MS + 1_000, value: BigInt(5), direction: "in" }],
-    });
-    const recovery = await recoverDefaultRow();
-    expect(recovery.amount).toBeNull();
-    expect(recovery.lastErrorClass).toBe("state_raced");
-  });
-
   it("reports an unprovable settle window as a state race", async () => {
     await stubPreFreezeInflow(2_000_000n, {
       settleComplete: false,
     });
     const recovery = await recoverDefaultRow();
     expect(recovery.lastErrorClass).toBe("state_raced");
-  });
-
-  it("treats a transfer inside the freeze millisecond as ambiguous", async () => {
-    await stubEvidence([
-      { timestampMs: FREEZE_MS - 60_000, value: BigInt(2_000_000), direction: "in" },
-      { timestampMs: FREEZE_MS, value: BigInt(10), direction: "in" },
-    ]);
-    const recovery = await recoverDefaultRow();
-    expect(recovery.amount).toBeNull();
-    expect(recovery.lastErrorClass).toBe("ambiguous");
   });
 
   it("separates a ledger over the page cap from a run-window stop", async () => {
@@ -481,15 +462,6 @@ describe("recoverTronFreezeAmountForRow", () => {
     });
     const stopped = await recoverDefaultRow();
     expect(stopped.lastErrorClass).toBe("runtime_budget");
-  });
-
-  it("refuses when the receipt does not match the stored event", async () => {
-    await stubPreFreezeInflow(2_000_000n, {
-      receiptTimestampMs: FREEZE_MS + 1000,
-    });
-    const recovery = await recoverDefaultRow();
-    expect(recovery.amount).toBeNull();
-    expect(recovery.lastErrorClass).toBe("evidence_mismatch");
   });
 
   it("waits for index runway before trusting a fresh freeze", async () => {
