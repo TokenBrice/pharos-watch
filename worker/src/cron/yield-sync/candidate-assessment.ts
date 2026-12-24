@@ -350,7 +350,7 @@ export function assessYieldSourceGroup(
     // (the peg has no native feed), not a degraded feed, so it must not emit
     // `benchmark-degraded` or cap the row at `estimated`.
     // A2: the entry's own observation age is part of that health — the row's
-    // benchmark is judged against its key's record bound (USD 5d, CAD 45d, ...).
+    // benchmark is judged against its key's record bound (USD 5d, CAD 8d, ...).
     const benchmarkFreshness = benchmarkUnitMismatch ? undefined : classifyYieldBenchmarkFreshness({ ...benchmarkMeta, key: benchmarkSelection.key }, {
       recordDate: benchmarkMeta.recordDate,
       maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC[benchmarkSelection.key],

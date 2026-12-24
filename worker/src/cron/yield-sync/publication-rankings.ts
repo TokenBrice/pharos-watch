@@ -410,8 +410,7 @@ function attachRankChangeAttribution(
  * A2/E9: publish each registry entry with its own observation bound and the
  * observation age at publication time. Without them every consumer measures
  * every key against one fallback bound, which amber-tints a healthy 3-day-old
- * USD observation on the 5-day daily series — and would equally mask CAD's
- * monthly Bank rate (45d) drifting across a daily cadence.
+ * USD observation on the 5-day daily series.
  */
 function publishBenchmarkRecordBounds(
   registry: YieldBenchmarkRegistry | undefined,

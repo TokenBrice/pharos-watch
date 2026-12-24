@@ -1652,7 +1652,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources benchmark projection", (
       label: "CAD Bank of Canada Bank Rate",
       currency: "CAD",
       rate: 2.75,
-      // Past the 5-day daily bound, inside its own 7-day one.
+      // Past the 5-day daily bound, inside its own 8-day one.
       recordDate: "2026-03-20",
       source: "boc-policy-rate",
     });
@@ -1672,9 +1672,9 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources benchmark projection", (
     expect(payload.benchmarks?.CAD).toMatchObject({
       recordAgeSec: 6 * DAY_SECONDS + 12 * 3600,
       maxFetchAgeSec: YIELD_BENCHMARK_SCORE_TTL_SEC,
-      maxRecordAgeSec: 7 * DAY_SECONDS,
+      maxRecordAgeSec: 8 * DAY_SECONDS,
     });
-    expect(payload.provenance?.benchmarks?.CAD?.maxRecordAgeSec).toBe(7 * DAY_SECONDS);
+    expect(payload.provenance?.benchmarks?.CAD?.maxRecordAgeSec).toBe(8 * DAY_SECONDS);
     expect(payload.provenance?.benchmark.maxFetchAgeSec).toBe(YIELD_BENCHMARK_SCORE_TTL_SEC);
     expect(payload.provenance?.benchmarks?.CAD?.maxFetchAgeSec).toBe(YIELD_BENCHMARK_SCORE_TTL_SEC);
   });

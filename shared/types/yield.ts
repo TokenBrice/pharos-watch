@@ -91,7 +91,7 @@ const YieldBenchmarkMetaSchema = z.object({
   maxFetchAgeSec: z.number().optional(),
   /**
    * Per-key bound on the age of this entry's own observation (`recordDate`).
-   * Published so consumers judge a monthly series (CAD, 45d) and a daily one
+   * Published so consumers judge a series with long holidays (RUB, 12d) and a daily one
    * (USD, 5d) against their real cadence instead of a single fallback bound.
    */
   maxRecordAgeSec: z.number().optional(),

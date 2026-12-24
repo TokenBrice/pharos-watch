@@ -1322,8 +1322,8 @@ describe("classifyYieldBenchmarkFreshness", () => {
     })).toBe("healthy");
   });
 
-  it("applies the bound per key: a six-day-old CAD print is current where USD would be stale", () => {
-    const recordDate = "2026-06-19";
+  it("applies the bound per key: a week-old CAD print is current where USD would be stale", () => {
+    const recordDate = "2026-06-18";
     expect(classifyYieldBenchmarkFreshness(FRESH_FETCH, {
       recordDate,
       maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.CAD,

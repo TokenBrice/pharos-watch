@@ -132,13 +132,13 @@ export const YIELD_BENCHMARK_DEFINITIONS = {
     degradationOrder: 8,
     includeInCache: true,
   },
-  // BoC Valet V39078 is the administered Bank Rate, published each business day, not CORRA. Christmas and
-  // Boxing Day leave up to five days between prints (2026-12-24 to 12-29), and a print can appear a day late.
+  // BoC Valet V39078 is the administered Bank Rate, published each business day, not CORRA. A print appears on the
+  // next business day, after the 08:00 UTC fetch, so over Christmas the newest one read can be 7 days and 8 hours old.
   CAD: {
     label: "CAD Bank Rate (policy)",
     currency: "CAD",
     isProxy: true,
-    recordMaxAgeDays: 7,
+    recordMaxAgeDays: 8,
     maxRelativeChange: 0.3,
     nativePeg: true,
     metadataPrefix: "cad",
