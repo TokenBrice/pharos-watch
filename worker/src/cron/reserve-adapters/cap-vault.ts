@@ -154,13 +154,15 @@ function priceForCapAsset(asset: CapVaultAssetState): number {
  * as unknown exposure; books that contradict each other reject the snapshot.
  */
 function deploymentRows(asset: CapVaultAssetState, deployment: CapVaultDeploymentState) {
-  const tolerance = asset.totalSupplied * SOURCE_TOTAL_RECONCILIATION_THRESHOLD_PCT / 100;
-  const placed = deployment.strategies.reduce((sum, strategy) => sum + strategy.debt, 0);
-  if (Math.abs(asset.totalSupplied - asset.totalBorrowed - asset.available) > tolerance) {
+  // Whole millionths keep sums and thresholds exact, where float units miss them.
+  const micro = (units: number) => Math.round(units * 1e6);
+  const tolerance = micro(asset.totalSupplied) * SOURCE_TOTAL_RECONCILIATION_THRESHOLD_PCT / 100;
+  const placed = deployment.strategies.reduce((sum, strategy) => sum + micro(strategy.debt), 0);
+  if (Math.abs(micro(asset.totalSupplied) - micro(asset.totalBorrowed) - micro(asset.available)) > tolerance) {
     throw new Error(`cap-vault: ${asset.name} loans and available balance do not add up to totalSupplies()`);
   }
-  const unmapped = deployment.invested - deployment.uninvested - placed;
-  if (unmapped < -tolerance || deployment.invested - asset.available > tolerance) {
+  const unmapped = micro(deployment.invested) - micro(deployment.uninvested) - placed;
+  if (unmapped < -tolerance || micro(deployment.invested) - micro(asset.available) > tolerance) {
     throw new Error(`cap-vault: ${asset.name} strategy debts exceed the balance the vault invested`);
   }
   for (const strategy of deployment.strategies) {
@@ -168,12 +170,14 @@ function deploymentRows(asset: CapVaultAssetState, deployment: CapVaultDeploymen
       throw new Error(`cap-vault: strategy "${strategy.name}" holds less than its recorded debt`);
     }
   }
-  const unmappedUnits = unmapped > tolerance ? unmapped : 0;
+  // The tolerance decides rejection and severity, never where units sit. Under a cent is rounding.
+  const unmappedUnits = unmapped >= 10_000 ? unmapped / 1e6 : 0;
   const key = `cap-vault:${asset.address.toLowerCase()}`;
   return {
     unmappedUnits,
+    material: unmapped > tolerance,
     rows: [
-      { sourceKey: key, name: `Idle ${asset.name}`, units: Math.max(0, asset.available - placed - unmappedUnits), exposure: asset },
+      { sourceKey: key, name: `Idle ${asset.name}`, units: Math.max(0, asset.available - placed / 1e6 - unmappedUnits), exposure: asset },
       { sourceKey: `${key}:loans`, name: deployment.loans.name, units: asset.totalBorrowed, exposure: deployment.loans },
       ...deployment.strategies.map((strategy) => ({
         sourceKey: `${key}:${strategy.address.toLowerCase()}`, name: strategy.name, units: strategy.debt, exposure: strategy,
@@ -344,7 +348,7 @@ export function adaptCapVaultState(args: {
     const split = deploymentRows(asset, asset.deployment);
     if (split.unmappedUnits > 0) {
       unmappedStrategyUsd += split.unmappedUnits * priceForCapAsset(asset);
-      warnings.push(reserveDegradedWarning(
+      warnings.push((split.material ? reserveDegradedWarning : reserveInfoWarning)(
         "cap-vault-unmapped-strategy",
         `Cap placed ${split.unmappedUnits.toFixed(2)} ${asset.name} in strategies outside the reviewed list`,
       ));
