@@ -3361,10 +3361,10 @@
   },
   "zarp-zarp": {
     "title": "Rand reserves and limited trading depth",
-    "text": "ZARP is a South African rand stablecoin that issuing partners mint and redeem at one rand per token. On October 31, 2026, most of the cash reserve sat in an Old Mutual Wealth trust account, with the remainder at Standard Bank. Kempen Audit checked those balances under agreed-upon procedures that provide no assurance opinion. By December 19, the report was too old for Pharos to use those balances in scoring reserve composition. ZARP's history of trading away from its rand peg also weighs on the {{grade}} overall grade. Verified customers can redeem through issuing partners. ZARP's terms allow for compliance delays and set no deadline for the rand to reach the partner's bank account. On December 19, 2026, Pharos tested how much ZARP a holder could sell through an Ethereum pool. Only a small share of the modeled sale fit within the test's cost limit. Holders who need to sell promptly through an exchange depend on the depth of the secondary market.",
-    "updatedAt": "2026-12-19",
+    "text": "ZARP is a South African rand stablecoin that issuing partners mint and redeem at one rand per token. On November 30, 2026, R84,682,701 of the cash reserve sat in an Old Mutual Wealth trust account and R1,803,724 at Standard Bank. Kempen Audit checked those balances under agreed-upon procedures that provide no assurance opinion. ZARP's history of trading away from its rand peg weighs on the {{grade}} overall grade. Verified customers can redeem through issuing partners. ZARP's terms allow for compliance delays and set no deadline for the rand to reach the partner's bank account. On December 19, 2026, Pharos tested how much ZARP a holder could sell through an Ethereum pool. Only a small share of the modeled sale fit within the test's cost limit. Holders who need to sell promptly through an exchange depend on the depth of the secondary market.",
+    "updatedAt": "2026-12-24",
     "authoredBy": "ai",
-    "model": "gpt-6.3-astra",
+    "model": "claude-opus-5-6",
     "factsAsOf": "2026-12-19",
     "claimTokens": [
       {
