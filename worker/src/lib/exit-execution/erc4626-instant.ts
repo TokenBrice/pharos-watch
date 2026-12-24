@@ -409,11 +409,12 @@ async function observeOnOneProvider(args: {
     const costBps = (paid: bigint, unitValueUsd = args.outputReference.unitValueUsd, gasUsd = 0n) => {
       const inputUsd = exitRawUsd(amount, config.inputDecimals, inputUnitValueUsd);
       const outputUsd = exitRawUsd(paid, config.outputDecimals, unitValueUsd);
-      const haircutBps = Number((gross > paid ? gross - paid : 0n) * 1_000_000n / gross) / 100;
+      const haircutBps = Number(((gross > paid ? gross - paid : 0n) * 1_000_000n + gross - 1n) / gross) / 100;
       return inputUsd === 0n ? haircutBps
         : Math.max(haircutBps, Number((((inputUsd > outputUsd ? inputUsd - outputUsd : 0n) + gasUsd) * 1_000_000n + inputUsd - 1n) / inputUsd) / 100);
     };
-    if (preview !== null && costBps(preview) > request.maxCostBps) args.onAdverseAnswer?.();
+    // A reverted preview is the vault's answer too, until the simulation shows that the redeem still pays.
+    if (preview === null || costBps(preview) > request.maxCostBps) args.onAdverseAnswer?.();
     const calls = [
       { target: underlying, allowFailure: false, callData: calldata("balanceOf", [HOLDER]) },
       { target: shareToken, allowFailure: false, callData: calldata("balanceOf", [HOLDER]) },

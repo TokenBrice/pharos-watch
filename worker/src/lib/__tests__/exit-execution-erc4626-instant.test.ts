@@ -34,7 +34,7 @@ const state = vi.hoisted(() => ({ liquidity: 1_000_000_000_000_000n, idleLiquidi
   feeShares: 0n, unexplainedSupplyDelta: 0n, feeRecipientDelta: null as bigint | null,
   deferIlliquid: false, escrow: false, optimisticMax: false, corruptOnlyFunded: false, zeroPreviewAt: 0n, preview: "ok",
   totalSupply: 1_000_000_000_000_000n, totalSupplyReadFails: false, conversionFails: false, simulationFails: false,
-  feeGetter: "feeRecipient", feeRecipient: 3n, feeGetterChanged: false, feeBalanceFails: false, holderBurnMismatch: false, inverseOffset: 0n, outputDust: 0n,
+  feeGetter: "feeRecipient", feeRecipient: 3n, feeGetterChanged: false, feeBalanceFails: false, holderBurnMismatch: false, inverseOffset: 0n, outputDust: 0n, previewDust: 0n,
   blockTimestamp: null as number | null,
   urls: [] as (string | undefined)[], faults: {} as Record<string, "ignored-override" | { code: number; message: string } | undefined> }));
 const initialState = { ...state };
@@ -81,7 +81,7 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
             const amount = BigInt("0x" + entry.callData.slice(10, 74));
             const preview = innerSelector === toFunctionSelector("previewRedeem(uint256)");
             return { success: !preview || !(state.preview === "revert" || state.preview === "liquidity" && amount > state.liquidity),
-              returnData: preview && state.preview === "malformed" ? "0x" as `0x${string}` : word(amount === state.zeroPreviewAt ? 0n : preview && !state.grossPreview ? amount * (10_000n - state.feeBps) / 10_000n : amount) };
+              returnData: preview && state.preview === "malformed" ? "0x" as `0x${string}` : word(amount === state.zeroPreviewAt ? 0n : preview && !state.grossPreview ? amount * (10_000n - state.feeBps) / 10_000n - state.previewDust : amount) };
           }
           if (innerSelector === toFunctionSelector("redeem(uint256,address,address)")) {
             redeemed = succeeds;
@@ -408,6 +408,8 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
         ["a pause seen before the providers failed", { paused: true, override: "unsupported" }],
         ["no issued shares seen before they failed", { totalSupply: 0n, unconfirmed: true }], ["a 3% fee seen before they failed", { feeBps: 300n, unconfirmed: true }],
         ["a 1.5% fee quote on a payout token at $0.99 seen before they failed", { feeBps: 150n, simulationFails: true }, 0.99],
+        ["a 200.005 bps fee quote on a payout token at $1.05 seen before they failed", { feeBps: 200n, previewDust: 5_250_000n, simulationFails: true }, 1.05],
+        ["a reverted preview seen before they failed", { preview: "revert", simulationFails: true }],
         ["fewer issued shares than it redeemed, seen before they failed", { totalSupply: 5_000_000_000_000n, override: "unsupported" }],
         ["too little cash seen before they failed", { liquidity: 1_000_000n, preview: "unavailable" }], ["a revert seen before they failed", { redeemFails: true, unconfirmed: true }],
         ["an unpaid redeem seen before they failed", { deferIlliquid: true, optimisticMax: true, liquidity: 5_000_000_000_000n, unconfirmed: true }],
