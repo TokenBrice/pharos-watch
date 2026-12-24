@@ -104,6 +104,11 @@
       "decimals": 18
     },
     {
+      "chain": "cronos",
+      "address": "0x87efb3ec1576dec8ed47e58b832bedcd86ee186e",
+      "decimals": 18
+    },
+    {
       "chain": "fantom",
       "address": "0x9879abdea01a879644185341f7af7d8343556b7a",
       "decimals": 18
@@ -200,6 +205,11 @@
             "address": "0x14016e85a25aeb13065688cafb43044c2ef86784",
             "relation": "third-party-bridge-representation",
             "reason": "Binance-Peg TUSD, minted by the account that also owns Binance-Peg USDT. TrueUSD lists it as a bridged BNB Smart Chain (Wrapped) token, outside Moore's issued-token perimeter"
+          },
+          {
+            "chain": "cronos",
+            "relation": "third-party-bridge-representation",
+            "reason": "TrueUSD lists it as a bridged token. Its owner is a plain account that also owns Cronos's bridged USDC, USDT and DAI, not a TrueUSD controller, and Cronos is outside Moore's issued-token perimeter"
           }
         ],
         "maxReserveSupplySkewSec": 172800
