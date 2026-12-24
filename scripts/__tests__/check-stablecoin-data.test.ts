@@ -7,6 +7,7 @@ import listingDecisionsAsset from "@shared/data/stablecoins/listing-decisions.js
 import {
   getAboutSourceIssues,
   getBridgeIssuerSignatureIssues,
+  getUnsharedBridgeNameIssues,
   getEditorialCoverageIssues,
   extractAdapterMappedCoinIds,
   getCollidingSymbolContractIssues,
@@ -276,6 +277,14 @@ describe("bridge outsider reach guards", () => {
   it("accepts an issuer signature only for a coin its signer issues", () => {
     expect(getBridgeIssuerSignatureIssues([usdg])).toEqual([]);
     expect(getBridgeIssuerSignatureIssues([{ ...usdg, id: "ausd-agora" }])[0]).toContain("names paxos as issuer signer");
+  });
+
+  it("rejects a bridge network known only by an unshared name", () => {
+    const naming = (...failureDomainKeys: string[]) =>
+      getUnsharedBridgeNameIssues([{ id: "x", bridgeRouteRisk: { routes: [{ id: "r", failureDomainKeys }] } } as never]);
+    expect(naming("protocol:new-layerzero-rail")[0]).toContain("only as protocol:new-layerzero-rail");
+    expect(naming("protocol:new-layerzero-rail", "protocol:layerzero")).toEqual([]);
+    expect(naming("protocol:frax-ferry", "ccip-router:base:0x1")).toEqual([]);
   });
 
   it("lists native bridges whose record is missing or expired", () => {

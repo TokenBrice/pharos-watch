@@ -27,7 +27,11 @@ const BRIDGE_NETWORK_ALIASES: Readonly<Record<string, readonly string[]>> = {
     "layerzero:oft:tgbp-tokenised",
     "layerzero:oft:usdtb-ethena",
     "messaging:layerzero-v2:usdsm",
+    "platform:solana-layerzero-endpoint",
+    "program:solana:layerzero-endpoint",
+    "program:solana:layerzero-oapp",
     "protocol:brix-layerzero",
+    "protocol:frax-oft",
     "protocol:layerzero",
     "protocol:layerzero-dvns",
     "protocol:layerzero-endpoint",
@@ -45,15 +49,20 @@ const BRIDGE_NETWORK_ALIASES: Readonly<Record<string, readonly string[]>> = {
     "protocol:layerzero-verifier",
     "protocol:layerzero-vta-stargate-v2",
     "protocol:layerzero-wab",
+    "protocol:nest-solana-cctp-layerzero",
+    "protocol:stargate",
     "protocol:stargate-hydra-pyusd0",
     "protocol:stargate-hydra-usdc",
     "protocol:xaut0-omnichain",
   ],
+  // V1 has its own endpoints and verification, so it is not the same network as V2.
+  "protocol:layerzero-v1": ["protocol:curve-xdao-layerzero-v1", "protocol:layerzero-oft-v1"],
   "protocol:chainlink-ccip": [
     "bridge:chainlink-ccip",
     "bridge:chainlink-ccip-strusd",
     "bridge:chainlink-ccip-trusd",
     "messaging:chainlink-ccip:frnt",
+    "protocol:backed-ccip-receiver",
     "protocol:chainlink-ccip-don",
     "protocol:chainlink-ccip-rmn",
   ],
@@ -61,6 +70,7 @@ const BRIDGE_NETWORK_ALIASES: Readonly<Record<string, readonly string[]>> = {
     "bridge:brz-ntt",
     "bridge:rlusd-ntt",
     "bridge:wormhole-guardians",
+    "protocol:m0-portal-ntt",
     "protocol:wormhole-guardian-set",
     "protocol:wormhole-ntt",
     "protocol:wormhole-portal",
@@ -75,6 +85,8 @@ const BRIDGE_NETWORK_ALIASES: Readonly<Record<string, readonly string[]>> = {
     "protocol:hyperlane-nexus",
     "protocol:hyperlane-v2",
     "protocol:hyperlane-warp-route",
+    "protocol:m0-portal-lite-hyperlane",
+    "protocol:m0-portal-v2-hyperlane",
   ],
   "protocol:axelar": ["protocol:axelar-gmp", "protocol:axelar-network"],
 };
@@ -85,6 +97,12 @@ const NETWORK_BY_ALIAS = new Map(
 
 export function bridgeNetworkKey(failureDomainKey: string): string {
   return NETWORK_BY_ALIAS.get(failureDomainKey) ?? failureDomainKey;
+}
+
+/** The shared network behind a name, or null for a contract, a Safe or a bridge of its own. */
+export function sharedBridgeNetwork(failureDomainKey: string): string | null {
+  const key = bridgeNetworkKey(failureDomainKey);
+  return Object.hasOwn(BRIDGE_NETWORK_ALIASES, key) ? key : null;
 }
 
 /** Reviewed links from a bridge signer to the coins the same company issues. A shared label is not a link. */
@@ -119,6 +137,9 @@ export function currentOutsiderReach(
 const canMintOrRelease = (control: BridgeRouteControl) =>
   control.capabilities.includes("bridge-mint") || control.capabilities.includes("escrow");
 
+/** A pool can be recorded under its owner, which has the reading but not the capability. */
+export const reachesSupply = (control: BridgeRouteControl): boolean => canMintOrRelease(control) || control.outsiderReach !== undefined;
+
 /** Bridge controls that can mint or release on a coin's native chains and have no current record. */
 export function nativeBridgesWithoutReach(
   assetId: string,
@@ -127,7 +148,7 @@ export function nativeBridgesWithoutReach(
 ): string[] {
   const nativeIds = new Set((profile?.routes ?? []).filter((route) => route.routeClass === "native")
     .map((route) => normalizeDeploymentId(`${route.destinationChain}:${route.contractAddress}`)));
-  return (profile?.controls ?? []).filter((control) => canMintOrRelease(control) || control.outsiderReach).flatMap((control) =>
+  return (profile?.controls ?? []).filter(reachesSupply).flatMap((control) =>
     control.routeRefs.map(normalizeDeploymentId)
       .filter((ref) => nativeIds.has(ref) && !currentOutsiderReach(assetId, control, ref, clockSec))
       .map((ref) => `${control.id} on ${ref}`));
@@ -191,6 +212,12 @@ export function compileBridgeReach(args: {
         mintShare: add(previous.mintShare, minted),
         releaseShare: add(previous.releaseShare, released ?? 0)!,
       });
+    }
+  }
+  // A shared network that only an admin or validator record names has no reading of what it can move here.
+  if (reachByKey.size > 0) {
+    for (const key of args.controls.flatMap(({ failureDomainKeys }) => failureDomainKeys.map(sharedBridgeNetwork))) {
+      if (key !== null && !reachByKey.has(key)) reachByKey.set(key, { key, mintShare: null, releaseShare: 0 });
     }
   }
   return [...reachByKey.values()].sort((left, right) => (left.key < right.key ? -1 : 1));

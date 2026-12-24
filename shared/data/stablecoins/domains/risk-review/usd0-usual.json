@@ -168,7 +168,8 @@
         "controllerChain": "arbitrum",
         "controllerAddress": "0x168ba269fc6cde6115f3b03c94f55831165d374f",
         "failureDomainKeys": [
-          "protocol:usual-ccip-layerzero",
+          "protocol:chainlink-ccip",
+          "protocol:layerzero-v2",
           "contract:arbitrum:0x168ba269fc6cde6115f3b03c94f55831165d374f",
           "safe:arbitrum:0x192482bdb33b670ac7da705cef9e98c93abeec9a"
         ],
@@ -202,7 +203,8 @@
         "controllerChain": "base",
         "controllerAddress": "0x2ef13d2626bb115a46ebd72475c0be7f56cdf013",
         "failureDomainKeys": [
-          "protocol:usual-ccip-layerzero",
+          "protocol:chainlink-ccip",
+          "protocol:layerzero-v2",
           "contract:base:0x2ef13d2626bb115a46ebd72475c0be7f56cdf013",
           "safe:base:0x121342fe426cca0c4dfa3554befdf6c14ef42ebb"
         ],
@@ -236,7 +238,8 @@
         "controllerChain": "bsc",
         "controllerAddress": "0x2ef13d2626bb115a46ebd72475c0be7f56cdf013",
         "failureDomainKeys": [
-          "protocol:usual-ccip-layerzero",
+          "protocol:chainlink-ccip",
+          "protocol:layerzero-v2",
           "contract:bsc:0x2ef13d2626bb115a46ebd72475c0be7f56cdf013",
           "safe:bsc:0x121342fe426cca0c4dfa3554befdf6c14ef42ebb"
         ],
