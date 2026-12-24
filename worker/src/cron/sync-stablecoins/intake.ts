@@ -616,11 +616,25 @@ export async function loadStablecoinsIntake(
 
   const chainDropoutState = await loadChainDropoutState(input.db, input.signal);
   const hasGuardBaseline = (assetId: string, chainId: string) => hasChainDropoutBaseline(chainDropoutState.state, assetId, chainId);
+  // The provider's history never held a reviewed missing chain, and the guard keeps no baseline for a small chain. Once
+  // such a chain counts, an empty list row therefore carries the whole last publication or publishes no supply.
+  const emptied = assets.filter((asset) => getCirculatingRawOrNull(asset) === 0 && reviewedMissingLegs(asset.id).some(({ chain }) =>
+    missingLegStarted(chain, hasGuardBaseline(asset.id, chain), previousAssetsById.get(asset.id))));
+  if (emptied.length > 0) {
+    const carried = mergeSupplementalLastKnownGood(emptied.map((asset) => ({ ...asset, circulating: {}, chainCirculating: {}, chains: [] })),
+      previousAssetsById, new Set(), input.syncStartSec);
+    assets = [...assets.filter((asset) => !emptied.includes(asset)), ...carried.assets];
+    logWorkerEvent({
+      scope: "lib",
+      job: "sync-stablecoins",
+      level: "warn",
+      event: "supply-missing-leg-empty-list-row",
+      message: "Empty list row for a coin with a reviewed missing chain; carrying the last publication or withholding supply",
+      metadata: { assetIds: emptied.map((asset) => asset.id), restoredCount: carried.restoredCount },
+    });
+  }
   const supplyGapReconciliation = await reconcileTrackedSupplyGaps(
-    // The provider's history never held a reviewed missing chain, so it cannot replace an empty row once that chain
-    // counts: the dropout guard below judges the row instead.
-    assets.filter((asset) => getCirculatingRawOrNull(asset) !== 0 || !reviewedMissingLegs(asset.id).some(({ chain }) =>
-      missingLegStarted(chain, hasGuardBaseline(asset.id, chain), previousAssetsById.get(asset.id)))),
+    assets,
     input.signal,
     input.coingeckoApiKey,
     input.chainRpcs,
