@@ -31,7 +31,7 @@
       "metrics": {},
       "ratioBelowOneReason": {
         "downToRatio": 0.94,
-        "rationale": "The live reserve reader counts only the xtokens balances of xmd.treasury and misses its 100,000 MPD. At XPR head block 420826984 (2026-12-24T10:37:42Z), four public nodes showed 2,039,035.418233 XUSDC plus 100,000 MPD against 2,139,035.342698 XMD of supply, a ratio of 1.00000004. The missed 100,000 MPD alone keeps the live ratio above 0.94 while supply stays above about 1.67 million XMD.",
+        "rationale": "The live reserve reader names the 100,000 MPD in xmd.treasury but does not count them, because their dollar price is the operator's own entry. At XPR head block 420826984 (2026-12-24T10:37:42Z), four public nodes showed 2,039,035.418233 XUSDC plus 100,000 MPD against 2,139,035.342698 XMD of supply, a ratio of 1.00000004. The uncounted 100,000 MPD alone keeps the live ratio above 0.94 while supply stays above about 1.67 million XMD.",
         "sourceUrl": "https://proton.eosusa.io/v1/chain/get_table_rows"
       },
       "components": {
