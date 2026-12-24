@@ -231,6 +231,18 @@
           "url": "https://cryptoslate.com/trueusds-456m-stablecoin-court-case-gives-defendant-days-to-reveal-who-funded-their-legal-defense-or-face-court-sanctions"
         }
       ]
+    },
+    {
+      "type": "warning",
+      "title": "Issuer reports holding most of the issued TUSD",
+      "message": "TrueUSD's reserve report of November 4, 2026 says the issuer held 412.6 million of the 494.5 million TUSD issued, but it does not name the wallets, so Pharos still counts those tokens as supply.",
+      "asOf": "2026-12-24",
+      "sources": [
+        {
+          "label": "Moore CPA: TUSD reserve report",
+          "url": "https://widget.verinumus.io/api/v1/tusd/report"
+        }
+      ]
     }
   ]
 }
