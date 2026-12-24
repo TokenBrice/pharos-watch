@@ -111,6 +111,7 @@ describe("authored editorial JSON", () => {
         demo: { title: bad, text: "Delve into the market." },
         ranked: { title: "T", text: "Exit is the weakest pillar on the {{grade}} card." },
         rested: { title: "T", text: "The exit pillar of the {{grade}} card rests on one route." },
+        dated: { title: "T", text: "The pool was empty on 22 December 2026. Claims end on January 8, 2027.", updatedAt: "2026-12-23", factsAsOf: "2026-12-07" },
       }),
       "shared/data/annotations/coins/demo.json": JSON.stringify([{ label: bad, quoted: true, note: bad }, { label: bad }]),
       "shared/data/methodology-changelogs/depeg-dews/v6.json": JSON.stringify(history),
@@ -148,6 +149,7 @@ describe("authored editorial JSON", () => {
       const hard = issues.filter((issue) => issue.includes("[no-clause-dash]")).join("\n");
       for (const key of ["demo.title", "[0].note", "[1].label", ".summary", ":headline", ":fieldNotes"]) expect(hard).toContain(key);
       expect(issues.filter((issue) => issue.includes("[no-pillar-ranking]")).map((issue) => issue.split(" ")[0])).toEqual(["data/ai-summaries.json:ranked.text"]);
+      expect(issues.filter((issue) => issue.includes("[fact-date]"))).toEqual(["data/ai-summaries.json:dated.factsAsOf [fact-date] The text states a fact of 2026-12-22"]);
       expect(hard).not.toContain("[0].label");
       expect(hard).not.toContain(".impact[");
       for (const rule of ["headline-length", "summary-count", "label-length", "description-length", "stale-editorial-allowance"]) {

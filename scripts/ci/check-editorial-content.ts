@@ -251,7 +251,8 @@ const LEGACY_PILLAR_RANKING = [
   "bbbe1b04ad9e1932f5d8f38d", "bf3c3b9003d811e34831a3e3",
 ];
 
-const summaries = z.record(z.string(), z.object({ title: z.string(), text: z.string() }));
+const summaries = z.record(z.string(), z.object({ title: z.string(), text: z.string(), updatedAt: z.string().optional(), factsAsOf: z.string().optional() }));
+const FULL_DATE = /\b(?:\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December)|(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2},?) 20\d{2}\b/g;
 const annotations = z.array(z.object({ label: z.string(), note: z.string().optional(), quoted: z.boolean().optional() }));
 
 function proseGuard(issues: string[]) {
@@ -276,6 +277,10 @@ function proseGuard(issues: string[]) {
       const data = summaries.parse(JSON.parse(readFileSync(join(root, summaryPath), "utf8")));
       for (const [id, row] of Object.entries(data)) {
         for (const field of ["title", "text"] as const) scan(summaryPath, `${id}.${field}`, "coin-summary", row[field]);
+        // A date after the last edit is a deadline, not a fact.
+        const newest = [...row.text.matchAll(FULL_DATE)].map(([date]) => new Date(`${date} UTC`).toISOString().slice(0, 10))
+          .filter((date) => date <= (row.updatedAt ?? "")).sort().at(-1);
+        if (row.factsAsOf && newest && newest > row.factsAsOf) issues.push(`${summaryPath}:${id}.factsAsOf [fact-date] The text states a fact of ${newest}`);
       }
     } catch (error) { issues.push(`${summaryPath}: ${String(error)}`); }
 
