@@ -139,11 +139,10 @@ export function useTelegramBridge(opts: UseTelegramBridgeOptions = {}): Telegram
       bb.hide?.();
       return;
     }
-    const handler = onBack;
     bb.show?.();
-    bb.onClick?.(handler);
+    bb.onClick?.(onBack);
     return () => {
-      bb.offClick?.(handler);
+      bb.offClick?.(onBack);
       bb.hide?.();
     };
   }, [backButtonVisible, onBack, webApp]);
@@ -156,11 +155,10 @@ export function useTelegramBridge(opts: UseTelegramBridgeOptions = {}): Telegram
       sb.hide?.();
       return;
     }
-    const handler = onSettings;
-    sb.onClick?.(handler);
+    sb.onClick?.(onSettings);
     sb.show?.();
     return () => {
-      sb.offClick?.(handler);
+      sb.offClick?.(onSettings);
       sb.hide?.();
     };
   }, [onSettings, webApp]);

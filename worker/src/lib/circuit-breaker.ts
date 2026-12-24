@@ -293,7 +293,6 @@ export async function shouldAttemptFetch(
     return false;
   }
 
-  if (record.state !== "half-open") return false;
   const probeReferenceAt = record.openedAt ?? record.lastFailureAt ?? 0;
   if (now - probeReferenceAt >= CIRCUIT_PROBE_INTERVAL_SEC * 2) {
     // The admitted probe never recorded an outcome (aborted caller): restore
@@ -355,8 +354,6 @@ export async function recordOutcome(
     record.state = "open";
     record.openedAt = now;
     logWorkerEvent({ scope: "lib", level: "info", event: "circuit_opened", message: "Circuit opened after consecutive failures", provider: source, metadata: { state: "open", consecutiveFailures: record.consecutiveFailures } });
-    await setCircuitRecord(db, source, record);
-    return { before, after: { ...record } };
   }
 
   await setCircuitRecord(db, source, record);
@@ -474,10 +471,6 @@ export async function getCircuitStates(db: D1Database): Promise<Record<string, C
   return states;
 }
 
-function getConfiguredLiveReserveCircuitSources(): Set<string> {
-  return new Set(WORKER_ACTIVE_LIVE_RESERVE_CIRCUIT_SOURCES);
-}
-
 // The runtime registry is static per isolate — memoize to avoid recomputing on
 // every /health or /public-status-history request.
 let _activeCircuitSources: Set<string> | undefined;
@@ -490,7 +483,7 @@ export function resetCircuitBreakerStateForTests(): void {
 
 function getActiveCircuitSources(): Set<string> {
   if (!_activeCircuitSources) {
-    _activeCircuitSources = new Set([...Object.values(CIRCUIT_SOURCE), ...getConfiguredLiveReserveCircuitSources()]);
+    _activeCircuitSources = new Set([...Object.values(CIRCUIT_SOURCE), ...WORKER_ACTIVE_LIVE_RESERVE_CIRCUIT_SOURCES]);
   }
   return _activeCircuitSources;
 }
@@ -502,7 +495,7 @@ export function listActiveCircuitSources(): string[] {
 export function filterStaleLiveReserveCircuitStates(
   circuits: Record<string, CircuitRecord>,
 ): Record<string, CircuitRecord> {
-  const configuredLiveReserveSources = getConfiguredLiveReserveCircuitSources();
+  const configuredLiveReserveSources = new Set(WORKER_ACTIVE_LIVE_RESERVE_CIRCUIT_SOURCES);
   return Object.fromEntries(
     Object.entries(circuits).filter(
       ([source]) => !source.startsWith("live-reserves:") || configuredLiveReserveSources.has(source),

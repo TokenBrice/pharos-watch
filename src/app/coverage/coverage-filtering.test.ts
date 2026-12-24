@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COVERAGE_FEATURES, type CoverageFeatureKey, type CoverageRow, type CoverageStatus } from "@/lib/coverage";
-import { getFilterGroups, type CoverageFilterKey } from "@/lib/coverage-page-config";
+import { FILTER_OPTIONS, type CoverageFilterKey } from "@/lib/coverage-page-config";
 import { filterCoverageRows, matchesCoverageFilter, sortCoverageRows } from "@/lib/coverage-filtering";
 import {
   getCoverageMatrixFilterGroups,
@@ -133,9 +133,7 @@ const filterRows: CoverageRow[] = [
 describe("coverage filtering", () => {
 
   it("labels the live event-tracker chip FreezeWatch while keeping its URL filter key", () => {
-    const chip = getFilterGroups()
-      .flat()
-      .find((option) => option.key === "blacklist");
+    const chip = FILTER_OPTIONS.find((option) => option.key === "blacklist");
 
     expect(chip).toMatchObject({ key: "blacklist", group: "feature", label: "FreezeWatch" });
   });
