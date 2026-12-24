@@ -41,13 +41,15 @@ For numeric memory and OOM attribution, use [`npm run ops:worker-memory`](./cron
 
 GitHub's `schedule` start is best-effort (30-day review: median gap ~4.7 h), so both Workers also dispatch `cron-liveness.yml` through the GitHub API. The budget-only `cron-liveness-kick` (`worker/src/cron/cron-liveness-kick.ts`) runs serially on the public five-minute `digestTriggerPoll` and ahead of attribution on heavy's fastest lane, `v9SupplyAttributionOffset`. The first poll of each UTC hour claims the D1 `cache` row `cron-liveness:kick-claim:v1` with a conditional upsert that only replaces a claim older than the hour (no migration), then sends one dispatch. The two roles therefore dispatch at most once per hour together, a lost response costs only that hour, and later polls in a claimed hour read the row and record nothing. Because either role can claim, one role's stall still starts the monitor that reports it.
 
+Public polls first in every hour, so an ordinary hour never exercises heavy's kick. In the hours 03, 07, 11, 15, 19 and 23 UTC public waits until `:20`, which leaves the claim to heavy's `:08` poll. A healthy reserved hour records `worker: heavy`, `action: dispatched` at about `:08`. If `worker: public` records a reserved hour at `:20` or later, heavy did not dispatch: check its delivery and its `GITHUB_PAT`. The monitor start then slips by at most 20 minutes.
+
 Each role reads its own `GITHUB_PAT` Worker secret (fine-grained, this repository, Actions read and write). The owner sets the heavy copy separately; from `worker/`:
 
 ```bash
 npx wrangler secret put GITHUB_PAT --config wrangler.heavy.toml
 ```
 
-Without it the heavy kick reports degraded `token-missing` budget-only telemetry, and only in hours the public Worker has not claimed; it never claims the hour and never fails the attribution slot. A rejected or failed request is reported as `dispatch-failed` and waits for the next hour, never an in-line retry.
+Without it the heavy kick reports degraded `token-missing` budget-only telemetry, and only in hours the public Worker has not claimed (in practice the reserved hours); it never claims the hour and never fails the attribution slot. A rejected or failed request is reported as `dispatch-failed` and waits for the next hour, never an in-line retry.
 
 **Blind spot:** a full Cloudflare outage (or both roles' delivery stalling together) silences both kicks. The monitor then runs only on GitHub's best-effort schedule, so detection can lag by hours: corroborate with Cloudflare status and the platform evidence above. A GitHub API outage degrades the kick's telemetry, not scheduled delivery.
 
