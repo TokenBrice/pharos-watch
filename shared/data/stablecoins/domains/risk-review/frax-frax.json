@@ -69,7 +69,7 @@
       "disposition": "top-level-only",
       "reviewedAt": "2026-11-24",
       "reviewer": "Pharos R1 primary-source oracle review 2026-11-24 (owner ruling 1)",
-      "rationale": "Legacy FRAX is classified under the tbill/protocol-reserve mechanism archetype and does not operate a borrower-owned CDP collateral or liquidation engine. On-chain price sensitivity sits at the top-level FraxPoolV3 / FRAXStablecoin single-source external Chainlink reference feeds (consumed without staleness or failover guards) alongside governance-set collateral_prices[].",
+      "rationale": "Legacy FRAX defends its price through market operations and does not operate a borrower-owned CDP collateral or liquidation engine. On-chain price sensitivity sits at the top-level FraxPoolV3 / FRAXStablecoin single-source external Chainlink reference feeds (consumed without staleness or failover guards) alongside governance-set collateral_prices[].",
       "sources": [
         {
           "label": "Verified Ethereum FraxPoolV3 source (collateral_prices, setCollateralPrice, setOracles, unguarded latestRoundData)",
