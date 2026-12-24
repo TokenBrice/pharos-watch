@@ -74,7 +74,8 @@ export const observeOnreOnyc: ExecutableRedemptionObserverDescriptor["observe"] 
       if (quote.grossInputAmount !== BigInt(size) * 10n ** 9n || value <= 0n || quote.amountOut > value || quote.amountOut > (s["vault-usdg"] as bigint)) {
         fail(COIN_ID, "sale quote does not reconcile");
       }
-      const costBps = Number(((value - quote.amountOut) * 10_000n + value - 1n) / value);
+      // Rounded up at 0.01 bp, the finest step a page prints.
+      const costBps = Number(((value - quote.amountOut) * 1_000_000n + value - 1n) / value) / 100;
       smallestCostBps ??= costBps;
       if (costBps + GAS_ALLOWANCE_BPS > SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps) break;
       best = { size, amountOut: quote.amountOut, costBps };

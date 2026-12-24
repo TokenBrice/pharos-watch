@@ -1046,9 +1046,14 @@ describe("OnRe ONyc offer on Ethereum", () => {
   const quote = (size: number, out: bigint) => words(1_179_246_125n, BigInt(size) * 10n ** 9n, 0, 0, out, 0, 0);
   it("publishes the largest sale inside the cost limit instead of the 7.08M USDG vault balance", async () => {
     expect(await observe(ONYC_OBSERVER, onyc)).toMatchObject({
-      capacityRaw: 1_161_907_798_570n, capacityState: "measured", routeStatus: "open", feeBps: 148, allInFeeBps: 149, settlementDelaySec: 0,
+      capacityRaw: 1_161_907_798_570n, capacityState: "measured", routeStatus: "open", feeBps: 147.03, allInFeeBps: 148.03, settlementDelaySec: 0,
       diagnostics: { vaultUsdgRaw: "7077478094652", saleOnyc: 1_000_000 },
     });
+  });
+  it("keeps part basis points up to the 200 bps limit, gas included", async () => {
+    const at = (haircutBps: number) => ({ "preview-10000": quote(10_000, BigInt(Math.floor(11_792_461_250 * (1 - haircutBps / 10_000)))), "preview-25000": null });
+    expect(await observe(ONYC_OBSERVER, onyc, { state: at(198.4) })).toMatchObject({ routeStatus: "open", feeBps: 198.41, allInFeeBps: 199.41 });
+    expect(await observe(ONYC_OBSERVER, onyc, { state: at(199.1) })).toMatchObject({ routeStatus: "degraded", capacityRaw: 0n, feeBps: 199.11 });
   });
   it("stops at the first rejected or too costly size", async () => {
     expect(await observe(ONYC_OBSERVER, onyc, { state: { "preview-100000": null } })).toMatchObject({ diagnostics: { saleOnyc: 50_000 } });
