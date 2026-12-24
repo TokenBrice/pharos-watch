@@ -40,14 +40,14 @@
           "observedBlock": 26701700,
           "source": "onchain"
         },
-        "evidence": "At Ethereum block 25295081: hasRole(MINTER_ROLE, 0x9c745cdf09cd2627290ae2db6421da451d1c8c1b) = true; hasRole(DEFAULT_ADMIN_ROLE, same) = true. masterCopy() = 0x41675c099f32341bf84bfc5382af534df5c7461a (Gnosis Safe 1.4.1 L2); threshold() = 3; 6 owners; no modules; no guard. RoleGranted events scanned via Blockscout (block 24035377 initial grants); prior EOA minter 0x6bc27021 revoked at block 25197170. Re-verified on 2026-10-01 at Ethereum block 26095799: owners and threshold are unchanged, VERSION() is 1.4.1, the modules list is empty and the guard storage slot is zero. Both MINTER_ROLE and DEFAULT_ADMIN_ROLE remain true for this Safe. On 2026-12-23 at Ethereum block 26695406 (transaction 0xbfe713dce37f30e26f4cf84dd535ead3214f48645938657128cea127752459c0) the Safe added a seventh owner, 0x1ead523d6f03f407ea6216421f6bbcc7a408d74b, and kept the threshold at 3. At Ethereum block 26701700 (2026-12-24T17:23:35Z) it was 3 of 7 with the six earlier owners, no modules and a zero guard, and still held MINTER_ROLE and DEFAULT_ADMIN_ROLE.",
+        "evidence": "At Ethereum block 25295081: hasRole(MINTER_ROLE, 0x9c745cdf09cd2627290ae2db6421da451d1c8c1b) = true; hasRole(DEFAULT_ADMIN_ROLE, same) = true. masterCopy() = 0x41675c099f32341bf84bfc5382af534df5c7461a (Gnosis Safe 1.4.1 L2); threshold() = 3; 6 owners; no modules; no guard. RoleGranted events scanned via Blockscout (block 24035377 initial grants); prior EOA minter 0x6bc27021 revoked at block 25197170. Re-verified on 2026-10-01 at Ethereum block 26095799: owners and threshold are unchanged, VERSION() is 1.4.1, the modules list is empty and the guard storage slot is zero. Both MINTER_ROLE and DEFAULT_ADMIN_ROLE remain true for this Safe. On 2026-12-23 at Ethereum block 26695406 (transaction 0xbfe713dce37f30e26f4cf84dd535ead3214f48645938657128cea127752459c0) the Safe added a seventh owner, 0x1ead523d6f03f407ea6216421f6bbcc7a408d74b, and kept the threshold at 3. At Ethereum block 26701700 (2026-12-24T17:23:35Z) it was 3 of 7 with the six earlier owners, no modules and a zero guard, and still held MINTER_ROLE and DEFAULT_ADMIN_ROLE. The same transaction gave the Safe BLACKLISTER_ROLE, which it did not hold one block earlier. In the verified token source that role can blacklist any address and take its whole balance (addBlackList). A separate 3-of-5 Safe, 0x74a0e54504ce065c2d60771ef4cddd5c23fd8c0a, has held the same role since deployment.",
         "sources": [
           {
             "label": "eUSD contract on Etherscan",
             "url": "https://etherscan.io/address/0x14913815bcfde78baead2111f463d038ac9c2949"
           },
           {
-            "label": "Ethereum transaction adding the seventh Safe owner",
+            "label": "Ethereum transaction adding the seventh Safe owner and granting the Safe BLACKLISTER_ROLE",
             "url": "https://etherscan.io/tx/0xbfe713dce37f30e26f4cf84dd535ead3214f48645938657128cea127752459c0"
           }
         ]
@@ -149,7 +149,7 @@
           "observedBlock": 74714600,
           "source": "onchain"
         },
-        "evidence": "Pinned base block 52024128, 2026-10-01: hasRole(MINTER_ROLE, controller) and hasRole(DEFAULT_ADMIN_ROLE, controller) both return true; getOwners() returns the recorded 6 owners, getThreshold() returns 3, VERSION() returns 1.4.1, getModulesPaginated returns an empty module list and guard storage is zero. This is a chain-local Safe deployment; key custody and other privileged role holders are not established by this observation. On 2026-12-23 at Base block 74333670 (transaction 0x5a5017d677ddbed2b9ccbf685a9efa1c05e36acbcd5a2455de3f1a75382ad985) the Safe added a seventh owner, 0x1ead523d6f03f407ea6216421f6bbcc7a408d74b, and kept the threshold at 3. At Base block 74714600 (2026-12-24T17:28:15Z) it was 3 of 7 with the six earlier owners, no modules and a zero guard, and still held MINTER_ROLE and DEFAULT_ADMIN_ROLE.",
+        "evidence": "Pinned base block 52024128, 2026-10-01: hasRole(MINTER_ROLE, controller) and hasRole(DEFAULT_ADMIN_ROLE, controller) both return true; getOwners() returns the recorded 6 owners, getThreshold() returns 3, VERSION() returns 1.4.1, getModulesPaginated returns an empty module list and guard storage is zero. This is a chain-local Safe deployment; key custody and other privileged role holders are not established by this observation. On 2026-12-23 at Base block 74333670 (transaction 0x5a5017d677ddbed2b9ccbf685a9efa1c05e36acbcd5a2455de3f1a75382ad985) the Safe added a seventh owner, 0x1ead523d6f03f407ea6216421f6bbcc7a408d74b, and kept the threshold at 3. At Base block 74714600 (2026-12-24T17:28:15Z) it was 3 of 7 with the six earlier owners, no modules and a zero guard, and still held MINTER_ROLE and DEFAULT_ADMIN_ROLE. The same transaction gave the Safe BLACKLISTER_ROLE, which it did not hold one block earlier. In the verified token source that role can blacklist any address and take its whole balance (addBlackList). A separate 3-of-5 Safe, 0x74a0e54504ce065c2d60771ef4cddd5c23fd8c0a, has held the same role since deployment.",
         "sources": [
           {
             "label": "eUSD base issuer deployment disclosure",
@@ -160,7 +160,7 @@
             "url": "https://basescan.org/address/0x14913815bcfde78baead2111f463d038ac9c2949"
           },
           {
-            "label": "Base transaction adding the seventh Safe owner",
+            "label": "Base transaction adding the seventh Safe owner and granting the Safe BLACKLISTER_ROLE",
             "url": "https://basescan.org/tx/0x5a5017d677ddbed2b9ccbf685a9efa1c05e36acbcd5a2455de3f1a75382ad985"
           }
         ]
@@ -245,7 +245,7 @@
           "observedBlock": 99618400,
           "source": "onchain"
         },
-        "evidence": "Pinned polygon block 94754980, 2026-10-01: hasRole(MINTER_ROLE, controller) and hasRole(DEFAULT_ADMIN_ROLE, controller) both return true; getOwners() returns the recorded 6 owners, getThreshold() returns 3, VERSION() returns 1.4.1, getModulesPaginated returns an empty module list and guard storage is zero. This is a chain-local Safe deployment; key custody and other privileged role holders are not established by this observation. On 2026-12-23 at Polygon block 99567307 (transaction 0x313049a1c5c975280c28738470977c4b0833c5c628e9a7c75177c25c967fa62d) the Safe added a seventh owner, 0x1ead523d6f03f407ea6216421f6bbcc7a408d74b, and kept the threshold at 3. At Polygon block 99618400 (2026-12-24T17:25:28Z) it was 3 of 7 with the six earlier owners, no modules and a zero guard, and still held MINTER_ROLE and DEFAULT_ADMIN_ROLE.",
+        "evidence": "Pinned polygon block 94754980, 2026-10-01: hasRole(MINTER_ROLE, controller) and hasRole(DEFAULT_ADMIN_ROLE, controller) both return true; getOwners() returns the recorded 6 owners, getThreshold() returns 3, VERSION() returns 1.4.1, getModulesPaginated returns an empty module list and guard storage is zero. This is a chain-local Safe deployment; key custody and other privileged role holders are not established by this observation. On 2026-12-23 at Polygon block 99567307 (transaction 0x313049a1c5c975280c28738470977c4b0833c5c628e9a7c75177c25c967fa62d) the Safe added a seventh owner, 0x1ead523d6f03f407ea6216421f6bbcc7a408d74b, and kept the threshold at 3. At Polygon block 99618400 (2026-12-24T17:25:28Z) it was 3 of 7 with the six earlier owners, no modules and a zero guard, and still held MINTER_ROLE and DEFAULT_ADMIN_ROLE. The same transaction gave the Safe BLACKLISTER_ROLE, which it did not hold one block earlier; it then blacklisted 0xd035d5b744aad6e2817f32cc1dd81ac12b12c91d and moved that address's 260 eUSD to the Safe. In the verified token source that role can blacklist any address and take its whole balance (addBlackList). A separate 3-of-5 Safe, 0x74a0e54504ce065c2d60771ef4cddd5c23fd8c0a, has held the same role since deployment.",
         "sources": [
           {
             "label": "eUSD polygon issuer deployment disclosure",
@@ -256,7 +256,7 @@
             "url": "https://polygonscan.com/address/0x14913815bcfde78baead2111f463d038ac9c2949"
           },
           {
-            "label": "Polygon transaction adding the seventh Safe owner",
+            "label": "Polygon transaction adding the seventh Safe owner, granting the Safe BLACKLISTER_ROLE and seizing 260 eUSD",
             "url": "https://polygonscan.com/tx/0x313049a1c5c975280c28738470977c4b0833c5c628e9a7c75177c25c967fa62d"
           }
         ]
