@@ -29,6 +29,8 @@ export interface CuratedOnchainSupplyContractConfig {
   excludedTokenAccounts?: readonly string[];
   /** Issuer or protocol wallets identified by public evidence, subtracted from this EVM leg at its own pinned block. */
   excludedHolders?: readonly string[];
+  /** Mints to and burns from this leg's `excludedHolders` also leave Mint/Burn flows. Needs its own owner ruling. */
+  excludesHolderFlows?: true;
   /**
    * Some reviewed native deployments are live with zero supply. Keep this
    * opt-in so ordinary aggregate paths still fail closed on empty reads.
@@ -722,13 +724,14 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // executes mints through MinterV0, but cannot mint the token itself (role 4). It owns that CCIP
   // pool and, at the same address, the pools on Base, BNB Chain and Monad. On Solana it is the
   // account of the Squads vault that can mint apxUSD there. Apyx also leaves its pool positions out
-  // of its own figure; no public list names them, so they stay counted.
+  // of its own figure; no public list names them, so they stay counted. The Safe's own mints and burns on
+  // Ethereum, the only chain with flow tracking, do not count as flows either (DEC-20261224-3).
   // Control record: shared/data/stablecoins/domains/mint-authority/apxusd-apyx.json
   "apxusd-apyx": {
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
+      { chain: "ethereum", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"], excludesHolderFlows: true },
       { chain: "base", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
       { chain: "bsc", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
       supplyProbeChain("monad", { excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] }),

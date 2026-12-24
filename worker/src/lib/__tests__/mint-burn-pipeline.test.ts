@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { URL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { REVIEWED_ONCHAIN_SUPPLY_PLANS } from "@shared/lib/onchain-supply-probe";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { syncMintBurnConfig } from "../../cron/mint-burn/sync-config";
 import { mintBurnAlchemyEndpoint } from "../mint-burn-pipeline/rpc";
@@ -747,13 +748,15 @@ describe("mint-burn shared pipeline modules", () => {
     const wrongChain = makeRow({ ...base, chain_id: "arbitrum", counterparty: mint.counterparty });
     const wrongCoin = makeRow({ counterparty: mint.counterparty });
     const missingCounterparty = makeRow({ ...base });
+    // apxUSD's Safe opted in. Ondo's Safe leaves USDon's supply only, so its flows still count.
+    const [apxusd, usdon] = ["apxusd-apyx", "usdon-ondo"].map((stablecoin_id) => makeRow({ stablecoin_id, chain_id: "ethereum",
+      counterparty: REVIEWED_ONCHAIN_SUPPLY_PLANS[stablecoin_id].aggregateContracts![0].excludedHolders![0] }));
 
-    applySupplyExcludedProtocolInternalFlows([mint, burn, holder, wrongChain, wrongCoin, missingCounterparty]);
+    applySupplyExcludedProtocolInternalFlows([mint, burn, holder, wrongChain, wrongCoin, missingCounterparty, apxusd, usdon]);
 
-    expect([mint, burn].map((row) => row.flow_type)).toEqual(["protocol_internal", "protocol_internal"]);
+    expect([mint, burn, apxusd].map((row) => row.flow_type)).toEqual(Array(3).fill("protocol_internal"));
     expect(burn.burn_type).toBe("effective_burn");
-    expect([holder, wrongChain, wrongCoin, missingCounterparty].map((row) => row.flow_type))
-      .toEqual(["standard", "standard", "standard", "standard"]);
+    expect([holder, wrongChain, wrongCoin, missingCounterparty, usdon].map((row) => row.flow_type)).toEqual(Array(5).fill("standard"));
   });
 
   it("replays stored PegKeeper mints and burns out of hourly aggregates without removing ledger rows", async () => {

@@ -1,5 +1,5 @@
 import { REVIEWED_PROTOCOL_INTERNAL_FLOW_BY_EVENT_ID } from "@shared/lib/reviewed-protocol-internal-flows";
-import { getOnChainSupplyExclusionConfig } from "../onchain-supply-exclusions";
+import { getFlowExcludedHolders } from "../onchain-supply-exclusions";
 import type { MintBurnRow } from "./types";
 
 const AMOUNT_TOLERANCE = 1e-6;
@@ -7,10 +7,9 @@ const AMOUNT_TOLERANCE = 1e-6;
 /** Mints/burns of curated non-circulating inventory cannot change circulating supply. */
 export function applySupplyExcludedProtocolInternalFlows(rows: MintBurnRow[]): void {
   for (const row of rows) {
-    const exclusion = getOnChainSupplyExclusionConfig(row.stablecoin_id);
     const counterparty = row.counterparty?.toLowerCase();
-    if (exclusion?.chain === row.chain_id && counterparty != null
-      && exclusion.holderAddresses.some((address) => address.toLowerCase() === counterparty)) {
+    if (counterparty != null && getFlowExcludedHolders(row.stablecoin_id, row.chain_id)
+      .some((address) => address.toLowerCase() === counterparty)) {
       row.flow_type = "protocol_internal";
     }
   }

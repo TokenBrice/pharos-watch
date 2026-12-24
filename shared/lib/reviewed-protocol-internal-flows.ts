@@ -10,8 +10,8 @@
  *
  * Entries are keyed by exact event id (chain, tx hash, log index) and pinned to
  * the reviewed token amount. The only address-level exception is inventory
- * curated as non-circulating in CURATED_ONCHAIN_SUPPLY_EXCLUSIONS on the same
- * chain. Everything else needs per-event review: USD.AI's burn used the same
+ * curated as non-circulating on the same chain (getFlowExcludedHolders() in the
+ * Worker). Everything else needs per-event review: USD.AI's burn used the same
  * `withdraw()` path as ordinary redemptions.
  */
 interface ReviewedProtocolInternalFlow {
