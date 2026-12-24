@@ -86,7 +86,7 @@ Nine coins take the full chain count under owner ruling DEC-20261224-1 ([#2813](
 | `thbill-theo` | $117.4M | $43.3M | 42,678,179.60 on Ethereum, which holds the tokens bridged to four chains. |
 | `onyc-onre` | $254.5M | $261.5M | 222,410,362.03 on Solana and Ethereum, [two separate issues](https://docs.onre.finance/technical-resources/token-configuration-and-reference.md). |
 
-Four coins leave out stock held by the issuer or the protocol where public evidence identifies the wallet (same ruling, read 2026-12-24 14:21 to 15:00 UTC). Evidence: plan comments.
+Six coins leave out stock held by the issuer or the protocol where public evidence identifies the wallet (same ruling, and DEC-20261224-3 for the last two; read 2026-12-24 14:21 to 15:59 UTC). Evidence: plan comments.
 
 | Coin | Before | After | Left out, and what stays counted |
 | --- | ---: | ---: | --- |
@@ -94,8 +94,10 @@ Four coins leave out stock held by the issuer or the protocol where public evide
 | `money-defi-money` | $13.9M | $52,872 | 13,948,879.31 MONEY in the 14 registered PegKeepers. |
 | `lisusd-lista` | $54.2M | $45.0M | 7,228,018.55 in the USDT PSM and 2,071,405.94 unlent in Lista Lending (BSC block 141236903). Lista's own vault supplies them. |
 | `apxusd-apyx` | $252.8M | $201.1M | Apyx's Safe on Ethereum (47,044,357.34), Base (4,121,988.65), BNB Chain (1,421,656.77) and Monad (100), and its Solana vault (329,118.72). Pool positions stay. |
+| `ggbr-goldfish-gold` | $75.1M | $66.0M | The treasury (4,497,292.89) and the loss reserve (2,500,000). 18,001,683.90 GGBR stay. |
+| `idrx-idrx` | $1.00M | $1.11M | The issuer's minter Safe `0x74fc...cdd2` on six chains (about 13.63 billion). 20,563,863,278 IDRX stay on nine chains, 77,853,244.27 of them on the retired Solana mint that IDRX still redeems. |
 
-Not changed: GGBR (the issuer treasury holds 4,497,292.89 besides the 2,500,000 loss reserve), IDRX (77.9M redeemable tokens on a retired Solana mint are not registered), MYRC and USDQ (no public evidence names the wallets) and MUSD (its Stability Pool deposit needs another contract call).
+Not changed: MYRC and USDQ (no public evidence names the wallets) and MUSD (its Stability Pool deposit needs another contract call).
 
 ### Fund and vault reviews
 
@@ -228,7 +230,6 @@ The [2026-11-04 review](https://github.com/TokenBrice/pharos-watch/issues/1725) 
 
 | Asset | Evidence and outstanding requirements |
 | --- | --- |
-| IDRX (`idrx-idrx`) | The [issuer](https://docs.idrx.co/introduction/supported-chain-and-contract-address.md) lists Polygon, BNB Chain, Base, Celo, Monad, Kaia, Solana and a redeemable deprecated Solana mint. [Bridging](https://docs.idrx.co/integration/processing-bridge-idrx-request) burns before issuer minting. The catalog retains paused, unlisted Gnosis/Etherlink/World Chain. Reconcile current and legacy inventory and claims before summing. |
 | cNGN (`cngn-compliant-naira`) | The issuer mints on [each network](https://docs.cngn.co/guides/networks). Bantu's 145,600 cNGN (2026-12-24) cannot back the rest. [Issuer addresses](https://docs.cngn.co/guides/contract-addresses) cover Bantu (unpinned), Asset Chain (unreadable), ADI (no pin-capable registry route), BNB Chain, Ethereum, Polygon, Base, Solana, Celo, Monad, Arc and Stellar. Legacy Lisk is absent. Require full reads of every listed network. |
 | WUSD (`wusd-worldwide`) | [Contracts](https://developer.wspn.io/5768563m0), [networks](https://developer.wspn.io/5744336m0) and `bridgeRouteRisk` support native Ethereum/Polygon/Viction burn/mint. Resolve [advertised](https://www.wspn.io/solutions/) BNB Chain, Base, Conflux, Arbitrum and Avalanche identities, migration liabilities and inventories before admission. |
 

@@ -579,7 +579,7 @@ JPYC requires issuer wallet evidence and coupled Mint/Burn review. A7A5 lacks a 
 
 ### Reviewed Dwellir roster exclusions
 
-IDRX, cNGN, WUSD and VNXAU retain upstream admission and ordinary restoration. Multiple deployments preclude single-contract fallback. Neither a partial sum nor agreement with the provider establishes complete liabilities. Refusing a roster imposes no whole-asset hold or permanent partition exclusion. USDC's Viction representation adds no independent issuance. See the [roster reviews](./process/supply-snapshot-appendix.md#reviewed-dwellir-roster-exclusions).
+cNGN, WUSD and VNXAU retain upstream admission and ordinary restoration. Multiple deployments preclude single-contract fallback. Neither a partial sum nor agreement with the provider establishes complete liabilities. Refusing a roster imposes no whole-asset hold or permanent partition exclusion. USDC's Viction representation adds no independent issuance. See the [roster reviews](./process/supply-snapshot-appendix.md#reviewed-dwellir-roster-exclusions).
 
 **Reader admission is separate from roster review.** For supplemental EVM supply, the resolver tries eligible Dwellir endpoints, registry incumbents, reviewed supply URLs and then other supplemental endpoints. Explicit URLs remain usable without a registry route. Latest-only endpoints cannot serve pinned reads. The multichain reserve reader separately requires `hasRegistryRpc()` and registry endpoints. Missing credentials, denied routing, unsupported pins or an unreadable required leg withhold the complete observation. A review grants no public RPC override or registry promotion.
 

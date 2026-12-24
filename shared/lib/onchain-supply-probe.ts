@@ -1486,6 +1486,44 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     aggregateContracts: plainDeployments("base", "solana"),
     canonicalSupplyChain: "base",
   },
+  // Reviewed 2026-12-24 (DEC-20261224-3, #2813): two stocks belong to Goldfish, not to a holder. At
+  // Ethereum block 26701242 (two operators) they were 6,997,292.89 of 24,998,976.79 GGBR.
+  // 1. The loss reserve 0x590c0d2feb641136984ec250c7287c27fa1a05bb, 2,500,000 GGBR, named with its
+  //    address on https://goldfishgold.com/transparency ("Aurum Safeguard").
+  // 2. The treasury 0x33579c58e7a24f514823fdc549465708a89ec50c, 4,497,292.89 GGBR. No issuer page names
+  //    this address. treasury() on the minting factory 0xeed4c1ab31bbb95f53c66dcf40c58880f6f070a6
+  //    returns it, the verified source calls it the "reserve wallet", every mint goes to it first, and
+  //    only the issuer's 48-hour timelock can change it.
+  // Base is a CCIP copy of Ethereum stock and is empty.
+  "ggbr-goldfish-gold": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum", excludedHolders: ["0x33579c58e7a24f514823fdc549465708a89ec50c", "0x590c0d2feb641136984ec250c7287c27fa1a05bb"] },
+      { chain: "base", allowZeroSupply: true },
+    ],
+    canonicalSupplyChain: "ethereum",
+  },
+  // Reviewed 2026-12-24 (DEC-20261224-3, #2813): each deployment is issued by IDRX itself, so the
+  // stocks add up. The second Solana mint is retired, but the issuer still redeems it 1:1. The excluded
+  // wallet is one of the issuer's 2-of-7 minter Safes: MINTER_ROLE was true for it on these six chains
+  // on the same day. Gnosis and World Chain are paused; their holders keep a claim.
+  // https://docs.idrx.co/introduction/supported-chain-and-contract-address.md
+  // Control record: shared/data/stablecoins/domains/mint-authority/idrx-idrx.json
+  "idrx-idrx": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      ...["polygon", "base", "bsc", "celo"].map((chain) => ({ chain, excludedHolders: ["0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2"] })),
+      supplyProbeChain("klaytn", { excludedHolders: ["0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2"] }),
+      supplyProbeChain("monad", { excludedHolders: ["0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2"] }),
+      { chain: "gnosis" },
+      supplyProbeChain("etherlink", { allowZeroSupply: true }),
+      supplyProbeChain("worldchain"),
+      { chain: "solana", address: "idrxZcP8xiKkYk6XGD4uz1dxEYCWSgKDHqgjsBbwDur" },
+      { chain: "solana", address: "idrxTdNftk6tYedPv2M7tCFHBVCpk5rkiNRd8yUArhr" },
+    ],
+  },
   // PAXG is issuer-native on Ethereum, Solana, Base and Robinhood Chain. The Ethereum LayerZero
   // OFTWrapper 0xd09ede557ef195983c9544a5724046fbd6e8a3c6 is a burn/mint
   // SupplyController (approvalRequired false; balanceOf 0), so Ethereum

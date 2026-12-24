@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "IDRX uses direct issuer-controlled minting. As of 2026-12-22, MINTER_ROLE on Polygon, BSC, Base, Celo and Kaia is held only by issuer Safe multisigs, each with a threshold of 2 signatures. On 2026-11-06 the issuer revoked the legacy Polygon minter EOA, the Base ElevatedMinterBurner and the minter role of the 2-of-3 Safe on Polygon, Base and World Chain, and on 2026-11-20 it added two Safe 1.5.0 minters. Gnosis, Etherlink and World Chain are paused on chain and no longer on the issuer's supported-chain list. DEFAULT_ADMIN_ROLE, which can grant and revoke MINTER_ROLE and UPGRADER_ROLE, is held by the issuer ops EOA 0x5515be1db2a513888f5cf375bf5c7956ee93c779, alongside a 2-of-3 Safe on Polygon, Base, BSC and World Chain, a Safe address with no code on Etherlink, a 2-of-2 Safe on Celo and a 1-of-1 Safe owned by the ops EOA on Gnosis; on Kaia the EOA is the only admin found. On Monad, also a canonical issuer deployment, four issuer Safes with 2-signature thresholds hold MINTER_ROLE, and the ops EOA and a 1-of-1 Safe it owns hold DEFAULT_ADMIN_ROLE (read 2026-12-23). UUPS upgrades route through UPGRADER_ROLE on per-chain TimelockController contracts (48 h minimum delay except 1 s on BSC), but DEFAULT_ADMIN can reconfigure the role set without delay. On Solana, the current mint is controlled by a single System-Program key (Bpqui7hhcjfHoxwbkK4dw1GBB86Rt1DHEjQu8Mr7g8Tn), while the officially deprecated mint's authority is an autonomous Squads v4 2-of-3 multisig (CxFQVMMLzjXgN3eRXUr7mtyBGWxKPeWYJuX6Q97tEy5o) that cannot mint through standard Squads v4 flows; its residual ~77.85M IDRX supply sits outside the June 2026 attestation's Solana figure even though the issuer still honors 1:1 redemption.",
+    "summary": "IDRX uses direct issuer-controlled minting. As of 2026-12-22, MINTER_ROLE on Polygon, BSC, Base, Celo and Kaia is held only by issuer Safe multisigs, each with a threshold of 2 signatures. On 2026-11-06 the issuer revoked the legacy Polygon minter EOA, the Base ElevatedMinterBurner and the minter role of the 2-of-3 Safe on Polygon, Base and World Chain, and on 2026-11-20 it added two Safe 1.5.0 minters. Gnosis, Etherlink and World Chain are paused on chain and no longer on the issuer's supported-chain list. DEFAULT_ADMIN_ROLE, which can grant and revoke MINTER_ROLE and UPGRADER_ROLE, is held by the issuer ops EOA 0x5515be1db2a513888f5cf375bf5c7956ee93c779, alongside a 2-of-3 Safe on Polygon, Base, BSC and World Chain, a Safe address with no code on Etherlink, a 2-of-2 Safe on Celo and a 1-of-1 Safe owned by the ops EOA on Gnosis; on Kaia the EOA is the only admin found. On Monad, also a canonical issuer deployment, four issuer Safes with 2-signature thresholds hold MINTER_ROLE, and the ops EOA and a 1-of-1 Safe it owns hold DEFAULT_ADMIN_ROLE (read 2026-12-23). UUPS upgrades route through UPGRADER_ROLE on per-chain TimelockController contracts (48 h minimum delay except 1 s on BSC), but DEFAULT_ADMIN can reconfigure the role set without delay. On Solana, the current mint is controlled by a single System-Program key (Bpqui7hhcjfHoxwbkK4dw1GBB86Rt1DHEjQu8Mr7g8Tn), while the officially deprecated mint's authority is an autonomous Squads v4 2-of-3 multisig (CxFQVMMLzjXgN3eRXUr7mtyBGWxKPeWYJuX6Q97tEy5o) that cannot mint through standard Squads v4 flows; its 77,853,244.27 IDRX sit outside the June 2026 attestation's Solana figure even though the issuer still redeems them 1:1. Pharos counts them since December 24, 2026.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -2096,9 +2096,9 @@
         "chain": "solana",
         "address": "CxFQVMMLzjXgN3eRXUr7mtyBGWxKPeWYJuX6Q97tEy5o",
         "deploymentRefs": [
-          "solana:idrxZcP8xiKkYk6XGD4uz1dxEYCWSgKDHqgjsBbwDur"
+          "solana:idrxTdNftk6tYedPv2M7tCFHBVCpk5rkiNRd8yUArhr"
         ],
-        "label": "IDRX deprecated Solana mint authority (Squads v4 multisig, 2-of-3)",
+        "label": "IDRX retired Solana mint authority (Squads v4 multisig, 2-of-3)",
         "role": "direct-minter",
         "authorityType": "multisig",
         "directMintAbility": "direct",
@@ -2106,7 +2106,7 @@
         "threshold": 2,
         "signerCount": 3,
         "modulesOrGuardsStatus": "not-applicable",
-        "evidence": "Verified at finalized Solana slot 436222730 (2026-07-30T20:47:32Z): the deprecated mint idrxTdNftk6tYedPv2M7tCFHBVCpk5rkiNRd8yUArhr (2 decimals, no freeze authority, supply unchanged at 77,853,244.28 IDRX since 2026-07-28) has mint authority CxFQVMMLzjXgN3eRXUr7mtyBGWxKPeWYJuX6Q97tEy5o, an account owned by the Squads v4 program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf. Decoded as a Multisig account (PDA derivation independently reproduced from create_key Dkv55puww8b628knJSBCcBALUVT5ipPeF3MsaUrVe4Qm, bump 255): autonomous (config_authority = default), threshold 2 of 3 members (2ZssJYpbFTkygjfhTBSi9FD1ibkgEyjaULBFg3nBYU58, 7ctPsQij7DCaoyyPbzcrvTK6zSCdgDs1uVPdSVLUz8Gz, Bpqui7hhcjfHoxwbkK4dw1GBB86Rt1DHEjQu8Mr7g8Tn, all with Initiate|Vote|Execute), time lock 0, transaction_index 2. The Squads v4 program signs arbitrary CPI only with vault PDAs, never with the multisig PDA itself, so minting the deprecated mint is not exercisable through standard Squads v4 flows.",
+        "evidence": "Read at finalized Solana slot 485455577 on 2026-12-24, with a second operator agreeing three slots later: the retired mint idrxTdNftk6tYedPv2M7tCFHBVCpk5rkiNRd8yUArhr (2 decimals, no freeze authority, supply 77,853,244.27 IDRX) has mint authority CxFQVMMLzjXgN3eRXUr7mtyBGWxKPeWYJuX6Q97tEy5o, an account owned by the Squads v4 program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf. It decodes as an autonomous Multisig account (config_authority = default) with threshold 2 of 3 members (2ZssJYpbFTkygjfhTBSi9FD1ibkgEyjaULBFg3nBYU58, 7ctPsQij7DCaoyyPbzcrvTK6zSCdgDs1uVPdSVLUz8Gz, Bpqui7hhcjfHoxwbkK4dw1GBB86Rt1DHEjQu8Mr7g8Tn), time lock 0 and transaction_index 2, all as on 2026-07-30. The Squads v4 program signs arbitrary CPI only with vault PDAs, never with the multisig PDA itself, so minting this token is not exercisable through standard Squads v4 flows.",
         "sources": [
           {
             "label": "Solana mainnet JSON-RPC",
@@ -2115,10 +2115,14 @@
           {
             "label": "Squads v4 protocol source",
             "url": "https://github.com/Squads-Protocol/v4"
+          },
+          {
+            "label": "IDRX supported chains and contract addresses",
+            "url": "https://docs.idrx.co/introduction/supported-chain-and-contract-address"
           }
         ],
-        "observedAt": "2026-07-30",
-        "observedBlock": 436222730
+        "observedAt": "2026-12-24",
+        "observedBlock": 485455577
       }
     ],
     "economicCapSemantics": "unbounded",
