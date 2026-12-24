@@ -4,7 +4,7 @@
     {
       "sourceKey": "chainlink-nav:mglobal-midas-fasanara",
       "name": "Fasanara global private-credit fund shares (Aureum Securitisation Fund, Compartment mGLOBAL)",
-      "pct": 93.143888,
+      "pct": 87.69045818,
       "risk": "high",
       "assetClass": "private-credit",
       "issuerOrObligor": "Fasanara Capital receivables strategy portfolio (Fasanara SA SICAV-RAIF, mGLOBAL Fund, SF 36; SME trade receivables, digital invoices, asset-based finance) held via Aureum Securitisation Fund, Compartment mGLOBAL",
@@ -18,8 +18,9 @@
       "liquidityHorizon": "over-seven-days"
     },
     {
+      "sourceKey": "chainlink-nav:mglobal-aethusdc",
       "name": "Aave V3 Ethereum USDC (aEthUSDC liquidity reserve)",
-      "pct": 6.856112,
+      "pct": 9.321686,
       "risk": "medium",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -32,15 +33,30 @@
         "liquidity"
       ],
       "liquidityHorizon": "one-day"
+    },
+    {
+      "sourceKey": "chainlink-nav:mglobal-usdc",
+      "name": "USDC in Midas's declared mGLOBAL wallets",
+      "pct": 2.98785582,
+      "risk": "low",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "blacklistable": true,
+      "assetClass": "cash",
+      "issuerOrObligor": "Circle (USDC)",
+      "riskFactors": [
+        "counterparty"
+      ],
+      "liquidityHorizon": "immediate"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-22",
-    "reviewer": "Pharos reserve research 2026-11-22 (#2148 Batch A)",
+    "reviewedAt": "2026-12-24",
+    "reviewer": "Pharos reserve research 2026-12-24 (#2816)",
     "confidence": "probable",
     "sources": [
       {
-        "label": "Midas PoR v2 canonical token and reserve-wallet registry (tokens.json; mGLOBAL proofId 0x5f683091...f05121 and Aave aEthUSDC wallets)",
+        "label": "Midas PoR v2 canonical token and reserve-wallet registry (tokens.json, read 2026-12-24: two aEthUSDC wallets and two USDC wallets for mGLOBAL)",
         "url": "https://raw.githubusercontent.com/midas-apps/midas-por-v2/main/tokens.json"
       },
       {
@@ -48,12 +64,8 @@
         "url": "https://raw.githubusercontent.com/midas-apps/midas-por-v2/main/INTEGRATION.md"
       },
       {
-        "label": "Midas mGLOBAL October 23, 2026 SAVE attestation (CID QmSyz2zcMwrJFu2fUqAuiM69CaugRKpK4pBztmJbHWLDUF; method-2 ops fallback, 1token aave $2.11M / general_wallet $31.96M; UnixFS DAG-PB hash verified against pinned block 26471570)",
-        "url": "https://gateway.pinata.cloud/ipfs/QmSyz2zcMwrJFu2fUqAuiM69CaugRKpK4pBztmJbHWLDUF"
-      },
-      {
-        "label": "Pinned Ethereum finalized block 26471570 (2026-11-22T15:31:35Z, hash 0x45711a6f...d691f) read via Alchemy RPC: mGLOBAL totalSupply, Chainlink NAV oracle, USDC oracle, and unencumbered aEthUSDC balances",
-        "url": "https://eth-mainnet.g.alchemy.com/v2/"
+        "label": "Ethereum block 26699850 (2026-12-24T11:10:47Z), read through two RPC operators: mGLOBAL supply, NAV oracle, aEthUSDC and USDC balances",
+        "url": "https://etherscan.io/block/26699850"
       },
       {
         "label": "Midas mGLOBAL transparency dashboard (direct API returned HTTP 403 Cloudflare on 2026-11-22)",
@@ -64,31 +76,23 @@
         "url": "https://blog.midas.app/mglobal-is-now-live-on-the-aave-horizon-rwa-market/"
       },
       {
-        "label": "rwa.xyz Midas Fasanara Global | mGLOBAL",
-        "url": "https://app.rwa.xyz/assets/mGLOBAL"
-      },
-      {
-        "label": "Recovered September 28 SAVE attestation (historical JTC July 31 valuation context)",
-        "url": "https://ipfs.filebase.io/ipfs/f01701220e8ceed07773f32cc481930b91ad1d5667e1276be5235869af56dcbaf55b129f3"
-      },
-      {
         "label": "Midas mGLOBAL November 25, 2026 SAVE attestation (CID QmVjK4iiFDJsnb4HRAntVxVwVkrB9nHJyyCWyHJb9xZWjd; JTC valuation email as of October 31, 2026)",
         "url": "https://gateway.pinata.cloud/ipfs/QmVjK4iiFDJsnb4HRAntVxVwVkrB9nHJyyCWyHJb9xZWjd"
       }
     ],
-    "rationale": "Renewed on 2026-11-22 from a pinned finalized Ethereum block 26471570 read (hash 0x45711a6f3d1aff45ca6714be1651188e3cd4b1ea01eaa5cf18800d68097d691f, timestamp 2026-11-22T15:31:35Z) joined to Midas's canonical midas-por-v2 token registry and latest on-chain SAVE attestation. At block 26471570, mGLOBAL gross totalSupply is 33,350,224.137091 tokens (supplyExclusionWallet 0x1e0f..20d7 holds 972,093.258676 tokens) and the Chainlink NAV oracle (0x66Aa..5E38, updated 2026-10-23T11:40:59Z) quotes $1.02783667, giving gross token TVL of $34,278,583.32 (matching Midas's gross-supply TVL convention confirmed against historical block 26255839 on 2026-10-23). The two mGLOBAL-exclusive Aave V3 Ethereum wallets declared in midas-por-v2 tokens.json otherTokens hold 32,435.569521 aEthUSDC (Fordefi 1, 0xb38c..bcf6) and 2,318,071.703042 aEthUSDC (RV Aave, 0xA0Fc..b01B), totaling 2,350,507.272563 aEthUSDC with zero Aave V3 debt ($2,350,178.20 at pinned Chainlink USDC/USD $0.99986000, or 6.856112% of gross TVL; verified aEthUSDC symbol, 6 decimals, USDC underlying, and Aave V3 Core Pool 0x8787..a4e2). The remaining 93.143888% ($31,928,405.12) represents the off-chain Fasanara private-credit fund-share book. At the same block, SaveRegistryWithClaim.proofIdToLatestAttestation points to CID QmSyz2zcMwrJFu2fUqAuiM69CaugRKpK4pBztmJbHWLDUF (2026-10-23T14:09:23Z, expired 2026-10-30; reconstructed UnixFS DAG-PB SHA-256 matches on-chain bytes32 0x44ff16d7...1f46ea4). That attestation fell back to method-2 ops-reported gross NAV ($34,244,856.13, zero vlayerClaimHash, no JTC fund-manager email) and recorded 1token equity of $31.9587M general_wallet and $2.1055M aave (reconciled to block 26255839 Fordefi 1 plus RV Aave balances of $2,106,160.39). Confidence remains probable rather than verified because the 93.143888% fund-share residual relies on the October 23 ops-reported NAV oracle without a current notarized JTC valuation, underlying loan-level obligors remain undisclosed, direct api-prod.midas.app returned HTTP 403, and mGLOBAL-exclusive usdcWallet1 (0xf5Ca..4184) additionally holds 1,008,612.425607 unencumbered aEthUSDC ($1,008,471.22, 2.941987% of gross TVL; plus $166.57 idle USDC across wallets) outside the declared otherTokens and 1token Aave perimeter.",
-    "compositionBasis": "Pinned finalized Ethereum block 26471570 (2026-11-22T15:31:35Z) on-chain mGLOBAL gross TVL ($34,278,583.32 using October 23 Chainlink NAV oracle $1.02783667) split between verified declared Aave V3 Ethereum aEthUSDC liquidity reserve ($2,350,178.20 at pinned USDC/USD $0.99986, 6.856112%) and Fasanara private-credit fund-share residual (93.143888%)",
-    "compositionAsOf": "2026-11-22",
+    "rationale": "At Ethereum block 26699850 (2026-12-24T11:10:47Z), read through two RPC operators, mGLOBAL supply was 50,551,399.135644 tokens and the NAV oracle 0x66Aa..5E38 read $1.03839618, which values the token at $52,492,379.76. Midas's token registry names two wallets for the Aave liquidity reserve and two for USDC. The Aave wallets held 32,526.874056 aEthUSDC (0xb38c..bcf6) and 4,860,647.943615 aEthUSDC (the redemption vault 0xA0Fc..b01B), 9.321686% of the value. The USDC wallets held 1,568,229.842351 USDC (0xf5Ca..4184) and 166.785625 USDC (0x3902..B160), 2.987856%. Both are counted at par. The remaining 87.690458% is the off-chain Fasanara private-credit fund-share book, which no chain read can confirm. Confidence stays probable because that remainder rests on the NAV oracle and an expired attestation, and the loan-level obligors are undisclosed. The live reader repeats the same split on each sync.",
+    "compositionBasis": "mGLOBAL supply times the NAV oracle at Ethereum block 26699850 ($52,492,379.76), split between the declared aEthUSDC wallets ($4,893,174.82), the declared USDC wallets ($1,568,396.63) and the Fasanara private-credit fund-share remainder",
+    "compositionAsOf": "2026-12-24",
     "scope": "full-composition",
-    "knownUnknownExposure": "The 93.143888% Fasanara private-credit fund-share slice remains an unresolved credit-fund basket: individual receivables obligors, originators, warehouse facilities, and cash-versus-receivables split are unpublished, and the JTC valuation email behind the attestation gives only a total fund value. The latest on-chain SAVE attestation (2026-11-25, CID QmVjK4iiFDJsnb4HRAntVxVwVkrB9nHJyyCWyHJb9xZWjd) carries a Vlayer-notarized JTC email valuing the fund at $31,146,843.36 as of October 31, 2026; its validity window ended 2026-12-02. Additionally, mGLOBAL-exclusive usdcWallet1 (0xf5Ca9DcbabecDd95A5b7b091A2a70b81ddFa4184) holds 1,008,612.425607 unencumbered aEthUSDC (2.941987% of gross TVL) at block 26471570 that is not declared in midas-por-v2 tokens.json otherTokens or counted in the October 23 1token aave leg; its exact attribution (backing reserve versus settlement or fee sleeve) could not be confirmed because api-prod.midas.app/api/transparency?token=mGLOBAL returned HTTP 403.",
-    "knownUnknownExposurePct": 93.143888,
+    "knownUnknownExposure": "The 87.690458% Fasanara private-credit fund-share slice remains an unresolved credit-fund basket: individual receivables obligors, originators, warehouse facilities, and the split between cash and receivables are unpublished. The latest attestation recovered here (2026-11-25, CID QmVjK4iiFDJsnb4HRAntVxVwVkrB9nHJyyCWyHJb9xZWjd) carries a JTC email valuing the fund at $31,146,843.36 as of October 31, 2026; its validity window ended 2026-12-02. The first USDC wallet (0xf5Ca9DcbabecDd95A5b7b091A2a70b81ddFa4184) also holds 200,129.467073 aEthUSDC that Midas's registry does not list, so it is not counted separately and stays inside the fund-share remainder.",
+    "knownUnknownExposurePct": 87.69045818,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "Fasanara global private-credit fund shares (Aureum Securitisation Fund, Compartment mGLOBAL)",
-        "pct": 93.143888,
+        "pct": 87.69045818,
         "disposition": "basket-needs-split",
-        "rationale": "Identifies the Fasanara private-credit fund-share residual net of declared Aave V3 Ethereum aEthUSDC positions, but underlying receivables obligors and cash sleeve remain undisclosed."
+        "rationale": "Private-credit fund shares net of the declared Aave and USDC wallets. The underlying receivables obligors and the fund's own cash remain undisclosed."
       }
     ]
   },

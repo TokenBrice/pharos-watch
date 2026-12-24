@@ -102,7 +102,35 @@
       "assetLabel": "Fasanara Global diversified alternative debt strategy NAV",
       "assetRisk": "high",
       "sourceKey": "chainlink-nav:mglobal-midas-fasanara",
-      "maxOracleAgeSec": 4000000
+      "maxOracleAgeSec": 4000000,
+      "declaredHoldings": [
+        {
+          "sourceKey": "chainlink-nav:mglobal-aethusdc",
+          "label": "Aave V3 Ethereum USDC (aEthUSDC liquidity reserve)",
+          "risk": "medium",
+          "coinId": "usdc-circle",
+          "depType": "collateral",
+          "tokenAddress": "0x98C23E9d8f34FEFb1B7BD6a91B7FF122F4e16F5c",
+          "decimals": 6,
+          "wallets": [
+            "0xb38c71199d7B480A8FEBaDEEff59e5516338bcf6",
+            "0xA0Fc8BDFb1E6a705C1375810989B1d70a982b01B"
+          ]
+        },
+        {
+          "sourceKey": "chainlink-nav:mglobal-usdc",
+          "label": "USDC in Midas's declared mGLOBAL wallets",
+          "risk": "low",
+          "coinId": "usdc-circle",
+          "depType": "collateral",
+          "tokenAddress": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+          "decimals": 6,
+          "wallets": [
+            "0xf5Ca9DcbabecDd95A5b7b091A2a70b81ddFa4184",
+            "0x39024E164C28a252e9130c360a9bc0f4e821B160"
+          ]
+        }
+      ]
     }
   },
   "yieldConfig": {

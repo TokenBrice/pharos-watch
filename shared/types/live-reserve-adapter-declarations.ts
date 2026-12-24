@@ -577,6 +577,17 @@ const chainlinkNavParamsSchema = z
       .regex(/^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._:/-]*$/)
       .optional(),
     oracleMethod: z.literal("latestRoundData").optional(),
+    /** Issuer-declared reserve wallets holding a USD stablecoin (or its 1:1 receipt). The NAV slice becomes the remainder. */
+    declaredHoldings: z.array(z.object({
+      sourceKey: z.string().regex(/^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._:/-]*$/),
+      label: z.string().min(1),
+      risk: LiveReserveRiskSchema,
+      coinId: z.string().min(1),
+      depType: z.literal("collateral"),
+      tokenAddress: EvmAddressSchema,
+      decimals: z.number().int().min(0).max(18),
+      wallets: z.array(EvmAddressSchema).min(1).max(8),
+    }).strict()).min(1).max(4).optional(),
     ...OptionalEvmRpcFields,
     ...OptionalOracleFreshnessFields,
   })
